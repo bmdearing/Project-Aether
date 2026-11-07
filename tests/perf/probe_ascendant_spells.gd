@@ -81,7 +81,11 @@ func _live(unit_id: String) -> void:
 	player.set_physics_process(true)
 	var e := EnemyRoster.create_unit(unit_id)
 	map.add_child(e)
-	e.global_position = player.global_position - player.global_transform.basis.z * 8.0
+	var gap := 8.0
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("gap="):
+			gap = float(arg.trim_prefix("gap="))
+	e.global_position = player.global_position - player.global_transform.basis.z * gap
 	EnemyRarityComponent.attach(e, Constants.EnemyRarity.ASCENDANT, EnemyRarityComponent.roll_affixes(Constants.EnemyRarity.ASCENDANT))
 	e.health.max_health = 1.0e9
 	e.health.current_health = 1.0e9
@@ -96,12 +100,18 @@ func _live(unit_id: String) -> void:
 	var pipes := _pipelines()
 	var worst := 0.0
 	var frames := 0
+	var only_cast := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("cast="):
+			only_cast = arg.trim_prefix("cast=")
 	var next_cast := 2.0
 	var turn := 0
 	while (Time.get_ticks_usec() - start) / 1.0e6 < 45.0:
 		if e.boss_brain and (Time.get_ticks_usec() - start) / 1.0e6 >= next_cast:
 			next_cast += 6.0
-			var a: BossAbility = e.boss_brain.abilities[turn % e.boss_brain.abilities.size()]
+			var a: BossAbility = e.boss_brain.find(only_cast) if only_cast != "" else e.boss_brain.abilities[turn % e.boss_brain.abilities.size()]
+			# Put the player back out at range so every pull drags the full way.
+			player.global_position = e.global_position + (player.global_position - e.global_position).normalized() * gap
 			turn += 1
 			events.append("cast:" + a.id)
 			e.boss_brain.cast(a)
