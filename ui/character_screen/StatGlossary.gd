@@ -16,6 +16,7 @@ const AILMENT_NAMES := {
 const NAME_OVERRIDES := {
 	"flat_strength": "Strength", "flat_agility": "Agility", "flat_intellect": "Intellect",
 	"flat_life": "Life", "flat_mana": "Mana", "flat_armor": "Armour", "flat_evasion": "Evasion",
+	"flat_accuracy": "Accuracy Rating", "increased_accuracy": "Increased Accuracy Rating",
 	"flat_ward": "Ward", "flat_resilience": "Resilience", "flat_aether": "Aether Capacity",
 	"life_regen_flat": "Life Regeneration per second", "mana_regen": "Mana Regeneration per second",
 	"ward_delay_reduction": "Faster Ward Recharge (seconds)", "retaliate_on_block": "Chance to Retaliate on Block",
@@ -45,6 +46,8 @@ const EXPLAIN := {
 	"flat_armor": "Added to the Armour on your gear before % increased Armour multiplies it.",
 	"increased_armor": "Multiplies your total Armour. Armour reduces Physical hits by Armour / (Armour + 30 x the hit), so it stops small hits better than big ones.",
 	"flat_evasion": "Added to the Evasion on your gear before % increased Evasion (and Agility's) multiplies it.",
+	"flat_accuracy": "Added to your Accuracy Rating (base by level plus Agility's) before % increased Accuracy multiplies it. Accuracy lowers the chance enemies evade your weapon attacks.",
+	"increased_accuracy": "Multiplies your total Accuracy Rating. All % increased Accuracy is added together.",
 	"increased_evasion": "Multiplies your total Evasion. Evasion gives a chance to Dodge attack hits entirely (up to 65%) and to Deflect hits for reduced damage (up to 75%).",
 	"flat_ward": "Added to your Ward pool before % increased Ward (and Intellect's) multiplies it. Ward absorbs damage of every type before Life and recharges after a short delay.",
 	"increased_ward": "Multiplies your Ward pool.",

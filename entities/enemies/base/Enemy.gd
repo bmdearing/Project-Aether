@@ -160,6 +160,7 @@ func _apply_definition() -> void:
 	# Area Level (AreaLevel.current()) sets every monster's level; outside
 	# a Figment or Pinnacle the definition's own level stands.
 	level = AreaLevel.current() if AreaLevel.current() > 0 else definition.mob_level
+	evasion_value = DamageCalculator.enemy_evasion_at_level(definition.evasion_value, level)
 	var scaled_health := _level_scaled_health(level)
 	var scaled_damage := _level_scaled_damage(level)
 	health.max_health = scaled_health
@@ -1376,7 +1377,9 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 		return false
 	var show_number := health.is_alive()
 	if can_evade and not is_spell and evasion_value > 0.0:
-		if randf() < DamageCalculator.dodge_chance(evasion_value * (status_effects.get_evasion_multiplier() if status_effects else 1.0)):
+		var evasion := evasion_value * (status_effects.get_evasion_multiplier() if status_effects else 1.0)
+		var accuracy := _player.stat_sheet.get_accuracy(GameState.player_level) if is_instance_valid(_player) else DamageCalculator.PLAYER_BASE_ACCURACY
+		if randf() < DamageCalculator.enemy_evade_chance(evasion, accuracy):
 			EventBus.enemy_hit_dodged.emit(self)
 			_show_defence_callout("EVADED", EVADE_CALLOUT_COLOR, SoundLib.library.boss_whoosh, -8.0, 1.5)
 			return false

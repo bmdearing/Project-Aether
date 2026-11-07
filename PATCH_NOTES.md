@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-11-07 — Accuracy vs enemy Evasion; blue Unique mods (user)
+
+- **Accuracy Rating** (user: "if enemies get evasion, accuracy should be introduced"). An enemy evades a weapon attack with Evasion / (Evasion + Accuracy), at most 60% (`DamageCalculator.enemy_evade_chance()`); spells still can't be evaded. Player Accuracy = (600 + 36 per level + 2 per Agility + flat) x (1 + % increased) (`StatSheet.get_accuracy()`).
+- **Enemy Evasion now scales with Area Level**: definition value x (1 + 6% per level). Before, it was flat on a 3800 divisor, so even the Duelist evaded ~4% and Accuracy would have had nothing to counter. Growth matches base Accuracy's, so an unspecced player at a matched level sees the same odds throughout: low-Evasion units (40) ~6%, average (80) ~12%, Duelist (160) ~21%. This is more evading than before. Numbers are judgment calls.
+- **Mods** (user: flat and % on Slates, jewels, gear): "+X to Accuracy Rating" (Tier 6 25-35 at level 1 to Tier 1 300-350 at 83) and "+X% increased Accuracy Rating" (Tier 1 28-34%) on helmets, gloves, amulets, rings, quivers/pouches and melee/ranged weapons (never Conduits); both suffixes. Jewels roll both from the jewel pool; any Slate can roll +80-120 / +10-16%.
+- **Character sheet**: Accuracy Rating row under offence; its tooltip shows evade chances against low, average and Duelist Evasion at your level. Agility's text lists +2 Accuracy.
+- **Unique and Mythic modifiers are blue** like other items (were orange), on item cards and in the Unique wiki.
+
 ## 2026-11-07 — Damage multiplier audit: every "increased" is additive (user)
 
 The user asked why a level 44 weapon still kills AL77 mobs, then for a full check of the damage multipliers. Several stats said "increased" but multiplied the hit on their own, so balancing had been done against inflated numbers. The rule (Master v3 Damage Formula) is that increases share one additive pool and "more" multipliers stack. These broke it:

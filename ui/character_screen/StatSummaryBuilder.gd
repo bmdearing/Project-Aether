@@ -11,7 +11,7 @@ const STAT_TOOLTIPS := {
 	"Main Hand Crit": "Chance for a main hand hit to be critical, and how hard critical hits land (150% base). % increased Critical Strike Chance multiplies the weapon's own base chance.",
 	"Offhand Damage": "The damage range one hit with your offhand weapon deals before the enemy's defences, with your current stats.",
 	"Offhand Crit": "Chance for an offhand hit to be critical, and how hard critical hits land (150% base).",
-	"Agility": "Agility: +1% increased Attack Speed, Evasion and Critical Strike Chance per point. Gear can need a minimum Agility.",
+	"Agility": "Agility: +1% increased Attack Speed, Evasion and Critical Strike Chance, and +2 Accuracy Rating per point. Gear can need a minimum Agility.",
 	# "Evasion Rating" is built live in _evasion_tooltip() - it shows the derived percentages.
 	"Max Health": "Your Life: 32 base, +8 per level, Strength's +4 per point and flat Life, all multiplied by % increased Life. You die when it runs out. Ward takes damage before it.",
 	"Life Regen": "Life recovered per second: 0.5% of maximum Life plus flat regeneration, multiplied by % increased Life Regeneration.",
@@ -57,6 +57,8 @@ static func refresh(offense_list: VBoxContainer, defense_list: VBoxContainer, mi
 	if offhand == null or offhand.can_attack():  # an offhand Conduit never hits
 		_add(offense_list, "Offhand Damage", _predict_damage(player, Constants.EquipmentSlot.OFFHAND))
 		_add(offense_list, "Offhand Crit", _crit_summary(player, Constants.EquipmentSlot.OFFHAND))
+	var accuracy := stats.get_accuracy(GameState.player_level)
+	_add(offense_list, "Accuracy Rating", "%.0f" % accuracy, _accuracy_tooltip(accuracy))
 
 	_add(defense_list, "Agility", "%.1f" % stats.get_stat(Constants.Stat.AGILITY))
 	var evasion := stats.get_total_evasion(player.equipment)
@@ -126,6 +128,16 @@ static func _crit_summary(player: Player, slot: Constants.EquipmentSlot) -> Stri
 	var chance := DamageCalculator.get_crit_chance(weapon.get_local_crit_chance(), player.stat_sheet.finesse_crit_bonus)
 	var multiplier := player.stat_sheet.get_crit_damage_multiplier()
 	return "%.0f%% chance / %.0f%% dmg" % [clamp(chance, 0.0, 1.0) * 100.0, multiplier * 100.0]
+
+## Evade chances against a few reference units at your level.
+static func _accuracy_tooltip(accuracy: float) -> String:
+	var lines := PackedStringArray(["Accuracy Rating: lowers the chance enemies evade your weapon attacks (Evasion / (Evasion + Accuracy), at most %d%%). Spells can't be evaded." % int(DamageCalculator.ENEMY_EVADE_CAP * 100.0),
+		"%d base, +%d per level, +%d per Agility, plus flat Accuracy, all multiplied by %% increased Accuracy." % [int(DamageCalculator.PLAYER_BASE_ACCURACY), int(DamageCalculator.ACCURACY_PER_LEVEL), int(DamageCalculator.ACCURACY_PER_AGILITY)],
+		"Against enemies of your level:"])
+	for pair in [["Low Evasion (40)", 40.0], ["Average (80)", 80.0], ["Evasive, e.g. Duelist (160)", 160.0]]:
+		var evasion := DamageCalculator.enemy_evasion_at_level(pair[1], GameState.player_level)
+		lines.append("  %s: %.1f%% evade" % [pair[0], DamageCalculator.enemy_evade_chance(evasion, accuracy) * 100.0])
+	return "\n".join(lines)
 
 ## Patch v4.4: Evasion's tooltip states what the rating actually means.
 static func _evasion_tooltip(evasion: float) -> String:

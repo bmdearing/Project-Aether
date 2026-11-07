@@ -23,7 +23,7 @@ const STAT_KEYS := [
 	"max_fire_resistance", "max_cold_resistance", "max_lightning_resistance", "max_esoteric_resistance",
 	"life_increased",
 	"attack_speed", "cast_speed", "move_speed", "increased_attack_damage",
-	"crit_chance_increased", "crit_damage_increased",
+	"crit_chance_increased", "crit_damage_increased", "flat_accuracy", "increased_accuracy",
 	"increased_aoe_radius", "skill_effect_duration",
 	"debuff_effectiveness", "ward_recovery_increased",
 	"reload_speed", "fire_rate", "crit_multiplier", "life_recovery_rate", "mana_recovery_rate",

@@ -76,6 +76,25 @@ const DEFLECTION_CHANCE_CAP := 0.75
 const DEFLECTION_MITIGATION_DIVISOR := 13000.0
 const DEFLECTION_MITIGATION_CAP := 0.35
 
+## Enemy Evasion vs the player's Accuracy: an enemy evades a weapon attack
+## with Evasion / (Evasion + Accuracy). Enemy Evasion grows with Area Level
+## at the same rate as base Accuracy grows with player level, so an
+## unspecced player at a matched level sees the same evade chance throughout
+## (Duelist ~21%, typical units 6-9%).
+const PLAYER_BASE_ACCURACY := 600.0
+const ACCURACY_PER_LEVEL := 36.0
+const ACCURACY_PER_AGILITY := 2.0
+const ENEMY_EVASION_GROWTH := 0.06
+const ENEMY_EVADE_CAP := 0.6
+
+static func enemy_evasion_at_level(base_evasion: float, level: int) -> float:
+	return base_evasion * (1.0 + ENEMY_EVASION_GROWTH * (maxi(level, 1) - 1))
+
+static func enemy_evade_chance(evasion: float, accuracy: float) -> float:
+	if evasion <= 0.0:
+		return 0.0
+	return minf(evasion / (evasion + maxf(accuracy, 1.0)), ENEMY_EVADE_CAP)
+
 static func dodge_chance(evasion: float) -> float:
 	if evasion <= 0.0:
 		return 0.0

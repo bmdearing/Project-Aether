@@ -67,6 +67,14 @@ func get_evasion_from_stats() -> float:
 func get_total_evasion(equipment: EquipmentComponent) -> float:
 	return equipment.get_total_evasion(get_evasion_from_stats()) if equipment else 0.0
 
+## Accuracy Rating: (base by level + Agility's + flat mods) x (1 + %
+## increased). Checked against enemy Evasion (DamageCalculator.enemy_evade_chance()).
+func get_accuracy(player_level: int) -> float:
+	var flat := DamageCalculator.PLAYER_BASE_ACCURACY + DamageCalculator.ACCURACY_PER_LEVEL * (maxi(player_level, 1) - 1)
+	flat += get_stat(Constants.Stat.AGILITY) * DamageCalculator.ACCURACY_PER_AGILITY
+	flat += get_misc_bonus("flat_accuracy")
+	return maxf(flat * (1.0 + get_misc_bonus("increased_accuracy") / 100.0), 1.0)
+
 ## Agility: +1% increased Critical Strike Chance per point - multiplicative
 ## on the weapon/ability's base crit (DamageCalculator.get_crit_chance()).
 func get_crit_chance_from_stats() -> float:

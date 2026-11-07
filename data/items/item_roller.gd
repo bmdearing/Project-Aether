@@ -202,6 +202,9 @@ const AFFIX_POOL := [
 	{"stat_key": "skill_effect_duration", "tier1_min": 28.0, "tier1_max": 34.0, "desc": "+%d%% increased Skill Effect Duration", "applies_to": ["weapon", "armor", "item"], "slots": [0, 9], "weapon_kind": "conduit", "brand_tags": []},
 	{"stat_key": "mana_cost_reduction", "tier1_min": 12.0, "tier1_max": 16.0, "desc": "%d%% reduced Mana cost of skills", "applies_to": ["weapon", "armor", "item"], "slots": [0, 10], "weapon_kind": "conduit", "brand_tags": ["resource"]},
 	{"stat_key": "cooldown_recovery_rate", "tier1_min": 18.0, "tier1_max": 22.0, "desc": "+%d%% increased Cooldown Recovery Rate", "applies_to": ["weapon", "armor", "item"], "slots": [0, 3, 9, 10], "weapon_kind": "conduit", "brand_tags": []},
+	# Accuracy (vs enemy Evasion): helmet, gloves, amulet, rings and attack weapons.
+	{"stat_key": "flat_accuracy", "tier1_min": 230.0, "tier1_max": 270.0, "desc": "+%d to Accuracy Rating", "applies_to": ["weapon", "armor", "item"], "slots": [0, 2, 9, 11], "weapon_kind": "attack", "brand_tags": []},
+	{"stat_key": "increased_accuracy", "tier1_min": 28.0, "tier1_max": 34.0, "desc": "+%d%% increased Accuracy Rating", "applies_to": ["weapon", "armor", "item"], "slots": [0, 2, 9, 11], "weapon_kind": "attack", "brand_tags": []},
 
 	# Ranged Build Mod Pool
 	{"stat_key": "increased_aoe_radius", "tier1_min": 34.0, "tier1_max": 40.0, "desc": "+%d%% increased Area of Effect", "applies_to": ["weapon", "armor"], "slots": [0, 2], "brand_tags": []},
@@ -542,6 +545,8 @@ const LEVELLED_TIERS := {
 	# about 15% of the top body base at each tier's level.
 	"flat_armor": FLAT_ARMOUR_TIERS,
 	"flat_evasion": FLAT_EVASION_TIERS,
+	# Flat Accuracy: ~8% of a matched level's base at each tier, Tier 1 ~9%.
+	"flat_accuracy": [[83, 300.0, 350.0], [72, 230.0, 270.0], [61, 170.0, 200.0], [40, 100.0, 130.0], [21, 55.0, 70.0], [1, 25.0, 35.0]],
 	"flat_ward": [[83, 62.0, 72.0], [72, 45.0, 52.0], [61, 32.0, 37.0], [40, 17.0, 20.0], [21, 10.0, 12.0], [1, 5.0, 6.0]],
 	"amulet_increased_armor": AMULET_DEFENCE_TIERS,
 	"amulet_increased_evasion": AMULET_DEFENCE_TIERS,
@@ -906,6 +911,7 @@ static func _pool_for(item: Item) -> Array:
 			match weapon_kind:
 				"melee": kind_ok = not weapon.is_ranged and not weapon.is_conduit
 				"ranged": kind_ok = weapon.is_ranged
+				"attack": kind_ok = not weapon.is_conduit
 				"conduit": kind_ok = weapon.is_conduit
 			if not kind_ok:
 				continue
@@ -916,10 +922,11 @@ static func _pool_for(item: Item) -> Array:
 ## (AFFIX_POOL entries, whatever their usual slots).
 const QUIVER_MODIFIERS := ["fire_rate", "added_attack_damage", "crit_chance_increased", "crit_damage_increased",
 	"increased_physical_damage", "ailment_chance_bleed", "increased_ailment_damage_bleed", "physical_shred",
-	"phys_as_fire", "phys_as_cold", "phys_as_lightning", "flat_agility", "flat_life", "mana_on_kill"]
+	"phys_as_fire", "phys_as_cold", "phys_as_lightning", "flat_agility", "flat_life", "mana_on_kill",
+	"flat_accuracy", "increased_accuracy"]
 const POUCH_MODIFIERS := ["reload_speed", "fire_rate", "added_attack_damage", "crit_chance_increased", "crit_damage_increased",
 	"increased_physical_damage", "physical_shred", "phys_as_fire", "phys_as_lightning",
-	"flat_agility", "flat_strength", "flat_life", "mana_on_kill"]
+	"flat_agility", "flat_strength", "flat_life", "mana_on_kill", "flat_accuracy", "increased_accuracy"]
 
 static func _ranged_offhand_pool(item: Item) -> Array:
 	var wanted: Array = QUIVER_MODIFIERS if item.item_type == &"quiver" else POUCH_MODIFIERS

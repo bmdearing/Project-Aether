@@ -8,7 +8,7 @@ class_name UniqueWiki
 const WIDTH := 980.0
 const LIST_HEIGHT := 560.0
 const MAGIC_FIND_MAX := 500.0
-const MOD_COLOR := Color(0.95, 0.68, 0.38)
+const MOD_COLOR := ItemCard.AFFIX_COLOR  # same blue as item cards
 const ODDS_LABEL_COLOR := Color(0.66, 0.62, 0.55)
 const COLLECTED_COLOR := Color(0.55, 0.85, 0.55)
 const IMPLICIT_COLOR := Color(0.62, 0.8, 0.95)
