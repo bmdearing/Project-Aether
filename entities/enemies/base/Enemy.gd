@@ -1425,7 +1425,8 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 	# added as more parts, so it never feeds itself.
 	if attacker and not is_dot:
 		var base_split: Dictionary = split if not split.is_empty() else {damage_type: 1.0}
-		var extra := attacker.get_extra_damage_gain(base_split)
+		var perk_pcts: Dictionary = attacker.perk_effects.extra_damage_gain(self, is_spell, can_evade) if attacker.perk_effects else {}
+		var extra := attacker.get_extra_damage_gain(base_split, perk_pcts)
 		if not extra.is_empty():
 			split = base_split.duplicate()
 			for t: int in extra:

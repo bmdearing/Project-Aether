@@ -44,6 +44,8 @@ const FURY_KNOCKBACK := 8.0
 const ROAR_STUN := 2.0
 const LAST_ROUND_RADIUS := 3.5
 const LANDING_COOLDOWN := 1.0
+const BROADSIDE_RANGE := 6.0
+const OVERFLOW_MANA_SHARE := 0.8
 ## "Strongest recent hit": the biggest direct hit, halving every
 ## RECENT_HIT_HALF_LIFE seconds, but never below the latest hit. Perks that
 ## used to read Life or Armour scale off it, so they keep pace with monsters.
@@ -112,6 +114,35 @@ func damage_multiplier(damage_type: int) -> float:
 	if has(&"element_shift") and ELEMENTS.has(damage_type) and _last_element != -1 and _last_element != damage_type:
 		mult *= 1.0 + value(&"element_shift") / 100.0
 	return mult
+
+## Conditional "Gain X% of Damage as Extra" perks for a hit on enemy, read
+## before the hit lands: {DamageType: percent}. weapon_hit: a melee swing or
+## weapon projectile (Enemy.take_damage()'s can_evade).
+func extra_damage_gain(enemy: Enemy, is_spell: bool, weapon_hit: bool) -> Dictionary:
+	if perks.is_empty() or not is_instance_valid(enemy):
+		return {}
+	var pcts := {}
+	var status := enemy.status_effects
+	if has(&"cinder_gain") and status and status.has_effect("ignite"):
+		_add_pct(pcts, Constants.DamageType.FIRE, value(&"cinder_gain"))
+	if has(&"rime_gain") and status and status.has_effect("chill"):
+		_add_pct(pcts, Constants.DamageType.COLD, value(&"rime_gain"))
+	if has(&"sentence_gain") and is_spell:
+		_add_pct(pcts, Constants.DamageType.PALE, value(&"sentence_gain"))
+	if has(&"blight_gain") and enemy.health.current_health < enemy.health.max_health * 0.5:
+		_add_pct(pcts, Constants.DamageType.ENTROPIC, value(&"blight_gain"))
+	if has(&"first_thrust_gain") and enemy.health.current_health >= enemy.health.max_health:
+		_add_pct(pcts, Constants.DamageType.PIERCING, value(&"first_thrust_gain"))
+	if has(&"broadside_gain") and weapon_hit and not is_spell and _player:
+		var weapon := _player.get_active_weapon()
+		if weapon and weapon.is_ranged and enemy.global_position.distance_to(_player.global_position) <= BROADSIDE_RANGE:
+			_add_pct(pcts, Constants.DamageType.EXPLOSIVE, value(&"broadside_gain"))
+	if has(&"overflow_gain") and _player and _player.mana and _player.mana.current_mana > _player.mana.max_mana * OVERFLOW_MANA_SHARE:
+		_add_pct(pcts, Constants.DamageType.AETHERIC, value(&"overflow_gain"))
+	return pcts
+
+static func _add_pct(pcts: Dictionary, damage_type: int, pct: float) -> void:
+	pcts[damage_type] = float(pcts.get(damage_type, 0.0)) + pct
 
 ## The strongest recent hit (see RECENT_HIT_HALF_LIFE).
 func recent_hit() -> float:

@@ -12,6 +12,15 @@ there. Most recent first.
 - New hook: **Gain X% of Damage as Extra <Type> Damage** for all nine damage types (Kinetic, Piercing, Explosive, Fire, Cold, Lightning, Aetheric, Entropic, Pale) (`gain_as_extra_*`, `StatSheet.get_extra_damage_gain()`). It's worked out from the hit after conversion and added on top as extra parts, each mitigated as its own type in `Enemy.take_damage()`. Hits only, not DoT ticks, same as conversion.
 - It can't count itself (user): a part never gains extra of its own type (Fire doesn't gain extra Fire), and the extra damage is never a source for more extra, so several Gain mods don't stack off each other.
 - Rolls on gloves, amulets and rings at 7-10% (Tier 1), with the matching type's brand tag. Numbers unconfirmed.
+- **Seven conditional MI perks** use the same hook (`PerkEffects.extra_damage_gain()`, read before the hit lands, so the same can't-count-itself rules apply). Names, slots and numbers are my calls:
+  - Infernal's Cinders (Boots, Legion Infernal): 20-30% as Extra Fire against Ignited enemies.
+  - Frost Adept's Rime (Helmet, Synod Frost Adept): 20-30% as Extra Cold against Chilled enemies.
+  - Justicar's Sentence (Ring, Directorate Justicar): spell hits gain 15-25% as Extra Pale.
+  - Dread Matron's Blight (Belt, Dread Matron): 20-30% as Extra Entropic against enemies below half Life.
+  - Pikeman's First Thrust (Body Armour, Directorate Pikeman): 30-45% as Extra Piercing against enemies at full Life.
+  - Sea Dog's Broadside (ranged weapon, Unchartered Sea Dog): ranged weapon hits within 6 m gain 25-40% as Extra Explosive.
+  - Destroyer's Overflow (Ring, Veilborne Destroyer): above 80% Mana, gain 15-25% as Extra Aetheric.
+- These seven enemies had no MI drop before. The perks also go to slots that had few perks before (Boots, Helmet, Belt, Body Armour, Ring), and Justicar's Sentence and Destroyer's Overflow are spell-friendly.
 
 ## 2026-11-07 — Permafrost ground, Aurelia ground, embers (user)
 

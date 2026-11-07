@@ -425,14 +425,18 @@ const GAIN_AS_EXTRA_KEYS := {
 ## Extra damage added on top of a hit, from its post-conversion split
 ## ({DamageType: fraction}): {DamageType: fraction of the hit}. It can't count
 ## itself: a part never gains extra of its own type, and the extra damage is
-## never a source for more extra damage.
-func get_extra_damage_gain(split: Dictionary) -> Dictionary:
-	var extra := {}
+## never a source for more extra damage. bonus_pcts: {DamageType: percent}
+## from conditional sources (MI perks), added to the gear stats.
+func get_extra_damage_gain(split: Dictionary, bonus_pcts: Dictionary = {}) -> Dictionary:
+	var pcts := bonus_pcts.duplicate()
 	for key: String in GAIN_AS_EXTRA_KEYS:
-		var pct := get_misc_bonus(key)
+		var t: int = GAIN_AS_EXTRA_KEYS[key]
+		pcts[t] = float(pcts.get(t, 0.0)) + get_misc_bonus(key)
+	var extra := {}
+	for target: int in pcts:
+		var pct := float(pcts[target])
 		if pct <= 0.0:
 			continue
-		var target: int = GAIN_AS_EXTRA_KEYS[key]
 		var source_share := 0.0
 		for t: int in split:
 			if t != target:
