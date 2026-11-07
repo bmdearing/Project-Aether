@@ -11,8 +11,6 @@ const DEFAULT := [
 	"res://assets/models/equipment/body_plate.glb",
 	"res://assets/models/equipment/body_brigandine.glb",
 	"res://assets/models/equipment/body_padded.glb",
-	"res://assets/models/enemies/aether/directorate_trooper.glb",
-	"res://assets/models/enemies/aether/hollowed_shambler.glb",
 ]
 
 func _ready() -> void:
