@@ -6,6 +6,8 @@ class_name Player
 
 @export var move_speed: float = 6.0
 @export var sprint_speed: float = 9.0
+## Forward share of the move input needed to sprint (0.3 = within ~72 degrees of forward).
+const SPRINT_MIN_FORWARD := 0.3
 @export var crouch_speed: float = 3.0
 ## Reaches the same 2.5m apex as the old 7.0 under GRAVITY_MULTIPLIER.
 @export var jump_velocity: float = 9.1
@@ -868,8 +870,9 @@ func _physics_process(delta: float) -> void:
 		_is_sliding = false
 
 	var crouch_held := Input.is_action_pressed("crouch")
-	var sprinting := Input.is_action_pressed("sprint")
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
+	# Sprint only forward or forward-diagonal (-y is forward); strafing and backpedalling walk.
+	var sprinting := Input.is_action_pressed("sprint") and input_dir.y < -SPRINT_MIN_FORWARD
 	var move_dir := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 
 	if _dash_cooldown_remaining > 0.0:
