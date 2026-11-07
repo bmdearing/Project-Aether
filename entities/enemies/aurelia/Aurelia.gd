@@ -370,7 +370,7 @@ func _lightning_bolt(ability: BossAbility) -> void:
 			await _wait(maxf(gaps[i] - SMALL_BOLT_WARNING, 0.05))
 	# The big one comes down where the last warning struck.
 	BossTelegraph.circle(get_parent(), spot, BIG_BOLT_RADIUS, BIG_BOLT_DELAY, Color(0.85, 0.85, 1.0))
-	SpellFx.ground_mark(get_parent(), spot, BIG_BOLT_RADIUS, SpellFx.Mark.CRACKS, Color(0.1, 0.1, 0.14, 0.4), STORM, BIG_BOLT_DELAY + 0.5, BIG_BOLT_DELAY)
+	SpellFx.ground_mark(get_parent(), spot, BIG_BOLT_RADIUS, SpellFx.Mark.SHOCK, Color(0.1, 0.1, 0.14, 0.4), STORM, BIG_BOLT_DELAY + 0.5, BIG_BOLT_DELAY)
 	await _wait(BIG_BOLT_DELAY)
 	if health.is_alive():
 		_big_bolt(spot, ability)

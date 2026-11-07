@@ -19,7 +19,7 @@ static func spawn(parent: Node, at: Vector3, patch_radius: float, lasts: float, 
 	h.on_tick = callback
 	parent.add_child(h)
 	h.global_position = at
-	SpellFx.ground_mark(parent, at, patch_radius, mark, base, accent, lasts, minf(lasts * 0.8, 1.5))
+	SpellFx.ground_mark(parent, at, patch_radius, mark, base, accent, lasts, lasts * 0.85)
 	return h
 
 func _physics_process(delta: float) -> void:

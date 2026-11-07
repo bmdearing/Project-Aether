@@ -132,7 +132,7 @@ func _build_visuals(color: Color) -> void:
 		_flame_mats.append(mat)
 	_flames.scale = Vector3(1.0, 0.05, 1.0)
 
-	var line := SpellFx.ground_mark(self, global_position, 1.0, SpellFx.Mark.SCORCH, Color(0.04, 0.03, 0.02, 0.7), Color(palette[3], 1.0), _duration + GUTTER, _duration)
+	var line := SpellFx.ground_mark(self, global_position, 1.0, SpellFx.Mark.SCORCH, Color(0.04, 0.03, 0.02, 0.7), Color(palette[3], 1.0), _duration + GUTTER, _duration, false)
 	line.scale = Vector3(_half_width * 1.1, 1.0, WALL_THICKNESS * 1.6)
 	line.rotation = Vector3.ZERO
 

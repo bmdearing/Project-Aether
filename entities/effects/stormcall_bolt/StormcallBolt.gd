@@ -20,5 +20,5 @@ func play(radius: float, color: Color) -> void:
 	SpellFx.flash(parent, at + Vector3.UP * 0.8, Color(SPARK, 1.0), 4.0, 0.18)
 	SpellFx.light_pop(parent, at + Vector3.UP * 2.0, SPARK, 7.0, radius * 1.6, 0.3)
 	SpellFx.burst(parent, at + Vector3.UP * 0.2, SPARK, 34, Vector2(4.0, 9.0), 0.4, Vector2(0.04, 0.09), 80.0, -10.0)
-	SpellFx.ground_mark(parent, at, minf(radius, 3.0) * 0.7, SpellFx.Mark.CRACKS, Color(0.03, 0.03, 0.04, 0.7), SPARK, 2.5, 0.35)
+	SpellFx.ground_mark(parent, at, minf(radius, 3.0) * 0.7, SpellFx.Mark.SHOCK, Color(0.03, 0.03, 0.04, 0.7), SPARK, 2.5, 0.35)
 	get_tree().create_timer(0.5, false).timeout.connect(queue_free)

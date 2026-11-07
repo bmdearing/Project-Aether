@@ -21,7 +21,7 @@ static func lightning(scene: Node, at: Vector3, ground: Vector3, shattered: bool
 	SpellFx.flash(scene, at, Color(0.9, 0.92, 1.0), 4.0, 0.25)
 	SpellFx.light_pop(scene, at + Vector3.UP, STORM, 5.0, 10.0, 0.4)
 	SpellFx.burst(scene, at, STORM, 22, Vector2(4, 9), 0.35, Vector2(0.04, 0.1), 160.0, -10.0)
-	SpellFx.ground_mark(scene, ground, 1.6, SpellFx.Mark.CRACKS, Color(0.1, 0.1, 0.14, 0.5), STORM, 2.0, 0.5)
+	SpellFx.ground_mark(scene, ground, 1.6, SpellFx.Mark.SHOCK, Color(0.1, 0.1, 0.14, 0.5), STORM, 2.0, 0.5)
 	AureliaSfx.play("bolt_big", at, 2.0)
 	AureliaSfx.play("bolt_big_thunder", at, 0.0, 0.9)
 	if shattered:

@@ -103,7 +103,7 @@ static func impact(parent: Node, at: Vector3, radius: float, damage_type: int, l
 		Constants.DamageType.LIGHTNING:
 			LightningArc.spawn(parent, at + Vector3(randf_range(-1, 1), 12.0, randf_range(-1, 1)), at, color, 2.0)
 			SpellFx.burst(parent, mid, color, int(24 * scale), Vector2(4, 9), 0.35, Vector2(0.04, 0.1), 160.0, -10.0)
-			SpellFx.ground_mark(parent, at, radius, SpellFx.Mark.CRACKS, Color(0.1, 0.1, 0.12, 0.6), color, 2.5, 0.5)
+			SpellFx.ground_mark(parent, at, radius, SpellFx.Mark.SHOCK, Color(0.1, 0.1, 0.12, 0.6), color, 2.5, 0.5)
 		ENTROPIC:
 			_void_burst(parent, at, radius, color)
 		_:

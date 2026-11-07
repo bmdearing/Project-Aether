@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-11-07 — Ground effects + blood rework (user)
+
+The user disliked the "faded red splotch" and asked for blood, burning, shocked, chilled, decayed and pallid ground to look much better, as design spaces for future skills.
+- **`GroundFx`** (`entities/effects/ground_fx/`): six kinds (BURNING, SHOCKED, CHILLED, DECAYED, PALLID, FISSURE). Each is a lit `Decal` that projects onto slopes and rubble, using albedo, normal and ORM textures, plus an emission decal tinted by the accent colour. The glow cools and flickers: embers breathe and shocked ground spikes with spark arcs. Each kind has ambient particles (flame tongues and embers, cold mist and glints, spores, pale wisps, a dust puff). Burning and shocked patches add a shadowless light, at most 6 at once. At most 40 patches exist; past that the oldest fades. New skills call `GroundFx.spawn(parent, at, radius, kind)`.
+- **Textures** are baked by `tools/ground_fx/bake_ground_fx.gd` into `assets/textures/ground_fx/`: char with glowing cracks, a Lichtenberg burn, frost crust, rot with pustules, a bleached salt crust and earth fissures.
+- **`SpellFx.ground_mark`** now goes through GroundFx, so every existing spell and boss mark gets the new look. The old flat plane remains only for the Compatibility renderer, which has no decals. New marks: `Mark.SHOCK` (lightning callers moved off CRACKS, which is now split earth) and `Mark.PALLID` (Pale Decay leaves drained ground instead of rot). Ground hazards (Scorched Earth, Ember Trail, Permafrost) now keep glowing for 85% of their life, not 1.5 s, so the glow matches the damage. Flame Wall's strip has no ambient particles, since it has its own flames.
+- **Blood**: drops are glossy, stretched along their flight and smaller; the big soft mist blob became a fine spray. Hits leave splat decals on the floor beyond the target a beat later, and sometimes on a wall behind it. Kills leave a pool that spreads out under the body. Splats darken as they dry, last 22 s (pools 30 s), and are capped at 60.
+- Look check: `tests/ui_capture/capture_ground_fx.tscn -- <out_prefix> <ground|blood> <times> [style] [kind_index]`.
+
 ## 2026-11-07 — Accuracy vs enemy Evasion; blue Unique mods (user)
 
 - **Accuracy Rating** (user: "if enemies get evasion, accuracy should be introduced"). An enemy evades a weapon attack with Evasion / (Evasion + Accuracy), at most 60% (`DamageCalculator.enemy_evade_chance()`); spells still can't be evaded. Player Accuracy = (600 + 36 per level + 2 per Agility + flat) x (1 + % increased) (`StatSheet.get_accuracy()`).

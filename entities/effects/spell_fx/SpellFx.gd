@@ -4,7 +4,12 @@ class_name SpellFx
 ## shards, flashes, short light pops, shockwave rings and ground marks.
 ## Everything spawned here frees itself.
 
-enum Mark { SCORCH, FROST, ROT, CRACKS }
+## SCORCH burning, FROST chilled, ROT decayed, CRACKS split earth, SHOCK shocked,
+## PALLID drained pale ground. See GroundFx.
+enum Mark { SCORCH, FROST, ROT, CRACKS, SHOCK, PALLID }
+const MARK_KINDS: Array[GroundFx.Kind] = [GroundFx.Kind.BURNING, GroundFx.Kind.CHILLED, GroundFx.Kind.DECAYED, GroundFx.Kind.FISSURE, GroundFx.Kind.SHOCKED, GroundFx.Kind.PALLID]
+## The flat-plane shader pattern each Mark falls back to without decals.
+const MARK_PLANE: Array[int] = [0, 1, 2, 3, 3, 2]
 
 const RING_SCENE := preload("res://entities/effects/ability_range_effect/AbilityRangeEffect.tscn")
 const MARK_SHADER := preload("res://shaders/spell_ground_mark.gdshader")
@@ -179,7 +184,10 @@ static func shockwave(parent: Node, at: Vector3, radius: float, color: Color, du
 
 ## A mark left on the ground: its accent (embers, frost glints) cools over
 ## `cool` seconds and the whole mark fades out over the last third of `duration`.
-static func ground_mark(parent: Node, at: Vector3, radius: float, pattern: Mark, base: Color, accent: Color, duration: float = 3.0, cool: float = 0.8) -> MeshInstance3D:
+## A GroundFx decal patch; the flat plane below is the OpenGL fallback.
+static func ground_mark(parent: Node, at: Vector3, radius: float, pattern: Mark, base: Color, accent: Color, duration: float = 3.0, cool: float = 0.8, ambient: bool = true) -> Node3D:
+	if GroundFx.supported:
+		return GroundFx.spawn(parent, at, radius, MARK_KINDS[pattern], accent, duration, cool, ambient)
 	var mi := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * radius * 2.0
@@ -188,7 +196,7 @@ static func ground_mark(parent: Node, at: Vector3, radius: float, pattern: Mark,
 	mat.shader = MARK_SHADER
 	mat.set_shader_parameter("base", base)
 	mat.set_shader_parameter("glow", accent)
-	mat.set_shader_parameter("pattern", int(pattern))
+	mat.set_shader_parameter("pattern", MARK_PLANE[pattern])
 	mat.set_shader_parameter("seed", randf() * 10.0)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -44,7 +44,9 @@ static func _ice_pulse(parent: Node, at: Vector3, radius: float) -> void:
 	SpellFx.shards(parent, at + Vector3.UP * 0.3, FROST.lightened(0.2), 18, Vector2(radius * 1.2, radius * 2.0), Vector2(0.05, 0.12), 0.6, 80.0)
 
 static func _entropic_decay(parent: Node, at: Vector3, radius: float, color: Color) -> void:
-	SpellFx.ground_mark(parent, at, radius * 0.95, SpellFx.Mark.ROT, ROT_DARK, ROT_GLOW, 4.5, 2.5)
+	# Pale Decay arrives with the pale colour: drained ground instead of rot.
+	var pale := color.s < 0.2 and color.v > 0.7
+	SpellFx.ground_mark(parent, at, radius * 0.95, SpellFx.Mark.PALLID if pale else SpellFx.Mark.ROT, ROT_DARK, color if pale else ROT_GLOW, 4.5, 2.5)
 	SpellFx.light_pop(parent, at + Vector3.UP, color.lightened(0.3), 1.8, radius * 1.3, 0.6)
 	_outward_ring(parent, at, radius, Color(0.12, 0.05, 0.16, 0.8), 46, 0.6, Vector2(0.8, 1.6), false)
 	# Spores drifting up off the rot.
@@ -68,7 +70,7 @@ static func _entropic_decay(parent: Node, at: Vector3, radius: float, color: Col
 static func _crackle(parent: Node, at: Vector3, radius: float) -> void:
 	SpellFx.light_pop(parent, at + Vector3.UP, SPARK, 3.0, maxf(radius, 3.0) * 1.3, 0.25)
 	SpellFx.burst(parent, at + Vector3.UP * 0.4, SPARK, 26, Vector2(4.0, 8.0), 0.3, Vector2(0.04, 0.09), 90.0, -9.0)
-	SpellFx.ground_mark(parent, at, minf(radius, 3.0) * 0.6, SpellFx.Mark.CRACKS, Color(0.04, 0.04, 0.05, 0.5), SPARK, 2.0, 0.4)
+	SpellFx.ground_mark(parent, at, minf(radius, 3.0) * 0.6, SpellFx.Mark.SHOCK, Color(0.04, 0.04, 0.05, 0.5), SPARK, 2.0, 0.4)
 
 static func _battle_cry(parent: Node, at: Vector3, radius: float) -> void:
 	SpellFx.light_pop(parent, at + Vector3.UP * 1.2, WARCRY, 2.5, radius, 0.5)
