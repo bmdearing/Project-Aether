@@ -65,7 +65,7 @@ const EXPLAIN := {
 	"all_elemental_resistance": "Added to Fire, Cold and Lightning Resistance.",
 	"attack_speed": "Melee weapon attacks are faster. All % increased Attack Speed (with Agility's) is added together. Ranged weapons use Fire Rate instead.",
 	"fire_rate": "Ranged weapons (guns, bows, throwing weapons) attack faster. Replaces Attack Speed for them; Agility still counts.",
-	"added_attack_damage": "Flat damage added to every weapon hit, before Strength, motion value and every other multiplier. Each Ring and Gloves line adds its own range.",
+	"added_attack_damage": "Flat damage added to every weapon hit, before motion value and every % increased or more multiplier. Each Ring and Gloves line adds its own range.",
 	"cast_speed": "Spells with a cast time cast faster.",
 	"move_speed": "You move faster, sprinting included.",
 	"dash_speed": "Your dash covers ground faster.",

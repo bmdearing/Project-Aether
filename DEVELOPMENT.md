@@ -191,12 +191,12 @@ has three stats, **Strength/Agility/Intellect** (v4.8; Prowess/Finesse/
 Resolve before that, and the original six Vitality/Strength/Instinct/
 Arcane/Enigma/Intellect before v3.8). Every stat effect is a percentage,
 regardless of the weapon/ability's own damage type:
-- **Strength**: +1% increased weapon base damage and +4 Life per point.
+- **Strength**: +1% increased Weapon Damage per point (additive with every other % increased for attacks and weapon skills) and +4 Life per point.
 - **Agility**: +1% increased Attack Speed, Evasion and Critical Strike
   Chance per point (each in the same increased% bracket as gear's own
   bonus; attack speed also shortens ability cooldowns via
   `Player.get_action_speed_multiplier()`).
-- **Intellect**: +1% increased spell damage and Ward, plus +3 Mana per point.
+- **Intellect**: +1% increased Spell damage (additive with every other % increased for spells), +0.5% increased Ward and +3 Mana per point.
 
 `Constants.DAMAGE_TYPE_MAIN_STAT` doesn't feed damage; it only picks a
 rolled Slate's Main Stat line. **Mastery and Supercharge were removed**

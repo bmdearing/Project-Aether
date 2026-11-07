@@ -1195,7 +1195,7 @@ func trigger_frost_armor_retaliation(attacker: Enemy) -> void:
 	if not has_frost_armor() or _frost_armor_ability == null or attacker == null or _frost_armor_burst_cd > 0.0:
 		return
 	_frost_armor_burst_cd = FROST_ARMOR_BURST_COOLDOWN
-	var mult := 1.0 + _player.stat_sheet.get_misc_bonus("increased_retaliation_damage") / 100.0
+	var mult := StatSheet.fold_increased(_frost_armor_ability.increased_percent(_player.stat_sheet), _player.stat_sheet.get_misc_bonus("increased_retaliation_damage"))
 	# The burst hits everything within the ability's radius, and always the attacker.
 	var centre := _player.global_position
 	var radius := _frost_armor_ability.get_radius(_player.stat_sheet)

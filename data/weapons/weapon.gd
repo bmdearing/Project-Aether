@@ -286,19 +286,13 @@ func get_local_crit_chance() -> float:
 
 ## Shared groundwork for predict_damage()/roll_damage(), for one base
 ## damage value within the weapon's range.
-## v4.8: damage = base x (1 + Strength%) x MV x increased x more, for every
-## damage type. v4.10: x this weapon's local increased Weapon Damage too.
+## damage = base x local increased x quality x MV x (1 + all increased,
+## Strength's included) x more, for every damage type.
 func _base_hit(base: float, motion_value: float, stat_sheet: StatSheet) -> Dictionary:
 	var damage_type := get_damage_type()
 	base += stat_sheet.added_damage_from_mana("mana_as_weapon_damage")
-	var boosted_base := base * (1.0 + stat_sheet.get_strength_weapon_multiplier()) * get_local_multiplier("local_increased_weapon_damage") * get_quality_multiplier()
-	# Section 10's Chain Bonus System, stored as a raw fraction on StatSheet,
-	# converted to the percent-units DamageCalculator.calculate() expects
-	# (each entry "e.g. 8.0 for 8%").
-	var increased: Array[float] = [
-		stat_sheet.get_chain_bonus(damage_type) * 100.0,
-		stat_sheet.get_increased_damage_percent(damage_type, true),
-	]
+	var boosted_base := base * get_local_multiplier("local_increased_weapon_damage") * get_quality_multiplier()
+	var increased: Array[float] = [increased_percent(stat_sheet)]
 	var result: DamageCalculator.DamageResult = DamageCalculator.calculate(
 		boosted_base, motion_value, increased, [stat_sheet.outgoing_more_multiplier(damage_type)], damage_type
 	)
@@ -307,6 +301,13 @@ func _base_hit(base: float, motion_value: float, stat_sheet: StatSheet) -> Dicti
 		"crit_chance": DamageCalculator.get_crit_chance(get_local_crit_chance(), stat_sheet.finesse_crit_bonus),
 		"crit_damage_multiplier": stat_sheet.get_crit_damage_multiplier(),
 	}
+
+## The hit's whole "% increased" pool in percent: Chain Bonus, Strength and
+## every gear/Slate increase for its damage type.
+func increased_percent(stat_sheet: StatSheet) -> float:
+	var damage_type := get_damage_type()
+	return stat_sheet.get_chain_bonus(damage_type) * 100.0 + stat_sheet.get_strength_weapon_multiplier() * 100.0 \
+		+ stat_sheet.get_increased_damage_percent(damage_type, true)
 
 ## Expected-value blend (not a random roll): the range midpoint (exact,
 ## since damage is linear in base and the roll is uniform) with crit.
@@ -331,4 +332,5 @@ func roll_damage(motion_value: float, stat_sheet: StatSheet, force_crit: bool = 
 		return {"final_damage": 0.0, "is_critical": false, "crit_multiplier": 1.0}
 	var r := get_hit_range(stat_sheet)
 	var hit := _base_hit(randf_range(r.x, r.y), motion_value, stat_sheet)
+	stat_sheet.note_hit_increased(get_damage_type(), increased_percent(stat_sheet))
 	return DamageCalculator.apply_crit(hit["base_damage"], 1.0 if force_crit else hit["crit_chance"], hit["crit_damage_multiplier"])

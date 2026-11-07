@@ -7,6 +7,20 @@ there. Most recent first.
 
 ---
 
+## 2026-11-07 — Damage multiplier audit: every "increased" is additive (user)
+
+The user asked why a level 44 weapon still kills AL77 mobs, then for a full check of the damage multipliers. Several stats said "increased" but multiplied the hit on their own, so balancing had been done against inflated numbers. The rule (Master v3 Damage Formula) is that increases share one additive pool and "more" multipliers stack. These broke it:
+
+- **Strength** multiplied the weapon base separately (`Weapon._base_hit`). It is now part of the attack's increased pool, as the character sheet already said. Zeo (L79, 355 Strength) drops from ~89k to ~34k per Rapier hit (x0.38); an AL77 T9 standard white goes from <1 hit to ~2.2.
+- **Intellect** did the same for spells (`Ability._base_hit`). It now sits in the spell's increased pool.
+- **Increased Riposte damage**, **increased Minion damage** (Spider, Wraith) and Frost Armor's **increased Retaliation damage** multiplied the finished hit. They now fold into that hit's pool (`StatSheet.fold_increased()`: (1 + pool + extra) / (1 + pool)). Block retaliation is unchanged: its base is the monster's hit, which has no pool.
+- **Conditional increases** (vs Ailments, while moving, at range, vs Staggered, after melee, Armament to Battle's per-Ailment) dealt an extra hit of amount x %. The extra is now sized as if the % had been in the hit's pool.
+- **Increased Ailment damage** (Ignite, Bleed, Aetherburn, Forbidden Flame) multiplied a DoT built from the finished hit. It now joins that hit's pool; DoT Multiplier stays the "more", as Patch v4.0 says. Both fixes use the pool of the player's latest rolled hit of that damage type (`StatSheet.note_hit_increased()`), or the attack pool before any roll.
+- **Increased Area damage** never reached Area weapon Skills. It now folds into their pool (`Ability.skill_more()`).
+- **Intellect's Ward text** said +1% per point; the code gives +0.5% (`WARD_PER_INTELLECT`). The text is fixed and the number kept.
+
+Checked and left as designed: Chain Bonus (increased), Mastery, Uniques, perks, skill web, twists, overcap, Inner Power, Tempered Edge, counter and combo finisher (more); local increased Weapon Damage and quality scale the base (the usual local-mod rule); crit damage is (150% + Crit Multiplier) x (1 + increased Crit Damage), as the Master doc says; damage-taken effects on enemies (Shock and the like) stay separate. Open for the user: a head hit both always crits and gets the critical-spot multiplier.
+
 ## 2026-11-07 — Sockets, Fate Board panel, minimap loot, enemy feel (user)
 
 - **Socket caps** (user): one-handers, off-hands, shields, helmets, gloves and body armour 2 (were 3-4); two-handed weapons 4 (were 6). Boots, belts, amulets 2 and rings 1 unchanged. Old items keep what they have.

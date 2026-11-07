@@ -3,9 +3,10 @@ class_name DamageCalculator
 ## Damage formula:
 ##   Final Damage = Base x Motion Value x (1 + sum Increased%) x
 ##     product(More multipliers)
-## Callers fold attributes into the base first:
-##   Weapon._base_hit(): base = weapon base x (1 + Str%) x local Weapon Damage x quality.
-##   Ability._base_hit(): base = spell base x (1 + Int%).
+## Weapon._base_hit() folds only local Weapon Damage and quality into the base.
+## Strength (attacks) and Intellect (spells) are ordinary increases in the
+## pool. Increases learnt after the roll (Riposte, Minion, Ailment,
+## conditional) join it through StatSheet.fold_increased().
 ## Increased% is an additive pool, More multipliers stack multiplicatively.
 
 class DamageResult:

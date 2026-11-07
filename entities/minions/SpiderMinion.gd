@@ -225,7 +225,7 @@ func _nearest_enemy() -> Enemy:
 
 func _bite(enemy: Enemy) -> void:
 	var hit := ability.roll_damage(player.stat_sheet)
-	var damage: float = float(hit["final_damage"]) * (1.0 + player.stat_sheet.get_misc_bonus("minion_damage") / 100.0)
+	var damage: float = float(hit["final_damage"]) * StatSheet.fold_increased(ability.increased_percent(player.stat_sheet), player.stat_sheet.get_misc_bonus("minion_damage"))
 	if not enemy.take_damage(damage, ability.damage_type, true):
 		return
 	# Web: Venom - bites Unravel and sting for VENOM_SHARE more as Entropic.

@@ -76,7 +76,7 @@ const STAT_NAME := {
 const STAT_GLOSSARY := {
 	Stat.STRENGTH: "+1% increased Weapon Damage, +4 Life per point.",
 	Stat.AGILITY: "+1% increased Attack Speed, +1% increased Evasion, +1% increased Critical Strike Chance per point.",
-	Stat.INTELLECT: "+1% increased Spell Damage, +3 Mana, +1% increased Ward per point.",
+	Stat.INTELLECT: "+1% increased Spell Damage, +3 Mana, +0.5% increased Ward per point.",
 }
 
 # Status effect -> damage type, used for its color.

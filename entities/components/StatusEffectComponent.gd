@@ -256,12 +256,24 @@ func try_apply(effect_id: String, source: Node, hit_damage: float, base_chance: 
 func roll_gear_ailments(source: Node, hit_damage: float, damage_type: int, skip: Array = []) -> void:
 	if not source is Player:
 		return
+	_ailment_hit_type = damage_type
 	for effect_id in GEAR_PROC_AILMENTS:
 		if skip.has(effect_id) or skip.has("enhanced:" + effect_id) or not damage_can_cause(effect_id, damage_type):
 			continue
 		var chance := get_chance_bonus(source, effect_id)
 		if chance > 0.0 and randf() < chance:
 			apply_effect(effect_id, source, hit_damage)
+	_ailment_hit_type = -1
+
+## The damage type of the hit applying gear Ailments right now, -1 outside
+## roll_gear_ailments() (then the Ailment's own type stands in).
+var _ailment_hit_type := -1
+
+func _ailment_pool_type(effect_id: String) -> int:
+	if _ailment_hit_type >= 0:
+		return _ailment_hit_type
+	var types: Array = AILMENT_DAMAGE_TYPES.get(effect_id.trim_prefix("enhanced:"), [Constants.DamageType.FIRE])
+	return types[0]
 
 ## hit_damage sets Ignite/Bleed's DoT total; other effects ignore it.
 func apply_effect(effect_id: String, source: Node = null, hit_damage: float = 0.0) -> void:
@@ -586,7 +598,10 @@ func _ailment_damage_multiplier(source: Node, effect_id: String) -> float:
 	if player == null or player.stat_sheet == null:
 		return 1.0
 	var more := 1.0 + player.unique_effects.value(UniqueEffects.MORE_AILMENT_DAMAGE) / 100.0 if player.unique_effects else 1.0
-	return (1.0 + player.stat_sheet.get_ailment_damage_bonus(effect_id)) * (1.0 + player.stat_sheet.get_dot_multiplier()) * more
+	# The Ailment grows from the finished hit, so its increased Ailment damage
+	# joins that hit's increased pool; DoT Multiplier is the "more".
+	var increased := StatSheet.fold_increased(player.stat_sheet.hit_increased_percent(_ailment_pool_type(effect_id)), player.stat_sheet.get_ailment_damage_bonus(effect_id) * 100.0)
+	return increased * (1.0 + player.stat_sheet.get_dot_multiplier()) * more
 
 func _expire(effect_id: String) -> void:
 	_timers.erase(effect_id)

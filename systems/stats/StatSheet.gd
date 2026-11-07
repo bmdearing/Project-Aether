@@ -52,7 +52,8 @@ func set_slate_bonus(bonus: Dictionary) -> void:
 func get_max_life_bonus() -> float:
 	return get_stat(Constants.Stat.STRENGTH) * 4.0
 
-## Strength: +1% increased weapon base damage per point (Weapon._base_hit()).
+## Strength: +1% increased Weapon Damage per point, in the same additive
+## bucket as every other % increased (Weapon._base_hit()).
 func get_strength_weapon_multiplier() -> float:
 	return get_stat(Constants.Stat.STRENGTH) * 0.01
 
@@ -76,7 +77,8 @@ func get_crit_chance_from_stats() -> float:
 func get_attack_speed_from_stats() -> float:
 	return get_stat(Constants.Stat.AGILITY) * 0.01
 
-## Intellect: +1% increased spell damage per point (Ability._increased_percents()).
+## Intellect: +1% increased Spell damage per point, in the spell's additive
+## increased pool (Ability._increased_percents()).
 func get_spell_power_from_stats() -> float:
 	return get_stat(Constants.Stat.INTELLECT) * 0.01
 
@@ -176,6 +178,29 @@ func unique_damage_multiplier(damage_type: int) -> float:
 ## The player's StatusEffectComponent (set by Player): Pallid and Meager on
 ## the player lower the damage they deal.
 var status_effects: StatusEffectComponent
+
+## DamageType -> the % increased pool of the player's latest rolled hit of
+## that type (Weapon/Ability.roll_damage()). Effects that only learn their
+## increase after the hit (Ailments, conditional "increased damage vs ...")
+## fold it into this pool instead of multiplying on top.
+var _hit_increased: Dictionary = {}
+
+func note_hit_increased(damage_type: int, percent: float) -> void:
+	_hit_increased[damage_type] = percent
+
+## The latest hit's increased pool for damage_type, or the attack pool when
+## nothing of that type has been rolled yet.
+func hit_increased_percent(damage_type: int) -> float:
+	if _hit_increased.has(damage_type):
+		return _hit_increased[damage_type]
+	return get_chain_bonus(damage_type) * 100.0 + get_strength_weapon_multiplier() * 100.0 + get_increased_damage_percent(damage_type, true)
+
+## The factor that adds extra_percent to a hit whose increased pool was
+## pool_percent: (1 + pool + extra) / (1 + pool). Keeps every "increased"
+## additive even when it is applied after the hit was rolled.
+static func fold_increased(pool_percent: float, extra_percent: float) -> float:
+	var pool := maxf(1.0 + pool_percent / 100.0, 0.01)
+	return maxf(pool + extra_percent / 100.0, 0.0) / pool
 
 ## Fate Board Mastery per damage type, as a fraction (0.3 = 30% more), from
 ## ChainCalculator.mastery_by_tag().

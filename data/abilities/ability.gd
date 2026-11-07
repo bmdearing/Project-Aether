@@ -264,6 +264,7 @@ func get_upgrade_aether_cost() -> int:
 func _increased_percents(stat_sheet: StatSheet) -> Array[float]:
 	var increased: Array[float] = [
 		stat_sheet.get_chain_bonus(damage_type) * 100.0,
+		stat_sheet.get_spell_power_from_stats() * 100.0,
 		stat_sheet.get_misc_bonus("increased_spell_damage"),
 		stat_sheet.conduit_spell_damage_bonus,
 		stat_sheet.get_increased_damage_percent(damage_type, false),
@@ -274,6 +275,17 @@ func _increased_percents(stat_sheet: StatSheet) -> Array[float]:
 		increased.append(stat_sheet.get_misc_bonus("increased_area_damage"))
 	return increased
 
+## This ability's whole increased pool in percent: a spell's own, or for a
+## Skill its weapon's.
+func increased_percent(stat_sheet: StatSheet) -> float:
+	if is_skill:
+		var w := skill_weapon()
+		return w.increased_percent(stat_sheet) if w else 0.0
+	var total := 0.0
+	for pct in _increased_percents(stat_sheet):
+		total += pct
+	return total
+
 ## Share of flat added damage a hit of this spell gets: its own level 1 base
 ## against ADDED_DAMAGE_REFERENCE, so fast small hits (Spark) get less per hit.
 const ADDED_DAMAGE_REFERENCE := 30.0
@@ -283,8 +295,6 @@ func added_damage_effectiveness() -> float:
 
 func _base_hit(base_damage: float, stat_sheet: StatSheet) -> Dictionary:
 	base_damage += stat_sheet.added_damage_from_mana("mana_as_spell_damage") * added_damage_effectiveness()
-	# Intellect multiplies the base on its own, like Strength does for weapons.
-	base_damage *= 1.0 + stat_sheet.get_spell_power_from_stats()
 	var more: Array[float] = [1.0 + get_levels_over_cap(stat_sheet) * OVERCAP_MORE_DAMAGE, extra_more, stat_sheet.outgoing_more_multiplier(damage_type), 1.0 + web_value(SkillWeb.MORE_DAMAGE) / 100.0, web_twist_more()]
 	var result: DamageCalculator.DamageResult = DamageCalculator.calculate(
 		base_damage, 1.0, _increased_percents(stat_sheet), more, damage_type
@@ -334,6 +344,7 @@ func roll_damage(stat_sheet: StatSheet) -> Dictionary:
 		return _roll_skill(stat_sheet)
 	var r := get_base_damage_range(stat_sheet)
 	var hit := _base_hit(randf_range(r.x, r.y), stat_sheet)
+	stat_sheet.note_hit_increased(damage_type, increased_percent(stat_sheet))
 	return DamageCalculator.apply_crit(hit["base_damage"], hit["crit_chance"], hit["crit_damage_multiplier"])
 
 ## ---- Skill damage: the main-hand weapon's hit (every attack modifier and
@@ -347,8 +358,15 @@ const SKILL_MOTION_PER_LEVEL := 0.03
 func skill_motion(weapon: Weapon, stat_sheet: StatSheet = null) -> float:
 	return PlayerMeleeAttack.WEAPON_TYPE_MOTION_VALUE.get(weapon.weapon_type, 2.0) * skill_motion_value * (1.0 + SKILL_MOTION_PER_LEVEL * (get_effective_level(stat_sheet) - 1))
 
+## The Skill's "more" damage, times increased Area damage folded into the
+## weapon's increased pool for an Area Skill.
 func skill_more(stat_sheet: StatSheet) -> float:
-	return (1.0 + get_levels_over_cap(stat_sheet) * OVERCAP_MORE_DAMAGE) * extra_more * (1.0 + web_value(SkillWeb.MORE_DAMAGE) / 100.0) * web_twist_more()
+	var more := (1.0 + get_levels_over_cap(stat_sheet) * OVERCAP_MORE_DAMAGE) * extra_more * (1.0 + web_value(SkillWeb.MORE_DAMAGE) / 100.0) * web_twist_more()
+	if has_tag(TAG_AREA) and stat_sheet:
+		var w := skill_weapon()
+		if w:
+			more *= StatSheet.fold_increased(w.increased_percent(stat_sheet), stat_sheet.get_misc_bonus("increased_area_damage"))
+	return more
 
 ## The player's main-hand weapon as this Skill's damage type, or null when
 ## it can't use the Skill.

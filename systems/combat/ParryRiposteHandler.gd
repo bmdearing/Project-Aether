@@ -136,8 +136,8 @@ func execute_riposte(target: Enemy, weapon: Weapon, base_motion_value: float, da
 	var hit := weapon.roll_damage(base_motion_value * RIPOSTE_MOTION_VALUE_MULTIPLIER, player.stat_sheet)
 	player.stat_sheet.finesse_crit_bonus = original_crit_bonus
 
-	# Patch v4.0 "Increased Riposte Damage" - flat % on top of the whole roll.
-	var final_damage: float = hit["final_damage"] * (1.0 + player.stat_sheet.get_misc_bonus("increased_riposte_damage") / 100.0)
+	# "Increased Riposte Damage" joins the hit's own increased pool.
+	var final_damage: float = hit["final_damage"] * StatSheet.fold_increased(weapon.increased_percent(player.stat_sheet), player.stat_sheet.get_misc_bonus("increased_riposte_damage"))
 	# Counterstrike: bonus damage equal to a share of the Riposte's own hit.
 	final_damage += hit["final_damage"] * player.stat_sheet.get_misc_bonus("riposte_counter_damage") / 100.0
 

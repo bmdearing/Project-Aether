@@ -104,8 +104,10 @@ func _on_damage_dealt(source: Node, target: Node, amount: float, damage_type: in
 		return
 	var percent := conditional_percent(enemy, amount)
 	if percent > 0.0:
+		# Joins the hit's own increased pool rather than multiplying on top.
+		var extra := amount * (StatSheet.fold_increased(_player.stat_sheet.hit_increased_percent(damage_type), percent) - 1.0)
 		_in_extra_hit = true
-		enemy.take_damage(amount * percent / 100.0, damage_type, false, false, false, true)
+		enemy.take_damage(extra, damage_type, false, false, false, true)
 		_in_extra_hit = false
 
 func _on_enemy_died(_enemy: Node) -> void:

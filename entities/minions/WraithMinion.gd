@@ -169,7 +169,7 @@ func _nearest_enemy() -> Enemy:
 ## drank, and increased by minion damage.
 func strike_damage() -> Dictionary:
 	var hit := ability.roll_damage(player.stat_sheet)
-	var mult := (1.0 + stacks * MORE_PER_STACK) * (1.0 + player.stat_sheet.get_misc_bonus("minion_damage") / 100.0) * damage_share
+	var mult := (1.0 + stacks * MORE_PER_STACK) * StatSheet.fold_increased(ability.increased_percent(player.stat_sheet), player.stat_sheet.get_misc_bonus("minion_damage")) * damage_share
 	return {"final_damage": float(hit["final_damage"]) * mult, "is_critical": hit["is_critical"]}
 
 func _strike(enemy: Enemy) -> void:
