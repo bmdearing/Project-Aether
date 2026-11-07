@@ -53,6 +53,8 @@ static func run(tree: SceneTree) -> void:
 		SpellFx.shockwave(scene, spot, 2.0, color)
 		SpellFx.sweep(scene, spot, Vector3.FORWARD, 3.0, 50.0, color)
 		LightningArc.spawn(scene, spot + Vector3.UP * 0.5, spot + Vector3(1, 2, 0), color)
+	GroundFx.warm(scene, spot)
+	BloodFx.warm_sounds()
 	# Boss effects, silently: impacts, wind-up glows, hazard auras, bolt dressing.
 	var holders: Array[Node] = []
 	for type in [Constants.DamageType.FIRE, Constants.DamageType.COLD, Constants.DamageType.LIGHTNING, Constants.DamageType.ENTROPIC, Constants.DamageType.KINETIC]:

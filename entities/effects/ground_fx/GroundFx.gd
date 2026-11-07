@@ -55,6 +55,22 @@ static func texture(name: String) -> Texture2D:
 		_tex[name] = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	return _tex[name]
 
+## Loads every kind's textures (and blood's) and draws one short patch of
+## each kind at `at`, so no first spawn loads from disk mid-fight (~20 ms).
+## SpellWarmup calls this behind the loading screen.
+static func warm(parent: Node, at: Vector3) -> void:
+	for n in NAMES:
+		for layer in ["_albedo", "_normal", "_orm", "_emission"]:
+			texture(n + layer)
+	var v := 0
+	while texture("blood_%d_albedo" % v):
+		texture("blood_%d_normal" % v)
+		texture("blood_%d_orm" % v)
+		v += 1
+	if supported:
+		for k in Kind.values():
+			spawn(parent, at, 1.5, k as Kind, Color(0, 0, 0, 0), 0.3, 0.1)
+
 ## `accent` with alpha 0 uses the kind's own colour. `cool`: seconds the glow
 ## takes to die down; the patch fades over the last third of `duration`.
 static func spawn(parent: Node, at: Vector3, patch_radius: float, what: Kind, tint: Color = Color(0, 0, 0, 0), lasts: float = 3.0, cool_seconds: float = 0.8, ambient: bool = true) -> GroundFx:

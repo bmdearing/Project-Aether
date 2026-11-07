@@ -39,6 +39,13 @@ static func _sounds(prefix: String, count: int) -> Array[AudioStream]:
 			found.append(load(path))
 	return found
 
+## Loads the gore sounds once; SpellWarmup calls it so the first hit doesn't.
+static func warm_sounds() -> void:
+	if _flesh.is_empty():
+		_flesh = _sounds("melee_flesh_hit", 5)
+		_gore = _sounds("gore_splat", 5)
+		_bone = _sounds("bone_break", 6)
+
 static func _play(arr: Array[AudioStream], at: Vector3, volume_db: float) -> void:
 	if not arr.is_empty():
 		AudioManager.play_at(arr.pick_random(), at, volume_db)
@@ -56,10 +63,7 @@ static func hit(target: Enemy, dir: Vector3, weight: float = 1.0, killed: bool =
 		SpellFx.burst(parent, at, SPARK, int(10 * weight), Vector2(3, 7), 0.25, Vector2(0.03, 0.07), 60.0, -12.0).direction = dir
 		SpellFx.shards(parent, at, GRIT, int(6 * weight), Vector2(2, 5), Vector2(0.04, 0.1), 0.6, 60.0, false).direction = dir + Vector3.UP * 0.5
 		return
-	if _flesh.is_empty():
-		_flesh = _sounds("melee_flesh_hit", 5)
-		_gore = _sounds("gore_splat", 5)
-		_bone = _sounds("bone_break", 6)
+	warm_sounds()
 	var speed := _exit_speed(weight)
 	# Out of the far side along the blow, in a tight cone.
 	_spray(parent, at, dir, int(12 * weight), speed, SPRAY_CONE, EXIT_LIFT)
