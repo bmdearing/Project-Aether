@@ -9,9 +9,9 @@ there. Most recent first.
 
 ## 2026-11-07 — Gain as Extra damage (user)
 
-- New hook: **Gain X% of Damage as Extra Fire / Cold / Lightning Damage** (`gain_as_extra_*`, `StatSheet.get_extra_damage_gain()`). It's worked out from the hit after conversion and added on top as extra parts, each mitigated as its own type in `Enemy.take_damage()`. Hits only, not DoT ticks, same as conversion.
+- New hook: **Gain X% of Damage as Extra <Type> Damage** for all nine damage types (Kinetic, Piercing, Explosive, Fire, Cold, Lightning, Aetheric, Entropic, Pale) (`gain_as_extra_*`, `StatSheet.get_extra_damage_gain()`). It's worked out from the hit after conversion and added on top as extra parts, each mitigated as its own type in `Enemy.take_damage()`. Hits only, not DoT ticks, same as conversion.
 - It can't count itself (user): a part never gains extra of its own type (Fire doesn't gain extra Fire), and the extra damage is never a source for more extra, so several Gain mods don't stack off each other.
-- Rolls on gloves, amulets and rings at 7-10% (Tier 1), with the matching element's brand tag. Numbers unconfirmed.
+- Rolls on gloves, amulets and rings at 7-10% (Tier 1), with the matching type's brand tag. Numbers unconfirmed.
 
 ## 2026-11-07 — Permafrost ground, Aurelia ground, embers (user)
 

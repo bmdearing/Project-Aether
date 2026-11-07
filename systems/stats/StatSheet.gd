@@ -409,11 +409,17 @@ func get_damage_conversion(damage_type: Constants.DamageType) -> Dictionary:
 		split[damage_type] = float(split.get(damage_type, 0.0)) + kept
 	return split
 
-## "Gain X% of Damage as Extra <Element> Damage".
+## "Gain X% of Damage as Extra <Type> Damage", one key per damage type.
 const GAIN_AS_EXTRA_KEYS := {
+	"gain_as_extra_kinetic": Constants.DamageType.KINETIC,
+	"gain_as_extra_piercing": Constants.DamageType.PIERCING,
+	"gain_as_extra_explosive": Constants.DamageType.EXPLOSIVE,
 	"gain_as_extra_fire": Constants.DamageType.FIRE,
 	"gain_as_extra_cold": Constants.DamageType.COLD,
 	"gain_as_extra_lightning": Constants.DamageType.LIGHTNING,
+	"gain_as_extra_aetheric": Constants.DamageType.AETHERIC,
+	"gain_as_extra_entropic": Constants.DamageType.ENTROPIC,
+	"gain_as_extra_pale": Constants.DamageType.PALE,
 }
 
 ## Extra damage added on top of a hit, from its post-conversion split

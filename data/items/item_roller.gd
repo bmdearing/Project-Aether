@@ -277,9 +277,15 @@ const AFFIX_POOL := [
 	{"stat_key": "convert_elemental_to_entropic", "tier1_min": 26.0, "tier1_max": 32.0, "desc": "%d%% of Elemental Damage converted to Entropic", "applies_to": ["armor", "item"], "slots": [2, 9, 11], "brand_tags": ["entropic"]},
 	{"stat_key": "convert_elemental_to_pale", "tier1_min": 26.0, "tier1_max": 32.0, "desc": "%d%% of Elemental Damage converted to Pale", "applies_to": ["armor", "item"], "slots": [2, 9, 11], "brand_tags": ["pale"]},
 	# Gain as extra (StatSheet.get_extra_damage_gain()): added on top, never from itself.
+	{"stat_key": "gain_as_extra_kinetic", "tier1_min": 7.0, "tier1_max": 10.0, "desc": "Gain %d%% of Damage as Extra Kinetic Damage", "applies_to": ["armor", "item"], "slots": [2, 9, 11], "brand_tags": ["kinetic"]},
+	{"stat_key": "gain_as_extra_piercing", "tier1_min": 7.0, "tier1_max": 10.0, "desc": "Gain %d%% of Damage as Extra Piercing Damage", "applies_to": ["armor", "item"], "slots": [2, 9, 11], "brand_tags": ["piercing"]},
+	{"stat_key": "gain_as_extra_explosive", "tier1_min": 7.0, "tier1_max": 10.0, "desc": "Gain %d%% of Damage as Extra Explosive Damage", "applies_to": ["armor", "item"], "slots": [2, 9, 11], "brand_tags": ["explosive"]},
 	{"stat_key": "gain_as_extra_fire", "tier1_min": 7.0, "tier1_max": 10.0, "desc": "Gain %d%% of Damage as Extra Fire Damage", "applies_to": ["armor", "item"], "slots": [2, 9, 11], "brand_tags": ["fire"]},
 	{"stat_key": "gain_as_extra_cold", "tier1_min": 7.0, "tier1_max": 10.0, "desc": "Gain %d%% of Damage as Extra Cold Damage", "applies_to": ["armor", "item"], "slots": [2, 9, 11], "brand_tags": ["cold"]},
 	{"stat_key": "gain_as_extra_lightning", "tier1_min": 7.0, "tier1_max": 10.0, "desc": "Gain %d%% of Damage as Extra Lightning Damage", "applies_to": ["armor", "item"], "slots": [2, 9, 11], "brand_tags": ["lightning"]},
+	{"stat_key": "gain_as_extra_aetheric", "tier1_min": 7.0, "tier1_max": 10.0, "desc": "Gain %d%% of Damage as Extra Aetheric Damage", "applies_to": ["armor", "item"], "slots": [2, 9, 11], "brand_tags": ["aetheric"]},
+	{"stat_key": "gain_as_extra_entropic", "tier1_min": 7.0, "tier1_max": 10.0, "desc": "Gain %d%% of Damage as Extra Entropic Damage", "applies_to": ["armor", "item"], "slots": [2, 9, 11], "brand_tags": ["entropic"]},
+	{"stat_key": "gain_as_extra_pale", "tier1_min": 7.0, "tier1_max": 10.0, "desc": "Gain %d%% of Damage as Extra Pale Damage", "applies_to": ["armor", "item"], "slots": [2, 9, 11], "brand_tags": ["pale"]},
 
 
 	# Armour Base Specific Mods
