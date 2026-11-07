@@ -746,9 +746,8 @@ func _take_damage_single(amount: float, damage_type: Constants.DamageType, sourc
 		# "% of Armour applies to Elemental": that share of Armour, through
 		# the physical curve, on top of Resistance (Elemental only).
 		if category == Constants.DamageCategory.ELEMENTAL:
-			var armor_to_elemental_pct := stat_sheet.get_misc_bonus("armor_to_elemental") / 100.0
-			if armor_to_elemental_pct > 0.0 and equipment:
-				var bonus_armor := equipment.get_total_armor() * armor_to_elemental_pct
+			var bonus_armor := armor_applied_to(damage_type)
+			if bonus_armor > 0.0:
 				mitigated *= (1.0 - DamageCalculator.player_physical_mitigation(bonus_armor, mitigated, _attacker_level(source)))
 		mitigated *= (1.0 - stat_sheet.get_reduced_damage_taken(category))
 		if status_effects.has_effect("stone_skin"):
@@ -768,6 +767,15 @@ func _take_damage_single(amount: float, damage_type: Constants.DamageType, sourc
 	var overflow := ward.absorb(mitigated)
 	health.apply_damage(overflow)
 	EventBus.damage_dealt.emit(source, self, mitigated, damage_type, false, false)
+
+## Gear Armour that also reduces hits of this Elemental type:
+## armor_to_elemental plus an optional per-element armor_to_<element> share.
+func armor_applied_to(damage_type: Constants.DamageType) -> float:
+	if equipment == null or Constants.DAMAGE_TYPE_CATEGORY.get(damage_type) != Constants.DamageCategory.ELEMENTAL:
+		return 0.0
+	var element_key := "armor_to_%s" % String(Constants.DAMAGE_TYPE_NAME.get(damage_type, "")).to_lower()
+	var pct := (stat_sheet.get_misc_bonus("armor_to_elemental") + stat_sheet.get_misc_bonus(element_key)) / 100.0
+	return equipment.get_total_armor() * pct if pct > 0.0 else 0.0
 
 ## The level whose damage scale a hit is measured against (Armour): the
 ## attacking monster's, else the current area's.

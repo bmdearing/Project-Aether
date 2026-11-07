@@ -66,7 +66,8 @@ static func refresh(offense_list: VBoxContainer, defense_list: VBoxContainer, mi
 	_add(defense_list, "Max Health", "%.0f" % player.health.max_health)
 	_add(defense_list, "Life Regen", "%.1f/s" % player.health.regen_per_second)
 	_add(defense_list, "Max Ward", "%.0f" % player.ward.max_ward)
-	_add(defense_list, "Armor", "%.0f" % (player.equipment.get_total_armor() if player.equipment else 0.0))
+	var armor := player.equipment.get_total_armor() if player.equipment else 0.0
+	_add(defense_list, "Armor", "%.0f" % armor, _armor_tooltip(player, armor))
 	# StatSheet.get_resistance() already includes gear and the all-elemental
 	# bonus; Esoteric is one shared bucket, so any of its 3 damage types reads it.
 	for pair in [["Fire", Constants.DamageType.FIRE], ["Cold", Constants.DamageType.COLD], ["Lightning", Constants.DamageType.LIGHTNING], ["Esoteric", Constants.DamageType.AETHERIC]]:
@@ -137,6 +138,15 @@ static func _accuracy_tooltip(accuracy: float) -> String:
 	for pair in [["Low Evasion (40)", 40.0], ["Average (80)", 80.0], ["Evasive, e.g. Duelist (160)", 160.0]]:
 		var evasion := DamageCalculator.enemy_evasion_at_level(pair[1], GameState.player_level)
 		lines.append("  %s: %.1f%% evade" % [pair[0], DamageCalculator.enemy_evade_chance(evasion, accuracy) * 100.0])
+	return "\n".join(lines)
+
+## Armour's explanation plus how much of it also reduces each Elemental type.
+static func _armor_tooltip(player: Player, armor: float) -> String:
+	var lines := PackedStringArray([STAT_TOOLTIPS["Armor"]])
+	for type in [Constants.DamageType.FIRE, Constants.DamageType.COLD, Constants.DamageType.LIGHTNING]:
+		var applied := player.armor_applied_to(type)
+		var pct := applied / armor * 100.0 if armor > 0.0 else 0.0
+		lines.append("%s Armour applies to %s damage (%.0f%%)" % [BossHealthBar._with_commas(roundi(applied)), Constants.DAMAGE_TYPE_NAME[type], pct])
 	return "\n".join(lines)
 
 ## Patch v4.4: Evasion's tooltip states what the rating actually means.
