@@ -7,6 +7,10 @@ there. Most recent first.
 
 ---
 
+## 2026-11-07 — Faster Figment bosses (user)
+
+- Figment bosses felt slow. They walked at 1.3-1.8 m/s against 3.5-5 m/s for regular monsters. Base speeds now run 2.6-3.2 m/s (`FigmentBoss.PROFILES`): melee bosses get about double, and the two ranged ones (Cold, Aetheric) go to 2.6. Map movement-speed mods still stack on top.
+
 ## 2026-11-07 — Frost Adept runs Aurelia's animations (user)
 
 The user found the Frost Adept's model didn't work right, and asked whether Aurelia's animations could drive it instead of removing the mob.

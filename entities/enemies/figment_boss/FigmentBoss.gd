@@ -24,7 +24,7 @@ const PHASE_TWO_AT := 0.5
 const PROFILES := {
 	"chieftain": {
 		"name": "Figment Chieftain", "definition": "unchartered_chieftain", "scale": 1.5,
-		"damage_type": Constants.DamageType.KINETIC, "move_speed": 1.4, "stop_distance": 2.6,
+		"damage_type": Constants.DamageType.KINETIC, "move_speed": 2.8, "stop_distance": 2.6,
 		"opener": "rally",
 		"abilities": [
 			{"id": "cleaving_leap", "display_name": "Cleaving Leap", "kind": BossAbility.Kind.CHARGE, "cooldown": 9.0, "telegraph": 1.0, "damage_mult": 1.5, "min_range": 5.0, "max_range": 14.0},
@@ -37,7 +37,7 @@ const PROFILES := {
 	},
 	"adjudicator": {
 		"name": "The Adjudicator", "definition": "directorate_adjudicator", "scale": 1.45,
-		"damage_type": Constants.DamageType.KINETIC, "move_speed": 1.3, "stop_distance": 2.6,
+		"damage_type": Constants.DamageType.KINETIC, "move_speed": 2.7, "stop_distance": 2.6,
 		"opener": "verdict",
 		"abilities": [
 			{"id": "hammer_of_judgement", "display_name": "Hammer of Judgement", "kind": BossAbility.Kind.BLAST, "cooldown": 6.0, "telegraph": 1.2, "radius": 3.0, "damage_mult": 1.6, "max_range": 18.0},
@@ -50,7 +50,7 @@ const PROFILES := {
 	},
 	"threshold_knight": {
 		"name": "The Threshold Knight", "definition": "legion_threshold_knight", "scale": 1.45,
-		"damage_type": Constants.DamageType.PALE, "move_speed": 1.8, "stop_distance": 2.4,
+		"damage_type": Constants.DamageType.PALE, "move_speed": 3.2, "stop_distance": 2.4,
 		"opener": "pale_bulwark",
 		"abilities": [
 			{"id": "soul_snares", "display_name": "Soul Snares", "kind": BossAbility.Kind.MINES, "cooldown": 12.0, "telegraph": 0.8, "radius": 1.6, "count": 4, "duration": 12.0, "damage_mult": 1.2, "max_range": 20.0, "status": "pallid"},
@@ -64,7 +64,7 @@ const PROFILES := {
 	},
 	"exarch": {
 		"name": "The Exarch", "definition": "synod_exarch", "scale": 1.4,
-		"damage_type": Constants.DamageType.COLD, "move_speed": 1.6, "stop_distance": 8.0, "ranged": true,
+		"damage_type": Constants.DamageType.COLD, "move_speed": 2.6, "stop_distance": 8.0, "ranged": true,
 		"opener": "blizzard",
 		"abilities": [
 			{"id": "frost_lance", "display_name": "Frost Lance", "kind": BossAbility.Kind.VOLLEY, "cooldown": 5.0, "telegraph": 0.8, "count": 3, "spread_degrees": 20.0, "damage_mult": 0.9, "min_range": 4.0, "max_range": 22.0},
@@ -77,7 +77,7 @@ const PROFILES := {
 	},
 	"abomination": {
 		"name": "The Stitched Colossus", "definition": "hollowed_abomination", "scale": 1.5,
-		"damage_type": Constants.DamageType.KINETIC, "move_speed": 1.3, "stop_distance": 2.6,
+		"damage_type": Constants.DamageType.KINETIC, "move_speed": 2.7, "stop_distance": 2.6,
 		"opener": "burst_seams",
 		"abilities": [
 			{"id": "meat_hook", "display_name": "Meat Hook", "kind": BossAbility.Kind.PULL, "cooldown": 11.0, "telegraph": 0.9, "radius": 3.5, "damage_mult": 1.2, "min_range": 5.0, "max_range": 16.0, "pull_stop": 2.5},
@@ -91,7 +91,7 @@ const PROFILES := {
 	},
 	"doom_guard": {
 		"name": "The Doomwarden", "definition": "legion_doom_guard", "scale": 1.4,
-		"damage_type": Constants.DamageType.FIRE, "move_speed": 1.6, "stop_distance": 2.8,
+		"damage_type": Constants.DamageType.FIRE, "move_speed": 3.0, "stop_distance": 2.8,
 		"opener": "call_infernals",
 		"abilities": [
 			{"id": "hellfire_ring", "display_name": "Hellfire Ring", "kind": BossAbility.Kind.SHOCKWAVE, "cooldown": 9.0, "telegraph": 1.0, "radius": 16.0, "count": 2, "speed": 9.5, "damage_mult": 1.3, "max_range": 12.0, "status": "ignite"},
@@ -104,7 +104,7 @@ const PROFILES := {
 	},
 	"destroyer": {
 		"name": "The Veil Destroyer", "definition": "veilborne_destroyer", "scale": 1.35,
-		"damage_type": Constants.DamageType.AETHERIC, "move_speed": 1.6, "stop_distance": 9.0, "ranged": true,
+		"damage_type": Constants.DamageType.AETHERIC, "move_speed": 2.6, "stop_distance": 9.0, "ranged": true,
 		"opener": "drink_the_veil",
 		"abilities": [
 			{"id": "arcane_volley", "display_name": "Arcane Volley", "kind": BossAbility.Kind.VOLLEY, "cooldown": 5.0, "telegraph": 0.7, "count": 5, "spread_degrees": 30.0, "damage_mult": 0.75, "min_range": 4.0, "max_range": 24.0},
