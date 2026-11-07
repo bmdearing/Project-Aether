@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-11-07 — Permafrost ground, Aurelia ground, embers (user)
+
+- **Permafrost** is its own ground kind (`GroundFx.Kind.PERMAFROST`, `SpellFx.Mark.PERMAFROST`). It's a thick, glossy, dark-blue ice sheet split into plates by white fractures, with trapped bubbles, a raised rim of frozen chunks, heavy cold fog and falling flurries. Chilled stays a light frost dusting. The user's distinction: chilled ground slows, permafrost slows *and* damages.
+- **The Permafrost twist (Ice Pulse) now deals damage**: 25% of the pulse's hit per second as Cold (`PERMAFROST_DPS`, the same rate as Ember Trail), on top of the slow. It only slowed before. The tooltip says so.
+- **Aurelia's fire pots** are burning ground (embers, light, glowing cracks) under their ring of flames, instead of the flat fire-pool plane. It stays hot until the pots clear, then fades in 0.4 s. The plane remains only for Compatibility.
+- **Earth Wheel**: each quake splits 6 glowing fissure patches open across the danger zone, which close again before the next quake.
+- **Burning ground**: the flame-tongue sprites ("weird bloom orbs", user) are gone. Instead, many embers swirl up off the coals, cooling from white-gold to dull red, a few fat embers drift low, and a puff of embers goes up when the fire lands. The char has more glowing ember spots.
+- Fix: `GroundFx.expire()` on a long-lived patch made it vanish instantly instead of fading; it now fades over the given time.
+- Capture harness: `capture_aurelia.tscn` has a `pots` mode and keeps the player alive in `wheel`. `capture_ground_fx` kind index 6 is Permafrost.
+
 ## 2026-11-07 — Model pipeline, Maul, new chestpieces and two enemy models (user)
 
 The user wanted a pipeline that makes models that work well for the game, starting with a two-handed mace, a Directorate trooper, the Hollowed Shambler and a few chestpieces.
