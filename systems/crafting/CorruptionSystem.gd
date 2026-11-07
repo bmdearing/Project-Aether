@@ -114,7 +114,7 @@ const DESCRIPTIONS := {
 	"SkillNoCooldown": "Implicit: one ability bar slot has no cooldown but costs 40% more Mana.",
 	"ResonantEcho": "Copies one modifier as an implicit at 60% strength.",
 	"AddSocket": "Adds a socket, up to the item's maximum.",
-	"AddExtraSocket": "Adds a socket beyond the maximum (up to +1).",
+	"AddExtraSocket": "Raises the socket limit past the maximum: to 4, or 6 on two-handed weapons.",
 	"TierUp": "One modifier moves up a tier (Tier 3 becomes Tier 2).",
 	"AddSpecialAffix": "Adds a corrupted modifier: one of the item's own at 130% of its Tier 1 maximum.",
 	"TemperedLimit": "The item's maximum quality rises by 15% (Orbs of Tempering still work on corrupted items).",

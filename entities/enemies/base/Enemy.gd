@@ -571,9 +571,12 @@ func apply_knockback(impulse: Vector3) -> void:
 	if impulse.y > 0.0:
 		velocity.y = maxf(velocity.y, impulse.y)
 
-## A melee swing closes the gap over the last moment of its wind-up, so
-## backing off alone doesn't dodge it (sidestep, dash, block or parry do).
-const LUNGE_MAX := 3.0
+## A melee swing takes a small step in over the last moment of its wind-up,
+## so it reaches a little further than it stands. Kept short: a long lunge
+## read as the model sliding along the ground.
+const LUNGE_MAX := 1.0
+## Share of move speed a melee wind-up keeps walking in at before the step.
+const WINDUP_CREEP := 0.3
 ## Ends the lunge this far from the target, well inside the strike sphere.
 const LUNGE_STOP := 1.3
 var _lunge_speed := 0.0
@@ -781,11 +784,11 @@ func _update_chase() -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_last_combat_msec = Time.get_ticks_msec()
-		# A melee wind-up keeps stepping in, so backing off doesn't outrun it.
+		# A melee wind-up creeps in slowly; full speed slid the swinging model.
 		var melee := get_node_or_null("MeleeAttack") as EnemyMeleeAttack
 		if melee and melee.is_closing_in() and rank != Constants.EnemyRank.BOSS and dist > LUNGE_STOP and not heading_for_target:
-			velocity.x = to_player.x / dist * speed
-			velocity.z = to_player.z / dist * speed
+			velocity.x = to_player.x / dist * speed * WINDUP_CREEP
+			velocity.z = to_player.z / dist * speed * WINDUP_CREEP
 		return
 
 	if dist <= _detection_range():
@@ -1378,6 +1381,7 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 	if can_evade and not is_spell and evasion_value > 0.0:
 		if randf() < DamageCalculator.dodge_chance(evasion_value * (status_effects.get_evasion_multiplier() if status_effects else 1.0)):
 			EventBus.enemy_hit_dodged.emit(self)
+			_show_defence_callout("EVADED", EVADE_CALLOUT_COLOR, SoundLib.library.boss_whoosh, -8.0, 1.5)
 			return false
 	var multiplier := composure.get_damage_multiplier(is_spell) if composure else 1.0
 	var status_multiplier := status_effects.get_damage_taken_multiplier(damage_type) if status_effects else 1.0
@@ -1388,6 +1392,7 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 	if not is_dot and is_guarding_front():
 		status_multiplier *= 1.0 - definition.front_guard
 		EventBus.enemy_hit_guarded.emit(self)
+		_show_defence_callout("BLOCKED", BLOCK_CALLOUT_COLOR, SoundLib.library.shield_block, -4.0, 1.0)
 	_last_damaged_msec = Time.get_ticks_msec()
 	var attacker := _player.stat_sheet if is_instance_valid(_player) else null
 	# The player's damage conversion splits a hit; each part is mitigated as
@@ -1450,6 +1455,25 @@ func _mitigate_part(amount: float, damage_type: Constants.DamageType, is_dot: bo
 	return amount
 
 const DAMAGE_NUMBER_SCENE := preload("res://ui/damage_number/DamageNumber.tscn")
+
+## An evaded or front-guarded hit: a word over the enemy and a sound at it,
+## at most once per CALLOUT_GAP_MSEC so shotgun pellets don't stack them.
+const EVADE_CALLOUT_COLOR := Color(0.75, 0.9, 1.0)
+const BLOCK_CALLOUT_COLOR := Color(1.0, 0.85, 0.45)
+const CALLOUT_GAP_MSEC := 250
+var _last_callout_msec := -100000
+
+func _show_defence_callout(text: String, color: Color, sounds: Array[AudioStream], volume_db: float, pitch: float) -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_callout_msec < CALLOUT_GAP_MSEC or not is_inside_tree():
+		return
+	_last_callout_msec = now
+	if not sounds.is_empty():
+		AudioManager.play_at(sounds.pick_random(), global_position + Vector3.UP * body_height * 0.6, volume_db, pitch * randf_range(0.95, 1.05))
+	var number: DamageNumber = DAMAGE_NUMBER_SCENE.instantiate()
+	get_tree().current_scene.add_child(number)
+	number.global_position = global_position + Vector3(0.0, body_height + 0.25, 0.0)
+	number.setup_text(text, color)
 const WARD_NUMBER_EXTRA_HEIGHT := 0.35  # Ward numbers sit a little above health numbers
 
 ## Continuous damage over time from a ground field or aura: dps x delta now,

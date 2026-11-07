@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-11-07 — Sockets, Fate Board panel, minimap loot, enemy feel (user)
+
+- **Socket caps** (user): one-handers, off-hands, shields, helmets, gloves and body armour 2 (were 3-4); two-handed weapons 4 (were 6). Boots, belts, amulets 2 and rings 1 unchanged. Old items keep what they have.
+- **Fewer sockets on drops** (user): each socket past zero rolls 30% and the first miss stops (`Constants.SOCKET_ROLL_CHANCE`), so ~70% of drops have none, ~7% two. The Siphon socket craft still rolls evenly. Number is a judgment call.
+- **Corruption's extra socket** (user) now lifts the limit to 4 (6 on two-handers, 2 on rings) instead of +1 (`Constants.corrupted_socket_cap()`); the socket craft then fills it.
+- **Fate Board side panel**: 14 px text (was 18), and the help/status/chain/Star text sits in its own scroll area so it can't squeeze the Slate/Lens list, which keeps ~60% of the height.
+- **Minimap**: Unique and Mythic drops (gear and Slates) show as a diamond in their rarity colour, pinned to the map's edge when out of range.
+- **Melee step-in** (user: sliding looked wrong): the wind-up creeps in at 30% move speed (was full) and the last-moment lunge is 1 m (was 3 m).
+- **Animation speed caps**: enemy swings stretch to at most 1.5x (was 2x) and walk/run cycles to 1.7x (was 2.5x). A probe of every unit's base rates found Doom Guard (2.1x) and Cutthroat (1.9x) over; hasted, rare and map-modded units hit the old caps. Very fast swings now land their hit slightly before the hit frame; Doom Guard's feet slide a little.
+- **Enemy evade/block feedback** (user): "EVADED" and "BLOCKED" (the Gilded front guard, was "GUARDED") float over the enemy instead of under the crosshair, with a whoosh / shield-block sound at it, at most once per 0.25 s per enemy. The sounds are the existing WC3 pulls.
+
 ## 2026-11-06 — MI perk rework, shaped projectiles, Fork, fused MIs (user)
 
 - **Four perks kept pace with monsters badly.** Threshold Landing, Ember Stride, Abomination's Stench and Dreadknight's Rebuke read maximum Life or Armour, which grow far slower than monster Life (1.085/level). They now scale off the **strongest recent hit** (`PerkEffects.recent_hit()`: the biggest direct hit, halving every 5 s, never below the latest hit). Landing has a 1 s cooldown so hopping can't spam it.

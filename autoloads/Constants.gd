@@ -113,25 +113,34 @@ enum AmmoType { PISTOL, REVOLVER, SHOTGUN, RIFLE, AUTOMATIC, CROSSBOW_BOLT, ARRO
 ## crossbow): a Weapon.cycle_time delay between shots.
 enum FireMode { SEMI_AUTO, FULL_AUTO, BOLT_ACTION, LEVER_ACTION, PUMP_ACTION, SINGLE_ACTION }
 
-## Hard socket ceiling per item category (ItemRoller.get_socket_category()).
-## Bases are never raised to it; only Corruption's +1 can exceed it.
+## Socket ceiling per item category (ItemRoller.get_socket_category()) for
+## drops and crafts. Only Corruption's AddExtraSocket goes past it
+## (corrupted_socket_cap()).
 const MAX_SOCKETS_BY_CATEGORY := {
-	"one_handed_melee": 3,
-	"two_handed_melee": 6,
-	"one_handed_ranged": 3,   # pistols, revolvers, machine pistols
-	"two_handed_ranged": 6,   # rifles, bows, shotguns, SMG, machine gun
-	"conduit_main_hand": 3,
-	"conduit_two_handed": 6,  # staves, like other two-handed weapons
-	"conduit_offhand": 3,
-	"shield": 3,
-	"body_armour": 4,
-	"helmet": 3,
+	"one_handed_melee": 2,
+	"two_handed_melee": 4,
+	"one_handed_ranged": 2,   # pistols, revolvers, machine pistols
+	"two_handed_ranged": 4,   # rifles, bows, shotguns, SMG, machine gun
+	"conduit_main_hand": 2,
+	"conduit_two_handed": 4,  # staves, like other two-handed weapons
+	"conduit_offhand": 2,
+	"shield": 2,
+	"body_armour": 2,
+	"helmet": 2,
 	"gloves": 2,
 	"boots": 2,
 	"ring": 1,
 	"amulet": 2,
 	"belt": 2,
 }
+
+## Corruption's ceiling: 2 -> 4, 4 -> 6, a ring's 1 -> 2.
+static func corrupted_socket_cap(base_cap: int) -> int:
+	return base_cap + 2 if base_cap >= 2 else base_cap + 1
+
+## Each further socket on a drop rolls this chance and the first miss stops
+## the chain, so most drops have none and a full set is rare.
+const SOCKET_ROLL_CHANCE := 0.3
 
 const STATUS_EFFECT_NAME := {
 	"ignite": "Ignite",

@@ -75,6 +75,18 @@ static func get_socket_category(item: Item) -> String:
 static func get_socket_cap(item: Item) -> int:
 	return Constants.MAX_SOCKETS_BY_CATEGORY.get(get_socket_category(item), 0)
 
+## The ceiling Corruption can lift an item to.
+static func get_corrupted_socket_cap(item: Item) -> int:
+	var cap := get_socket_cap(item)
+	return Constants.corrupted_socket_cap(cap) if cap > 0 else 0
+
+## A drop's socket count, 0..max_sockets, weighted low (SOCKET_ROLL_CHANCE).
+static func roll_socket_count(max_sockets: int) -> int:
+	var count := 0
+	while count < max_sockets and randf() < Constants.SOCKET_ROLL_CHANCE:
+		count += 1
+	return count
+
 ## 6 tiers per affix, Tier 1 best - the doc's own tier counts vary per
 ## mod (5 to 11+); this project picks one consistent count for every affix.
 const TIER_COUNT := 6
@@ -348,9 +360,9 @@ static func roll(power_level: int = 1, loot_rarity_multiplier: float = 1.0, base
 	# No per-drop damage/spell power roll: a weapon's base range is rolled
 	# per hit instead (Weapon.roll_damage()/Ability.roll_damage()).
 
-	# Rolls 0..max_sockets sockets; max_sockets never passes the category cap.
+	# max_sockets never passes the category cap; most drops roll none.
 	item.max_sockets = mini(item.max_sockets, get_socket_cap(item))
-	item.sockets = randi() % (item.max_sockets + 1)
+	item.sockets = roll_socket_count(item.max_sockets)
 
 	# Loot.roll_rarity() weights Common/Uncommon/Rare; loot_rarity_multiplier
 	# (Item Rarity) scales the non-Common weights.

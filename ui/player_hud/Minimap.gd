@@ -134,7 +134,27 @@ func _draw_markers() -> void:
 		var p := to_map((node as Node3D).global_position, centre)
 		if bounds.has_point(p):
 			_markers.draw_rect(Rect2(p - Vector2(4, 3), Vector2(8, 6)), CHEST_COLOR)
+	_draw_loot_markers(centre, bounds)
 	_draw_player_arrow(Vector2(SIZE, SIZE) / 2.0, player.global_rotation.y)
+
+## Unique and Mythic drops: a diamond in the rarity colour, held at the
+## map's edge when the drop is further out so it can still be found.
+func _draw_loot_markers(centre: Vector3, bounds: Rect2) -> void:
+	for node in get_tree().get_nodes_in_group(LootPickup.LOOK_GROUP):
+		var pickup := node as LootPickup
+		if pickup == null or pickup.is_queued_for_deletion() or not pickup.is_minimap_drop():
+			continue
+		var p := to_map(pickup.global_position, centre)
+		var edge := not bounds.has_point(p)
+		if edge:
+			var mid := bounds.get_center()
+			var d := p - mid
+			var reach := minf((bounds.size.x / 2.0 - 4.0) / maxf(absf(d.x), 0.001), (bounds.size.y / 2.0 - 4.0) / maxf(absf(d.y), 0.001))
+			p = mid + d * reach
+		var r := 4.0 if edge else 5.5
+		var diamond := PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)])
+		_markers.draw_colored_polygon(diamond, pickup.rarity_color())
+		_markers.draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color(0, 0, 0, 0.85), 1.2)
 
 func _draw_player_arrow(c: Vector2, yaw: float) -> void:
 	var forward := Vector2(-sin(yaw), -cos(yaw))

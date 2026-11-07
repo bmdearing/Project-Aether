@@ -118,13 +118,13 @@ class AddSocket extends CorruptionOutcome:
 			EventBus.item_sockets_changed.emit(item)
 
 class AddExtraSocket extends CorruptionOutcome:
-	## Adds a socket beyond the base cap - up to +1 over.
+	## Lifts the socket limit to the corrupted ceiling (2 -> 4, 4 -> 6).
 	func apply(item: Item, _power_level: int) -> void:
 		if item.fixed_sockets() > 0:
 			return  # Blade of Runes: its sockets never change
-		var max_s: int = ItemRoller.get_socket_cap(item)
-		if max_s > 0 and item.max_sockets <= max_s:
-			item.max_sockets += 1
+		var ceiling: int = ItemRoller.get_corrupted_socket_cap(item)
+		if item.max_sockets < ceiling:
+			item.max_sockets = ceiling
 			EventBus.item_sockets_changed.emit(item)
 
 class TierUp extends CorruptionOutcome:

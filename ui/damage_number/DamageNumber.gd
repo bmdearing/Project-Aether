@@ -39,6 +39,18 @@ func setup(amount: float, damage_type: Constants.DamageType, is_crit: bool, alph
 	if is_crit:
 		mark_crit()
 
+## A word instead of a number ("EVADED", "BLOCKED"), over the enemy.
+const CALLOUT_FONT_SIZE := 40
+
+func setup_text(text: String, color: Color) -> void:
+	label.text = text
+	label.modulate = color
+	label.outline_modulate = Color.BLACK
+	label.outline_size = OUTLINE_SIZE
+	label.font_size = CALLOUT_FONT_SIZE
+	label.font = AetherStyle.title()
+	_animate()
+
 func mark_crit() -> void:
 	label.font_size = CRIT_FONT_SIZE
 	label.outline_size = CRIT_OUTLINE_SIZE

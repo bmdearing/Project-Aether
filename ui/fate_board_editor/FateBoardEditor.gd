@@ -64,6 +64,7 @@ func _ready() -> void:
 	outlines.add_sibling(recenter)
 	_keys_hint = VBoxContainer.new()
 	status_label.add_sibling(_keys_hint)
+	_compact_side_panel()
 	_cursor_icon = ItemIcon.new()
 	_cursor_icon.size = Vector2.ONE * CURSOR_ICON_SIZE
 	_cursor_icon.visible = false
@@ -123,8 +124,9 @@ func _populate_palette() -> void:
 	if lenses.is_empty():
 		return
 	var header := Label.new()
-	header.text = "Lenses - click or right-click one to pick it up, then click a placed Slate with a free socket or a reached Star"
+	header.text = "Lenses - pick one up, then click a placed Slate's free socket or a reached Star"
 	header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	header.add_theme_font_size_override("font_size", SIDE_FONT)
 	palette_list.add_child(header)
 	for lens in lenses:
 		_add_lens_entry(lens)
@@ -411,7 +413,41 @@ func _build_key_hints() -> void:
 		[GameSettings.key_name("fate_board_flip"), "Flip"],
 		[GameSettings.key_name("toggle_tooltips"), "Hide tooltips"],
 	]))
+	for label in _keys_hint.find_children("*", "Label", true, false):
+		label.add_theme_font_size_override("font_size", SIDE_FONT)
+
+## Side panel text size; the theme's 18 crowded out the Slate/Lens list.
+const SIDE_FONT := 14
+const PALETTE_FONT := 15
+
+## Smaller side-panel text, and the help/status/chain text in its own scroll
+## area so a long chain or Star summary never squeezes the Slate/Lens list,
+## which keeps the larger share of the height.
+func _compact_side_panel() -> void:
+	var side := palette_list.get_parent().get_parent() as VBoxContainer
+	var palette_scroll := palette_list.get_parent() as ScrollContainer
+	var info_scroll := ScrollContainer.new()
+	info_scroll.name = "InfoScroll"
+	info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	info_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	info_scroll.size_flags_stretch_ratio = 1.0
+	info_scroll.custom_minimum_size.y = 120.0
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 8)
+	info_scroll.add_child(info)
+	side.add_child(info_scroll)
+	side.move_child(info_scroll, palette_scroll.get_index())
+	for node: Control in [status_label, _keys_hint, selected_label, designate_option, chain_label]:
+		node.reparent(info, false)
+	palette_scroll.size_flags_stretch_ratio = 1.6
+	side.add_theme_constant_override("separation", 6)
+	for label in side.find_children("*", "Label", true, false):
+		if label.name != "TitleLabel":
+			label.add_theme_font_size_override("font_size", SIDE_FONT)
+	for button in side.find_children("*", "BaseButton", true, false):
+		button.add_theme_font_size_override("font_size", SIDE_FONT)
 
 func _fit_palette_text(button: Button) -> void:
-	button.add_theme_font_size_override("font_size", AetherStyle.MENU_FONT_SMALL)
+	button.add_theme_font_size_override("font_size", PALETTE_FONT)
 	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

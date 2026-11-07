@@ -273,6 +273,14 @@ func beam_tier() -> int:
 		return LootBeam.UNIQUE
 	return LootBeam.RARE if item.rarity == Constants.ItemRarity.RARE else 0
 
+## Unique and Mythic gear and Slates get a minimap marker.
+func is_minimap_drop() -> bool:
+	if slate:
+		return slate.rarity in [Constants.SlateRarity.UNIQUE, Constants.SlateRarity.MYTHIC]
+	if item == null or currency_id != &"":
+		return false
+	return item.rarity >= Constants.ItemRarity.UNIQUE
+
 func _add_beam(color: Color) -> void:
 	var tier := beam_tier()
 	if tier > 0:

@@ -96,9 +96,10 @@ func _set_anim(node_name: String, anim_name: String, fallback: String) -> void:
 		node.animation = chosen
 
 ## Attack playback speed is clamped so very short or long wind-ups don't
-## turn the swing into a blur or a crawl.
+## turn the swing into a blur or a crawl. Past 1.5x swings looked frantic;
+## a faster wind-up lands its hit a touch before the swing's hit frame.
 const MIN_ATTACK_SPEED := 0.4
-const MAX_ATTACK_SPEED := 2.0
+const MAX_ATTACK_SPEED := 1.5
 
 ## Stretches the Attack clip so its hit frame (AnimationSet.attack_hit_fraction)
 ## lands windup_sec from now, then plays it - restarting it if a previous
@@ -206,9 +207,11 @@ func set_speed(speed: float) -> void:
 		_match_playback_speed("Run" if running else "Walk", speed)
 
 ## Locomotion playback rate is ground speed / the clip's authored speed, so
-## feet keep pace with the ground instead of sliding.
+## feet keep pace with the ground instead of sliding. Capped at 1.7x: fast
+## or hasted units cycled their legs comically past it, a little foot slide
+## reads better.
 const MIN_LOCOMOTION_RATE := 0.8
-const MAX_LOCOMOTION_RATE := 2.5
+const MAX_LOCOMOTION_RATE := 1.7
 const RATE_CHANGE_THRESHOLD := 0.08  # retiming restarts the cycle's phase mapping, so skip tiny changes
 
 ## Clip speeds measured from MDX model data run high (units walked at half
