@@ -43,6 +43,7 @@ const { mat4, quat } = require("gl-matrix");
 const { loadModel } = require("./mdx_load");
 const { buildSidecar } = require("./mdx_sidecar");
 const interp = require("./mdx_interp");
+const { retarget } = require("./mdx_retarget");
 
 // WC3/MDX is Z-up, right-handed. glTF is Y-up, right-handed, -Z forward.
 // Standard Z-up -> Y-up conversion preserving handedness: (x,y,z) -> (x,z,-y).
@@ -454,7 +455,41 @@ function buildAnimations(model, skeleton, gltfNodes, buffers, bufferViews, acces
   return animations;
 }
 
-function convert(mdxPath, outPath, scale = 1.0, bakeAnimations = true) {
+function buildRetargetedAnimation(clip, nodeIndices, skeleton, buffers, bufferViews, accessors) {
+  const count = clip.frames.length;
+  const times = new Float32Array(count);
+  clip.frames.forEach((f, i) => { times[i] = f.timeSec; });
+  const channels = [];
+  const samplers = [];
+  const addView = (array) => {
+    const view = buffers.add(array);
+    return bufferViews.push({ buffer: 0, byteOffset: view.byteOffset, byteLength: view.byteLength }) - 1;
+  };
+  const timeAccessor = accessors.push({ bufferView: addView(times), componentType: 5126, count, type: "SCALAR",
+    min: [times[0]], max: [times[count - 1]] }) - 1;
+  for (const nodeIdx of nodeIndices) {
+    const translations = new Float32Array(count * 3);
+    const rotations = new Float32Array(count * 4);
+    const scales = new Float32Array(count * 3);
+    clip.frames.forEach((f, i) => {
+      const l = f.locals.get(nodeIdx) || { t: [0, 0, 0], r: [0, 0, 0, 1], s: [1, 1, 1] };
+      translations.set(convertVec3(l.t), i * 3);
+      rotations.set(convertQuat(l.r), i * 4);
+      scales.set(convertScale(l.s), i * 3);
+    });
+    const node = skeleton.nodeStartIndex + nodeIdx;
+    for (const [pathName, array, type] of [["translation", translations, "VEC3"], ["rotation", rotations, "VEC4"], ["scale", scales, "VEC3"]]) {
+      const acc = accessors.push({ bufferView: addView(array), componentType: 5126, count, type }) - 1;
+      samplers.push({ input: timeAccessor, output: acc, interpolation: "LINEAR" });
+      channels.push({ sampler: samplers.length - 1, target: { node, path: pathName } });
+    }
+  }
+  return { name: clip.name, channels, samplers };
+}
+
+// retargetOpts (models.json "retarget"): also bake another model's clips onto
+// this skeleton (mdx_retarget.js). Its "source" is an absolute .mdx path here.
+function convert(mdxPath, outPath, scale = 1.0, bakeAnimations = true, retargetOpts = null) {
   const model = loadModel(mdxPath);
   if (model.Geosets.length === 0) throw new Error(`${mdxPath} has no geometry (placeholder model)`);
 
@@ -536,11 +571,30 @@ function convert(mdxPath, outPath, scale = 1.0, bakeAnimations = true) {
     bufferViews,
     accessors,
   };
+  let retargeted = null;
+  if (bakeAnimations && retargetOpts) {
+    retargeted = retarget(model, loadModel(retargetOpts.source), retargetOpts,
+      { bakeLocalMatrix, evalQuat, evalVec3, nodeHasAnimation, sampleRateHz: SAMPLE_RATE_HZ });
+    for (const clip of retargeted.clips) {
+      animations.push(buildRetargetedAnimation(clip, retargeted.emitted, skeleton, buffers, bufferViews, accessors));
+    }
+  }
   if (animations.length > 0) gltf.animations = animations;
 
   writeGLB(gltf, buffers.toArrayBuffer(), outPath);
   console.log(`Wrote ${outPath}`);
   const sidecar = buildSidecar(model, mdxPath, scale);
+  if (retargeted) {
+    // Retargeted clips show the geosets of the target clip they stand in for.
+    for (const clip of retargeted.clips) {
+      sidecar.sequences.push({ name: clip.name, start: 0, end: clip.durationMs, move_speed: clip.moveSpeed * scale,
+        duplicate_of: null, retargeted_from: clip.from });
+      for (const g of sidecar.geosets) {
+        if (g.visibility && clip.visibility in g.visibility) g.visibility[clip.name] = g.visibility[clip.visibility];
+      }
+    }
+    console.log(`  retargeted ${retargeted.clips.length} clips at x${retargeted.k.toFixed(3)} from ${path.basename(retargetOpts.source)}`);
+  }
   const sidecarPath = outPath.replace(/\.glb$/i, ".mdxmeta.json");
   fs.writeFileSync(sidecarPath, JSON.stringify(sidecar, null, 2));
   console.log(`Wrote ${sidecarPath}`);

@@ -4,16 +4,16 @@
 
 [resource]
 script = ExtResource("1")
-idle = "Stand"
-walk = "Walk"
-run = "Walk Fast"
-attack_light = "Spell Throw"
-attack_heavy = "Spell Slam"
-attack_special = "Spell"
+idle = "Aurelia Stand"
+walk = "Aurelia Walk"
+run = "Aurelia Walk"
+attack_light = "Aurelia Attack"
+attack_heavy = "Aurelia Spell"
+attack_special = "Aurelia Spell"
 attack_hit_fraction = 0.5
 walk_clip_speed = 0.0
 hit_reaction = ""
 stagger = ""
-death = "Death"
-death_alt = "Dissipate"
-ability_cast = "Stand Channel"
+death = "Aurelia Death"
+death_alt = ""
+ability_cast = "Aurelia Channel"

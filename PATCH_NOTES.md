@@ -7,6 +7,13 @@ there. Most recent first.
 
 ---
 
+## 2026-11-07 — Frost Adept runs Aurelia's animations (user)
+
+The user found the Frost Adept's model didn't work right, and asked whether Aurelia's animations could drive it instead of removing the mob.
+- The two models share no skeleton: the Winter Mage uses the classic WC3 rig, and Aurelia (Evil Jaina) uses the Reforged HD rig. The new `tools/mdx_pipeline/mdx_retarget.js` bakes Aurelia's clips onto the Winter Mage rig at conversion time. Each mapped body bone takes Aurelia's world-space rotation away from her idle, applied on the Winter Mage's own idle. Root and chest follow her movement, scaled x1.63 by hip height. Hair, cape and effect bones keep the Winter Mage's own idle.
+- The Frost Adept's .glb gains seven clips (Aurelia Stand, Stand Ready, Walk, Attack, Spell, Channel, Death), and its animation set now uses them. The Winter Mage's own clips are still in the file.
+- The staff keeps the Winter Mage's grip, so in Aurelia's Spell it points forward at the target instead of upright. Not yet looked at in a live fight.
+
 ## 2026-11-07 — Gain as Extra damage (user)
 
 - New hook: **Gain X% of Damage as Extra <Type> Damage** for all nine damage types (Kinetic, Piercing, Explosive, Fire, Cold, Lightning, Aetheric, Entropic, Pale) (`gain_as_extra_*`, `StatSheet.get_extra_damage_gain()`). It's worked out from the hit after conversion and added on top as extra parts, each mitigated as its own type in `Enemy.take_damage()`. Hits only, not DoT ticks, same as conversion.

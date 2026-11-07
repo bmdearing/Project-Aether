@@ -240,6 +240,22 @@ texture animation), which the wrapper builder draws as next passes with
 by Godot (VRAM-compressed), so the texture budget pass doesn't touch them.
 First used for the Almighty test boss (`almighty_yhwach`/`almighty_awakened`).
 
+## Retargeting another model's clips (2026-11-07)
+
+A models.json entry can carry `"retarget"` (mdx_retarget.js) to bake
+another model's sequences onto its own skeleton, for rigs that share no
+bones (the Frost Adept's classic Winter Mage rig runs Aurelia's Reforged
+clips). `map` names target bone -> source bone for the body. Rotations
+are world-space changes from each model's reference pose (`target_ref` /
+`source_ref`, the first frame of each idle), so the source idle plays as
+the target's own idle. Bones with `"position": "source"` follow the
+source pivot's movement, scaled by the `hip` height ratio. Other mapped
+bones stay attached to their parent, and unmapped bones (hair, capes,
+effects) loop the target's own idle. Retargeted clips take the geoset
+visibility of `target_ref` (or a clip's `"visibility"`). Props held in a
+hand keep the target's grip, so a staff can point differently from the
+source's.
+
 ## Not yet implemented
 
 - WC3 Hermite/Bezier interpolation is approximated as linear;

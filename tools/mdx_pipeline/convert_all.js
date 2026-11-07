@@ -32,7 +32,8 @@ for (const entry of entries) {
     console.log(`  textures: ${fetched.length} extracted, ${unresolved.length} not in the install`);
     unresolved.forEach((u) => console.log(`    not found: ${u}`));
   }
-  convert(mdx, out, entry.scale, !entry.static);
+  const retargetOpts = entry.retarget ? { ...entry.retarget, source: path.join(root, entry.retarget.source) } : null;
+  convert(mdx, out, entry.scale, !entry.static, retargetOpts);
 }
 if (fetcher) fetcher.close();
 // Cap texture resolution and drop duplicate copies (see README: Texture budget).

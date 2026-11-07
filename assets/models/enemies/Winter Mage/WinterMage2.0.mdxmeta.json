@@ -177,6 +177,62 @@
       "end": 53850,
       "move_speed": 0,
       "duplicate_of": null
+    },
+    {
+      "name": "Aurelia Stand",
+      "start": 0,
+      "end": 2000,
+      "move_speed": 0,
+      "duplicate_of": null,
+      "retargeted_from": "Stand 1"
+    },
+    {
+      "name": "Aurelia Stand Ready",
+      "start": 0,
+      "end": 1667,
+      "move_speed": 0,
+      "duplicate_of": null,
+      "retargeted_from": "Stand Ready 1"
+    },
+    {
+      "name": "Aurelia Walk",
+      "start": 0,
+      "end": 1000,
+      "move_speed": 5.504214121853739,
+      "duplicate_of": null,
+      "retargeted_from": "Walk 1"
+    },
+    {
+      "name": "Aurelia Attack",
+      "start": 0,
+      "end": 1400,
+      "move_speed": 0,
+      "duplicate_of": null,
+      "retargeted_from": "Attack 1"
+    },
+    {
+      "name": "Aurelia Spell",
+      "start": 0,
+      "end": 2700,
+      "move_speed": 0,
+      "duplicate_of": null,
+      "retargeted_from": "Spell 1"
+    },
+    {
+      "name": "Aurelia Channel",
+      "start": 0,
+      "end": 2700,
+      "move_speed": 0,
+      "duplicate_of": null,
+      "retargeted_from": "Stand Channel 1"
+    },
+    {
+      "name": "Aurelia Death",
+      "start": 0,
+      "end": 3500,
+      "move_speed": 0,
+      "duplicate_of": null,
+      "retargeted_from": "Death 1"
     }
   ],
   "geosets": [
@@ -225,7 +281,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -273,7 +336,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -321,7 +391,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -369,7 +446,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -417,7 +501,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -465,7 +556,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -526,7 +624,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -574,7 +679,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -635,7 +747,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -696,7 +815,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -744,7 +870,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -792,7 +925,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -840,7 +980,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -888,7 +1035,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -936,7 +1090,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -984,7 +1145,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -1045,7 +1213,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -1106,7 +1281,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -1167,7 +1349,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -1228,7 +1417,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -1289,7 +1485,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -1350,7 +1553,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -1411,7 +1621,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -1459,7 +1676,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -1520,7 +1744,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -1568,7 +1799,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -1616,7 +1854,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -1689,7 +1934,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -1762,7 +2014,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -1810,7 +2069,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -1858,7 +2124,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -1931,7 +2204,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2004,7 +2284,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2077,7 +2364,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2125,7 +2419,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2198,7 +2499,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2271,7 +2579,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2332,7 +2647,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -2393,7 +2715,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -2441,7 +2770,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -2514,7 +2850,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2587,7 +2930,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2648,7 +2998,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2709,7 +3066,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -2757,7 +3121,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -2805,7 +3176,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2853,7 +3231,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2901,7 +3286,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     },
     {
@@ -2949,7 +3341,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -2997,7 +3396,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -3045,7 +3451,14 @@
         "Portrait": false,
         "Portrait 2": false,
         "Portrait Talk": false,
-        "Portrait Talk 2": false
+        "Portrait Talk 2": false,
+        "Aurelia Stand": false,
+        "Aurelia Stand Ready": false,
+        "Aurelia Walk": false,
+        "Aurelia Attack": false,
+        "Aurelia Spell": false,
+        "Aurelia Channel": false,
+        "Aurelia Death": false
       }
     },
     {
@@ -3093,7 +3506,14 @@
         "Portrait": true,
         "Portrait 2": true,
         "Portrait Talk": true,
-        "Portrait Talk 2": true
+        "Portrait Talk 2": true,
+        "Aurelia Stand": true,
+        "Aurelia Stand Ready": true,
+        "Aurelia Walk": true,
+        "Aurelia Attack": true,
+        "Aurelia Spell": true,
+        "Aurelia Channel": true,
+        "Aurelia Death": true
       }
     }
   ]

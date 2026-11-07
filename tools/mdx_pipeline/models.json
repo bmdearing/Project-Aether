@@ -274,7 +274,43 @@
     {
       "unit": "synod_frost_adept",
       "mdx": "assets/models/enemies/Winter Mage/WinterMage2.0.mdx",
-      "scale": 0.0125
+      "scale": 0.0125,
+      "retarget": {
+        "_comment": "Aurelia's clips on the Winter Mage rig (mdx_retarget.js), named 'Aurelia <clip>'.",
+        "source": "assets/models/enemies/pinnacle/aurelia/aurelia/EvilJaina.mdx",
+        "target_ref": "Stand",
+        "source_ref": "Stand 1",
+        "hip": ["Bone_Root", "pelvis_bind_jnt"],
+        "map": {
+          "Bone_Root": {"bone": "pelvis_bind_jnt", "position": "source"},
+          "Bone_Pelvis": "pelvis_bind_jnt",
+          "Bone_Abdomen": "spine_02_bind_jnt",
+          "Bone_Chest": {"bone": "bone_chest", "position": "source"},
+          "Bone_Neck": "neck_bind_jnt",
+          "Bone_Head": "bone_head",
+          "Bone_Arm1_R": "R_upr_arm_bind_jnt",
+          "Bone_Arm2_R": "R_lwr_arm_bind_jnt",
+          "Bone_Hand_R": "bone_hand_right",
+          "Bone_Arm1_L": "L_upr_arm_bind_jnt",
+          "Bone_Arm2_L": "L_lwr_arm_bind_jnt",
+          "Bone_Hand_L": "bone_hand_left",
+          "Bone_Leg1_L": "L_leg_01_bind_jnt",
+          "Bone_Leg2_L": "L_leg_02_bind_jnt",
+          "Bone_Foot_L": "bone_leg_left",
+          "Bone_Leg1_R": "R_leg_01_bind_jnt",
+          "Bone_Leg2_R": "R_leg_02_bind_jnt",
+          "Bone_Foot_R": "bone_leg_right"
+        },
+        "clips": [
+          {"name": "Aurelia Stand", "from": "Stand 1"},
+          {"name": "Aurelia Stand Ready", "from": "Stand Ready 1"},
+          {"name": "Aurelia Walk", "from": "Walk 1"},
+          {"name": "Aurelia Attack", "from": "Attack 1"},
+          {"name": "Aurelia Spell", "from": "Spell 1"},
+          {"name": "Aurelia Channel", "from": "Stand Channel 1"},
+          {"name": "Aurelia Death", "from": "Death 1"}
+        ]
+      }
     }
   ],
   "_props_comment": "Static props (no animation baked, no AnimationTree): convert_all.js converts them after the units, build_mdx_wrappers builds each wrapper at scene.",
