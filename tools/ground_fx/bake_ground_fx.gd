@@ -30,7 +30,7 @@ func _init() -> void:
 	var only: String = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else ""
 	var jobs: Dictionary[String, Callable] = {
 		"burning": _burning, "shocked": _shocked, "chilled": _chilled,
-		"decayed": _decayed, "pallid": _pallid, "fissure": _fissure,
+		"decayed": _decayed, "pallid": _pallid, "fissure": _fissure, "permafrost": _permafrost,
 	}
 	for kind: String in jobs:
 		if only == "" or only == kind:
@@ -179,7 +179,7 @@ func _burning() -> void:
 		al[i] = col
 		ht[i] = charn[i] * 0.35 + ash[i] * 0.08 - crack * 0.7
 		rg[i] = lerpf(0.82, 0.97, ash[i]) - crack * 0.25
-		var ember := _ss(0.66, 0.85, embers[i]) * (1.0 - _ss(0.3, 0.85, r)) * cover
+		var ember := _ss(0.6, 0.78, embers[i]) * (1.0 - _ss(0.4, 0.9, r)) * cover
 		em[i] = clampf(crack * (0.55 + 0.45 * charn[i]) + ember * 0.8, 0.0, 1.0)
 	_save("burning", al, ht, rg, em, 6.0)
 
@@ -288,6 +288,46 @@ func _chilled() -> void:
 		var glint := _ss(0.9, 0.98, fine[i]) * fd
 		em[i] = clampf((edge * 0.45 + feather * 0.6 + glint) * cover, 0.0, 1.0)
 	_save("chilled", al, ht, rg, em, 5.0)
+
+## Permafrost: a thick, glossy ice sheet, dark blue where it is deep and
+## clear, split by white fracture lines into plates, with trapped bubbles and
+## a raised rim of frozen chunks. Fractures and rim carry a cold glow.
+func _permafrost() -> void:
+	var b := _buffers()
+	var al: PackedColorArray = b[0]
+	var ht: PackedFloat32Array = b[1]
+	var rg: PackedFloat32Array = b[2]
+	var em: PackedFloat32Array = b[3]
+	var warp := _field(_noise(71, 1.0 / 65.0))
+	var depth := _field(_noise(72, 1.0 / 45.0, 4))
+	var plates := _cells(73, 1.0 / 60.0, FastNoiseLite.RETURN_CELL_VALUE, 0.9)
+	var fracture := _cells(73, 1.0 / 60.0, FastNoiseLite.RETURN_DISTANCE2_SUB, 0.9)
+	var hairline := _cells(74, 1.0 / 18.0, FastNoiseLite.RETURN_DISTANCE2_SUB, 0.9)
+	var bubble_d := _cells(75, 1.0 / 9.0, FastNoiseLite.RETURN_DISTANCE, 0.9)
+	var bubble_v := _cells(75, 1.0 / 9.0, FastNoiseLite.RETURN_CELL_VALUE, 0.9)
+	var chunks := _cells(76, 1.0 / 16.0, FastNoiseLite.RETURN_CELL_VALUE, 1.0)
+	var rime := _field(_noise(77, 1.0 / 6.0, 2))
+	for i in S * S:
+		var r := _r[i]
+		var edge := r + (warp[i] - 0.5) * 0.3
+		var cover := 1.0 - _ss(0.8, 0.9, edge)
+		# The rim: a band of frozen chunks just inside the edge.
+		var rim := _ss(0.6, 0.72, edge) * (1.0 - _ss(0.82, 0.9, edge))
+		var crack := (1.0 - _ss(0.0, 0.03, fracture[i])) * (1.0 - _ss(0.7, 0.8, edge))
+		var hair := (1.0 - _ss(0.0, 0.04, hairline[i])) * _ss(0.45, 0.7, depth[i]) * (1.0 - rim)
+		var bubble := (1.0 - _ss(0.08, 0.16, bubble_d[i])) * _ss(0.82, 0.9, bubble_v[i]) * (1.0 - rim)
+		var deep := clampf(depth[i] * 0.7 + plates[i] * 0.4, 0.0, 1.0)
+		var col := Color(0.32, 0.5, 0.64).lerp(Color(0.07, 0.16, 0.27), deep)
+		col = col.lerp(Color(0.88, 0.95, 1.0), maxf(crack * 0.9, hair * 0.45))
+		col = col.lerp(Color(0.8, 0.9, 0.97), bubble * 0.8)
+		var chunk_col := Color(0.55, 0.72, 0.85).lerp(Color(0.92, 0.97, 1.0), _ss(0.5, 0.9, rime[i]) * 0.7 + chunks[i] * 0.3)
+		col = col.lerp(chunk_col, rim)
+		col.a = clampf(cover * 0.97, 0.0, 1.0)
+		al[i] = col
+		ht[i] = plates[i] * 0.25 - crack * 0.6 - hair * 0.15 + bubble * 0.05 + rim * (0.5 + chunks[i] * 0.6)
+		rg[i] = lerpf(0.04, 0.55, maxf(maxf(crack, hair * 0.6), rim * _ss(0.4, 0.8, rime[i])))
+		em[i] = clampf(crack * 0.6 + hair * 0.15 + rim * _ss(0.75, 0.95, rime[i]) * 0.5 + bubble * 0.2, 0.0, 1.0) * cover
+	_save("permafrost", al, ht, rg, em, 6.0)
 
 ## Rot: a glossy black-violet sludge with raised pustules, dark veins and
 ## a sickly glow from some of the pustules.

@@ -558,10 +558,13 @@ func _cast_resolved(ability: Ability, cast_position: Vector3, damage_multiplier:
 	_play_range_effect(ability, cast_position)
 	if ability.ability_id == "inferno":
 		_heat_shimmer(ability)
-	# Web: Permafrost - the pulse leaves slowing ice behind.
+	# Web: Permafrost - the pulse leaves ice behind that slows and freezes.
 	if ability.ability_id == "ice_pulse" and ability.has_twist("permafrost"):
-		GroundHazard.spawn(_player.get_tree().current_scene, cast_position, radius * 0.85, PERMAFROST_SECONDS, 0.5, SpellFx.Mark.FROST, Color(0.55, 0.8, 1.0, 0.4), Color(0.7, 0.9, 1.0),
-			func(enemy: Enemy, _tick: float) -> void: enemy.status_effects.apply_effect("slow", _player))
+		var frost := ability.predict_damage(_player.stat_sheet) * damage_multiplier * PERMAFROST_DPS
+		GroundHazard.spawn(_player.get_tree().current_scene, cast_position, radius * 0.85, PERMAFROST_SECONDS, 0.5, SpellFx.Mark.PERMAFROST, Color(0.55, 0.8, 1.0, 0.4), Color(0.6, 0.88, 1.0),
+			func(enemy: Enemy, tick: float) -> void:
+				enemy.status_effects.apply_effect("slow", _player)
+				enemy.take_dot(frost, tick, Constants.DamageType.COLD, _player, "permafrost"))
 	# Web: Implosion - the nova drags everything to its centre.
 	if ability.ability_id == "nova" and ability.has_twist("implosion"):
 		for enemy in _enemies_near(cast_position, radius):
@@ -2604,6 +2607,8 @@ const HEAT_SHIMMER_EVASION := 1.25
 const PRESSURE_VALVE_EVERY := 2.0
 const PRESSURE_VALVE_DAMAGE := 2.0
 const PERMAFROST_SECONDS := 3.0
+## Permafrost burns cold for this share of the pulse's hit per second.
+const PERMAFROST_DPS := 0.25
 const EYE_OF_THE_STORM_TAKEN := 0.85
 const HAILSTONE_EVERY := 5
 const COLD_SNAP_COOLDOWN := 0.5

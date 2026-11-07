@@ -1,7 +1,7 @@
 extends Node
 ## Screenshots Aurelia's arena mid-spell. Run windowed:
 ## Godot --path . res://tests/ui_capture/capture_aurelia.tscn --resolution 1600x900 -- <out.png> <mode> [view: player|overview] [delay]
-## mode: idle | wheel | firewall | spears | lightning | amaterasu | golem | bomb
+## mode: idle | wheel | pots | firewall | spears | lightning | amaterasu | golem | bomb
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -36,6 +36,7 @@ func _run() -> void:
 	player.look_at(Vector3(boss.global_position.x, player.global_position.y, boss.global_position.z))
 	match mode:
 		"wheel":
+			player.health.min_health = 1.0
 			wheel.earth_wheel.call(3, 0.4)
 		"firewall":
 			boss._fire_wall.call(boss.boss_brain.find("fire_wall"))
@@ -48,6 +49,9 @@ func _run() -> void:
 			wheel.start_amaterasu()
 			wheel.amaterasu_safe_radius = 12.0
 			wheel.add_fire_pot(wheel.to_global(Vector3(-5, 0, 3)), 1.0)
+		"pots":
+			for p in [Vector3(-3, 0, 4), Vector3(2.5, 0, 3), Vector3(0, 0, -1)]:
+				wheel.add_fire_pot(wheel.to_global(p), 1.0)
 		"golem":
 			boss.boss_brain.phase = 4
 			boss._summon_golems.call()

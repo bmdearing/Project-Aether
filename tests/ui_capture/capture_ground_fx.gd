@@ -40,7 +40,7 @@ func _run() -> void:
 	await get_tree().create_timer(0.3).timeout
 	var started := Time.get_ticks_msec()
 	if mode == "ground":
-		var kinds := [GroundFx.Kind.BURNING, GroundFx.Kind.SHOCKED, GroundFx.Kind.CHILLED, GroundFx.Kind.DECAYED, GroundFx.Kind.PALLID, GroundFx.Kind.FISSURE]
+		var kinds := [GroundFx.Kind.BURNING, GroundFx.Kind.SHOCKED, GroundFx.Kind.CHILLED, GroundFx.Kind.DECAYED, GroundFx.Kind.PALLID, GroundFx.Kind.FISSURE, GroundFx.Kind.PERMAFROST]
 		var only := int(args[4]) if args.size() > 4 else -1
 		for k in kinds.size():
 			if only >= 0 and k != only:

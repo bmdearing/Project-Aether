@@ -5,11 +5,11 @@ class_name SpellFx
 ## Everything spawned here frees itself.
 
 ## SCORCH burning, FROST chilled, ROT decayed, CRACKS split earth, SHOCK shocked,
-## PALLID drained pale ground. See GroundFx.
-enum Mark { SCORCH, FROST, ROT, CRACKS, SHOCK, PALLID }
-const MARK_KINDS: Array[GroundFx.Kind] = [GroundFx.Kind.BURNING, GroundFx.Kind.CHILLED, GroundFx.Kind.DECAYED, GroundFx.Kind.FISSURE, GroundFx.Kind.SHOCKED, GroundFx.Kind.PALLID]
+## PALLID drained pale ground, PERMAFROST thick ice. See GroundFx.
+enum Mark { SCORCH, FROST, ROT, CRACKS, SHOCK, PALLID, PERMAFROST }
+const MARK_KINDS: Array[GroundFx.Kind] = [GroundFx.Kind.BURNING, GroundFx.Kind.CHILLED, GroundFx.Kind.DECAYED, GroundFx.Kind.FISSURE, GroundFx.Kind.SHOCKED, GroundFx.Kind.PALLID, GroundFx.Kind.PERMAFROST]
 ## The flat-plane shader pattern each Mark falls back to without decals.
-const MARK_PLANE: Array[int] = [0, 1, 2, 3, 3, 2]
+const MARK_PLANE: Array[int] = [0, 1, 2, 3, 3, 2, 1]
 
 const RING_SCENE := preload("res://entities/effects/ability_range_effect/AbilityRangeEffect.tscn")
 const MARK_SHADER := preload("res://shaders/spell_ground_mark.gdshader")

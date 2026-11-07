@@ -99,7 +99,7 @@ const TWISTS := {
 		{"id": "stalking_spark", "name": "Stalking Spark", "description": "Sparks move 40% slower and last twice as long.", "ring": 3, "requires": ["static_swarm"], "exclusive_with": "overcharge"},
 	],
 	"ice_pulse": [
-		{"id": "permafrost", "name": "Permafrost", "description": "The pulse leaves ice on the ground that slows enemies for 3 seconds.", "ring": 2},
+		{"id": "permafrost", "name": "Permafrost", "description": "The pulse leaves ice on the ground for 3 seconds that slows enemies and deals 25% of its damage per second as Cold.", "ring": 2},
 		{"id": "shard_volley", "name": "Shard Volley", "description": "The pulse becomes 5 icicles fired ahead of you.", "ring": 2, "exclusive_with": "second_pulse"},
 		{"id": "splinters", "name": "Splinters", "description": "+1 icicle per point (Shard Volley).", "ring": 3, "max_points": 4, "effect": PROJECTILES, "per_point": 1.0, "requires": ["shard_volley"]},
 		{"id": "frozen_nova", "name": "Frozen Nova", "description": "Icicles fire in a full ring around you instead (Shard Volley).", "ring": 3, "requires": ["shard_volley"]},

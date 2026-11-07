@@ -8,16 +8,18 @@ class_name GroundFx
 ## GroundFx.spawn(parent, at, radius, GroundFx.Kind.BURNING) is all a new
 ## skill needs; SpellFx.ground_mark() routes through here too.
 
-enum Kind { BURNING, SHOCKED, CHILLED, DECAYED, PALLID, FISSURE }
+## CHILLED is a frost dusting (slowing ground); PERMAFROST a thick ice sheet
+## (ground that hurts as well as slows).
+enum Kind { BURNING, SHOCKED, CHILLED, DECAYED, PALLID, FISSURE, PERMAFROST }
 
 const TEX_DIR := "res://assets/textures/ground_fx/"
-const NAMES: Array[String] = ["burning", "shocked", "chilled", "decayed", "pallid", "fissure"]
+const NAMES: Array[String] = ["burning", "shocked", "chilled", "decayed", "pallid", "fissure", "permafrost"]
 const ACCENTS: Array[Color] = [
 	Color(1.0, 0.45, 0.1), Color(0.55, 0.75, 1.0), Color(0.75, 0.92, 1.0),
-	Color(0.55, 0.85, 0.35), Color(0.88, 0.95, 1.0), Color(1.0, 0.5, 0.15),
+	Color(0.55, 0.85, 0.35), Color(0.88, 0.95, 1.0), Color(1.0, 0.5, 0.15), Color(0.55, 0.85, 1.0),
 ]
 ## Emission energy at full heat (HDR, so the glow pass blooms it).
-const GLOW: Array[float] = [6.0, 4.5, 2.4, 1.6, 2.6, 2.0]
+const GLOW: Array[float] = [6.0, 4.5, 2.4, 1.6, 2.6, 2.0, 2.2]
 const MAX_MARKS := 40
 const MAX_LIGHTS := 6
 const GROW_SECONDS := 0.2
@@ -43,6 +45,8 @@ var _age := 0.0
 var _spike := 0.0
 var _next_spike := 0.0
 var _next_arc := 0.0
+## Set by expire(): the fade runs from here to `duration`.
+var _fade_from := -1.0
 var _seed := 0.0
 
 static func texture(name: String) -> Texture2D:
@@ -82,10 +86,10 @@ static func _trim() -> void:
 
 ## Starts the fade now, over `seconds`.
 func expire(seconds: float) -> void:
-	var fade_start := duration * 2.0 / 3.0
-	if _age < fade_start:
-		duration = _age + seconds
-		cool = minf(cool, seconds)
+	if _age + seconds >= duration:
+		return
+	_fade_from = _age
+	duration = _age + seconds
 
 func _build(ambient: bool) -> void:
 	var n := NAMES[kind]
@@ -142,7 +146,7 @@ func _apply(delta: float) -> void:
 	var span := Vector3(radius * 2.0, _surface.size.y, radius * 2.0) * lerpf(0.55, 1.0, grow)
 	_surface.size = span
 	_glow.size = span
-	var fade_start := duration * 2.0 / 3.0
+	var fade_start := _fade_from if _fade_from >= 0.0 else duration * 2.0 / 3.0
 	var alpha := 1.0 - clampf((_age - fade_start) / maxf(duration - fade_start, 0.01), 0.0, 1.0)
 	var heat := 1.0 - ease(clampf(_age / cool, 0.0, 1.0), 1.6)
 	var energy := heat * _flicker(delta, heat)
@@ -201,26 +205,62 @@ func _build_ambient() -> void:
 	var area := clampf(radius * radius, 0.4, 12.0)
 	match kind:
 		Kind.BURNING:
-			var flames := _emitter(int(area * 8.0), 0.55, true, 0.15)
-			flames.initial_velocity_min = 0.6
-			flames.initial_velocity_max = 1.3
-			flames.scale_amount_min = 0.5
-			flames.scale_amount_max = 0.9
-			flames.scale_amount_curve = SpellFx.curve(1.0, 0.1)
-			flames.color_ramp = SpellFx.ramp(Color(accent * 2.5, 0.0), Color(accent.lightened(0.2) * 2.0, 0.85), 0.25)
-			var tongue := QuadMesh.new()
-			tongue.size = Vector2(0.35, 0.8)
-			tongue.material = SpellFx.glow_material(Color.WHITE, true, BaseMaterial3D.BILLBOARD_FIXED_Y)
-			flames.mesh = tongue
-			var embers := _emitter(int(area * 5.0), 1.4, true, 0.1)
-			embers.initial_velocity_min = 1.2
-			embers.initial_velocity_max = 2.6
-			embers.spread = 25.0
-			embers.tangential_accel_min = -1.0
-			embers.tangential_accel_max = 1.0
-			embers.scale_amount_min = 0.025
-			embers.scale_amount_max = 0.055
-			embers.color_ramp = SpellFx.ramp(Color(accent.lightened(0.7), 1.0), Color(accent, 0.9), 0.5)
+			# Embers: bright sparks swirling up off the coals, cooling from
+			# white-gold through orange to a dull red as they climb.
+			var embers := _emitter(int(area * 14.0), 2.2, true, 0.1)
+			embers.initial_velocity_min = 1.0
+			embers.initial_velocity_max = 2.4
+			embers.spread = 30.0
+			embers.gravity = Vector3(0, 0.6, 0)
+			embers.damping_min = 0.4
+			embers.damping_max = 0.9
+			embers.tangential_accel_min = -2.5
+			embers.tangential_accel_max = 2.5
+			embers.orbit_velocity_min = -0.15
+			embers.orbit_velocity_max = 0.15
+			embers.scale_amount_min = 0.035
+			embers.scale_amount_max = 0.08
+			embers.scale_amount_curve = SpellFx.curve(1.0, 0.3)
+			embers.color_ramp = _ember_ramp()
+			# A few fat, slow embers drifting low over the patch.
+			var drift := _emitter(int(area * 4.0), 3.0, true, 0.25)
+			drift.initial_velocity_min = 0.2
+			drift.initial_velocity_max = 0.6
+			drift.spread = 70.0
+			drift.tangential_accel_min = -1.2
+			drift.tangential_accel_max = 1.2
+			drift.scale_amount_min = 0.06
+			drift.scale_amount_max = 0.11
+			drift.scale_amount_curve = SpellFx.curve(1.0, 0.2)
+			drift.color_ramp = _ember_ramp()
+			# The fire catching: a puff of embers thrown up as it lands.
+			var catch := SpellFx.burst(self, global_position + Vector3.UP * 0.2, accent, clampi(int(area * 10.0), 10, 40), Vector2(2.0, 4.5), 0.9, Vector2(0.03, 0.07), 50.0, -3.0)
+			catch.color_ramp = _ember_ramp()
+		Kind.PERMAFROST:
+			var fog := _emitter(int(area * 5.0), 2.6, false, 0.1)
+			fog.direction = Vector3.UP
+			fog.spread = 90.0
+			fog.initial_velocity_min = 0.05
+			fog.initial_velocity_max = 0.25
+			fog.scale_amount_min = 0.9
+			fog.scale_amount_max = 1.6
+			fog.scale_amount_curve = SpellFx.curve(0.6, 1.0)
+			fog.color_ramp = SpellFx.ramp(Color(0.75, 0.88, 1.0, 0.0), Color(0.75, 0.88, 1.0, 0.32), 0.35)
+			var sparkle := _emitter(int(area * 8.0), 0.45, true, 0.03)
+			sparkle.initial_velocity_min = 0.0
+			sparkle.initial_velocity_max = 0.05
+			sparkle.scale_amount_min = 0.04
+			sparkle.scale_amount_max = 0.09
+			sparkle.scale_amount_curve = SpellFx.curve(0.2, 0.0)
+			sparkle.color_ramp = SpellFx.ramp(Color(1, 1, 1, 0.0), Color(accent.lightened(0.6), 1.0), 0.3)
+			var flurry := _emitter(int(area * 3.0), 1.6, true, 0.6)
+			flurry.direction = Vector3.DOWN
+			flurry.spread = 40.0
+			flurry.initial_velocity_min = 0.2
+			flurry.initial_velocity_max = 0.5
+			flurry.scale_amount_min = 0.02
+			flurry.scale_amount_max = 0.04
+			flurry.color_ramp = SpellFx.ramp(Color(1, 1, 1, 0.0), Color(0.9, 0.96, 1.0, 0.8), 0.3)
 		Kind.CHILLED:
 			var mist := _emitter(int(area * 3.0), 2.2, false, 0.15)
 			mist.direction = Vector3.UP
@@ -289,6 +329,15 @@ func _build_ambient() -> void:
 			dust.scale_amount_max = 0.8
 			dust.scale_amount_curve = SpellFx.curve(0.5, 1.0)
 			dust.color_ramp = SpellFx.ramp(Color(0.32, 0.28, 0.22, 0.5), Color(0.32, 0.28, 0.22, 0.4), 0.2)
+
+## White-gold to orange to dull red, then gone: one ember's life.
+func _ember_ramp() -> Gradient:
+	var g := Gradient.new()
+	g.set_color(0, Color(1.6, 1.3, 0.8, 1.0))
+	g.set_color(1, Color(0.5, 0.06, 0.02, 0.0))
+	g.add_point(0.25, Color(accent.r * 1.8, accent.g * 1.6, accent.b * 1.2, 1.0))
+	g.add_point(0.7, Color(0.9, 0.18, 0.04, 0.8))
+	return g
 
 ## A continuous emitter over the patch (a disc at `lift` above the ground).
 func _emitter(amount: int, lifetime: float, additive: bool, lift: float) -> CPUParticles3D:

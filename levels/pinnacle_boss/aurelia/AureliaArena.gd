@@ -46,6 +46,10 @@ const AMATERASU_WALL_HEIGHT := 2.6
 ## Fire pots.
 const POT_RADIUS := 2.2
 const POT_TICK := 0.5
+## Fire pots burn until cleared; their ground patch is told to fade then.
+const POT_FOREVER := 9999.0
+## Each quake splits this many glowing fissures open across the danger zone.
+const QUAKE_FISSURES := 6
 
 const FLOOR_SHADER := preload("res://shaders/aurelia_floor.gdshader")
 const WHEEL_SHADER := preload("res://shaders/earth_wheel.gdshader")
@@ -287,6 +291,10 @@ func _quake() -> void:
 		SpellFx.burst(self, spot + Vector3.UP * 0.3, Color(1.0, 0.6, 0.25), 8, Vector2(2, 5), 0.45, Vector2(0.08, 0.16), 40.0, -6.0)
 		if i % 3 == 0:
 			SmokePuff.spawn(self, spot, 1.2, Color(0.45, 0.38, 0.32))
+	# The quaking ground splits open, glowing, and closes again before the next.
+	if GroundFx.supported:
+		for i in QUAKE_FISSURES:
+			GroundFx.spawn(self, _random_danger_spot(), randf_range(1.6, 2.6), GroundFx.Kind.FISSURE, Color(1.0, 0.45, 0.12), 2.0, 0.9)
 	SpellFx.light_pop(self, global_position + Vector3.UP * 4.0, Color(1.0, 0.6, 0.3), 3.0, 7.0, 0.3)
 	if _player and _player.health.is_alive() and _player.global_position.y - global_position.y < 2.5 and not is_safe_from_quake(_player.global_position):
 		var amount := (_player.health.max_health + _player.ward.max_ward) * EARTH_WHEEL_SHARE
@@ -395,17 +403,21 @@ func add_fire_pot(at: Vector3, tick_damage: float) -> void:
 	root.name = "FirePot"
 	add_child(root)
 	root.global_position = Vector3(at.x, global_position.y, at.z)
-	# The burning pool itself, flat on the floor.
-	var pool := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE * POT_RADIUS * 2.0
-	pool.mesh = plane
-	var pmat := ShaderMaterial.new()
-	pmat.shader = POOL_SHADER
-	pool.material_override = pmat
-	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pool.position.y = 0.04
-	root.add_child(pool)
+	# The burning ground itself: hot until clear_fire_pots().
+	if GroundFx.supported:
+		var ground := GroundFx.spawn(root, root.global_position, POT_RADIUS, GroundFx.Kind.BURNING, Color(1.0, 0.42, 0.08), POT_FOREVER, POT_FOREVER)
+		root.set_meta(&"ground", ground)
+	else:
+		var pool := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2.ONE * POT_RADIUS * 2.0
+		pool.mesh = plane
+		var pmat := ShaderMaterial.new()
+		pmat.shader = POOL_SHADER
+		pool.material_override = pmat
+		pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pool.position.y = 0.04
+		root.add_child(pool)
 	# Low flames licking up round its edge.
 	var flame := MeshInstance3D.new()
 	flame.mesh = SpellFx.tube(POT_RADIUS * 0.85, POT_RADIUS * 0.6, 0.9, 6, 40, 0.8)
@@ -433,6 +445,9 @@ func clear_fire_pots() -> void:
 		var node: Node3D = pot["node"]
 		if is_instance_valid(node):
 			SmokePuff.spawn(self, node.global_position, 0.8, Color(0.3, 0.27, 0.25))
+			var ground: Variant = node.get_meta(&"ground", null)
+			if is_instance_valid(ground):
+				(ground as GroundFx).expire(0.4)
 			var fade := node.create_tween()
 			fade.tween_property(node, "scale", Vector3(1.0, 0.01, 1.0), 0.4)
 			fade.tween_callback(node.queue_free)
