@@ -21,6 +21,8 @@ const GLOW: Array[float] = [6.0, 4.5, 2.4, 1.6, 2.6, 2.0]
 const MAX_MARKS := 40
 const MAX_LIGHTS := 6
 const GROW_SECONDS := 0.2
+## Seconds between live arcs on shocked ground.
+const ARC_GAP := Vector2(0.4, 1.0)
 
 ## Compatibility (OpenGL) has no decals: SpellFx keeps its flat plane there.
 static var supported := RenderingServer.get_current_rendering_method() != "gl_compatibility"
@@ -40,6 +42,7 @@ var _ambient: Array[CPUParticles3D] = []
 var _age := 0.0
 var _spike := 0.0
 var _next_spike := 0.0
+var _next_arc := 0.0
 var _seed := 0.0
 
 static func texture(name: String) -> Texture2D:
@@ -176,11 +179,21 @@ func _flicker(delta: float, heat: float) -> float:
 			return 0.8 + 0.2 * sin(t * 1.4)
 	return 1.0
 
+## A crackle: sparks off the crust; now and then (ARC_GAP) a short arc snaps
+## between two points anywhere on the patch.
 func _arc_sparks() -> void:
 	if radius < 0.6 or not is_inside_tree():
 		return
 	var at := global_position + Vector3.UP * 0.05 + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).limit_length(1.0) * radius * 0.7
 	SpellFx.burst(get_parent(), at, accent, 5, Vector2(1.5, 3.5), 0.22, Vector2(0.02, 0.05), 70.0, -9.0)
+	if _age < _next_arc:
+		return
+	_next_arc = _age + randf_range(ARC_GAP.x, ARC_GAP.y)
+	var from := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).limit_length(1.0) * radius * 0.75
+	var heading := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
+	var to := (from + heading * radius * randf_range(0.3, 0.7)).limit_length(radius * 0.8)
+	var lift := Vector3.UP * 0.08
+	LightningArc.spawn(get_parent(), global_position + from + lift, global_position + to + lift, accent.lightened(0.3), 0.35, false, 1)
 
 # --- ambient --------------------------------------------------------------
 

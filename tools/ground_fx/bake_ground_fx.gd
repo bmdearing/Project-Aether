@@ -183,8 +183,9 @@ func _burning() -> void:
 		em[i] = clampf(crack * (0.55 + 0.45 * charn[i]) + ember * 0.8, 0.0, 1.0)
 	_save("burning", al, ht, rg, em, 6.0)
 
-## A blast scorch with a branching Lichtenberg figure burnt into it: the
-## branches are glassy and carry the electric glow.
+## Carbonised ground: a solid black graphite crust crazed with crackle lines
+## (fine and coarse) and a broken,
+## jagged ring of shock round the edge. Cracks and ring carry the glow.
 func _shocked() -> void:
 	var b := _buffers()
 	var al: PackedColorArray = b[0]
@@ -193,31 +194,37 @@ func _shocked() -> void:
 	var em: PackedFloat32Array = b[3]
 	var warp := _field(_noise(21, 1.0 / 70.0))
 	var soot := _field(_noise(22, 1.0 / 25.0, 4))
-	var branches := PackedFloat32Array()
-	branches.resize(S * S)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2207
-	var mains := 8
-	for k in mains:
-		var ang := TAU * k / mains + rng.randf_range(-0.3, 0.3)
-		_branch(branches, rng, Vector2(S * 0.5, S * 0.5), ang, 4.2, 0)
-	var halo := _blur(_blur(branches, 6), 6)
-	var halo_wide := _blur(_blur(branches, 18), 18)
+	var flake := _field(_noise(23, 1.0 / 5.0, 2))
+	var fine := _cells(24, 1.0 / 13.0, FastNoiseLite.RETURN_DISTANCE2_SUB, 0.9)
+	var coarse := _cells(25, 1.0 / 42.0, FastNoiseLite.RETURN_DISTANCE2_SUB, 0.95)
+	var gate := _field(_noise(26, 1.0 / 28.0, 3))
+	var ring_n := _noise(27, 1.0, 4)
+	var ring := PackedFloat32Array()
+	ring.resize(S * S)
+	for i in S * S:
+		var a := _a[i]
+		# Sampled round a circle so the ring's jitter wraps without a seam.
+		var jag := ring_n.get_noise_2d(cos(a) * 9.0, sin(a) * 9.0) * 0.07 + ring_n.get_noise_2d(cos(a) * 40.0 + 50.0, sin(a) * 40.0) * 0.025
+		var d := absf(_r[i] - (0.76 + jag))
+		ring[i] = (1.0 - _ss(0.0, 0.012, d)) * _ss(0.3, 0.45, gate[i])
+	var ring_halo := _blur(_blur(ring, 7), 7)
 	for i in S * S:
 		var r := _r[i]
-		var scorch := _cover(i, warp, 0.12, 0.62, 0.45)
-		var br := branches[i]
-		var h := clampf(halo[i] * 2.5, 0.0, 1.0)
-		var hw := clampf(halo_wide[i] * 4.0, 0.0, 1.0)
-		var s := lerpf(0.03, 0.08, soot[i])
-		var col := Color(s, s, s * 1.15)
-		col = col.lerp(Color(0.01, 0.01, 0.015), br)
-		col.a = clampf(maxf(scorch * (0.75 + soot[i] * 0.25), maxf(br, h * 0.85) + hw * 0.35) * (1.0 - _ss(0.88, 0.98, r)), 0.0, 1.0)
+		var cover := _cover(i, warp, 0.5, 0.88, 0.45)
+		var crack_f := (1.0 - _ss(0.0, 0.05, fine[i])) * _ss(0.35, 0.6, gate[i])
+		var crack_c := 1.0 - _ss(0.0, 0.035, coarse[i])
+		var rg_v := clampf(ring[i] + ring_halo[i] * 2.5, 0.0, 1.0)
+		var c := lerpf(0.012, 0.045, soot[i])
+		var col := Color(c, c * 1.02, c * 1.12)
+		col = col.lerp(Color(0.1, 0.1, 0.11), _ss(0.75, 0.9, flake[i]) * 0.6)
+		col = col.lerp(Color(0.003, 0.003, 0.004), maxf(crack_c, crack_f * 0.7))
+		col = col.lerp(Color(0.08, 0.09, 0.12), _ss(0.55, 0.85, r) * 0.5)
+		col.a = clampf(maxf(cover * (0.88 + 0.12 * soot[i]), rg_v * 0.9), 0.0, 1.0)
 		al[i] = col
-		ht[i] = soot[i] * 0.2 - br * 0.6 - h * 0.15
-		rg[i] = lerpf(0.85, 0.2, br)
-		em[i] = clampf(br + h * 0.35, 0.0, 1.0)
-	_save("shocked", al, ht, rg, em, 5.0)
+		ht[i] = soot[i] * 0.2 + flake[i] * 0.06 - crack_c * 0.55 - crack_f * 0.25
+		rg[i] = lerpf(0.4, 0.9, maxf(crack_c, crack_f))
+		em[i] = clampf(crack_c * 0.45 + crack_f * 0.2 + rg_v, 0.0, 1.0) * maxf(cover, rg_v)
+	_save("shocked", al, ht, rg, em, 6.0)
 
 func _branch(buf: PackedFloat32Array, rng: RandomNumberGenerator, from: Vector2, ang: float, width: float, depth: int) -> void:
 	var p := from

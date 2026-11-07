@@ -63,7 +63,8 @@ func _run() -> void:
 		started = Time.get_ticks_msec()
 		for i in 4:
 			for e in dummies:
-				BloodFx.hit(e, (right * signf((e.global_position - origin).dot(right)) + fwd * randf_range(-0.5, 0.2)).normalized(), 1.0 + i * 0.3, i == 3)
+				var d: Vector3 = (right * signf((e.global_position - origin).dot(right)) + fwd * randf_range(-0.5, 0.2)).normalized()
+				BloodFx.hit(e, d, 1.0 + i * 0.3, i == 3, e.body_hit_point(player.camera.global_position, d))
 			await get_tree().create_timer(0.12).timeout
 	for t in times:
 		while (Time.get_ticks_msec() - started) / 1000.0 < float(t):

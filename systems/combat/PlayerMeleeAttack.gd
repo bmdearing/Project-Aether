@@ -573,7 +573,11 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 	if not target.take_damage(final_damage, damage_type, false, true, false, _stance_release.get("ignore_armor", false)):
 		return  # dodged - no stance damage, riders, or hit feedback
 	AudioManager.play_at(SoundLib.pick_random(SoundLib.library.hit_flesh), target.global_position, -2.0)
-	BloodFx.hit(target, _blow_direction(target), _swing_weight() * damage_scale * (1.5 if is_critical or is_critical_spot else 1.0), not target.health.is_alive())
+	var eye := _player.camera.global_position
+	var wound := target.body_hit_point(eye, -_player.camera.global_transform.basis.z)
+	var through := wound - eye
+	through.y *= 0.3
+	BloodFx.hit(target, through.normalized() if through.length() > 0.01 else _blow_direction(target), _swing_weight() * damage_scale * (1.5 if is_critical or is_critical_spot else 1.0), not target.health.is_alive(), wound)
 	if is_critical:
 		AudioManager.play_at(SoundLib.pick_random(SoundLib.library.hit_critical), target.global_position, -4.0)
 	if target.stance:

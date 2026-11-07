@@ -17,6 +17,13 @@ const DRIED := Color(0.55, 0.42, 0.4)
 const MAX_SPLATS := 60
 ## World geometry (layer 1).
 const WORLD_MASK := 1
+## The exit spray: cone (degrees), upward tip, and the gravity its drops fall under.
+const SPRAY_CONE := 16.0
+const EXIT_LIFT := 0.15
+const GRAVITY := 14.0
+## Floor splats and pools land a short beat after the hit (seconds).
+const SPLAT_DELAY := Vector2(0.07, 0.16)
+const POOL_DELAY := 0.15
 
 static var _gore: Array[AudioStream] = []
 static var _flesh: Array[AudioStream] = []
@@ -37,12 +44,14 @@ static func _play(arr: Array[AudioStream], at: Vector3, volume_db: float) -> voi
 		AudioManager.play_at(arr.pick_random(), at, volume_db)
 
 ## A landed blow. `dir`: the way it travelled. weight 1 is a normal hit;
-## crits, kills and heavy weapons go higher.
-static func hit(target: Enemy, dir: Vector3, weight: float = 1.0, killed: bool = false) -> void:
+## crits, kills and heavy weapons go higher. `point`: where it met the body
+## (projectile impact, Enemy.body_hit_point() for melee); without one the
+## blood comes from the chest.
+static func hit(target: Enemy, dir: Vector3, weight: float = 1.0, killed: bool = false, point: Vector3 = Vector3.INF) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var parent := target.get_parent()
-	var at := target.global_position + Vector3.UP * target.body_height * 0.6 - dir * 0.25
+	var at := point if point.is_finite() else target.global_position + Vector3.UP * target.body_height * 0.6 - dir * 0.25
 	if not target.bleeds():
 		SpellFx.burst(parent, at, SPARK, int(10 * weight), Vector2(3, 7), 0.25, Vector2(0.03, 0.07), 60.0, -12.0).direction = dir
 		SpellFx.shards(parent, at, GRIT, int(6 * weight), Vector2(2, 5), Vector2(0.04, 0.1), 0.6, 60.0, false).direction = dir + Vector3.UP * 0.5
@@ -51,23 +60,30 @@ static func hit(target: Enemy, dir: Vector3, weight: float = 1.0, killed: bool =
 		_flesh = _sounds("melee_flesh_hit", 5)
 		_gore = _sounds("gore_splat", 5)
 		_bone = _sounds("bone_break", 6)
-	_spray(parent, at, dir, int(14 * weight), weight)
+	var speed := _exit_speed(weight)
+	# Out of the far side along the blow, in a tight cone.
+	_spray(parent, at, dir, int(12 * weight), speed, SPRAY_CONE, EXIT_LIFT)
 	_mist(parent, at, dir, weight)
 	if weight >= 1.4 or killed:
-		_spray(parent, at, -dir + Vector3.UP * 0.3, int(6 * weight), weight * 0.7)
+		# A short spurt back out of the wound toward the attacker.
+		_spray(parent, at, -dir.normalized() + Vector3.UP * 0.6, int(4 * weight), Vector2(1.0, 2.2), 25.0, 0.0)
 		_play(_gore, at, -2.0)
 	else:
 		_play(_flesh, at, -6.0)
 	if not GroundFx.supported:
 		return
-	_floor_splats(target, at, dir, weight)
+	_floor_splats(target, at, dir, weight, speed)
 	if weight >= 1.0 and randf() < 0.35 + weight * 0.2:
 		_wall_splat(target, at, dir, weight)
 	if killed or weight >= 2.0:
 		var spot := _floor(target, target.global_position)
 		if spot.size() > 0:
 			var size := randf_range(1.6, 2.2) * clampf(weight, 1.0, 1.8)
-			_splat(parent, spot[0], spot[1], dir, size, randi_range(0, 1), POOL_SECONDS, 1.8, 0.35)
+			var pos: Vector3 = spot[0]
+			var normal: Vector3 = spot[1]
+			target.get_tree().create_timer(POOL_DELAY, false).timeout.connect(func() -> void:
+				if is_instance_valid(parent):
+					_splat(parent, pos, normal, dir, size, randi_range(0, 1), POOL_SECONDS))
 
 ## A visceral riposte: the body bursts, bones crack, a wide pool.
 static func visceral(target: Enemy, dir: Vector3) -> void:
@@ -75,25 +91,28 @@ static func visceral(target: Enemy, dir: Vector3) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree() or not target.bleeds():
 		return
 	var at := target.global_position + Vector3.UP * target.body_height * 0.6
-	_spray(target.get_parent(), at, Vector3.UP, 40, 2.5, 160.0)
+	_spray(target.get_parent(), at, Vector3.UP, 40, Vector2(3, 7), 160.0, 0.0)
 	_play(_bone, at, 0.0)
 	if GroundFx.supported:
 		for k in 3:
 			var around := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
-			_floor_splats(target, at, around, 1.5)
+			_floor_splats(target, at, around, 1.5, _exit_speed(1.5))
 
 # --- flying blood ---------------------------------------------------------
 
-## Glossy drops stretched along their flight.
-static func _spray(parent: Node, at: Vector3, dir: Vector3, amount: int, weight: float, spread: float = 35.0) -> void:
+static func _exit_speed(weight: float) -> Vector2:
+	return Vector2(2.0, 4.5) * clampf(weight, 0.8, 1.5)
+
+## Glossy drops stretched along their flight, thrown along `dir` tipped up
+## by `lift`, within `spread` degrees.
+static func _spray(parent: Node, at: Vector3, dir: Vector3, amount: int, speed: Vector2, spread: float, lift: float) -> void:
 	var p := SpellFx.emitter(parent, maxi(amount, 2), 0.75)
 	p.global_position = at
 	p.one_shot = true
 	p.explosiveness = 0.92
-	p.direction = (dir.normalized() + Vector3.UP * 0.35).normalized()
+	p.direction = (dir.normalized() + Vector3.UP * lift).normalized()
 	p.spread = spread
-	p.gravity = Vector3(0, -14.0, 0)
-	var speed := Vector2(3, 7) * clampf(weight, 0.8, 1.6)
+	p.gravity = Vector3(0, -GRAVITY, 0)
 	p.initial_velocity_min = speed.x
 	p.initial_velocity_max = speed.y
 	p.scale_amount_min = 0.018
@@ -130,7 +149,7 @@ static func _mist(parent: Node, at: Vector3, dir: Vector3, weight: float) -> voi
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.direction = (dir.normalized() + Vector3.UP * 0.2).normalized()
-	p.spread = 55.0
+	p.spread = 30.0
 	p.initial_velocity_min = 1.2
 	p.initial_velocity_max = 3.5
 	p.damping_min = 2.0
@@ -146,27 +165,40 @@ static func _mist(parent: Node, at: Vector3, dir: Vector3, weight: float) -> voi
 
 # --- splats ---------------------------------------------------------------
 
-## Drops landing on the floor beyond the target, a beat after the hit.
-static func _floor_splats(target: Enemy, at: Vector3, dir: Vector3, weight: float) -> void:
+## Splats where the exit spray comes down: a drip just past the wound and
+## the rest at the drops' landing points, each a beat after the hit.
+static func _floor_splats(target: Enemy, at: Vector3, dir: Vector3, weight: float, speed: Vector2) -> void:
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	if flat.length_squared() < 0.01:
 		flat = Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
 	flat = flat.normalized()
-	var count := clampi(1 + int(weight * 1.5), 1, 4)
+	var under := _floor(target, at)
+	if under.size() == 0:
+		return
+	var drop_height := maxf(at.y - (under[0] as Vector3).y, 0.1)
 	var parent := target.get_parent()
 	var tree := target.get_tree()
-	for k in count:
-		var side := flat.cross(Vector3.UP) * randf_range(-0.4, 0.4)
-		var where := at + flat * randf_range(0.4, 1.7) * clampf(weight, 0.8, 1.6) + side
+	var count := clampi(1 + int(weight * 1.5), 1, 4)
+	for k in count + 1:
+		var where: Vector3
+		if k == 0:
+			where = at + flat * randf_range(0.15, 0.35)
+		else:
+			var heading := flat.rotated(Vector3.UP, deg_to_rad(randf_range(-SPRAY_CONE, SPRAY_CONE) * 0.5))
+			var aim := (heading + Vector3.UP * EXIT_LIFT).normalized()
+			var v := randf_range(speed.x, speed.y)
+			var vy := v * aim.y
+			var t := (vy + sqrt(vy * vy + 2.0 * GRAVITY * drop_height)) / GRAVITY
+			where = at + heading * v * Vector3(aim.x, 0.0, aim.z).length() * t
 		var spot := _floor(target, where)
 		if spot.size() == 0:
 			continue
-		var size := randf_range(0.5, 1.0) * clampf(weight, 0.8, 1.5)
+		var size := randf_range(0.5, 1.0) * clampf(weight, 0.8, 1.5) * (0.7 if k == 0 else 1.0)
 		var pos: Vector3 = spot[0]
 		var normal: Vector3 = spot[1]
-		tree.create_timer(randf_range(0.18, 0.4), false).timeout.connect(func() -> void:
+		tree.create_timer(randf_range(SPLAT_DELAY.x, SPLAT_DELAY.y), false).timeout.connect(func() -> void:
 			if is_instance_valid(parent):
-				_splat(parent, pos, normal, flat, size, randi_range(2, 3), SPLAT_SECONDS, 0.12, 0.85))
+				_splat(parent, pos, normal, flat, size, randi_range(2, 3), SPLAT_SECONDS))
 
 ## Spatter on a wall close behind the target.
 static func _wall_splat(target: Enemy, at: Vector3, dir: Vector3, weight: float) -> void:
@@ -184,7 +216,7 @@ static func _wall_splat(target: Enemy, at: Vector3, dir: Vector3, weight: float)
 	var dist := at.distance_to(pos)
 	target.get_tree().create_timer(dist / 9.0, false).timeout.connect(func() -> void:
 		if is_instance_valid(parent):
-			_splat(parent, pos, normal, dir, size, randi_range(2, 3), SPLAT_SECONDS, 0.08, 0.9))
+			_splat(parent, pos, normal, dir, size, randi_range(2, 3), SPLAT_SECONDS))
 
 ## [position, normal] of the floor under `where`, or [] when there is none
 ## near enough (a pit, a ledge).
@@ -197,9 +229,9 @@ static func _floor(target: Enemy, where: Vector3) -> Array:
 	return [hit_info.position, hit_info.normal]
 
 ## A blood decal on the surface at `pos` facing `normal`, its spatter
-## streaking along `dir`. It spreads out over `grow` seconds and darkens as
-## it dries.
-static func _splat(parent: Node, pos: Vector3, normal: Vector3, dir: Vector3, size: float, variant: int, lasts: float, grow: float, start: float) -> void:
+## streaking along `dir`. It appears at full size at once (reads as blood
+## slapping down in fast fights) and darkens as it dries.
+static func _splat(parent: Node, pos: Vector3, normal: Vector3, dir: Vector3, size: float, variant: int, lasts: float) -> void:
 	var d := Decal.new()
 	d.texture_albedo = GroundFx.texture("blood_%d_albedo" % variant)
 	d.texture_normal = GroundFx.texture("blood_%d_normal" % variant)
@@ -218,12 +250,10 @@ static func _splat(parent: Node, pos: Vector3, normal: Vector3, dir: Vector3, si
 	var z := x.cross(y)
 	parent.add_child(d)
 	d.global_transform = Transform3D(Basis(x, y, z), pos)
-	var full := Vector3(size, 0.5, size)
-	d.size = full * Vector3(start, 1.0, start)
+	d.size = Vector3(size, 0.5, size)
 	var tween := d.create_tween()
-	tween.tween_property(d, "size", full, grow).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(d, "modulate", DRIED, lasts * 0.6).set_delay(grow)
-	tween.tween_property(d, "modulate:a", 0.0, lasts * 0.4 - grow)
+	tween.tween_property(d, "modulate", DRIED, lasts * 0.6)
+	tween.tween_property(d, "modulate:a", 0.0, lasts * 0.4)
 	tween.tween_callback(d.queue_free)
 	_splats.append(d)
 	while _splats.size() > MAX_SPLATS:

@@ -187,7 +187,7 @@ func _hit_enemy(enemy: Enemy, aim_dir: Vector3 = Vector3.ZERO) -> void:
 	if source is Player:
 		EventBus.hit_landed.emit(crit, is_critical_spot, not enemy.health.is_alive())
 		if not is_spell_projectile:
-			BloodFx.hit(enemy, -global_transform.basis.z, 0.6 * (1.5 if is_critical_spot else 1.0), not enemy.health.is_alive())
+			BloodFx.hit(enemy, -global_transform.basis.z, 0.6 * (1.5 if is_critical_spot else 1.0), not enemy.health.is_alive(), global_position)
 		if can_fork:
 			_fork(enemy)
 

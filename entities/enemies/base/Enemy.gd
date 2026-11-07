@@ -484,6 +484,29 @@ func is_critical_spot_aimed(origin: Vector3, direction: Vector3) -> bool:
 	var along := to_centre.dot(dir)
 	return along >= 0.0 and (to_centre - dir * along).length() <= spot["radius"]
 
+## Where a blow along the aim ray meets the body: the head when the ray passes
+## through it, else the point of the body capsule nearest the ray (height
+## kept on the torso and legs) on the side facing `origin`. Melee picks
+## targets in a cone, so the ray need not touch the body at all.
+func body_hit_point(origin: Vector3, direction: Vector3) -> Vector3:
+	if is_critical_spot_aimed(origin, direction):
+		var spot := get_critical_spot()
+		return (spot["centre"] as Vector3) - direction.normalized() * float(spot["radius"]) * 0.8
+	var dir := direction.normalized()
+	var base := global_position
+	# Closest approach between the aim ray and the body's vertical axis.
+	var w := origin - base
+	var b := dir.dot(Vector3.UP)
+	var d := dir.dot(w)
+	var e := w.y
+	var denom := 1.0 - b * b
+	var axis_t := (e - b * d) / denom if denom > 0.0001 else e
+	var y := clampf(axis_t, body_height * 0.25, body_height * 0.9)
+	var on_axis := base + Vector3.UP * y
+	var out := origin - on_axis
+	out.y = 0.0
+	return on_axis + (out.normalized() * body_radius if out.length() > 0.01 else Vector3.ZERO)
+
 ## Turns the model (not the body - collision/hitboxes stay symmetric) toward
 ## the player, and feeds ground speed to the animation tree.
 func _update_model(delta: float) -> void:
