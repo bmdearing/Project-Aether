@@ -55,9 +55,6 @@ func drain_ward(amount: float) -> float:
 	_ward_current -= drained
 	return drained
 
-## Bonus for a weapon hit aimed at the HeadZone (headshot).
-@export var critical_spot_multiplier: float = 1.10
-
 ## Body size, fitted to the installed model by _fit_body_to_model(); the
 ## defaults match Enemy.tscn's placeholder capsule.
 var body_height: float = 1.9

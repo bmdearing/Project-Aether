@@ -560,8 +560,6 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 	var hit := weapon.roll_damage(motion_value, _player.stat_sheet, is_critical_spot)
 	var final_damage: float = hit["final_damage"] * damage_scale
 	var is_critical: bool = hit["is_critical"]
-	if is_critical_spot:
-		final_damage *= target.critical_spot_multiplier
 
 	# Counter: the target was mid-attack when this swing landed.
 	var is_counter := _target_is_attacking(target)

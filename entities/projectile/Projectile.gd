@@ -166,8 +166,8 @@ func _hit_enemy(enemy: Enemy, aim_dir: Vector3 = Vector3.ZERO) -> void:
 	var is_critical_spot := enemy.is_critical_spot_point(global_position)
 	if not is_critical_spot and aim_dir != Vector3.ZERO:
 		is_critical_spot = enemy.is_critical_spot_aimed(hitscan_origin, aim_dir)
-	var final_amount := damage_amount * enemy.critical_spot_multiplier if is_critical_spot else damage_amount
-	# A head hit always crits.
+	var final_amount := damage_amount
+	# A head hit always crits (its only bonus).
 	var crit := is_critical
 	if is_critical_spot and not crit and source is Player:
 		final_amount *= crit_multiplier

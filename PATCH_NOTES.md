@@ -19,7 +19,8 @@ The user asked why a level 44 weapon still kills AL77 mobs, then for a full chec
 - **Increased Area damage** never reached Area weapon Skills. It now folds into their pool (`Ability.skill_more()`).
 - **Intellect's Ward text** said +1% per point; the code gives +0.5% (`WARD_PER_INTELLECT`). The text is fixed and the number kept.
 
-Checked and left as designed: Chain Bonus (increased), Mastery, Uniques, perks, skill web, twists, overcap, Inner Power, Tempered Edge, counter and combo finisher (more); local increased Weapon Damage and quality scale the base (the usual local-mod rule); crit damage is (150% + Crit Multiplier) x (1 + increased Crit Damage), as the Master doc says; damage-taken effects on enemies (Shock and the like) stay separate. Open for the user: a head hit both always crits and gets the critical-spot multiplier.
+Checked and left as designed: Chain Bonus (increased), Mastery, Uniques, perks, skill web, twists, overcap, Inner Power, Tempered Edge, counter and combo finisher (more); local increased Weapon Damage and quality scale the base (the usual local-mod rule); crit damage is (150% + Crit Multiplier) x (1 + increased Crit Damage), as the Master doc says; damage-taken effects on enemies (Shock and the like) stay separate.
+- **Headshots (user ruling):** a head hit always crits and that is its only bonus. The x1.10 `Enemy.critical_spot_multiplier` on top of the crit is gone (melee and projectiles).
 
 ## 2026-11-07 — Sockets, Fate Board panel, minimap loot, enemy feel (user)
 

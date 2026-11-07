@@ -164,7 +164,6 @@ func _test_golem_body() -> void:
 	_check(golem.is_critical_spot_aimed(eye, Vector3(0, 0, -1)), "aiming at the head is a headshot")
 	_check(not golem.is_critical_spot_aimed(eye - Vector3(0, 1.2, 0), Vector3(0, 0, -1)), "aiming at the chest is not")
 	_check(golem.is_critical_spot_point(centre) and not golem.is_critical_spot_point(golem.global_position), "projectile contact point decides headshots")
-	_check(is_equal_approx(golem.critical_spot_multiplier, 1.10), "headshots deal 10% bonus damage")
 	golem.queue_free()
 	await _frames(1)
 	_finished += 1
