@@ -1421,6 +1421,15 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 	# The player's damage conversion splits a hit; each part is mitigated as
 	# its own type and the largest part labels the hit.
 	var split: Dictionary = attacker.get_damage_conversion(damage_type) if attacker and not is_dot else {}
+	# Gained-as-extra damage is worked out from the converted hit only, then
+	# added as more parts, so it never feeds itself.
+	if attacker and not is_dot:
+		var base_split: Dictionary = split if not split.is_empty() else {damage_type: 1.0}
+		var extra := attacker.get_extra_damage_gain(base_split)
+		if not extra.is_empty():
+			split = base_split.duplicate()
+			for t: int in extra:
+				split[t] = float(split.get(t, 0.0)) + float(extra[t])
 	var mitigated := 0.0
 	if split.is_empty():
 		mitigated = _mitigate_part(amount * multiplier * status_multiplier, damage_type, is_dot, ignore_armor, attacker)

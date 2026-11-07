@@ -409,6 +409,32 @@ func get_damage_conversion(damage_type: Constants.DamageType) -> Dictionary:
 		split[damage_type] = float(split.get(damage_type, 0.0)) + kept
 	return split
 
+## "Gain X% of Damage as Extra <Element> Damage".
+const GAIN_AS_EXTRA_KEYS := {
+	"gain_as_extra_fire": Constants.DamageType.FIRE,
+	"gain_as_extra_cold": Constants.DamageType.COLD,
+	"gain_as_extra_lightning": Constants.DamageType.LIGHTNING,
+}
+
+## Extra damage added on top of a hit, from its post-conversion split
+## ({DamageType: fraction}): {DamageType: fraction of the hit}. It can't count
+## itself: a part never gains extra of its own type, and the extra damage is
+## never a source for more extra damage.
+func get_extra_damage_gain(split: Dictionary) -> Dictionary:
+	var extra := {}
+	for key: String in GAIN_AS_EXTRA_KEYS:
+		var pct := get_misc_bonus(key)
+		if pct <= 0.0:
+			continue
+		var target: int = GAIN_AS_EXTRA_KEYS[key]
+		var source_share := 0.0
+		for t: int in split:
+			if t != target:
+				source_share += float(split[t])
+		if source_share > 0.0:
+			extra[target] = float(extra.get(target, 0.0)) + source_share * pct / 100.0
+	return extra
+
 ## Physical damage taken as Elemental: [[fraction, DamageType], ...].
 func get_phys_damage_shift() -> Array:
 	var shifts := []

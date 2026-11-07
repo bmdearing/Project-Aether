@@ -7,6 +7,12 @@ there. Most recent first.
 
 ---
 
+## 2026-11-07 — Gain as Extra damage (user)
+
+- New hook: **Gain X% of Damage as Extra Fire / Cold / Lightning Damage** (`gain_as_extra_*`, `StatSheet.get_extra_damage_gain()`). It's worked out from the hit after conversion and added on top as extra parts, each mitigated as its own type in `Enemy.take_damage()`. Hits only, not DoT ticks, same as conversion.
+- It can't count itself (user): a part never gains extra of its own type (Fire doesn't gain extra Fire), and the extra damage is never a source for more extra, so several Gain mods don't stack off each other.
+- Rolls on gloves, amulets and rings at 7-10% (Tier 1), with the matching element's brand tag. Numbers unconfirmed.
+
 ## 2026-11-07 — Permafrost ground, Aurelia ground, embers (user)
 
 - **Permafrost** is its own ground kind (`GroundFx.Kind.PERMAFROST`, `SpellFx.Mark.PERMAFROST`). It's a thick, glossy, dark-blue ice sheet split into plates by white fractures, with trapped bubbles, a raised rim of frozen chunks, heavy cold fog and falling flurries. Chilled stays a light frost dusting. The user's distinction: chilled ground slows, permafrost slows *and* damages.
