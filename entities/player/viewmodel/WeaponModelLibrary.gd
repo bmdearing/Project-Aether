@@ -16,7 +16,7 @@ const PACK := "res://assets/models/pack1/Low Poly Weapon Pack - by Kickin It Stu
 const FAMILY := {
 	"Shortsword": &"blade", "Saber": &"blade", "Cutlass": &"blade", "Katana": &"blade",
 	"Dagger": &"thrust", "Rapier": &"thrust", "Athame": &"thrust",
-	"Greatsword": &"heavy", "Claymore": &"heavy", "Greataxe": &"heavy",
+	"Greatsword": &"heavy", "Claymore": &"heavy", "Greataxe": &"heavy", "Maul": &"heavy",
 	"Mace": &"blunt", "War Pick": &"blunt",
 	"Spear": &"spear", "Shock Lance": &"spear",
 	"Halberd": &"halberd",

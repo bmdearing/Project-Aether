@@ -1,0 +1,71 @@
+---
+name: aether-models
+description: Build, check and wire 3D models for Project Aether (weapons, armour, enemies, props) with the Blender MCP and the aether_kit pipeline. Use for any request to make, remake or improve a model, a new weapon base type's model, an enemy model, or a ground-drop item model.
+---
+
+# Project Aether model pipeline
+
+Models are built procedurally in Blender (through the Blender MCP) from Python scripts in the repo, so every model is reproducible, reviewable and re-tunable. Never hand-edit a .glb.
+
+## Files
+- `tools/blender/aether_kit.py`: shared kit. It contains worn materials, `finish()` (bevel, weighted normals, wear bake), `Body` (UAL mannequin measurements by ray cast), `Character` (UAL-skinned characters), `open_loft`, `solid`, `review()` and the exporters. Geometry primitives (`lathe`, `loft`, `tube`, `box`, `prism`, `at`, `sphere`, `cyl`, `blade`, `rect_sweep`, `ellipse`) come from `build_melee_weapons.py`.
+- `tools/blender/build_aether_models.py`: one `target_*` function per model, plus `BUILD` / `EXPORT` switches. New models go here.
+- `tools/blender/build_melee_weapons.py`: the older flat-colour weapon and item builders (still the source for most weapons and accessories).
+- `tools/models/validate_glb.py` + `budgets.json`: hard checks on exported .glb files (stdlib Python).
+- `tools/model_post_import.gd`: Godot post-import script. It sets "vertex colour as albedo" on `_w` materials.
+- `tests/models/check_models.tscn`: Godot-side import check.
+
+## Workflow (every model)
+1. **Brief**: confirm what it is, where it shows (first person, ground drop, enemy at 5-20 m), and the art direction (see Spec).
+2. **Build** in `build_aether_models.py`. Run it in Blender with `EXPORT = False` and `BUILD = ['key']` (replace those lines in the source before `exec`).
+3. **Review in Blender**: `kit["review"]([root_or_rig], path, views=..., focus=(centre, radius))` renders an EEVEE contact sheet. Read the PNG. Use a fresh file name each time, because the Read tool can show a cached image. Check silhouette at a distance, a close-up of details, and for characters 2-3 poses (`rig.animation_data.action = bpy.data.actions["Sword_Attack_Armature"]`, `scene.frame_set(n)`). Critique honestly and iterate before exporting.
+4. **Export**: `EXPORT = True`.
+5. **Validate**: `py -I tools/models/validate_glb.py <files>`. It must say 0 failed.
+6. **Godot import**: on the first export of a new .glb, run `--import`, then set `import_script/path="res://tools/model_post_import.gd"` in its `.import` file and run `--import` again. Then run `Godot --headless --path . res://tests/models/check_models.tscn --quit-after 300 -- res://path.glb`. It must say 0 failed.
+7. **In-engine look**: enemies via `tests/ui_capture/capture_model.tscn -- <out.png> <Model.tscn> <clip> <sec>` (windowed); weapons via `sh tests/viewmodel/grid.sh out.png "Type,Compare" idle|charged`.
+8. **Wire it in** (checklists below), then run only the tests that touch it.
+9. **Log feedback**: add the user's verdict to the Feedback log below.
+
+## Spec
+- **Tone**: high fantasy on the cusp of industry. Steel, brass, leather, wool and Aether crystal. Early firearms only (wheel-lock or flintlock), no steampunk gauges.
+- **Axes** (Blender, metres): Z up, the front of a character or armour faces -Y, left side +X. These export to Godot as +Y up with the front at +Z (enemy `model_yaw_offset = 0`).
+- **Weapons** use grip space: +Z is the tip, the origin is the centre of the main fist, -Y is the face. Two-handers need an empty named `offhand_grip`, and heavies put it below the origin (-0.22 to -0.25). A material named `accent*` becomes the damage-type glow in game.
+- **Body armour** is authored on the UAL body, then shifted so the waist (z 0.98) sits at the origin. LootPickup lays it on its back.
+- **Characters** use the UAL skeleton (65 bones, T-pose rest), feet on z=0, about 1.83 m tall.
+- **Budgets** (`budgets.json`): weapon 4k tris, two-handed 5k, body armour 12k, accessory 2.5k, UAL enemy 45k with at most 14 materials. Textures: none so far; keep them at or under 1024 px if added.
+- **Materials**: palette names only (`MATERIALS` in `aether_kit.py`, plus the older ones). Add new colours to the palette, never ad hoc. Use `worn(name)` materials (`<name>_w`), which multiply the colour by the baked wear layer. Glowing materials are `aether_crystal`, `eye_glow`, `accent` and `gem_*`.
+- **Finish**: hard-surface parts get `finish(bevel=0.0015-0.003)`. Open shells go through `piece(..., solidify=t, smooth_open=True)`. Every mesh gets wear, which `piece`, `finish` and `Character.finish_all()` all bake.
+
+## Recipes
+- **Torso shells** (armour, coats, robes): `torso_shell(body, zs, grow)` or `body.ring(z, n, grow, xlim=shoulder_xlim(z), hull=...)` per height, then `open_loft(rings)`. `hull=True` wraps both legs, for skirts. Above z 1.36, `shoulder_xlim` narrows the shell so it slopes over the shoulders. More `smooth` gives cleaner silhouettes.
+- **Garments that must deform** (hose, sleeves, gloves, boots): `ch.garment(name, bones, mat, offset, thickness, thresh, keep, decimate=)`. Hands and fingers are dense, so use `decimate=0.25`.
+- **Rigid parts** (helmets, weapons, crystals): build them under `temp_root()`, then `adopt_root(ch, root, "Head")`. Free-form fitted parts (cuirass, tabard) use `adopt_root(ch, root)`, which copies the nearest mannequin weights.
+- **Layering**: an outer rigid layer clips an inner soft layer when the body deforms. Keep only the inner layer's visible part (for example `build_gambeson(top=1.06)` under a cuirass).
+- **Body variants**: `ch.body(mat, keep=...)` copies the mannequin skin; drop hidden faces with `keep`. `emaciate()` is an example of a per-bone reshape.
+- **Clips**: `ch.export(path, clips)` with UAL names. In Godot, a `_Loop` suffix is dropped (Idle_Loop becomes `Idle`). Available: Idle_Loop, Walk_Loop, Walk_Formal_Loop, Jog_Fwd_Loop, Sprint_Loop, Sword_Idle, Sword_Attack, Punch_Jab, Punch_Cross, Hit_Chest, Hit_Head, Death01, Spell_Simple_*, Pistol_*, Roll and more (`bpy.data.actions`).
+
+## Wiring checklists
+**New weapon type** (Maul is the template; grep `"Maul"`):
+- `PlayerMeleeAttack` motion value, swing duration, swing family and blunt/blade list.
+- `WeaponModelLibrary.FAMILY`, `Constants` base crit, `footprints.tres`, `item_requirements.gd`, `IconArt` and `StanceInfo.MELEE`.
+- `data/stance/instances/<type>_stance_a/_b.tres`.
+- A base-line generator `tools/generate_<type>_line.gd`. Check which implicit the bases inherit.
+- The weapons manifest entry is written by the build target.
+
+**Enemy model**:
+- `entities/enemies/models/<Name>Model.tscn` (Model plus a HumanoidAnimTree instance with `anim_player = ../Model/AnimationPlayer`).
+- `data/enemies/animation_sets/<name>.tres` with Godot clip names, plus `walk_clip_speed` and `run_clip_speed`.
+- In the definition: `model_scene`, `animation_set`, `model_yaw_offset = 0`, `body_radius_override = 0.35`. The T-pose rest bounds are about 2 m wide and would make the collision capsule too fat, which broke test_pack_tactics.
+
+**Ground-drop armour**: `drop(builder, key, base_line_id, body)` writes the .glb and the `equipment_manifest.json` entry.
+
+## Gotchas
+- `bpy.context.view_layer.update()` before reading `matrix_world` after moving roots. `review()` does this.
+- The Blender glTF exporter only writes COLOR_0 with `export_vertex_color="ACTIVE"`. Godot keeps the colours but not the albedo flag, so the post-import script is required (check_models catches it).
+- The mannequin has sparse vertex rows on the legs: measure with `Body.ring` (BVH ray cast), never by vertex bands.
+- Scratch renders go in the session scratchpad. Never save .blend files into the repo.
+- See also the project memories on Godot headless runs, `.import` refresh after adding assets, and staging only your own files.
+
+## Feedback log
+Newest first. Record the user's verdicts and the reasons: this is how the pipeline learns.
+- 2026-11-07, first batch (Maul, plate/brigandine/padded chestpieces, Directorate Trooper, Hollowed Shambler): built and self-reviewed, no user verdict yet. Self-critique fixed so far: 8 smooth flanges merged into an egg (now 6 notched gothic flanges); flat-topped shells (now the shoulder taper); pauldron domes pointed inward; gambeson poked through the cuirass; a too-clean Shambler face (now a brow, dark sockets, a face wrap and an overhanging hood).

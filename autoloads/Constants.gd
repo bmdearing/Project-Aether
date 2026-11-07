@@ -250,6 +250,7 @@ const WEAPON_BASE_CRIT_CHANCE := {
 	"Greatsword": 0.04,
 	"Claymore": 0.04,
 	"Greataxe": 0.05,
+	"Maul": 0.04,
 	"Halberd": 0.05,
 	"Spear": 0.06,
 	"Shock Lance": 0.05,

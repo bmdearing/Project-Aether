@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MeleeStanceBehavior" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/stance/MeleeStanceBehavior.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weapon_type = "Maul"
+move_speed_multiplier = 0.7
+parry_window_multiplier = 1.0
+stance_animation = ""
+stance_type = 6
+charge_time = 0.8
+charge_move_multiplier = 0.0
+motion_value_min = 1.8
+motion_value_max = 3.1
+reach_min = 1.9
+reach_max = 1.9
+radius = 2.8
+cooldown_seconds = 6.0

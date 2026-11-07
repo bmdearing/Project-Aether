@@ -25,6 +25,10 @@ const MELEE := {
 		{"name": "Overhead Slam", "desc": "Charge and release a devastating overhead blow. An aftershock detonates 1.5 s after impact for the same damage again."},
 		{"name": "Fortify", "desc": "Plant the weapon, rooting yourself. Significant damage reduction aura while rooted."},
 	],
+	"Maul": [
+		{"name": "Overhead Slam", "desc": "Charge and release a two-handed overhead blow over a wide area. An aftershock detonates 1.5 s after impact for the same damage again."},
+		{"name": "Fortify", "desc": "Plant the weapon, rooting yourself. Heavy damage reduction aura while rooted."},
+	],
 	"Cutlass": [
 		{"name": "Water Slices", "desc": "LMB releases projectile slashes. Each deals 40% of its damage again as Cold."},
 		{"name": "Parry Ready", "desc": "Widened parry window while held."},

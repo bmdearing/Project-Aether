@@ -28,7 +28,7 @@ const LEVEL_TIERS := [
 const WEAPON_STATS := {
 	"greatsword": ["strength", ""], "claymore": ["strength", ""], "mace": ["strength", ""],
 	"war_pick": ["strength", ""], "pressure_fist": ["strength", ""], "shortsword": ["strength", ""],
-	"greataxe": ["strength", ""],
+	"greataxe": ["strength", ""], "maul": ["strength", ""],
 	"loaded_shotgun": ["strength", ""], "pump_action_shotgun": ["strength", ""],
 	"machine_gun": ["strength", ""], "battle_rifle": ["strength", ""],
 	"dagger": ["agility", ""], "whip": ["agility", ""], "service_pistol": ["agility", ""],

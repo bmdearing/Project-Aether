@@ -259,7 +259,7 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 		"athame": _dagger(pen, accent, 0.12)
 		# Hafted
 		"greataxe": _axe(pen, accent)
-		"mace": _mace(pen, accent)
+		"mace", "maul": _mace(pen, accent)
 		"war_pick": _war_pick(pen, accent)
 		"spear": _polearm(pen, accent, "spear")
 		"halberd": _polearm(pen, accent, "halberd")

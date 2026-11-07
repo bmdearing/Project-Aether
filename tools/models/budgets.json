@@ -1,0 +1,30 @@
+{
+ "_doc": "Hard limits per model category, read by validate_glb.py. 'files' (exact) wins over 'paths' (prefix). Sizes are glTF/Godot axes in metres: x width, y up, z depth.",
+ "files": {
+  "assets/models/weapons/maul.glb": "weapon_2h",
+  "assets/models/weapons/greataxe.glb": "weapon_2h",
+  "assets/models/weapons/greatsword.glb": "weapon_2h",
+  "assets/models/weapons/claymore.glb": "weapon_2h",
+  "assets/models/weapons/halberd.glb": "weapon_2h"
+ },
+ "paths": {
+  "assets/models/weapons/": "weapon",
+  "assets/models/equipment/body_": "body_armour",
+  "assets/models/equipment/": "accessory",
+  "assets/models/enemies/aether/": "enemy_ual",
+  "assets/models/npcs/": "npc"
+ },
+ "categories": {
+  "weapon": {"max_tris": 4000, "max_materials": 8, "max_texture": 1024, "size_max": [0.7, 2.0, 0.7], "origin_within": 0.05, "no_animations": true},
+  "weapon_2h": {"max_tris": 5000, "max_materials": 8, "max_texture": 1024, "size_min": [0.05, 0.9, 0.03], "size_max": [0.7, 2.0, 0.7], "origin_within": 0.05, "required_nodes": ["offhand_grip"], "no_animations": true},
+  "body_armour": {"max_tris": 12000, "max_materials": 8, "max_texture": 1024, "size_min": [0.3, 0.35, 0.15], "size_max": [1.0, 1.3, 0.6], "no_animations": true},
+  "accessory": {"max_tris": 2500, "max_materials": 6, "max_texture": 512, "size_max": [0.5, 0.4, 0.4], "no_animations": true},
+  "enemy_ual": {"max_tris": 45000, "max_materials": 14, "max_texture": 1024, "size_min": [0.4, 1.4, 0.2], "size_max": [2.4, 2.6, 1.2], "feet_at_origin": true, "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
+  "npc": {"max_tris": 60000, "max_materials": 16, "max_texture": 1024, "size_min": [0.4, 1.4, 0.2], "size_max": [2.4, 2.6, 1.2], "feet_at_origin": true}
+ },
+ "skeletons": {
+  "ual": ["root", "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
+ },
+ "palette": ["accent", "aether_crystal", "blackened", "bone", "boot_leather", "brass", "cloth_dark", "cloth_red", "cloth_tan", "darksteel", "eye_glow", "feather", "gambeson", "gem_aetheric", "gem_agility", "gem_cold", "gem_entropic", "gem_explosive", "gem_fire", "gem_intellect", "gem_kinetic", "gem_lightning", "gem_neutral", "gem_pale", "gem_piercing", "gem_vital", "gilt", "glow_aetheric", "glow_lens", "gold", "grimoire_cover", "gunmetal", "hair_dark", "iron", "leather", "linen", "olive", "paper", "polymer", "rag", "skin", "skin_hollowed", "slate_rarity", "slate_stone", "slate_tag", "steel", "string", "tarnished", "tome_aetheric", "tome_cold", "tome_cover", "tome_entropic", "tome_explosive", "tome_fire", "tome_kinetic", "tome_lightning", "tome_neutral", "tome_pale", "tome_piercing", "trim", "wood", "wool_blue", "wool_grey", "worn_leather"],
+ "palette_prefixes": []
+}

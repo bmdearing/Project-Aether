@@ -258,6 +258,17 @@
       0.078
     ]
   },
+  "maul": {
+    "file": "res://assets/models/weapons/maul.glb",
+    "family": "heavy",
+    "weapon_type": "Maul",
+    "hide_hand": false,
+    "offhand_grip": [
+      0.0,
+      -0.25,
+      0.0
+    ]
+  },
   "pressure_fist": {
     "file": "res://assets/models/weapons/pressure_fist.glb",
     "family": "fist",
