@@ -110,7 +110,7 @@ func _test_wiki_panel() -> void:
 	_check(not wiki.listed_ids().is_empty() and wiki.listed_ids().all(func(id): return UniqueCatalog.get_def(id)["rarity"] == Constants.ItemRarity.MYTHIC), "the Mythic filter shows only Mythics")
 	wiki.filter = UniqueWiki.Filter.LENS
 	wiki._rebuild_list()
-	_check(wiki.listed_ids() == ["lodestar"], "the Lens filter shows the Lodestar")
+	_check(wiki.listed_ids() == ["lodestar", "omnipotent"], "the Lens filter shows the unique Lenses")
 	wiki.queue_free()
 	GameState.stash = Stash.create_default()
 	await _frames(1)

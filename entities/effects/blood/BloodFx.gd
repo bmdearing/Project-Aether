@@ -14,7 +14,7 @@ const POOL_SECONDS := 30.0
 const SPLAT_SECONDS := 22.0
 ## Dried blood is darker and browner than fresh.
 const DRIED := Color(0.55, 0.42, 0.4)
-const MAX_SPLATS := 60
+const MAX_SPLATS := 100
 ## World geometry (layer 1).
 const WORLD_MASK := 1
 ## The exit spray: cone (degrees), upward tip, and the gravity its drops fall under.
@@ -22,7 +22,13 @@ const SPRAY_CONE := 16.0
 const EXIT_LIFT := 0.15
 const GRAVITY := 14.0
 ## Floor splats and pools land a short beat after the hit (seconds).
+## One beat per blow: every splat of a hit lands within SPLAT_JITTER of it.
 const SPLAT_DELAY := Vector2(0.07, 0.16)
+const SPLAT_JITTER := 0.025
+## Each landing point is a tight cluster of small splats, not one big one.
+const CLUSTER_COUNT := Vector2i(3, 5)
+const CLUSTER_RADIUS := 0.22
+const CLUSTER_SIZE := Vector2(0.18, 0.42)
 const POOL_DELAY := 0.15
 
 static var _gore: Array[AudioStream] = []
@@ -98,9 +104,10 @@ static func visceral(target: Enemy, dir: Vector3) -> void:
 	_spray(target.get_parent(), at, Vector3.UP, 40, Vector2(3, 7), 160.0, 0.0)
 	_play(_bone, at, 0.0)
 	if GroundFx.supported:
+		var beat := randf_range(SPLAT_DELAY.x, SPLAT_DELAY.y)
 		for k in 3:
 			var around := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
-			_floor_splats(target, at, around, 1.5, _exit_speed(1.5))
+			_floor_splats(target, at, around, 1.5, _exit_speed(1.5), beat)
 
 # --- flying blood ---------------------------------------------------------
 
@@ -170,8 +177,9 @@ static func _mist(parent: Node, at: Vector3, dir: Vector3, weight: float) -> voi
 # --- splats ---------------------------------------------------------------
 
 ## Splats where the exit spray comes down: a drip just past the wound and
-## the rest at the drops' landing points, each a beat after the hit.
-static func _floor_splats(target: Enemy, at: Vector3, dir: Vector3, weight: float, speed: Vector2) -> void:
+## small clusters at the drops' landing points, all on one beat after the
+## hit (`beat` < 0 rolls one).
+static func _floor_splats(target: Enemy, at: Vector3, dir: Vector3, weight: float, speed: Vector2, beat: float = -1.0) -> void:
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	if flat.length_squared() < 0.01:
 		flat = Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
@@ -182,7 +190,9 @@ static func _floor_splats(target: Enemy, at: Vector3, dir: Vector3, weight: floa
 	var drop_height := maxf(at.y - (under[0] as Vector3).y, 0.1)
 	var parent := target.get_parent()
 	var tree := target.get_tree()
-	var count := clampi(1 + int(weight * 1.5), 1, 4)
+	if beat < 0.0:
+		beat = randf_range(SPLAT_DELAY.x, SPLAT_DELAY.y)
+	var count := clampi(int(weight * 1.2), 1, 3)
 	for k in count + 1:
 		var where: Vector3
 		if k == 0:
@@ -194,15 +204,20 @@ static func _floor_splats(target: Enemy, at: Vector3, dir: Vector3, weight: floa
 			var vy := v * aim.y
 			var t := (vy + sqrt(vy * vy + 2.0 * GRAVITY * drop_height)) / GRAVITY
 			where = at + heading * v * Vector3(aim.x, 0.0, aim.z).length() * t
-		var spot := _floor(target, where)
-		if spot.size() == 0:
-			continue
-		var size := randf_range(0.5, 1.0) * clampf(weight, 0.8, 1.5) * (0.7 if k == 0 else 1.0)
-		var pos: Vector3 = spot[0]
-		var normal: Vector3 = spot[1]
-		tree.create_timer(randf_range(SPLAT_DELAY.x, SPLAT_DELAY.y), false).timeout.connect(func() -> void:
-			if is_instance_valid(parent):
-				_splat(parent, pos, normal, flat, size, randi_range(2, 3), SPLAT_SECONDS))
+		var scale := clampf(weight, 0.8, 1.4)
+		var members := 2 if k == 0 else randi_range(CLUSTER_COUNT.x, CLUSTER_COUNT.y)
+		for m in members:
+			# Scattered round the landing point, stretched a little along the blow.
+			var offset := flat * randf_range(-1.0, 1.4) * CLUSTER_RADIUS + flat.cross(Vector3.UP) * randf_range(-0.6, 0.6) * CLUSTER_RADIUS
+			var spot := _floor(target, where + offset * scale)
+			if spot.size() == 0:
+				continue
+			var size := randf_range(CLUSTER_SIZE.x, CLUSTER_SIZE.y) * scale * (1.4 if m == 0 and k > 0 else 1.0)
+			var pos: Vector3 = spot[0]
+			var normal: Vector3 = spot[1]
+			tree.create_timer(beat + randf() * SPLAT_JITTER, false).timeout.connect(func() -> void:
+				if is_instance_valid(parent):
+					_splat(parent, pos, normal, flat, size, randi_range(2, 3), SPLAT_SECONDS))
 
 ## Spatter on a wall close behind the target.
 static func _wall_splat(target: Enemy, at: Vector3, dir: Vector3, weight: float) -> void:

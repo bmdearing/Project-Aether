@@ -147,6 +147,9 @@ func star_sites(star: int) -> Array[FateStars.Site]:
 		return none
 	if lens.radius_mod == "star_gifts":
 		return FateStars.gift_sites(self, star, lens)
+	if lens.radius_mod == "ability_levels":
+		var no_sites: Array[FateStars.Site] = []
+		return no_sites
 	return FateStars.sites_for(star, lens)
 
 ## Lit sites a placed Slate covers.

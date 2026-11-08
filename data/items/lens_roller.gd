@@ -17,7 +17,10 @@ const RADIUS_MODS := {
 ## radius counts from that Star (FateStars.gift_sites()).
 const UNIQUE_RADIUS_MODS := {
 	"star_gifts": {"text": "Slates in radius gain one of (rolled): +10 Life, +10 Mana, 10% increased damage of one type, or 2% increased Defences", "min": 0.0, "max": 0.0, "tagged": false, "star_only": 1},
+	"ability_levels": {"text": "+(1-3) to Level of one ability (rolled from every ability in the game)", "min": 1.0, "max": 3.0, "tagged": false, "star_only": 0},
 }
+## Share of Lens drops that are Omnipotent instead (Enemy._roll_drop()).
+const OMNIPOTENT_CHANCE := 0.01
 ## Radius -> weight.
 const RADIUS_WEIGHTS := {2: 50, 3: 35, 4: 15}
 const JEWEL_MODS_BY_RARITY := {Constants.ItemRarity.UNCOMMON: 1, Constants.ItemRarity.RARE: 2}
@@ -39,6 +42,26 @@ static func roll(item_level: int = 1, loot_rarity_multiplier: float = 1.0, rng: 
 	lens.display_name = "%s %s" % [Lens.SIZE_NAMES.get(lens.radius, ""), Lens.LENS_NAME]
 	lens.rarity = mini(Loot.roll_rarity(loot_rarity_multiplier, rng), Constants.ItemRarity.RARE)
 	JewelRoller.add_random_modifiers(lens, JEWEL_MODS_BY_RARITY.get(lens.rarity, 0), rng)
+	return lens
+
+## Omnipotent: Centre Star only, +1-3 levels to one rolled ability. Drops
+## corrupted so the Lenscrafter can't recut it.
+static func make_omnipotent(item_level: int = 1) -> Lens:
+	var lens := Lens.new()
+	lens.item_id = "lens_omnipotent_%d" % randi()
+	lens.unique_id = "omnipotent"
+	lens.display_name = "Omnipotent"
+	lens.rarity = Constants.ItemRarity.UNIQUE
+	lens.item_level = maxi(item_level, 1)
+	lens.radius = 0
+	lens.radius_mod = "ability_levels"
+	var def: Dictionary = UNIQUE_RADIUS_MODS["ability_levels"]
+	lens.radius_value = randi_range(int(def["min"]), int(def["max"]))
+	var ids := TomeRoller.ability_ids()
+	lens.granted_ability = ids.pick_random() if not ids.is_empty() else ""
+	lens.is_craftable = false
+	lens.is_corrupted = true
+	lens.flavor_text = "At the centre of everything, one thing above all."
 	return lens
 
 static func _roll_radius(rng: RandomNumberGenerator) -> int:

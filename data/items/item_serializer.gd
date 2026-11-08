@@ -85,6 +85,7 @@ static func to_dict(item: Item) -> Dictionary:
 		d["radius_mod"] = item.radius_mod
 		d["radius_value"] = item.radius_value
 		d["radius_tag"] = item.radius_tag
+		d["granted_ability"] = item.granted_ability
 	if item is SkillTome:
 		d["ability_id"] = item.ability_id
 		d["ability_path"] = item.ability_path
@@ -214,6 +215,7 @@ static func from_dict(d: Dictionary) -> Item:
 		item.radius_mod = d.get("radius_mod", "")
 		item.radius_value = float(d.get("radius_value", 0.0))
 		item.radius_tag = int(d.get("radius_tag", -1))
+		item.granted_ability = str(d.get("granted_ability", ""))
 	if item is SkillTome:
 		item.ability_id = d.get("ability_id", "")
 		item.ability_path = d.get("ability_path", "")

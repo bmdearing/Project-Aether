@@ -278,6 +278,8 @@ static func pool_name(lens: Lens) -> String:
 static func lens_star_text(lens: Lens) -> String:
 	if lens.radius_mod == "star_gifts":
 		return "Only fits the %s; its radius counts from there" % NAMES[lens.star_only()]
+	if lens.radius_mod == "ability_levels":
+		return "Only fits the %s" % NAMES[lens.star_only()]
 	return "In a Star: lights %d %s bonuses on the Fate Board" % [SITES_BY_RADIUS.get(lens.radius, 4), pool_name(lens)]
 
 ## Claimed bonuses on a board, split by where they apply:
@@ -291,9 +293,16 @@ static func totals(board: FateBoard) -> Dictionary:
 		_add_bonus(stats, misc, mastery, site.bonus["key"], float(site.bonus["value"]), site.tag)
 	for star in board.lit_stars():
 		var lens: Lens = board.star_lenses[star]
+		if lens.radius_mod == "ability_levels" and lens.granted_ability != "":
+			var level_key := ability_level_key(lens.granted_ability)
+			misc[level_key] = misc.get(level_key, 0.0) + lens.radius_value
 		for affix in lens.affixes:
 			_add_bonus(stats, misc, mastery, affix.key(), affix.value, -1)
 	return {"stats": stats, "misc": misc, "mastery": mastery}
+
+## Misc key for "+N to Level of <ability>" (Ability.get_effective_level()).
+static func ability_level_key(ability_id: String) -> String:
+	return "skill_level_ability_" + ability_id
 
 static func _add_bonus(stats: Dictionary, misc: Dictionary, mastery: Dictionary, key: String, value: float, tag: int) -> void:
 	if key == "mastery":

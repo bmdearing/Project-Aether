@@ -15,6 +15,8 @@ const SIZE_NAMES := {2: "Small", 3: "Medium", 4: "Large"}
 @export var radius_value: float = 0.0
 ## Damage type for tag-specific radius modifiers, -1 otherwise.
 @export var radius_tag: int = -1
+## Ability id an "ability_levels" Lens (Omnipotent) grants levels to.
+@export var granted_ability: String = ""
 
 ## The radius modifier as card text: "Fire Slates in radius have 30% stronger modifiers".
 func get_affix_limits() -> Vector2i:
@@ -30,6 +32,8 @@ func radius_text() -> String:
 		return ""
 	if radius_mod == "star_gifts":
 		return "Slates in radius gain " + FateStars.bonus_text(FateStars.gift_of(self), radius_tag)
+	if radius_mod == "ability_levels":
+		return "+%d to Level of %s" % [roundi(radius_value), TomeRoller.ability_name(granted_ability)]
 	var tag_name: String = Constants.DAMAGE_TYPE_NAME.get(radius_tag, "")
 	return String(def["text"]).replace("{tag}", tag_name).replace("{v}", str(roundi(radius_value)))
 

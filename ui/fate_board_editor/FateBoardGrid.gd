@@ -470,7 +470,7 @@ func _draw_stars() -> void:
 			layer.draw_circle(centre, _cell_px * 0.14, Color(1, 1, 1, 0.9))
 			# A Star-only Lens's radius counts from the Star.
 			var star_lens: Lens = board.star_lenses[i]
-			if star_lens.star_only() >= 0:
+			if star_lens.star_only() >= 0 and star_lens.radius > 0:
 				layer.draw_arc(centre, (star_lens.radius + 0.5) * _cell_px, 0.0, TAU, 64, Color(color, 0.5), maxf(1.5, _cell_px * 0.06))
 		var name_text: String = FateStars.NAMES[i]
 		var text_size := font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_CENTER, -1, STAR_FONT_SIZE)

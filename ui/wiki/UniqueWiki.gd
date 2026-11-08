@@ -135,7 +135,7 @@ func _rebuild_list() -> void:
 
 ## Every unique Lens, built from where it drops (they aren't in UniqueCatalog).
 static func unique_lenses() -> Array[Lens]:
-	var lenses: Array[Lens] = [Pinnacle.make_maw_lens(1) as Lens]
+	var lenses: Array[Lens] = [Pinnacle.make_maw_lens(1) as Lens, LensRoller.make_omnipotent(1)]
 	return lenses
 
 ## Where you already hold this unique: the Unique tab, worn (either weapon
@@ -340,8 +340,9 @@ func _lens_entry(lens: Lens) -> PanelContainer:
 	var owned := owned_where(lens.unique_id)
 	if owned != "":
 		name_row.add_child(_text("   ✓ " + owned, 13, COLLECTED_COLOR))
-	left.add_child(_text("Unique Lens  ·  Radius %d  ·  Corrupted" % lens.radius, 13, ODDS_LABEL_COLOR))
-	# The rolled gift varies, so the wiki lists every one it can roll.
+	var kind := "Unique Lens  ·  Radius %d" % lens.radius if lens.radius > 0 else "Unique Lens"
+	left.add_child(_text(kind + ("  ·  Corrupted" if lens.is_corrupted else ""), 13, ODDS_LABEL_COLOR))
+	# The rolled gift / ability varies, so the wiki lists every one it can roll.
 	for text in [String(lens.radius_def()["text"]), FateStars.lens_star_text(lens)]:
 		var line := _text(text, 14, MOD_COLOR)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -356,10 +357,14 @@ func _lens_entry(lens: Lens) -> PanelContainer:
 	right.custom_minimum_size = Vector2(340, 0)
 	right.add_theme_constant_override("separation", 3)
 	columns.add_child(right)
-	var source := _text("Pinnacle: %s" % Pinnacle.BOSSES["herald_of_the_maw"]["name"], 15, AetherStyle.GOLD)
+	var world_drop := lens.unique_id == "omnipotent"
+	var source := _text("World Drop" if world_drop else "Pinnacle: %s" % Pinnacle.BOSSES["herald_of_the_maw"]["name"], 15, AetherStyle.GOLD)
 	source.add_theme_stylebox_override("normal", AetherStyle.glass_box(Color(AetherStyle.GOLD, 0.5), Color(AetherStyle.GOLD, 0.08), 1, 4.0))
 	source.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	right.add_child(source)
+	if world_drop:
+		right.add_child(_text("%s of Lens drops, from any monster" % UniqueOdds.format_chance(LensRoller.OMNIPOTENT_CHANCE), 13, AetherStyle.TEXT))
+		return panel
 	var pylons := MawArena.PYLONS.size()
 	var odds := _text("Per kill:  %s, up to %s with all %d pylons standing" % [
 		UniqueOdds.format_chance(Pinnacle.maw_lens_chance(0)), UniqueOdds.format_chance(Pinnacle.maw_lens_chance(pylons)), pylons], 13, AetherStyle.TEXT)

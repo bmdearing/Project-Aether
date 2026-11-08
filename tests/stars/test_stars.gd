@@ -92,6 +92,30 @@ func _test_board() -> void:
 	var cheap := FateBoard.new()
 	_check(cheap.set_star_lens(0, _lens("cheap", 4)) == "" and cheap.lit_sites().size() == 8, "the Centre takes a Lens at once; a Large one lights 8")
 	_test_lodestar(board)
+	_test_omnipotent(board)
+
+## Omnipotent: Centre Star only, +1-3 levels to its one rolled ability.
+func _test_omnipotent(board: FateBoard) -> void:
+	var lens := LensRoller.make_omnipotent(80)
+	_check(lens.granted_ability != "" and lens.radius_value >= 1.0 and lens.radius_value <= 3.0, "Omnipotent rolls an ability and 1-3 levels (%s +%d)" % [lens.granted_ability, lens.radius_value])
+	_check(board.set_star_lens(1, lens) == "wrong_star", "Omnipotent refuses the North Star")
+	_check(board.socket_lens(board.placements.keys()[0], lens) == "star_only", "Omnipotent refuses a Slate")
+	var centre_lens: Lens = board.take_star_lens(0)
+	_check(board.set_star_lens(0, lens) == "", "Omnipotent fits the Centre Star")
+	_check(board.star_sites(0).is_empty(), "Omnipotent lights no sites")
+	var misc: Dictionary = FateStars.totals(board)["misc"]
+	_check(is_equal_approx(misc.get(FateStars.ability_level_key(lens.granted_ability), 0.0), lens.radius_value), "its levels reach the totals")
+	var ability: Ability = load(TomeRoller._abilities().filter(func(p: Array) -> bool: return p[0] == lens.granted_ability)[0][1])
+	var sheet := StatSheet.new()
+	var before := ability.get_effective_level(sheet)
+	sheet.slate_misc_bonus = misc
+	_check(ability.get_effective_level(sheet) == before + roundi(lens.radius_value), "the ability's effective level rises")
+	_check(lens.radius_text().begins_with("+%d to Level of " % roundi(lens.radius_value)), "card text: %s" % lens.radius_text())
+	var copy := ItemSerializer.from_dict(ItemSerializer.to_dict(lens)) as Lens
+	_check(copy != null and copy.granted_ability == lens.granted_ability, "the rolled ability survives a save")
+	board.take_star_lens(0)
+	if centre_lens:
+		board.set_star_lens(0, centre_lens, false)
 
 ## The Lodestar: North Star only, never in a Slate; each Slate within its
 ## radius of the North Star gains one gift.

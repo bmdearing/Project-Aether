@@ -24,6 +24,19 @@ static func _abilities() -> Array:
 					_all.append([ability.ability_id, ABILITY_DIR + f])
 	return _all
 
+static func ability_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for pair: Array in _abilities():
+		ids.append(pair[0])
+	return ids
+
+static func ability_name(id: String) -> String:
+	for pair: Array in _abilities():
+		if pair[0] == id:
+			var ability := load(pair[1]) as Ability
+			return ability.display_name if ability else id
+	return id if id != "" else "?"
+
 static func roll_for_unowned(owned_ability_ids: Array) -> SkillTome:
 	var candidates: Array[String] = []
 	for pair: Array in _abilities():

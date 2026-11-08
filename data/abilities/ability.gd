@@ -155,7 +155,9 @@ const AETHER_CURRENCY := &"crystallized_aether"
 func get_effective_level(stat_sheet: StatSheet) -> int:
 	if fixed_level > 0:
 		return fixed_level
-	return level + (stat_sheet.get_skill_level_bonus(damage_type) if stat_sheet else 0)
+	if stat_sheet == null:
+		return level
+	return level + stat_sheet.get_skill_level_bonus(damage_type) + int(stat_sheet.get_misc_bonus(FateStars.ability_level_key(ability_id)))
 
 func get_levels_over_cap(stat_sheet: StatSheet) -> int:
 	return maxi(get_effective_level(stat_sheet) - MAX_LEVEL, 0)
