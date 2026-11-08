@@ -1178,6 +1178,16 @@ island maps, the Park, rooms and streets still build on the grid
 (`boundary_edges()`, embankments on rectangular fields, face links).
 `tests/maps/debug_links.tscn -- <style> <seed>` dumps a map's heights,
 plateaus, links and blockers near the start.
+**Caverns** (`layout = "cavern"`: Caves, Underground Sea, Mine): an
+OrganicField with `CAVE_SHAPE` (chambers on narrow tunnels), noisy full-height
+rock faces along the outline (visual; invisible edge walls collide), a lumpy
+ceiling and stalactites on `TerrainBuilder.CAVE_CEILING_LAYER` (left out by the
+minimap and Map screen), chamber fill lights and wall torches
+(`_build_cavern_lights`), pools in flooded chambers, an altar for the Vault.
+**Highland** (`MapTileset.highland`, Plateau): the open field is a mesa top
+dropping `highland_drop` m to a valley of distant mesas; tiers are clipped to
+the lip (`OrganicField.clip_tiers`). **Shore strips** (`sea_sides`): one strip
+per side with a noise-wandering shoreline (`WaterBuilder._strip_depth`) and foam.
 **League sites** (`GeneratedMap.league_sites`): every map keeps 1-2 open
 sites (radius up to 7 m, at a room, cell or plaza centre, never the start or
 Vault cell, never next to each other) clear of doodads, hills, mounds,
@@ -1236,7 +1246,7 @@ pieces), dressed by the Figment's tileset style (below). The generation
     Figment rolls a random `MapTileset` style (`FigmentItem.tileset_id`,
     named "<Style> Figment"; older Figments get a random one on entry).
     Built so far (`MapTileset.FAMILIES`, 36 styles): Dungeon (Cellblock,
-    Undercroft, Mine, Foundry Pit), Deep (Caves, Underground Sea), Desert
+    Undercroft, Foundry Pit), Deep (Caves, Underground Sea, Mine), Desert
     (Dunes, Badlands, Plateau, Mesa), Wilds (Scrubland, Savannah), Forest,
     Wetland (Bayou, Jungle), Snow (Tundra, Frostwood, Glacier Pass, Frozen
     Crypt, Taiga), Coast (Beach, Shore, Tropical Island, Volcanic Island,

@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="MapTileset" load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_sand_diffuse.dds" id="2"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_sand_normal.dds" id="3"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_sand_orm.dds" id="4"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_dirtgrass_diffuse.dds" id="5"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_dirtgrass_normal.dds" id="6"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_dirtgrass_orm.dds" id="7"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_diffuse.dds" id="2"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_normal.dds" id="3"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_orm.dds" id="4"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_sand_diffuse.dds" id="5"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_sand_normal.dds" id="6"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_sand_orm.dds" id="7"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_dirtrough_diffuse.dds" id="8"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_dirtrough_normal.dds" id="9"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_dirtrough_orm.dds" id="10"]
@@ -46,13 +46,14 @@ layout = "open_field"
 floor_albedo = ExtResource("2")
 floor_normal = ExtResource("3")
 floor_orm = ExtResource("4")
-floor_wide = false
+floor_wide = true
 patch_albedo = ExtResource("5")
 patch_normal = ExtResource("6")
 patch_orm = ExtResource("7")
 patch_wide = false
-patch_amount = 0.22
-floor_tint = Color(1, 0.96, 0.86, 1)
+patch_amount = 0.3
+floor_tint = Color(1.28, 1.2, 1.02, 1)
+ground_desaturate = 0.4
 wall_albedo = ExtResource("8")
 wall_normal = ExtResource("9")
 wall_orm = ExtResource("10")

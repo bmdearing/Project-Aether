@@ -320,6 +320,9 @@ const FILL_SPACING := 11.0
 
 func _build_organic_field(graph: MapGraph, cell_size: float) -> void:
 	var org := _map.organic
+	if _map.tileset and _map.tileset.highland:
+		_build_highland(graph, cell_size)
+		return
 	_build_organic_floor(org)
 	_build_plateaus(org)
 	_field_loops = OrganicField.contours(org.field_sdf, org.bounds.grow(2.0), 3.0)
@@ -402,6 +405,168 @@ func _build_organic_canyon(graph: MapGraph, cell_size: float) -> void:
 	_map._link_organic_tiers()
 	_reserve_link_ends()
 	build_hills(graph, cell_size, 0.22, true)
+
+## ---- Caverns -----------------------------------------------------------------
+
+## Render layer of a cavern's ceiling and stalactites: the minimap's camera
+## leaves it out (it sits under the ceiling on a raised ledge).
+const CAVE_CEILING_LAYER := 19
+## Rock faces rise in rows this far apart; each vertex is pushed into the rock
+## by up to CRAG_DEPTH by 3D noise, so the wall reads as broken stone.
+const CRAG_ROW := 1.1
+const CRAG_DEPTH := 2.2
+const STALACTITES_PER_CHAMBER := Vector2i(4, 9)
+## Height of the cavern's ceiling over the floor (its lowest bulges hang lower).
+var cavern_ceiling := 10.0
+var _crag := FastNoiseLite.new()
+
+func build_cavern(graph: MapGraph, cell_size: float) -> void:
+	var org := _map.organic
+	_crag.seed = randi()
+	_crag.frequency = 0.28
+	_crag.fractal_octaves = 3
+	var highest := 0.0
+	for c in _map.room_floor:
+		highest = maxf(highest, float(_map.room_floor[c]))
+	cavern_ceiling = maxf(maxf(_map.layout.wall_height + 5.0, 10.5), highest + 7.5)
+	_build_organic_floor(org)
+	_build_plateaus(org)
+	_field_loops = OrganicField.contours(org.field_sdf, org.bounds.grow(2.0), 2.0)
+	for loop in _field_loops:
+		_build_rock_face(loop, cavern_ceiling + 2.0)
+		for i in loop.size():
+			_edge_wall(loop[i], loop[(i + 1) % loop.size()], OrganicField.outward(loop, i), 0.7)
+	_build_cavern_ceiling(org)
+	_build_stalactites(graph, org)
+	_map._link_organic_tiers()
+	_reserve_link_ends()
+	reserve_lanes(_map._dresser, graph)
+	_dress_cavern_walls()
+
+## A rock face along a loop of the cavern's edge, from under the floor to
+## `top`: rows of vertices pushed back into the rock by noise. Visual only
+## (the edge walls stop movement).
+func _build_rock_face(loop: PackedVector2Array, top: float) -> void:
+	var rows := int(ceil((top + 0.5) / CRAG_ROW)) + 1
+	var n := loop.size()
+	var grid: Array[PackedVector3Array] = []
+	for i in n:
+		var p := loop[i]
+		var out := OrganicField.outward(loop, i)
+		var along := Vector2(out.y, -out.x)
+		var col := PackedVector3Array()
+		for j in rows:
+			var y := -0.5 + j * CRAG_ROW
+			var push := 0.25 + (_crag.get_noise_3d(p.x, y * 1.3, p.y) * 0.5 + 0.5) * CRAG_DEPTH
+			var slide := _crag.get_noise_3d(p.y + 50.0, y, p.x) * 0.7
+			var q := p + out * push + along * slide
+			col.append(Vector3(q.x, minf(y + _crag.get_noise_3d(p.x + 9.0, y, p.y) * 0.35, top), q.y))
+		grid.append(col)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var a := grid[i]
+		var b := grid[(i + 1) % n]
+		var inward := -OrganicField.outward(loop, i)
+		var facing := Vector3(inward.x, 0.0, inward.y)
+		for j in rows - 1:
+			_tri(st, a[j], b[j], b[j + 1], facing, false)
+			_tri(st, a[j], b[j + 1], a[j + 1], facing, false)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "RockFace"
+	mi.mesh = st.commit()
+	mi.material_override = _wall_mat
+	_map.add_child(mi)
+
+## A lumpy rock ceiling over the whole cavern, bulging down in places.
+func _build_cavern_ceiling(org: OrganicField) -> void:
+	var step := 3.0
+	var r := org.bounds.grow(8.0)
+	var nx := int(ceil(r.size.x / step)) + 1
+	var nz := int(ceil(r.size.y / step)) + 1
+	var heights := PackedFloat32Array()
+	heights.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			var p := r.position + Vector2(i, j) * step
+			var bulge := absf(_crag.get_noise_2d(p.x * 0.35, p.y * 0.35)) * 3.2 + (_crag.get_noise_2d(p.x * 1.4 + 70.0, p.y * 1.4) * 0.5 + 0.5) * 0.9
+			heights[j * nx + i] = cavern_ceiling + 1.5 - bulge
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vert := func(i: int, j: int) -> Vector3:
+		var p := r.position + Vector2(i, j) * step
+		return Vector3(p.x, heights[j * nx + i], p.y)
+	for j in nz - 1:
+		for i in nx - 1:
+			var v0: Vector3 = vert.call(i, j)
+			var v1: Vector3 = vert.call(i + 1, j)
+			var v2: Vector3 = vert.call(i + 1, j + 1)
+			var v3: Vector3 = vert.call(i, j + 1)
+			_tri(st, v0, v1, v2, Vector3.DOWN, true)
+			_tri(st, v0, v2, v3, Vector3.DOWN, true)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Ceiling"
+	mi.add_to_group("ceiling")
+	mi.mesh = st.commit()
+	mi.material_override = _wall_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = 1 << (CAVE_CEILING_LAYER - 1)
+	_map.add_child(mi)
+
+## Rock cones hanging from the ceiling over each chamber (no collision: they
+## end well above head height).
+func _build_stalactites(graph: MapGraph, org: OrganicField) -> void:
+	for cell in graph.rooms:
+		var c: Vector2 = org.sites[cell]
+		var r: float = org.site_r[cell]
+		var floor_y := float(_map.room_floor.get(cell, 0.0))
+		for k in randi_range(STALACTITES_PER_CHAMBER.x, STALACTITES_PER_CHAMBER.y):
+			var p := c + Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1.1) * r
+			if not org.inside(p, 0.5):
+				continue
+			var length := randf_range(1.2, minf(4.5, cavern_ceiling - floor_y - 4.0))
+			if length < 1.0:
+				continue
+			var cone := CylinderMesh.new()
+			cone.top_radius = randf_range(0.35, 1.1)
+			cone.bottom_radius = 0.02
+			cone.height = length
+			cone.radial_segments = 7
+			cone.rings = 2
+			var mi := MeshInstance3D.new()
+			mi.name = "Stalactite"
+			mi.add_to_group("ceiling")
+			mi.mesh = cone
+			mi.material_override = _wall_mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.layers = 1 << (CAVE_CEILING_LAYER - 1)
+			mi.position = Vector3(p.x, cavern_ceiling - 0.4 - length / 2.0, p.y)
+			mi.rotation = Vector3(randf_range(-0.12, 0.12), randf() * TAU, randf_range(-0.12, 0.12))
+			_map.add_child(mi)
+
+## Rocks and stalagmites (the style's clusters) along the foot of the walls.
+func _dress_cavern_walls() -> void:
+	var dresser: RoomDresser = _map._dresser
+	if dresser == null or _map.tileset == null:
+		return
+	var pool := _map.tileset.clusters.filter(func(s): return s != null)
+	if pool.is_empty():
+		return
+	for loop in _field_loops:
+		var travelled := 0.0
+		var next_at := randf_range(2.0, 6.0)
+		for i in loop.size():
+			var p := loop[i]
+			if travelled >= next_at:
+				var at2 := p - OrganicField.outward(loop, i) * randf_range(1.2, 2.4)
+				var at := Vector3(at2.x, 0.0, at2.y)
+				if _map.in_field(at, 1.0) and _face_clearance(at) > 1.5:
+					at.y = _map.terrace_top(at)
+					dresser.place_loose(at, pool.pick_random())
+				next_at = travelled + randf_range(4.0, 9.0)
+			travelled += p.distance_to(loop[(i + 1) % loop.size()])
 
 func depth_of_wall() -> float:
 	return CLIFF_DEPTH.y + 0.5
@@ -533,12 +698,12 @@ func _build_plateaus(org: OrganicField) -> void:
 			# Holes (wound the other way) are filled: the outer loop's block covers them.
 			if OrganicField.signed_area(loop) > 0.0 or loop.size() < 3:
 				continue
-			_build_plateau(loop, top)
+			_build_plateau(loop, top, false, _plateau_bottom)
 
 ## A block from below the ground up to `top` over the loop: top paved with the
 ## floor material, sides with the wall material, collision from convex pieces.
 ## rock: an unclimbable outcrop instead (rock top, not walkable ground).
-func _build_plateau(loop: PackedVector2Array, top: float, rock: bool = false) -> void:
+func _build_plateau(loop: PackedVector2Array, top: float, rock: bool = false, bottom: float = -0.5, collide: bool = true) -> void:
 	var tris := Geometry2D.triangulate_polygon(loop)
 	if tris.is_empty():
 		return
@@ -565,7 +730,6 @@ func _build_plateau(loop: PackedVector2Array, top: float, rock: bool = false) ->
 	var top_mesh := st.commit()
 	var sides := SurfaceTool.new()
 	sides.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var bottom := -0.5
 	for i in loop.size():
 		var a := loop[i]
 		var b := loop[(i + 1) % loop.size()]
@@ -587,6 +751,8 @@ func _build_plateau(loop: PackedVector2Array, top: float, rock: bool = false) ->
 	if _wall_mat:
 		mi.set_surface_override_material(1, _wall_mat)
 	body.add_child(mi)
+	if not collide:
+		return
 	for piece in pieces:
 		var pts := PackedVector3Array()
 		for p in piece:
@@ -597,6 +763,88 @@ func _build_plateau(loop: PackedVector2Array, top: float, rock: bool = false) ->
 		var collision := CollisionShape3D.new()
 		collision.shape = shape
 		body.add_child(collision)
+
+## ---- Highland (Plateau) -------------------------------------------------------
+## The field is a mesa top: past its edge a sheer rock face drops to a valley
+## far below, with other mesas standing out on it. No ridges; invisible walls
+## at the lip keep everyone up, and a broken rim of rocks marks it.
+
+## Base of terrace plateaus (deeper on a highland, whose terraces end at the lip).
+var _plateau_bottom := -0.5
+const DISTANT_MESAS := Vector2i(10, 16)
+
+func _build_highland(graph: MapGraph, cell_size: float) -> void:
+	var org := _map.organic
+	var drop: float = _map.tileset.highland_drop
+	_plateau_bottom = -drop
+	_field_loops = OrganicField.contours(org.field_sdf, org.bounds.grow(2.0), 2.5)
+	for loop in _field_loops:
+		if OrganicField.signed_area(loop) < 0.0:
+			# The mesa: its top is the walkable ground.
+			_build_plateau(loop, 0.0, false, -drop)
+			_map.terraces.pop_back()  # ground level, not a terrace
+		elif OrganicField.loop_length(loop) < ISLAND_LOOP:
+			_fill_island(loop, false)
+		for i in loop.size():
+			_edge_wall(loop[i], loop[(i + 1) % loop.size()], OrganicField.outward(loop, i), 0.6)
+	_build_plateaus(org)
+	_build_valley(org, drop)
+	_map._link_organic_tiers()
+	_reserve_link_ends()
+	build_hills(graph, cell_size, 0.25, false)
+	_dress_rim()
+
+## The valley floor far below and a scatter of other mesas on it.
+func _build_valley(org: OrganicField, drop: float) -> void:
+	var r := org.bounds.grow(450.0)
+	var floor_mesh := MeshInstance3D.new()
+	floor_mesh.name = "Valley"
+	var plane := PlaneMesh.new()
+	plane.size = r.size
+	floor_mesh.mesh = plane
+	# Darker and hazier than the mesa top, so it reads as far below.
+	var valley_mat := _map.tileset.make_floor_material()
+	valley_mat.set_shader_parameter("tint", _map.tileset.floor_tint * Color(0.55, 0.52, 0.5))
+	floor_mesh.material_override = valley_mat
+	floor_mesh.position = Vector3(r.get_center().x, -drop, r.get_center().y)
+	floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_map.add_child(floor_mesh)
+	var centre := org.bounds.get_center()
+	var reach := org.bounds.size.length() / 2.0
+	for k in randi_range(DISTANT_MESAS.x, DISTANT_MESAS.y) * 2:
+		var dir := Vector2.from_angle(randf() * TAU)
+		var radius := randf_range(14.0, 45.0)
+		var at := centre + dir * (reach + radius + randf_range(8.0, 160.0))
+		var loop := PackedVector2Array()
+		var sides := 14
+		for i in sides:
+			var a := TAU * i / sides
+			loop.append(at + Vector2(cos(a), sin(a)) * radius * randf_range(0.75, 1.15))
+		loop.reverse()  # wound like the contour loops (inside on the left)
+		_build_plateau(loop, -drop + drop * randf_range(0.35, 1.05), true, -drop - 1.0, false)
+
+## Loose rocks along the lip, so the edge reads as broken stone.
+func _dress_rim() -> void:
+	var dresser: RoomDresser = _map._dresser
+	if dresser == null:
+		return
+	var pool := _map.tileset.clusters.filter(func(s): return s != null)
+	if pool.is_empty():
+		return
+	for loop in _field_loops:
+		if OrganicField.signed_area(loop) > 0.0:
+			continue
+		var travelled := 0.0
+		var next_at := randf_range(2.0, 8.0)
+		for i in loop.size():
+			if travelled >= next_at:
+				var p := loop[i] - OrganicField.outward(loop, i) * randf_range(0.8, 1.8)
+				var at := Vector3(p.x, 0.0, p.y)
+				if _face_clearance(at) > 1.5:
+					at.y = _map.terrace_top(at)
+					dresser.place_loose(at, pool.pick_random())
+				next_at = travelled + randf_range(5.0, 12.0)
+			travelled += loop[i].distance_to(loop[(i + 1) % loop.size()])
 
 ## True when the ground within `radius` of p isn't all one height (it reaches
 ## across a plateau's edge).
@@ -734,18 +982,7 @@ const SCATTER_LANE := 3.2
 func scatter_doodads(dresser: RoomDresser, tileset: MapTileset, graph: MapGraph, cell_size: float, count_range: Vector2i, spawn: Vector3) -> void:
 	if dresser == null or tileset == null:
 		return
-	for cell in graph.rooms:
-		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
-			if graph.has_connection(cell, cell + d):
-				var wa := _map._cell_to_world(cell)
-				var wb := _map._cell_to_world(cell + d)
-				var a := Vector2(wa.x, wa.z)
-				var b := Vector2(wb.x, wb.z)
-				# The lane in short squares, so a slanted one stays narrow.
-				var steps := maxi(1, int(a.distance_to(b) / SCATTER_LANE))
-				for s in steps + 1:
-					var c := a.lerp(b, float(s) / steps)
-					dresser.reserve(Rect2(c - Vector2.ONE * SCATTER_LANE / 2.0, Vector2.ONE * SCATTER_LANE))
+	reserve_lanes(dresser, graph)
 	var pool: Array = []
 	pool.append_array(tileset.clusters)
 	pool.append_array(tileset.floor_props)
@@ -777,6 +1014,25 @@ func scatter_doodads(dresser: RoomDresser, tileset: MapTileset, graph: MapGraph,
 					scene = sea_pool.pick_random()
 				if dresser.place_loose(at, scene):
 					break
+
+## Loose props keep a lane clear between joined sites (once per map).
+func reserve_lanes(dresser: RoomDresser, graph: MapGraph) -> void:
+	if _lanes_reserved or dresser == null:
+		return
+	_lanes_reserved = true
+	for cell in graph.rooms:
+		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
+			if graph.has_connection(cell, cell + d):
+				var wa := _map._cell_to_world(cell)
+				var wb := _map._cell_to_world(cell + d)
+				var a := Vector2(wa.x, wa.z)
+				var b := Vector2(wb.x, wb.z)
+				# The lane in short squares, so a slanted one stays narrow.
+				var steps := maxi(1, int(a.distance_to(b) / SCATTER_LANE))
+				for s in steps + 1:
+					var c := a.lerp(b, float(s) / steps)
+					dresser.reserve(Rect2(c - Vector2.ONE * SCATTER_LANE / 2.0, Vector2.ONE * SCATTER_LANE))
+var _lanes_reserved := false
 
 ## ground: the level it stands on (a terrace top). Ridges are boundary, so no_climb.
 func _add_ellipsoid(pos: Vector3, radius: float, height: float, material: Material, ground: float = 0.0, no_climb: bool = false) -> void:

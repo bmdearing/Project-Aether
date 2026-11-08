@@ -174,6 +174,39 @@ func _run() -> void:
 					cam.position = c + Vector3(-half.x + 1.5, 3.2, -half.y + 1.5)
 					cam.look_at(c + Vector3(half.x, 0, half.y) * 0.4, Vector3.UP)
 					break
+		"shore":
+			# Inland of a shore strip's waterline, looking out to sea.
+			if map.water:
+				for s in map.water.sheets:
+					if not s.has("side"):
+						continue
+					var side: Vector2i = s["side"]
+					var span: Vector2 = s["span"]
+					var along := lerpf(span.x, span.y, 0.45)
+					var depth := WaterBuilder._strip_depth(s, along)
+					var inward := -Vector2(side)
+					var shore := (Vector2(float(s["outer"]), along) if side.x != 0 else Vector2(along, float(s["outer"]))) + inward * depth
+					var eye := shore + inward * 9.0 + Vector2(inward.y, inward.x) * 6.0
+					cam.position = Vector3(eye.x, map.terrace_top(Vector3(eye.x, 0, eye.y)) + 2.0, eye.y)
+					cam.look_at(Vector3(shore.x - inward.x * 12.0, 0.0, shore.y - inward.y * 12.0), Vector3.UP)
+					break
+		"edge":
+			# At the organic field's edge nearest the start, looking out over it.
+			if map.organic:
+				var s := Vector2(map.last_player_spawn.x, map.last_player_spawn.z)
+				var best := Vector2.ZERO
+				var best_n := Vector2.RIGHT
+				var best_d := INF
+				for loop in map._terrain._field_loops:
+					for i in loop.size():
+						var d := loop[i].distance_to(s)
+						if d < best_d and OrganicField.signed_area(loop) < 0.0:
+							best_d = d
+							best = loop[i]
+							best_n = OrganicField.outward(loop, i)
+				var eye := best - best_n * 4.0
+				cam.position = Vector3(eye.x, map.terrace_top(Vector3(eye.x, 0, eye.y)) + float(OS.get_environment("CAPTURE_EYE") if OS.get_environment("CAPTURE_EYE") != "" else "2.2"), eye.y)
+				cam.look_at(cam.position + Vector3(best_n.x, -float(OS.get_environment("CAPTURE_TILT") if OS.get_environment("CAPTURE_TILT") != "" else "0.35"), best_n.y), Vector3.UP)
 		"fp":
 			# The player's own camera, so the held weapon is in shot.
 			cam.queue_free()

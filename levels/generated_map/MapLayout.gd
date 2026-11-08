@@ -18,7 +18,9 @@ class_name MapLayout
 ## Every layout still produces a MapGraph (cells + connections) so the Map
 ## screen, spawning and portals work the same way.
 
-enum Kind { ROOMS, OPEN_FIELD, CANYON, STREETS }
+## CAVERN - Caves, Underground Sea, Mine: rounded chambers on winding tunnels
+##           (OrganicField), craggy rock walls up to a rough ceiling.
+enum Kind { ROOMS, OPEN_FIELD, CANYON, STREETS, CAVERN }
 
 var kind: Kind = Kind.ROOMS
 var cell_size: float = GeneratedMap.CELL_SIZE
@@ -69,7 +71,7 @@ var plaza_chance: float = 0.2
 ## Space kept for the corridor between the biggest room and the boss room.
 const MIN_CORRIDOR := 4.0
 
-const KIND_BY_NAME := {"rooms": Kind.ROOMS, "open_field": Kind.OPEN_FIELD, "canyon": Kind.CANYON, "streets": Kind.STREETS}
+const KIND_BY_NAME := {"rooms": Kind.ROOMS, "open_field": Kind.OPEN_FIELD, "canyon": Kind.CANYON, "streets": Kind.STREETS, "cavern": Kind.CAVERN}
 
 static func for_tileset(tileset: MapTileset) -> MapLayout:
 	var layout_name := tileset.layout if tileset else "rooms"
@@ -91,7 +93,7 @@ func _apply_style(t: MapTileset) -> void:
 		loop_chance = t.loop_chance
 	if t.raised_room_chance >= 0.0:
 		raised_room_chance = t.raised_room_chance
-	organic = kind == Kind.CANYON or (kind == Kind.OPEN_FIELD and not t.flooded and not t.building_boundary)
+	organic = kind == Kind.CANYON or kind == Kind.CAVERN or (kind == Kind.OPEN_FIELD and not t.flooded and not t.building_boundary)
 	carve = organic and kind == Kind.OPEN_FIELD and t.rivers + t.streams == 0 and t.sea_sides == 0
 	if t.room_count.x > 0:
 		room_count = t.room_count
@@ -138,6 +140,16 @@ static func create(layout_kind: Kind) -> MapLayout:
 			l.packs_per_cell = Vector2i(1, 2)
 			l.scatter_per_cell = Vector2i(4, 7)
 			l.hills_per_cell = Vector2i(0, 2)
+		Kind.CAVERN:
+			l.cell_size = 30.0
+			l.grid_size = 5
+			l.room_count = Vector2i(8, 11)
+			l.raised_room_chance = 0.25
+			l.branch_stop_chance = 0.3
+			l.loop_chance = 0.2
+			l.packs_per_cell = Vector2i(1, 2)
+			l.scatter_per_cell = Vector2i(2, 4)
+			l.organic = true
 		Kind.CANYON:
 			l.cell_size = 26.0
 			l.grid_size = 5

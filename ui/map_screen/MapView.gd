@@ -43,6 +43,7 @@ func _ready() -> void:
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.rotation_degrees.x = -90.0  # screen up = -Z = north
 	_camera.set_cull_mask_value(MapAtmosphere.WEATHER_LAYER, false)
+	_camera.set_cull_mask_value(TerrainBuilder.CAVE_CEILING_LAYER, false)  # cavern ceilings
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.02, 0.025, 0.035)

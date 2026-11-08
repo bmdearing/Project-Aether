@@ -45,6 +45,18 @@ func _run() -> void:
 			kinds[k] = int(kinds.get(k, 0)) + 1
 	print(kinds)
 	print("start site %s spawn %s" % [map._cell_to_world(g.start_cell), map.last_player_spawn])
+	if map.organic:
+		for loop in map._terrain._field_loops:
+			print("loop pts %d area %.0f len %.0f" % [loop.size(), OrganicField.signed_area(loop), OrganicField.loop_length(loop)])
+		var hits := 0
+		for k in 40:
+			var p := map.organic.bounds.position + Vector2(randf(), randf()) * map.organic.bounds.size
+			if map.organic.field_sdf(p) > 6.0:
+				var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, 30, p.y), Vector3(p.x, -200, p.y))
+				var hit := map.get_world_3d().direct_space_state.intersect_ray(q)
+				if hits < 6:
+					print("outside %s sdf %.1f hit y %s by %s" % [p, map.organic.field_sdf(p), (hit["position"] as Vector3).y if hit else "none", (hit["collider"] as Node).name if hit else ""])
+				hits += 1
 	for cell in [g.start_cell] + g.rooms[g.start_cell].connections:
 		print("site %s at %s r %.1f" % [cell, map.organic.sites[cell] if map.organic else "-", map.organic.site_r[cell] if map.organic else 0.0])
 	for h in map.hills:

@@ -73,6 +73,10 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export_range(0.0, 1.0) var flooded_room_chance: float = 0.0
 ## Open fields: a line of trees inside the boundary (always on for forests).
 @export var tree_line: bool = false
+## Open fields: the field is a mesa top whose edge drops `highland_drop`
+## metres to a valley (Plateau), instead of being ringed by ridges.
+@export var highland: bool = false
+@export var highland_drop: float = 70.0
 ## Water colours for every river, pool and sea on the map (alpha 0 keeps the
 ## shader's own).
 @export var shallow_water_color: Color = Color(0, 0, 0, 0)
@@ -214,7 +218,7 @@ const STYLE_INFO := {
 	"desert_plateau": ["Plateau", "desert"],
 	"dungeon_cellblock": ["Cellblock", "dungeon"],
 	"dungeon_foundry_pit": ["Foundry Pit", "dungeon"],
-	"dungeon_mine": ["Mine", "dungeon"],
+	"dungeon_mine": ["Mine", "deep"],
 	"dungeon_undercroft": ["Undercroft", "dungeon"],
 	"forest_aspen": ["Aspen Grove", "forest"],
 	"forest_hills": ["Hills", "forest"],

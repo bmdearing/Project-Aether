@@ -261,7 +261,7 @@ func _test_ward_fill() -> void:
 	_finished += 1
 
 func _test_dungeon() -> void:
-	for style_id in ["dungeon_cellblock", "dungeon_undercroft", "dungeon_mine", "snow_frozen_crypt"]:
+	for style_id in ["dungeon_cellblock", "dungeon_undercroft", "snow_frozen_crypt"]:
 		var figment := FigmentRoller.roll(1)
 		figment.tileset_id = style_id
 		GameState.active_map = figment

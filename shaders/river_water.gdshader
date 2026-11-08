@@ -12,6 +12,8 @@ uniform float ripple_scale = 0.35;
 // Still water (sea, pools): ripples from world position instead of the
 // strip's along/across UVs, which only vary one way on a flat sheet.
 uniform bool world_ripples = false;
+// Shores: a band of broken white foam along the faded edge (UV.y near 0).
+uniform float foam = 0.0;
 
 varying vec2 world_xz;
 
@@ -47,6 +49,14 @@ void fragment() {
 	vec4 water = mix(shallow_color, deep_color, centre);
 	ALBEDO = water.rgb + vec3(pow(ripple, 6.0) * 0.6);
 	ALPHA = water.a * mix(0.55, 1.0, edge);
+	if (foam > 0.0) {
+		float surf = 0.5 + 0.5 * sin(TIME * 0.9 + world_xz.x * 0.11 + world_xz.y * 0.07);
+		float band = 1.0 - smoothstep(0.0, 0.07 + 0.05 * surf, UV.y);
+		float broken = smoothstep(0.35, 0.75, noise(world_xz * 0.9 + vec2(TIME * 0.15, 0.0)));
+		float f = band * mix(0.45, 1.0, broken) * foam;
+		ALBEDO = mix(ALBEDO, vec3(0.93, 0.95, 0.94), f);
+		ALPHA = mix(ALPHA, 0.9, f);
+	}
 	ROUGHNESS = 0.08 + ripple * 0.12;
 	METALLIC = 0.0;
 	SPECULAR = 0.6;

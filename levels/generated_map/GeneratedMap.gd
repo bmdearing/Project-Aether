@@ -226,6 +226,32 @@ func _build_layout() -> void:
 			var mesa := _terrain.build_dais(_cell_to_world(graph.vault_cell), 2.0, _wall_mat)
 			boss_portal_point = mesa
 			_spawn_vault_boss(mesa)
+		MapLayout.Kind.CAVERN:
+			_terrain = TerrainBuilder.new(self, _floor_mat, _wall_mat)
+			_roll_room_floors()
+			_plan_organic(true, true)
+			_plan_cavern_pools()
+			_plan_outcrop()
+			_plan_league_sites(_league_candidates_open())
+			_terrain.build_cavern(graph, cell_size)
+			if water:
+				water.build(tileset.water_props, _dresser)
+			_build_cavern_lights()
+			# The Vault: an altar on the far side of its chamber from the way in.
+			var vault := _cell_to_world(graph.vault_cell)
+			var way_in: Vector2i = graph.rooms[graph.vault_cell].connections[0]
+			var back := vault - _cell_to_world(way_in)
+			back.y = 0.0
+			back = back.normalized() if back.length() > 0.1 else Vector3.FORWARD
+			var altar := vault + back * 5.0
+			if not in_field(altar, OrganicField.VAULT_MIN_R * 0.25):
+				altar = vault
+			_add_altar(altar)
+			boss_portal_point = altar
+			_terrain.scatter_doodads(_dresser, tileset, graph, cell_size, layout.scatter_per_cell, _cell_to_world(graph.start_cell))
+			if secret:
+				secret.build_outcrop()
+			_spawn_vault_boss(vault - back * 2.0 + Vector3(0, 0.05, 0))
 
 ## ---- Navigation ----------------------------------------------------------
 ## The walkable surface, baked from the map's static colliders (floors,
@@ -764,7 +790,7 @@ func _link_organic_tiers() -> void:
 				var high := edge - out * 1.5
 				if _tier_at(high) < fb - 0.01 or absf(_tier_at(low) - fa) > 0.01:
 					continue
-				if not organic.inside(low, 2.5) or not organic.inside(high, 2.5):
+				if not organic.inside(low, 1.5) or not organic.inside(high, 1.5):
 					continue
 				# Clear of the plateau's actual collision, not just its outline.
 				if _in_plateau_solid(low, fa, 0.9):
@@ -813,6 +839,67 @@ func _in_plateau_solid(p: Vector2, ground: float, margin: float) -> bool:
 				return true
 	return false
 
+## Caverns: flooded chambers (flooded_room_chance) hold a broad shallow pool
+## on their floor; raised chambers stay dry.
+func _plan_cavern_pools() -> void:
+	if tileset == null or tileset.flooded_room_chance <= 0.0:
+		return
+	var cells := graph.rooms.keys()
+	cells.sort()
+	for cell in cells:
+		var room: MapGraph.RoomData = graph.rooms[cell]
+		if room.is_start or room.is_vault or room_floor.has(cell) or randf() >= tileset.flooded_room_chance:
+			continue
+		if water == null:
+			water = WaterBuilder.new(self)
+		var c: Vector2 = organic.sites[cell]
+		var r := float(organic.site_r[cell]) * randf_range(0.55, 0.75)
+		water.pools.append({"centre": c, "radius": r, "surface": WaterBuilder.SHEET_Y})
+
+## Caverns: a soft fill light over every chamber and torches (the style's
+## wall lights) on the rock nearby.
+func _build_cavern_lights() -> void:
+	if tileset == null:
+		return
+	var ceiling: float = _terrain.cavern_ceiling if _terrain else 10.0
+	for cell in graph.rooms:
+		var c := _cell_to_world(cell)
+		var r: float = organic.site_r[cell]
+		if tileset.room_light_energy > 0.0:
+			var fill := OmniLight3D.new()
+			fill.light_color = tileset.light_color
+			fill.light_energy = tileset.room_light_energy
+			fill.omni_range = r * 1.9
+			fill.position = c + Vector3(0, minf(ceiling - 2.0, 6.5), 0)
+			_fade_with_distance(fill)
+			add_child(fill)
+		if tileset.wall_lights.is_empty() or _dresser == null:
+			continue
+		var placed := 0
+		for attempt in 10:
+			if placed >= tileset.lights_per_room:
+				break
+			var dir := Vector2.from_angle(randf() * TAU)
+			var p := Vector2(c.x, c.z)
+			# Walk out to the chamber's wall.
+			var reach := 0.0
+			while reach < r * 1.8 and organic.inside(p + dir * (reach + 1.0), 1.4):
+				reach += 1.0
+			var at := p + dir * reach
+			if reach < 3.0 or absf(_tier_at(at) - c.y) > 0.01 or in_league_site(Vector3(at.x, 0, at.y), 1.0):
+				continue
+			# Backed onto the rock, facing into the chamber (+X faces in, as in RoomDresser).
+			var node := _dresser.place_at(Vector3(at.x, c.y, at.y), tileset.wall_lights.pick_random(), atan2(dir.y, -dir.x), RoomDresser.LIGHT_PROP_SCALE)
+			if node == null:
+				continue
+			var light := FlickerLight.new()
+			light.light_color = tileset.light_color
+			light.light_energy = tileset.light_energy
+			light.omni_range = tileset.light_range
+			light.position = Vector3(0, 2.2, 0)
+			node.add_child(light)
+			placed += 1
+
 func _tier_at(p: Vector2) -> float:
 	return terrace_top(Vector3(p.x, 0.0, p.y), false, false)
 
@@ -823,10 +910,11 @@ var cell_offset: Dictionary = {}
 
 ## Sets up the OrganicField once the graph, water and terrace heights are
 ## known: sites move off their cell centres and plateaus stop short of water.
-func _plan_organic(canyon: bool) -> void:
+func _plan_organic(canyon: bool, cave: bool = false) -> void:
 	if not layout.organic:
 		return
-	organic = OrganicField.new(graph, cell_size, canyon)
+	organic = OrganicField.new(graph, cell_size, canyon, cave)
+	organic.clip_tiers = tileset != null and tileset.highland
 	if water:
 		organic.sea_sides = water.sea_sides
 		organic.sea_band = tileset.sea_band if tileset else 0.4
@@ -1564,7 +1652,7 @@ func _build_floor(center: Vector3, size_x: float, size_z: float, height: float, 
 
 ## Rooms layouts with no sun (dungeons, crypts) are underground.
 func is_indoor() -> bool:
-	return layout != null and layout.kind == MapLayout.Kind.ROOMS and (tileset == null or tileset.sun_energy <= 0.0)
+	return layout != null and (layout.kind == MapLayout.Kind.ROOMS or layout.kind == MapLayout.Kind.CAVERN) and (tileset == null or tileset.sun_energy <= 0.0)
 
 func _build_ceiling(center: Vector3, size_x: float, size_z: float, height: float = -1.0) -> void:
 	if height < 0.0:

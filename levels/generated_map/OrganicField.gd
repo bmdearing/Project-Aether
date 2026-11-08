@@ -41,6 +41,8 @@ var sea_sides: Array[Vector2i] = []
 var sea_band := 0.0
 ## Hook: extra blocked areas (water ravines) for tier fields: Callable(p) -> distance.
 var tier_cut: Callable
+## Tier fields stop at the walkable ground's edge (highlands).
+var clip_tiers := false
 
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -57,10 +59,14 @@ var _separators: Array = []
 var _sep_by_cell: Dictionary = {}
 const SEPARATOR_HALF := 2.5
 
-func _init(map_graph: MapGraph, size: float, canyon: bool) -> void:
+## Caverns: rounded chambers on narrow winding tunnels.
+const CAVE_SHAPE := {"site_r": Vector2(0.36, 0.5), "corridor": Vector2(0.18, 0.28), "jitter": 0.18,
+	"noise_amp": 2.4, "noise_size": 10.0, "detail_amp": 1.0, "detail_size": 3.5}
+
+func _init(map_graph: MapGraph, size: float, canyon: bool, cave: bool = false) -> void:
 	graph = map_graph
 	cell_size = size
-	_shape = CANYON_SHAPE if canyon else OPEN_SHAPE
+	_shape = CAVE_SHAPE if cave else (CANYON_SHAPE if canyon else OPEN_SHAPE)
 	_noise.seed = randi()
 	_noise.frequency = 1.0 / float(_shape["noise_size"])
 	_noise.fractal_octaves = 2
@@ -196,6 +202,9 @@ func tier_sdf(p: Vector2, top: float, floors: Dictionary) -> float:
 			d = maxf(d, keep - p.distance_to(sites[cell]))
 	if tier_cut.is_valid():
 		d = maxf(d, -float(tier_cut.call(p)))
+	# Highlands: terraces end just past the lip instead of overhanging the drop.
+	if clip_tiers:
+		d = maxf(d, field_sdf(p) - 1.0)
 	return maxf(d, _box_sdf(p, bounds))
 
 func _near_cells(p: Vector2) -> Array:

@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="MapTileset" load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/forest/ground/lords_grassdark_diffuse.dds" id="2"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_grass_normal.dds" id="3"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_grass_orm.dds" id="4"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_diffuse.dds" id="2"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_normal.dds" id="3"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_orm.dds" id="4"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/forest/ground/lords_rock_diffuse.dds" id="5"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/forest/ground/lords_rock_normal.dds" id="6"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/forest/ground/lords_rock_orm.dds" id="7"]
@@ -44,8 +44,9 @@ patch_albedo = ExtResource("5")
 patch_normal = ExtResource("6")
 patch_orm = ExtResource("7")
 patch_wide = true
-patch_amount = 0.38
-floor_tint = Color(0.72, 0.76, 0.66, 1)
+patch_amount = 0.3
+floor_tint = Color(1.12, 1.08, 0.98, 1)
+ground_desaturate = 0.45
 wall_albedo = ExtResource("5")
 wall_normal = ExtResource("6")
 wall_orm = ExtResource("7")

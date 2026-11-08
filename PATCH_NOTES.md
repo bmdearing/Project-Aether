@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-11-08 — Caverns, a high Plateau, sandier coasts (user)
+
+The user asked whether Caves and Underground Sea should be craggier ("Mines could also be part of the Caves family"), said Plateau should be "up high, opposite of the walls", and that Beach and Shore need sandier ground and a better shoreline.
+- **Cavern layout** (`MapLayout.Kind.CAVERN`, `TerrainBuilder.build_cavern()`): Caves, Underground Sea and Mine are rounded chambers on narrow winding tunnels (`OrganicField.CAVE_SHAPE`). The walls are full-height rock faces built from the outline, with vertices pushed into the rock by 3D noise so they read as broken stone. There's a lumpy rock ceiling (10.5 m+, bulging down) with stalactites, on render layer 19 (`CAVE_CEILING_LAYER`) so the minimap and Map screen leave it out. Raised chambers are rock shelves with climb links. Rocks and stalagmites line the wall feet. Each chamber gets a fill light and torches on the rock (the style's wall lights), flooded chambers (Underground Sea) a broad shallow pool, and the Vault an altar opposite its way in.
+- **Mine** joins the Deep family. The style id stays `dungeon_mine`, so saved Figments and clears still count.
+- **Plateau** is now a highland open field (`MapTileset.highland`): the ground is a mesa top whose edge drops 70 m to a hazy valley with other mesas standing on it. It has no ridges, just invisible walls at the lip and a broken rim of rocks; terraces stop at the lip. Before, it was a canyon with walls rising around you.
+- **Beach and Shore**: sand ground (the Barrens desert sheet, paled with `ground_desaturate`; Shore keeps rock patches). Each sea side is one continuous strip of shallows whose shoreline wanders in and out about 6 m (noise). It fades in toward the shore with a band of broken, moving foam (`river_water.gdshader` `foam`). Wading follows the same wavy line.
+- Caves were lit brighter. Capture harness: `edge` (the field's lip, `CAPTURE_EYE`/`CAPTURE_TILT`) and `shore` views, `CAPTURE_NOFOG=1`.
+- Saved for later (user): **Atoll** and **Sound** styles.
+
 ## 2026-11-08 — Organic open fields and canyons (user)
 
 The user clarified the 2026-11-07 ask: open maps "feel like squares and generate similarly... like chunks in Minecraft", where PoE maps have unique shapes. Everything was still built on the 28 m cell grid: square borders, ridge lines along cell edges, box terraces, straight canyon walls. The grid L/T/plus outlines from yesterday were still made of squares.

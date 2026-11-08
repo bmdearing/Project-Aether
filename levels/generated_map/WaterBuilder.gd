@@ -78,7 +78,10 @@ func build(props: Array[PackedScene], dresser: Object) -> void:
 	for pool in pools:
 		_build_pool(pool, props, dresser)
 	for sheet in sheets:
-		_map.add_child(_sheet_mesh(sheet["rect"], float(sheet["surface"]), sheet["fade"]))
+		if sheet.has("side"):
+			_map.add_child(_strip_mesh(sheet))
+		else:
+			_map.add_child(_sheet_mesh(sheet["rect"], float(sheet["surface"]), sheet["fade"]))
 	if flooded or not sea_sides.is_empty():
 		_build_ocean()
 
@@ -89,7 +92,7 @@ func slow_at(pos: Vector3) -> float:
 		return WADE_SLOW
 	var p := Vector2(pos.x, pos.z)
 	for s in sheets:
-		if pos.y < float(s["surface"]) and (s["rect"] as Rect2).has_point(p):
+		if pos.y < float(s["surface"]) and _in_sheet(s, p):
 			return float(s["slow"])
 	return 1.0
 
@@ -120,7 +123,7 @@ func is_wet(pos: Vector3, margin: float = 1.0) -> bool:
 func in_sea(pos: Vector3, ground: float) -> bool:
 	var p := Vector2(pos.x, pos.z)
 	for s in sheets:
-		if ground < float(s["surface"]) - 0.02 and (s["rect"] as Rect2).has_point(p):
+		if ground < float(s["surface"]) - 0.02 and _in_sheet(s, p):
 			return true
 	return false
 
@@ -208,19 +211,40 @@ func plan_sea(graph: MapGraph, cell_size: float, flood: bool, side_count: int, b
 				sides = pair
 				break
 	sea_sides.assign(sides.slice(0, mini(side_count, sides.size())))
+	# One strip of shallows along each sea side, its shore wandering in and
+	# out (SHORE_AMP) instead of following the cell grid.
 	var depth := clampf(band, 0.1, 0.45) * cell_size
-	for cell in graph.rooms:
-		for side in sea_sides:
-			if graph.rooms.has(cell + side):
-				continue
-			var c := Vector2(cell) * cell_size
-			var s := Vector2(side)
-			var along := Vector2(absf(s.y), absf(s.x))
-			var outer := c + s * half
-			var inner := outer - s * depth
-			var lo := (outer.min(inner) - along * half)
-			var hi := (outer.max(inner) + along * half)
-			sheets.append({"rect": Rect2(lo, hi - lo), "surface": SHEET_Y, "slow": slow, "fade": -s})
+	var bounds := Rect2(Vector2(-half, -half), Vector2(graph.dims) * cell_size)
+	for side in sea_sides:
+		var noise := FastNoiseLite.new()
+		noise.seed = randi()
+		noise.frequency = 1.0 / 26.0
+		noise.fractal_octaves = 3
+		var x_axis := side.x != 0
+		var outer := (bounds.end.x if side.x > 0 else bounds.position.x) if x_axis else (bounds.end.y if side.y > 0 else bounds.position.y)
+		var span := Vector2(bounds.position.y, bounds.end.y) if x_axis else Vector2(bounds.position.x, bounds.end.x)
+		var reach := depth + SHORE_AMP + 1.0
+		var rect := Rect2(Vector2(outer - reach if side.x > 0 else outer, span.x), Vector2(reach, span.y - span.x)) if x_axis \
+				else Rect2(Vector2(span.x, outer - reach if side.y > 0 else outer), Vector2(span.y - span.x, reach))
+		sheets.append({"rect": rect, "surface": SHEET_Y, "slow": slow, "fade": -Vector2(side),
+			"side": side, "outer": outer, "span": span, "depth": depth, "noise": noise})
+
+## Shore strips: how far the water reaches in from the outer edge at `along`.
+const SHORE_AMP := 6.0
+
+static func _strip_depth(s: Dictionary, along: float) -> float:
+	return float(s["depth"]) + (s["noise"] as FastNoiseLite).get_noise_1d(along) * SHORE_AMP
+
+## Inside a sheet: its rect, and for a shore strip, seaward of its wavy shore.
+static func _in_sheet(s: Dictionary, p: Vector2) -> bool:
+	if not (s["rect"] as Rect2).has_point(p):
+		return false
+	if not s.has("side"):
+		return true
+	var side: Vector2i = s["side"]
+	var along := p.y if side.x != 0 else p.x
+	var from_outer := absf((p.x if side.x != 0 else p.y) - float(s["outer"]))
+	return from_outer <= _strip_depth(s, along)
 
 func _on_side(graph: MapGraph, cell: Vector2i, side: Vector2i) -> bool:
 	return not graph.rooms.has(cell + side) and not graph.in_grid(cell + side)
@@ -321,6 +345,57 @@ func _sheet_mesh(rect: Rect2, y: float, fade: Vector2) -> MeshInstance3D:
 	mi.mesh = st.commit()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.material_override = _water_material(0.0, 0.05)
+	return mi
+
+## A shore strip's surface: from its wavy shore (faded, foamy) out to the
+## grid's edge, where the deep water starts.
+func _strip_mesh(s: Dictionary) -> MeshInstance3D:
+	var side: Vector2i = s["side"]
+	var x_axis := side.x != 0
+	var span: Vector2 = s["span"]
+	var outer: float = s["outer"]
+	var inward := -float(side.x if x_axis else side.y)
+	var y: float = s["surface"]
+	# Across the strip: shore, a few steps of fade, then out to the edge.
+	var steps: Array[float] = [0.0, SHORE_FADE * 0.25, SHORE_FADE * 0.6, SHORE_FADE, -1.0]
+	var at := func(along: float, from_shore: float) -> Vector3:
+		var d := _strip_depth(s, along)
+		var reach := maxf(d - from_shore, 0.0) if from_shore >= 0.0 else -1.5  # -1: past the outer edge
+		var across := outer + inward * reach
+		return Vector3(across, y, along) if x_axis else Vector3(along, y, across)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var t := span.x - 2.0
+	while t < span.y + 2.0:
+		var t2 := minf(t + 2.0, span.y + 2.0)
+		for k in steps.size() - 1:
+			var a0: Vector3 = at.call(t, steps[k])
+			var a1: Vector3 = at.call(t, steps[k + 1])
+			var b0: Vector3 = at.call(t2, steps[k])
+			var b1: Vector3 = at.call(t2, steps[k + 1])
+			var u0 := 0.5 * clampf(steps[k] / SHORE_FADE, 0.0, 1.0) if steps[k] >= 0.0 else 0.5
+			var u1 := 0.5 * clampf(steps[k + 1] / SHORE_FADE, 0.0, 1.0) if steps[k + 1] >= 0.0 else 0.5
+			var quad := [[a0, u0], [b0, u0], [b1, u1], [a1, u1]]
+			var tri := func(i: int, j: int, l: int) -> void:
+				var v := [quad[i], quad[j], quad[l]]
+				var front: Vector3 = ((v[2][0] as Vector3) - (v[0][0] as Vector3)).cross((v[1][0] as Vector3) - (v[0][0] as Vector3))
+				if front.y < 0.0:
+					v = [v[0], v[2], v[1]]
+				for e in v:
+					var p: Vector3 = e[0]
+					st.set_normal(Vector3.UP)
+					st.set_uv(Vector2(p.x + p.z, e[1]))
+					st.add_vertex(p)
+			tri.call(0, 1, 2)
+			tri.call(0, 2, 3)
+		t = t2
+	var mi := MeshInstance3D.new()
+	mi.name = "Shallows"
+	mi.mesh = st.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := _water_material(0.0, 0.05)
+	mat.set_shader_parameter("foam", 1.0)
+	mi.material_override = mat
 	return mi
 
 ## ---- Pools -----------------------------------------------------------------
