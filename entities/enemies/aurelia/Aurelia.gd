@@ -621,6 +621,12 @@ func _free_golems() -> void:
 		if is_instance_valid(g):
 			g.queue_free()
 
+## Her exclusive Lens, Omnipotent.
+func _on_died() -> void:
+	if randf() < LensRoller.OMNIPOTENT_CHANCE:
+		_spawn_pickup(LensRoller.make_omnipotent(_compute_item_level()))
+	super._on_died()
+
 func _on_aurelia_died() -> void:
 	for g in _golems:
 		if is_instance_valid(g) and g.health.is_alive():

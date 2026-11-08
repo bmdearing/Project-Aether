@@ -1331,8 +1331,7 @@ func _roll_drop(rarity_mult: float) -> void:
 		return
 
 	if randf() <= LENS_DROP_CHANCE * _reward_mult("jewels"):
-		var lens: Lens = LensRoller.make_omnipotent(_compute_item_level()) if randf() < LensRoller.OMNIPOTENT_CHANCE else LensRoller.roll(_compute_item_level(), rarity_mult)
-		_spawn_pickup(lens)
+		_spawn_pickup(LensRoller.roll(_compute_item_level(), rarity_mult))
 		return
 
 

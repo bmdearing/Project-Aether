@@ -357,13 +357,14 @@ func _lens_entry(lens: Lens) -> PanelContainer:
 	right.custom_minimum_size = Vector2(340, 0)
 	right.add_theme_constant_override("separation", 3)
 	columns.add_child(right)
-	var world_drop := lens.unique_id == "omnipotent"
-	var source := _text("World Drop" if world_drop else "Pinnacle: %s" % Pinnacle.BOSSES["herald_of_the_maw"]["name"], 15, AetherStyle.GOLD)
+	var aurelia := lens.unique_id == "omnipotent"
+	var source := _text("Pinnacle: %s" % Pinnacle.BOSSES["aurelia" if aurelia else "herald_of_the_maw"]["name"], 15, AetherStyle.GOLD)
 	source.add_theme_stylebox_override("normal", AetherStyle.glass_box(Color(AetherStyle.GOLD, 0.5), Color(AetherStyle.GOLD, 0.08), 1, 4.0))
 	source.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	right.add_child(source)
-	if world_drop:
-		right.add_child(_text("%s of Lens drops, from any monster" % UniqueOdds.format_chance(LensRoller.OMNIPOTENT_CHANCE), 13, AetherStyle.TEXT))
+	if aurelia:
+		right.add_child(_text("Per kill:  %s" % UniqueOdds.format_chance(LensRoller.OMNIPOTENT_CHANCE), 13, AetherStyle.TEXT))
+		right.add_child(_text("Item Rarity doesn't change these odds.", 12, ODDS_LABEL_COLOR))
 		return panel
 	var pylons := MawArena.PYLONS.size()
 	var odds := _text("Per kill:  %s, up to %s with all %d pylons standing" % [

@@ -19,8 +19,8 @@ const UNIQUE_RADIUS_MODS := {
 	"star_gifts": {"text": "Slates in radius gain one of (rolled): +10 Life, +10 Mana, 10% increased damage of one type, or 2% increased Defences", "min": 0.0, "max": 0.0, "tagged": false, "star_only": 1},
 	"ability_levels": {"text": "+(1-3) to Level of one ability (rolled from every ability in the game)", "min": 1.0, "max": 3.0, "tagged": false, "star_only": 0},
 }
-## Share of Lens drops that are Omnipotent instead (Enemy._roll_drop()).
-const OMNIPOTENT_CHANCE := 0.01
+## Chance an Aurelia kill drops Omnipotent (Aurelia._on_died()).
+const OMNIPOTENT_CHANCE := 0.05
 ## Radius -> weight.
 const RADIUS_WEIGHTS := {2: 50, 3: 35, 4: 15}
 const JEWEL_MODS_BY_RARITY := {Constants.ItemRarity.UNCOMMON: 1, Constants.ItemRarity.RARE: 2}
