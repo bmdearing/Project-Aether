@@ -1404,7 +1404,7 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 		var accuracy := _player.stat_sheet.get_accuracy(GameState.player_level) if is_instance_valid(_player) else DamageCalculator.PLAYER_BASE_ACCURACY
 		if randf() < DamageCalculator.enemy_evade_chance(evasion, accuracy):
 			EventBus.enemy_hit_dodged.emit(self)
-			_show_defence_callout("EVADED", EVADE_CALLOUT_COLOR, SoundLib.library.boss_whoosh, -8.0, 1.5)
+			_show_defence_callout("EVADED", EVADE_CALLOUT_COLOR, SoundLib.library.evade_swish, -7.0, 1.0)
 			return false
 	var multiplier := composure.get_damage_multiplier(is_spell) if composure else 1.0
 	var status_multiplier := status_effects.get_damage_taken_multiplier(damage_type) if status_effects else 1.0
@@ -1415,7 +1415,7 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 	if not is_dot and is_guarding_front():
 		status_multiplier *= 1.0 - definition.front_guard
 		EventBus.enemy_hit_guarded.emit(self)
-		_show_defence_callout("BLOCKED", BLOCK_CALLOUT_COLOR, SoundLib.library.shield_block, -4.0, 1.0)
+		_show_defence_callout("BLOCKED", BLOCK_CALLOUT_COLOR, SoundLib.library.shield_block, -3.0, 1.0)
 	_last_damaged_msec = Time.get_ticks_msec()
 	var attacker := _player.stat_sheet if is_instance_valid(_player) else null
 	# The player's damage conversion splits a hit; each part is mitigated as

@@ -42,7 +42,7 @@
 [resource]
 script = ExtResource("1")
 id = "coast_tropical_island"
-ambience_id = "waves:0,wetlands:-10"
+ambience_id = "waves:0,forest:-12"
 display_name = "Tropical Island"
 family = "coast"
 layout = "open_field"

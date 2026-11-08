@@ -30,7 +30,7 @@ func _ready() -> void:
 		_sfx_pool.append(player)
 	get_tree().node_added.connect(_on_node_added)
 	EventBus.parry_successful.connect(func(player: Node, _attacker: Node): if player is Node3D: play_at(SoundLib.pick_random(SoundLib.library.parry), (player as Node3D).global_position, -2.0))
-	EventBus.hit_blocked.connect(func(player: Node): if player is Node3D: play_at(SoundLib.pick_random(SoundLib.library.shield_block), (player as Node3D).global_position, -4.0))
+	EventBus.hit_blocked.connect(func(player: Node): if player is Node3D: play_at(SoundLib.pick_random(SoundLib.library.shield_block), (player as Node3D).global_position, -3.0))
 	EventBus.loot_dropped.connect(_on_loot_dropped)
 	EventBus.loot_picked_up.connect(func(_item): play_2d(SoundLib.library.item_pickup, -8.0))
 	EventBus.craft_completed.connect(func(_item, _result): play_2d(SoundLib.library.craft_apply, -6.0))

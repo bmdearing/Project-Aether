@@ -43,6 +43,8 @@ class_name SoundLibrary
 @export var parry: Array[AudioStream] = []
 @export var riposte: AudioStream = null
 @export var shield_block: Array[AudioStream] = []
+## An enemy evading a hit: a soft air swish (generated filtered noise).
+@export var evade_swish: Array[AudioStream] = []
 ## Layered over a melee hit that crits.
 @export var hit_critical: Array[AudioStream] = []
 

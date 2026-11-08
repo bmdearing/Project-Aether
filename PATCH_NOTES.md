@@ -7,6 +7,13 @@ there. Most recent first.
 
 ---
 
+## 2026-11-08 — Fewer WC3 sounds: block, evade, map ambience (user)
+
+The user found some WC3 sounds out of place, including the evade and block sounds.
+- **Blocked** (an enemy's front guard and the player's shield block) now uses the Sonniss "Metal Shield Block Hits" cuts already in `assets/sfx/combat/` instead of the WC3 clangs, at -3 dB.
+- **Evaded** played a WC3 boss whoosh pitched up 1.5x. It now plays a soft air swish (`SoundLibrary.evade_swish`, three variants generated from filtered noise with ffmpeg, so no license).
+- **Map ambience**: the two stylised WC3 day beds (Sunken Ruins wetlands, Barrens day) are gone. Tropical Island, Plateau, Scrubland, Savannah, Bayou and Jungle now layer the existing forest, river and wind beds. The plain WC3 water loops (waves, cave drip, lake) stay, rebuilt into 60 s beds (two offset, slightly detuned layers) so the few-second source loop doesn't repeat audibly. Any of them can go if they still sound off.
+
 ## 2026-11-07 — 14 new map styles, map shape variety, league sites (user)
 
 The user asked for new tilesets (Beach, Shore, Ocean, Volcanic Island, Tropical Island, Plateau, Mesa, Underground Sea, Caves, Scrubland, Savannah, Taiga, Bayou, Jungle; Badlands and Tundra already existed). They also wanted the existing maps made less samey ("the same square layouts"), with space set aside for league content to spawn later.

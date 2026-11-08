@@ -28,7 +28,7 @@
 [resource]
 script = ExtResource("1")
 id = "desert_plateau"
-ambience_id = "wind_calm:0,savanna:-8"
+ambience_id = "wind_calm:0"
 display_name = "Plateau"
 family = "desert"
 layout = "canyon"

@@ -37,7 +37,7 @@
 [resource]
 script = ExtResource("1")
 id = "wetland_bayou"
-ambience_id = "wetlands:0,river:-14"
+ambience_id = "forest:-4,river:-10"
 display_name = "Bayou"
 family = "wetland"
 layout = "open_field"

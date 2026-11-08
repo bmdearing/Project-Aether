@@ -32,7 +32,7 @@
 [resource]
 script = ExtResource("1")
 id = "wilds_savannah"
-ambience_id = "savanna:0"
+ambience_id = "wind_calm:0,forest:-10"
 display_name = "Savannah"
 family = "wilds"
 layout = "open_field"

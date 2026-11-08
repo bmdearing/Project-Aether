@@ -29,7 +29,7 @@
 [resource]
 script = ExtResource("1")
 id = "wilds_scrubland"
-ambience_id = "savanna:-4,wind_calm:-4"
+ambience_id = "wind_calm:0,wind_gusts:-8"
 display_name = "Scrubland"
 family = "wilds"
 layout = "open_field"

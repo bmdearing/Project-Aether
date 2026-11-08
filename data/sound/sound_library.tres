@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SoundLibrary" load_steps=140 format=3]
+[gd_resource type="Resource" script_class="SoundLibrary" load_steps=145 format=3]
 
 [ext_resource type="Script" path="res://data/sound/SoundLibrary.gd" id="1"]
 [ext_resource type="AudioStream" path="res://assets/sfx/weapon/pistol_shot_01.ogg" id="2"]
@@ -72,9 +72,6 @@
 [ext_resource type="AudioStream" path="res://assets/sfx/wc3/parry_01.ogg" id="w13"]
 [ext_resource type="AudioStream" path="res://assets/sfx/wc3/parry_02.ogg" id="w14"]
 [ext_resource type="AudioStream" path="res://assets/sfx/wc3/parry_03.ogg" id="w15"]
-[ext_resource type="AudioStream" path="res://assets/sfx/wc3/shield_block_01.ogg" id="w16"]
-[ext_resource type="AudioStream" path="res://assets/sfx/wc3/shield_block_02.ogg" id="w17"]
-[ext_resource type="AudioStream" path="res://assets/sfx/wc3/shield_block_03.ogg" id="w18"]
 [ext_resource type="AudioStream" path="res://assets/sfx/wc3/riposte.ogg" id="w19"]
 [ext_resource type="AudioStream" path="res://assets/sfx/wc3/hit_critical.ogg" id="w20"]
 [ext_resource type="AudioStream" path="res://assets/sfx/wc3/explosion_01.ogg" id="w21"]
@@ -139,6 +136,14 @@
 [ext_resource type="AudioStream" path="res://assets/sfx/wc3/craft_apply.ogg" id="w80"]
 [ext_resource type="AudioStream" path="res://assets/sfx/wc3/level_up.ogg" id="lvlup"]
 [ext_resource type="AudioStream" path="res://assets/sfx/wc3/ui_click.ogg" id="w81"]
+[ext_resource type="AudioStream" path="res://assets/sfx/combat/shield_block_01.ogg" id="sb1"]
+[ext_resource type="AudioStream" path="res://assets/sfx/combat/shield_block_02.ogg" id="sb2"]
+[ext_resource type="AudioStream" path="res://assets/sfx/combat/shield_block_03.ogg" id="sb3"]
+[ext_resource type="AudioStream" path="res://assets/sfx/combat/shield_block_04.ogg" id="sb4"]
+[ext_resource type="AudioStream" path="res://assets/sfx/combat/shield_block_05.ogg" id="sb5"]
+[ext_resource type="AudioStream" path="res://assets/sfx/combat/evade_swish_01.ogg" id="ev1"]
+[ext_resource type="AudioStream" path="res://assets/sfx/combat/evade_swish_02.ogg" id="ev2"]
+[ext_resource type="AudioStream" path="res://assets/sfx/combat/evade_swish_03.ogg" id="ev3"]
 
 [resource]
 script = ExtResource("1")
@@ -154,7 +159,8 @@ impact_wood = Array[AudioStream]([ExtResource("44"), ExtResource("45"), ExtResou
 hit_flesh = Array[AudioStream]([ExtResource("w4"), ExtResource("w5"), ExtResource("w6"), ExtResource("w7"), ExtResource("w8"), ExtResource("w9")])
 hit_armor = Array[AudioStream]([ExtResource("w10"), ExtResource("w11"), ExtResource("w12")])
 parry = Array[AudioStream]([ExtResource("w13"), ExtResource("w14"), ExtResource("w15")])
-shield_block = Array[AudioStream]([ExtResource("w16"), ExtResource("w17"), ExtResource("w18")])
+shield_block = Array[AudioStream]([ExtResource("sb1"), ExtResource("sb2"), ExtResource("sb3"), ExtResource("sb4"), ExtResource("sb5")])
+evade_swish = Array[AudioStream]([ExtResource("ev1"), ExtResource("ev2"), ExtResource("ev3")])
 hit_critical = Array[AudioStream]([ExtResource("w20")])
 explosion = Array[AudioStream]([ExtResource("w21"), ExtResource("w22"), ExtResource("w23"), ExtResource("w24")])
 enemy_death = Array[AudioStream]([ExtResource("64"), ExtResource("65"), ExtResource("66"), ExtResource("67"), ExtResource("68"), ExtResource("69"), ExtResource("70"), ExtResource("71"), ExtResource("72")])

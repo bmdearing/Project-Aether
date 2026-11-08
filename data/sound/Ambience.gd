@@ -18,10 +18,8 @@ const LOOPS := {
 	"river": -2.0,
 	# From the WC3 install (tools/mdx_pipeline/wc3_sounds.js), loudness matched with ffmpeg loudnorm.
 	"waves": 0.0,
-	"wetlands": 0.0,
 	"cave_drip": -2.0,
 	"lake": -3.0,
-	"savanna": 0.0,
 }
 const THUNDER := ["thunder_01", "thunder_02", "thunder_03", "thunder_04", "thunder_05"]
 
