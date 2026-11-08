@@ -64,3 +64,4 @@ room_count = Vector2i(8, 11)
 branch_stop_chance = 0.12
 pass_width_scale = 0.7
 cliff_height_scale = 1.5
+grid_options = Array[Vector2i]([Vector2i(6, 6), Vector2i(7, 4), Vector2i(8, 3)])

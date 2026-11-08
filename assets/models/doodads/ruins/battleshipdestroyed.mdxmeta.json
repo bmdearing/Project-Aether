@@ -1,0 +1,313 @@
+{
+  "source": "battleshipdestroyed.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -3.5840159912109373,
+      -0.7032203750610351,
+      -1.86393603515625
+    ],
+    "max": [
+      8.296380065917969,
+      8.111231872558593,
+      1.9122120208740232
+    ],
+    "height": 8.814452247619629
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 0,
+      "end": 3000,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Walk 1",
+      "start": 0,
+      "end": 3000,
+      "move_speed": 0,
+      "duplicate_of": "Stand 1"
+    },
+    {
+      "name": "Stand 2",
+      "start": 0,
+      "end": 3000,
+      "move_speed": 0,
+      "duplicate_of": "Stand 1"
+    },
+    {
+      "name": "Stand 3",
+      "start": 0,
+      "end": 3000,
+      "move_speed": 0,
+      "duplicate_of": "Stand 1"
+    },
+    {
+      "name": "Walk 2",
+      "start": 0,
+      "end": 3000,
+      "move_speed": 0,
+      "duplicate_of": "Stand 1"
+    },
+    {
+      "name": "Stand 4",
+      "start": 0,
+      "end": 3000,
+      "move_speed": 0,
+      "duplicate_of": "Stand 1"
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "NR_water_battleshipDestroyed_rig:main_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_ship_destroyed_diffuse.dds",
+        "normal": "ls_water_ship_destroyed_normal.dds",
+        "orm": "ls_water_ship_destroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "NR_water_battleshipDestroyed_rig:main_geo",
+      "lod": 0,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_ship_destroyed_diffuse.dds",
+        "normal": "ls_water_ship_destroyed_normal.dds",
+        "orm": "ls_water_ship_destroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "NR_water_battleshipDestroyed_rigmain_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_ship_destroyed_diffuse.dds",
+        "normal": "ls_water_ship_destroyed_normal.dds",
+        "orm": "ls_water_ship_destroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "NR_water_battleshipDestroyed_rigmain_geo_LOD1",
+      "lod": 1,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_ship_destroyed_diffuse.dds",
+        "normal": "ls_water_ship_destroyed_normal.dds",
+        "orm": "ls_water_ship_destroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    },
+    {
+      "index": 4,
+      "name": "NR_water_battleshipDestroyed_rigmain_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_ship_destroyed_diffuse.dds",
+        "normal": "ls_water_ship_destroyed_normal.dds",
+        "orm": "ls_water_ship_destroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    },
+    {
+      "index": 5,
+      "name": "NR_water_battleshipDestroyed_rigmain_geo_LOD2",
+      "lod": 2,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_ship_destroyed_diffuse.dds",
+        "normal": "ls_water_ship_destroyed_normal.dds",
+        "orm": "ls_water_ship_destroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    },
+    {
+      "index": 6,
+      "name": "NR_water_battleshipDestroyed_rigmain_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_ship_destroyed_diffuse.dds",
+        "normal": "ls_water_ship_destroyed_normal.dds",
+        "orm": "ls_water_ship_destroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    },
+    {
+      "index": 7,
+      "name": "NR_water_battleshipDestroyed_rigmain_geo_LOD3",
+      "lod": 3,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_ship_destroyed_diffuse.dds",
+        "normal": "ls_water_ship_destroyed_normal.dds",
+        "orm": "ls_water_ship_destroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/BattleshipDestroyed/LS_Water_Ship_Destroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    }
+  ]
+}

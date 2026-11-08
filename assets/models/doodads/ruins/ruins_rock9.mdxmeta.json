@@ -1,0 +1,134 @@
+{
+  "source": "ruins_rock9.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -1.1263482284545898,
+      -0.041002199649810785,
+      -1.1552868347167968
+    ],
+    "max": [
+      1.1555333404541015,
+      1.3097015991210936,
+      1.1198106079101562
+    ],
+    "height": 1.3507037987709045
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 3367,
+      "end": 6700,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "SR_Environment_Rocks_V1_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_rocks_v1_v5_diffuse.dds",
+        "normal": "sr_environment_rocks_v1_v5_normal.dds",
+        "orm": "sr_environment_rocks_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "SR_Environment_Rocks_V1_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_rocks_v1_v5_diffuse.dds",
+        "normal": "sr_environment_rocks_v1_v5_normal.dds",
+        "orm": "sr_environment_rocks_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "SR_Environment_Rocks_V1_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_rocks_v1_v5_diffuse.dds",
+        "normal": "sr_environment_rocks_v1_v5_normal.dds",
+        "orm": "sr_environment_rocks_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "SR_Environment_Rocks_V1_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_rocks_v1_v5_diffuse.dds",
+        "normal": "sr_environment_rocks_v1_v5_normal.dds",
+        "orm": "sr_environment_rocks_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    }
+  ]
+}

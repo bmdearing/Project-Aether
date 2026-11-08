@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_4til5"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/fw_environment_lilypad_diffuse.dds" id="2_xc1r6"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/fw_environment_lilypad_normal.dds" id="3_1utva"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/barrenstallgrass_orm.dds" id="4_q5oe0"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/bayou/felwoodlillypad2.glb" id="5_2k2ce"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_4mowh"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_xc1r6")
+orm_texture = ExtResource("4_q5oe0")
+normal_enabled = true
+normal_texture = ExtResource("3_1utva")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_3qro8"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_xc1r6")
+orm_texture = ExtResource("4_q5oe0")
+normal_enabled = true
+normal_texture = ExtResource("3_1utva")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_15ffs"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_xc1r6")
+orm_texture = ExtResource("4_q5oe0")
+normal_enabled = true
+normal_texture = ExtResource("3_1utva")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_omy4d"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_xc1r6")
+orm_texture = ExtResource("4_q5oe0")
+normal_enabled = true
+normal_texture = ExtResource("3_1utva")
+
+[node name="Felwoodlillypad2" type="Node3D" unique_id=894227817]
+script = ExtResource("1_4til5")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_4mowh"),
+1: SubResource("ORMMaterial3D_3qro8"),
+2: SubResource("ORMMaterial3D_15ffs"),
+3: SubResource("ORMMaterial3D_omy4d")
+}
+always_hidden = PackedInt32Array(1, 2, 3)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=2052643562 instance=ExtResource("5_2k2ce")]

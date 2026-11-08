@@ -308,8 +308,10 @@ func _ray_down(map: Node3D, from: Vector3) -> Dictionary:
 func _test_style_layouts() -> void:
 	var seen := {}
 	for id in MapTileset.all_ids():
-		var layout := MapLayout.for_tileset(MapTileset.load_style(id))
+		var style := MapTileset.load_style(id)
+		var layout := MapLayout.for_tileset(style)
 		var key := "%d|%s|%d|%.2f|%s|%.1f|%.1f|%s|%s|%.2f|%.2f" % [layout.kind, layout.grid_size, layout.room_count.x, layout.branch_stop_chance, layout.room_size, layout.corridor_width, layout.wall_height, layout.pillar_chance, layout.mounds_per_cell, layout.mound_scale, layout.pass_width_scale]
+		key += "|%s|%s|%s|%s|%d|%s|%.2f|%.2f|%d|%d" % [style.grid_options, style.field_shapes, style.flooded, style.hills_per_cell, style.sea_sides, style.pools_per_cell, style.hill_scale, style.scatter_scale, style.rivers, style.streams]
 		_check(not seen.has(key), "%s has its own layout (shares with %s)" % [id, seen.get(key, "-")])
 		seen[key] = id
 		if layout.kind == MapLayout.Kind.ROOMS:

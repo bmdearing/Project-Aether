@@ -264,7 +264,7 @@ func _test_route(map: GeneratedMap, label: String) -> void:
 ## Anything solid outside the playable square is boundary, so no_climb.
 func _test_boundary(map: GeneratedMap, label: String) -> void:
 	var lo := -map.cell_size / 2.0
-	var hi := lo + map.cell_size * map.graph.grid_size
+	var hi := lo + map.cell_size * maxf(map.graph.dims.x, map.graph.dims.y)
 	var climbable := 0
 	for child in map.get_children():
 		var body := child as StaticBody3D

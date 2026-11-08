@@ -1,0 +1,134 @@
+{
+  "source": "crator0.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -2.233152053833008,
+      -0.24443639373779294,
+      -2.325276123046875
+    ],
+    "max": [
+      2.2617539978027343,
+      1.4779638061523437,
+      2.287458023071289
+    ],
+    "height": 1.7224001998901366
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 3367,
+      "end": 6700,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "BR_Environment_Crater_V1_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "br_environment_crater_v1_diffuse.dds",
+        "normal": "br_environment_crater_v1_normal.dds",
+        "orm": "br_environment_crater_v1_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_Diffuse.tif",
+        "normal": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_Normal.tif",
+        "orm": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "BR_Environment_Crater_V1_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "br_environment_crater_v1_diffuse.dds",
+        "normal": "br_environment_crater_v1_normal.dds",
+        "orm": "br_environment_crater_v1_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_Diffuse.tif",
+        "normal": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_Normal.tif",
+        "orm": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "BR_Environment_Crater_V1_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "br_environment_crater_v1_diffuse.dds",
+        "normal": "br_environment_crater_v1_normal.dds",
+        "orm": "br_environment_crater_v1_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_Diffuse.tif",
+        "normal": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_Normal.tif",
+        "orm": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "BR_Environment_Crater_V1_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "br_environment_crater_v1_diffuse.dds",
+        "normal": "br_environment_crater_v1_normal.dds",
+        "orm": "br_environment_crater_v1_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_Diffuse.tif",
+        "normal": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_Normal.tif",
+        "orm": "Doodads/Barrens/Rocks/crator/BR_Environment_Crater_V1_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    }
+  ]
+}

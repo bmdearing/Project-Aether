@@ -118,9 +118,13 @@ static func _build() -> void:
 		["terrain_trunk_2", "Wandering Memory", "+3% Item Quantity in Figments", {"map_quantity": 3.0}],
 	], [
 		_family_fork("dungeon", "Dungeon", "Stone Remembers"),
+		_family_fork("deep", "Deep", "Echoing Dark"),
 		_family_fork("desert", "Desert", "Shifting Sands"),
+		_family_fork("wilds", "Wilds", "Open Country"),
 		_family_fork("forest", "Forest", "Old Growth"),
+		_family_fork("wetland", "Wetland", "Mire Memory"),
 		_family_fork("snow", "Snow", "Long Winter"),
+		_family_fork("coast", "Coast", "Salt and Spray"),
 		_family_fork("city", "City", "Smoke and Gaslight"),
 		_family_fork("pale", "Pale", "Bone Quiet"),
 	])

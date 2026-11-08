@@ -63,3 +63,4 @@ corridor_width = 3.2
 wall_height = 4.0
 pillar_chance = 0.0
 cave_walls = true
+grid_options = Array[Vector2i]([Vector2i(6, 6), Vector2i(8, 4), Vector2i(7, 5)])

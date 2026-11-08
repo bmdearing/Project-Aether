@@ -20,6 +20,12 @@ const FAMILY_SKIES := {
 	"pale": {"zenith_color": Color(0.66, 0.66, 0.68), "sun_color": Color(1.0, 1.0, 0.97), "sun_energy": 2.5, "sun_glow": 0.25,
 		"sun_size": 0.05, "cloud_cover": 0.5, "cloud_color": Color(0.96, 0.95, 0.93), "cloud_shade": Color(0.7, 0.7, 0.7),
 		"cloud_speed": 0.004},
+	"coast": {"zenith_color": Color(0.16, 0.42, 0.84), "sun_color": Color(1.0, 0.94, 0.8), "sun_glow": 0.45, "cloud_cover": 0.35,
+		"cloud_shade": Color(0.62, 0.68, 0.76)},
+	"wilds": {"zenith_color": Color(0.24, 0.46, 0.82), "sun_color": Color(1.0, 0.9, 0.7), "sun_glow": 0.5, "sun_size": 0.03,
+		"cloud_cover": 0.28, "cloud_shade": Color(0.74, 0.66, 0.56)},
+	"wetland": {"zenith_color": Color(0.3, 0.4, 0.5), "sun_color": Color(0.96, 0.9, 0.72), "sun_energy": 3.0, "sun_glow": 0.3,
+		"cloud_cover": 0.66, "cloud_softness": 0.4, "cloud_color": Color(0.82, 0.84, 0.8), "cloud_shade": Color(0.44, 0.48, 0.44)},
 }
 
 ## Set on every sky so MapAtmosphere can read them back (same as the shader's defaults).

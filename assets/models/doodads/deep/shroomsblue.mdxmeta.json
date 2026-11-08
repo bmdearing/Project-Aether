@@ -1,0 +1,178 @@
+{
+  "source": "shroomsblue.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -1.8038880615234374,
+      -0.4794714088439941,
+      -1.8144000549316406
+    ],
+    "max": [
+      1.7403408050537108,
+      2.808953887939453,
+      1.6717626342773437
+    ],
+    "height": 3.288425296783447
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 0,
+      "end": 3000,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Stand Hit 1",
+      "start": 3033,
+      "end": 3333,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Death 1",
+      "start": 3367,
+      "end": 4867,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Birth",
+      "start": 4900,
+      "end": 7900,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Spell Eattree 1",
+      "start": 7933,
+      "end": 9933,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "UG_plant_shroomsBlue_rig:main_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ug_environment_mushroomblue_diffuse.dds",
+        "normal": "ug_environment_mushroomblue_normal.dds",
+        "orm": "ug_environment_mushroomblue_orm.dds",
+        "emissive": "ug_environment_mushroomblue_emissive.dds"
+      },
+      "sources": {
+        "diffuse": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Diffuse.tif",
+        "normal": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Normal.tif",
+        "orm": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_ORM.tif",
+        "emissive": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Emissive.tif"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Death 1": true,
+        "Birth": true,
+        "Spell Eattree 1": false
+      }
+    },
+    {
+      "index": 1,
+      "name": "UG_plant_shroomsBlue_rigmain_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ug_environment_mushroomblue_diffuse.dds",
+        "normal": "ug_environment_mushroomblue_normal.dds",
+        "orm": "ug_environment_mushroomblue_orm.dds",
+        "emissive": "ug_environment_mushroomblue_emissive.dds"
+      },
+      "sources": {
+        "diffuse": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Diffuse.tif",
+        "normal": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Normal.tif",
+        "orm": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_ORM.tif",
+        "emissive": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Emissive.tif"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Death 1": true,
+        "Birth": true,
+        "Spell Eattree 1": false
+      }
+    },
+    {
+      "index": 2,
+      "name": "UG_plant_shroomsBlue_rigmain_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ug_environment_mushroomblue_diffuse.dds",
+        "normal": "ug_environment_mushroomblue_normal.dds",
+        "orm": "ug_environment_mushroomblue_orm.dds",
+        "emissive": "ug_environment_mushroomblue_emissive.dds"
+      },
+      "sources": {
+        "diffuse": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Diffuse.tif",
+        "normal": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Normal.tif",
+        "orm": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_ORM.tif",
+        "emissive": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Emissive.tif"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Death 1": true,
+        "Birth": true,
+        "Spell Eattree 1": false
+      }
+    },
+    {
+      "index": 3,
+      "name": "UG_plant_shroomsBlue_rigmain_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ug_environment_mushroomblue_diffuse.dds",
+        "normal": "ug_environment_mushroomblue_normal.dds",
+        "orm": "ug_environment_mushroomblue_orm.dds",
+        "emissive": "ug_environment_mushroomblue_emissive.dds"
+      },
+      "sources": {
+        "diffuse": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Diffuse.tif",
+        "normal": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Normal.tif",
+        "orm": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_ORM.tif",
+        "emissive": "Doodads/Underground/Plants/ShroomsBlue/UG_Environment_MushroomBlue_Emissive.tif"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Death 1": true,
+        "Birth": true,
+        "Spell Eattree 1": false
+      }
+    }
+  ]
+}

@@ -15,6 +15,12 @@ const SECRET_TABLE: Array[Dictionary] = [
 	{"id": WATCHER, "weight": 45.0},
 ]
 
+## Content for the open ground every Figment keeps free (GeneratedMap
+## league_sites, 1-2 per map, ~7 m radius, at a room or cell centre). Empty
+## until the first league mechanic: an id here is built on each site, placed
+## at its centre, and given setup_site(map, site) if it has one.
+const LEAGUE_TABLE: Array[Dictionary] = []
+
 ## A Hoard is a gilded TreasureChest: this many times a chest's drops, with
 ## this much extra Item Rarity (+1.0 = +100%).
 const HOARD_ROLL_SCALE := 3.0

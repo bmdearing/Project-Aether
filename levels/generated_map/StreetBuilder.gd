@@ -86,9 +86,10 @@ func build(graph: MapGraph, cell_size: float) -> void:
 		_pick_water_side(graph)
 	_plan_squares(graph)
 	_pick_secret_square(graph)
-	var extent := cell_size * graph.grid_size
-	var centre := Vector3((graph.grid_size - 1) * cell_size / 2.0, 0.0, (graph.grid_size - 1) * cell_size / 2.0)
-	_map._build_floor(centre, extent, extent, 0.0, GeneratedMap.ROOM_FLOOR_COLORS[0])
+	_pick_league_squares(graph)
+	var extent := Vector2(graph.dims) * cell_size
+	var centre := Vector3((graph.dims.x - 1) * cell_size / 2.0, 0.0, (graph.dims.y - 1) * cell_size / 2.0)
+	_map._build_floor(centre, extent.x, extent.y, 0.0, GeneratedMap.ROOM_FLOOR_COLORS[0])
 	_collect_edges(graph)
 	_build_causeway(graph)
 	_plan_spawns(graph)
@@ -184,6 +185,32 @@ func _pick_secret_square(graph: MapGraph) -> void:
 	var o := _map._cell_to_world(secret_cell)
 	var r := SecretRoomBuilder.OUTCROP_CLEARANCE
 	_dresser.reserve(Rect2(o.x - r, o.z - r, r * 2.0, r * 2.0))
+
+## League sites (GeneratedMap.league_sites) on the widest squares other than
+## the start, the Vault's courtyard and the secret's plaza; a plain junction
+## picked for one is widened into a small square.
+var league_squares: Array[Dictionary] = []
+
+func _pick_league_squares(graph: MapGraph) -> void:
+	var squares: Array = []
+	for cell in graph.rooms:
+		var room: MapGraph.RoomData = graph.rooms[cell]
+		if room.is_start or room.is_vault or cell == secret_cell or _on_water_line(cell):
+			continue
+		squares.append(cell)
+	squares.sort_custom(func(a: Vector2i, b: Vector2i): return float(half[a]) > float(half[b]) or (is_equal_approx(float(half[a]), float(half[b])) and a < b))
+	var want := randi_range(GeneratedMap.LEAGUE_SITES.x, GeneratedMap.LEAGUE_SITES.y)
+	for cell in squares:
+		if league_squares.size() >= want:
+			break
+		if league_squares.any(func(s: Dictionary): return absi((s["cell"] as Vector2i).x - cell.x) + absi((s["cell"] as Vector2i).y - cell.y) <= 1):
+			continue
+		if float(half[cell]) < PLAZA_HALF.x - 0.1:
+			half[cell] = PLAZA_HALF.x
+		var r := minf(GeneratedMap.LEAGUE_SITE_RADIUS, float(half[cell]) - 0.5)
+		var o := _map._cell_to_world(cell)
+		league_squares.append({"cell": cell, "centre": o, "radius": r})
+		_dresser.reserve(Rect2(o.x - r, o.z - r, r * 2.0, r * 2.0))
 
 const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 
@@ -405,7 +432,7 @@ func _build_harbor(graph: MapGraph, cell_size: float) -> void:
 	var centre_line := out * (near * (_water_side.x + _water_side.y)) + out * (WATER_REACH / 2.0)
 	var pts := PackedVector3Array()
 	var t := -cell_size * 2.0
-	while t <= cell_size * (graph.grid_size + 1):
+	while t <= cell_size * (maxi(graph.dims.x, graph.dims.y) + 1):
 		pts.append(centre_line + tangent * t + Vector3(0, WaterBuilder.SURFACE_Y, 0))
 		t += WaterBuilder.STEP
 	var ribbon := WaterBuilder.new(_map)._ribbon(pts, WATER_REACH / 2.0, 1.0)

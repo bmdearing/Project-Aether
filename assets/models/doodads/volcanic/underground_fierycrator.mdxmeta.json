@@ -1,0 +1,134 @@
+{
+  "source": "underground_fierycrator.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -1.6843787841796873,
+      -0.10244520092010498,
+      -1.8259200439453123
+    ],
+    "max": [
+      1.7903825683593748,
+      0.933906623840332,
+      1.7105579681396483
+    ],
+    "height": 1.0363518247604369
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 0,
+      "end": 3333,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "UG_Environment_CraterFiery_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ug_environment_craterfiery_diffuse.dds",
+        "normal": "ug_environment_craterfiery_normal.dds",
+        "orm": "ug_environment_craterfiery_orm.dds",
+        "emissive": "res://assets/models/doodads/dungeon/dg_environment_craterfiery_emissive.dds"
+      },
+      "sources": {
+        "diffuse": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Diffuse.tif",
+        "normal": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Normal.tif",
+        "orm": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_ORM.tif",
+        "emissive": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Emissive.tif"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "UG_Environment_CraterFiery_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ug_environment_craterfiery_diffuse.dds",
+        "normal": "ug_environment_craterfiery_normal.dds",
+        "orm": "ug_environment_craterfiery_orm.dds",
+        "emissive": "res://assets/models/doodads/dungeon/dg_environment_craterfiery_emissive.dds"
+      },
+      "sources": {
+        "diffuse": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Diffuse.tif",
+        "normal": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Normal.tif",
+        "orm": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_ORM.tif",
+        "emissive": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Emissive.tif"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "UG_Environment_CraterFiery_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ug_environment_craterfiery_diffuse.dds",
+        "normal": "ug_environment_craterfiery_normal.dds",
+        "orm": "ug_environment_craterfiery_orm.dds",
+        "emissive": "res://assets/models/doodads/dungeon/dg_environment_craterfiery_emissive.dds"
+      },
+      "sources": {
+        "diffuse": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Diffuse.tif",
+        "normal": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Normal.tif",
+        "orm": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_ORM.tif",
+        "emissive": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Emissive.tif"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "UG_Environment_CraterFiery_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ug_environment_craterfiery_diffuse.dds",
+        "normal": "ug_environment_craterfiery_normal.dds",
+        "orm": "ug_environment_craterfiery_orm.dds",
+        "emissive": "res://assets/models/doodads/dungeon/dg_environment_craterfiery_emissive.dds"
+      },
+      "sources": {
+        "diffuse": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Diffuse.tif",
+        "normal": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Normal.tif",
+        "orm": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_ORM.tif",
+        "emissive": "Doodads/Underground/Rocks/Underground_FieryCrator/UG_Environment_CraterFiery_Emissive.tif"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    }
+  ]
+}

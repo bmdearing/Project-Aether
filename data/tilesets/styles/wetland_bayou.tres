@@ -1,0 +1,89 @@
+[gd_resource type="Resource" script_class="MapTileset" load_steps=34 format=3]
+
+[ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/ground/felwood_dirt_diffuse.dds" id="2"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/ground/felwood_dirt_normal.dds" id="3"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/ground/felwood_dirt_orm.dds" id="4"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/ground/felwood_grass_diffuse.dds" id="5"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/ground/felwood_grass_normal.dds" id="6"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/ground/felwood_grass_orm.dds" id="7"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/ground/felwood_rock_diffuse.dds" id="8"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/ground/felwood_rock_normal.dds" id="9"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/ground/felwood_rock_orm.dds" id="10"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Crockarch.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Ashentree1.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Ashentree3.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Ashentree5.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Ashentree7.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Ashencanopytree0.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Ashencanopytree2.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodhollowstump.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodlogstraight.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodshrooms0.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodshrooms2.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodbush0.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodbush1.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodrock0.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodrock4.tscn" id="25"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodrock8.tscn" id="26"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/FelwoodThorns0.tscn" id="27"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/FelwoodThorns3.tscn" id="28"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodcattail.tscn" id="29"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodlillypad0.tscn" id="30"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodlillypad2.tscn" id="31"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Riverrushes0.tscn" id="32"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashencattail.tscn" id="33"]
+
+[resource]
+script = ExtResource("1")
+id = "wetland_bayou"
+ambience_id = "wetlands:0,river:-14"
+display_name = "Bayou"
+family = "wetland"
+layout = "open_field"
+floor_albedo = ExtResource("2")
+floor_normal = ExtResource("3")
+floor_orm = ExtResource("4")
+floor_wide = true
+patch_albedo = ExtResource("5")
+patch_normal = ExtResource("6")
+patch_orm = ExtResource("7")
+patch_wide = true
+patch_amount = 0.42
+floor_tint = Color(0.78, 0.8, 0.66, 1)
+wall_albedo = ExtResource("8")
+wall_normal = ExtResource("9")
+wall_orm = ExtResource("10")
+wall_wide = true
+wall_tint = Color(0.6, 0.62, 0.52, 1)
+archways = Array[PackedScene]([ExtResource("11")])
+wall_props = Array[PackedScene]([])
+floor_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23")])
+clusters = Array[PackedScene]([ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27"), ExtResource("28"), ExtResource("22")])
+wall_lights = Array[PackedScene]([])
+water_props = Array[PackedScene]([ExtResource("29"), ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33")])
+lights_per_room = 0
+light_color = Color(1, 1, 1, 1)
+light_energy = 0
+light_range = 8
+room_light_energy = 0
+grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(6, 5)])
+field_shapes = Array[String](["rect", "blob", "zigzag"])
+cell_size = 28.0
+streams = 2
+tree_line = true
+pools_per_cell = Vector2i(1, 2)
+pool_radius = Vector2(3, 6.5)
+mounds_per_cell = Vector2i(0, 1)
+mound_scale = 0.6
+hills_per_cell = Vector2i(0, 1)
+scatter_scale = 1.6
+background_color = Color(0.34, 0.38, 0.32, 1)
+ambient_color = Color(0.52, 0.58, 0.46, 1)
+ambient_energy = 0.6
+sun_color = Color(0.92, 0.9, 0.74, 1)
+fog_color = Color(0.38, 0.44, 0.36, 1)
+sun_energy = 1.7
+fog_density = 0.03
+shallow_water_color = Color(0.2, 0.25, 0.15, 0.7)
+deep_water_color = Color(0.07, 0.11, 0.06, 0.9)

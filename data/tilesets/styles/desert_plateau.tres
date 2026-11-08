@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="MapTileset" load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_grass_diffuse.dds" id="2"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_grass_normal.dds" id="3"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_grass_orm.dds" id="4"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_dirtgrass_diffuse.dds" id="5"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_dirtgrass_normal.dds" id="6"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_dirtgrass_orm.dds" id="7"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_rock_diffuse.dds" id="8"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_rock_normal.dds" id="9"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_rock_orm.dds" id="10"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Brockarch.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Rockpillar0.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensSpires3.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrenstree0.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrenstree6.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrenstallgrass1.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrenstallgrass3.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensBones4.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Grass1.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensSpiressmall0.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensSpiressmall4.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensRocks2.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensRocks5.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Barrenstallgrass2.tscn" id="24"]
+
+[resource]
+script = ExtResource("1")
+id = "desert_plateau"
+ambience_id = "wind_calm:0,savanna:-8"
+display_name = "Plateau"
+family = "desert"
+layout = "canyon"
+floor_albedo = ExtResource("2")
+floor_normal = ExtResource("3")
+floor_orm = ExtResource("4")
+floor_wide = true
+patch_albedo = ExtResource("5")
+patch_normal = ExtResource("6")
+patch_orm = ExtResource("7")
+patch_wide = false
+patch_amount = 0.35
+floor_tint = Color(0.95, 0.9, 0.78, 1)
+wall_albedo = ExtResource("8")
+wall_normal = ExtResource("9")
+wall_orm = ExtResource("10")
+wall_wide = false
+wall_tint = Color(0.86, 0.74, 0.62, 1)
+archways = Array[PackedScene]([ExtResource("11")])
+wall_props = Array[PackedScene]([ExtResource("12"), ExtResource("13")])
+floor_props = Array[PackedScene]([ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19")])
+clusters = Array[PackedScene]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24")])
+wall_lights = Array[PackedScene]([])
+water_props = Array[PackedScene]([])
+lights_per_room = 0
+light_color = Color(1, 1, 1, 1)
+light_energy = 0
+light_range = 8
+room_light_energy = 0
+grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(4, 6)])
+raised_room_chance = 0.6
+loop_chance = 0.3
+cliff_height_scale = 1.15
+pass_width_scale = 1.15
+hills_per_cell = Vector2i(0, 2)
+branch_stop_chance = 0.4
+background_color = Color(0.66, 0.6, 0.5, 1)
+ambient_color = Color(0.76, 0.66, 0.54, 1)
+ambient_energy = 0.55
+sun_color = Color(1, 0.88, 0.7, 1)
+fog_color = Color(0.72, 0.64, 0.52, 1)
+sun_energy = 3.1
+fog_density = 0.006

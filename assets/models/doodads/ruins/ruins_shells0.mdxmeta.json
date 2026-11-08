@@ -1,0 +1,134 @@
+{
+  "source": "ruins_shells0.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -0.48149639511108394,
+      0.018727200508117676,
+      -0.41340780258178705
+    ],
+    "max": [
+      0.4500486145019531,
+      0.29008798599243163,
+      0.49954500961303705
+    ],
+    "height": 0.27136078548431397
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 3367,
+      "end": 6700,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "SR_Environment_Shells_V1_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_shells_v1_v10_diffuse.dds",
+        "normal": "sr_environment_shells_v1_v10_normal.dds",
+        "orm": "sr_environment_shells_v1_v10_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_Normal.tif",
+        "orm": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "SR_Environment_Shells_V1_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_shells_v1_v10_diffuse.dds",
+        "normal": "sr_environment_shells_v1_v10_normal.dds",
+        "orm": "sr_environment_shells_v1_v10_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_Normal.tif",
+        "orm": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "SR_Environment_Shells_V1_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_shells_v1_v10_diffuse.dds",
+        "normal": "sr_environment_shells_v1_v10_normal.dds",
+        "orm": "sr_environment_shells_v1_v10_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_Normal.tif",
+        "orm": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "SR_Environment_Shells_V1_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_shells_v1_v10_diffuse.dds",
+        "normal": "sr_environment_shells_v1_v10_normal.dds",
+        "orm": "sr_environment_shells_v1_v10_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_Normal.tif",
+        "orm": "Doodads/Ruins/Props/Ruins_Shells/SR_Environment_Shells_V1_V10_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    }
+  ]
+}

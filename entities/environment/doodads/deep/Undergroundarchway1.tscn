@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_cxgoc"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/deep/ug_structure_archwaystone_diffuse.dds" id="2_fhhvm"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/deep/ug_structure_archwaystone_normal.dds" id="3_bdd86"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/deep/ug_structure_archwaystone_orm.dds" id="4_ktsm0"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/deep/undergroundarchway1.glb" id="5_bus3g"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_1m8mn"]
+albedo_texture = ExtResource("2_fhhvm")
+orm_texture = ExtResource("4_ktsm0")
+normal_enabled = true
+normal_texture = ExtResource("3_bdd86")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_721r7"]
+albedo_texture = ExtResource("2_fhhvm")
+orm_texture = ExtResource("4_ktsm0")
+normal_enabled = true
+normal_texture = ExtResource("3_bdd86")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_4bvn3"]
+albedo_texture = ExtResource("2_fhhvm")
+orm_texture = ExtResource("4_ktsm0")
+normal_enabled = true
+normal_texture = ExtResource("3_bdd86")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_c1ixv"]
+albedo_texture = ExtResource("2_fhhvm")
+orm_texture = ExtResource("4_ktsm0")
+normal_enabled = true
+normal_texture = ExtResource("3_bdd86")
+
+[node name="Undergroundarchway1" type="Node3D" unique_id=329763588]
+script = ExtResource("1_cxgoc")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_1m8mn"),
+1: SubResource("ORMMaterial3D_721r7"),
+2: SubResource("ORMMaterial3D_4bvn3"),
+3: SubResource("ORMMaterial3D_c1ixv")
+}
+always_hidden = PackedInt32Array(1, 2, 3)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=1918991113 instance=ExtResource("5_bus3g")]

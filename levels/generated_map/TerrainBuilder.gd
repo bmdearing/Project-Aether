@@ -46,21 +46,34 @@ func _init(map: GeneratedMap, floor_mat: Material, wall_mat: Material) -> void:
 ## ---- Dunes: one open field ------------------------------------------------
 
 func build_open_field(graph: MapGraph, cell_size: float) -> void:
-	var extent := cell_size * graph.grid_size
-	var centre := Vector3((graph.grid_size - 1) * cell_size / 2.0, 0.0, (graph.grid_size - 1) * cell_size / 2.0)
-	_map._build_floor(centre, extent, extent, 0.0, GeneratedMap.ROOM_FLOOR_COLORS[0])
+	var extent := Vector2(graph.dims) * cell_size
+	var flooded := _map.water != null and _map.water.flooded
+	# A floor per cell (the ground shader maps by world position, so they
+	# join seamlessly). Cells outside the field's shape are high ground, or
+	# open sea on a flooded map.
+	for y in graph.dims.y:
+		for x in graph.dims.x:
+			var cell := Vector2i(x, y)
+			if graph.rooms.has(cell) or not flooded:
+				_map._build_floor(Vector3(x * cell_size, 0.0, y * cell_size), cell_size, cell_size, 0.0, GeneratedMap.ROOM_FLOOR_COLORS[0])
 	for cell in graph.rooms:
 		if _map.room_floor.has(cell):
 			_map._build_terrace(_map.terrace_rect(cell), _map.room_floor[cell])
-	var field := Rect2(-cell_size / 2.0, -cell_size / 2.0, extent, extent)
-	_map.embankments = EmbankmentBuilder.new(_map, _floor_mat, field)
-	_map.embankments.build(_map.terraces)
+	# Banks assume a rectangular field: on other outlines the inner edges'
+	# ridges would bury them, so those terraces keep plain ledges and links.
+	if graph.shape == "rect":
+		var field := Rect2(-cell_size / 2.0, -cell_size / 2.0, extent.x, extent.y)
+		_map.embankments = EmbankmentBuilder.new(_map, _floor_mat, field)
+		_map.embankments.build(_map.terraces)
 	if not (_map.tileset and _map.tileset.building_boundary):
-		_build_ridge_boundary(centre, extent)
+		_build_ridge_boundary(graph, cell_size)
+		if not flooded:
+			_fill_outside_cells(graph, cell_size)
 		_build_ridge_fins(graph, cell_size)
 	_map._link_terraces()
 	_reserve_link_ends()
-	build_hills(graph, cell_size, 0.3, false)
+	# Islands stand on the cell centres, where the packs are.
+	build_hills(graph, cell_size, 0.12 if flooded else 0.3, false)
 	for cell in graph.rooms:
 		var room: MapGraph.RoomData = graph.rooms[cell]
 		if room.is_start or room.is_vault:
@@ -75,6 +88,8 @@ func build_open_field(graph: MapGraph, cell_size: float) -> void:
 			if _near_hill(pos, DUNE_MOUND_RADIUS.y * _map.layout.mound_scale * 0.6):
 				continue
 			if _map.secret and _map.secret.blocks(pos):
+				continue
+			if _map.in_league_site(pos, DUNE_MOUND_RADIUS.y * _map.layout.mound_scale * 0.7):
 				continue
 			_build_mound(pos)
 
@@ -129,20 +144,38 @@ func _reserve_link_ends() -> void:
 			for p in [child.start_position, child.end_position]:
 				_map._dresser.reserve(Rect2(Vector2(p.x, p.z) - Vector2.ONE * 1.6, Vector2.ONE * 3.2))
 
-## Tall dune ridges along every edge, plus an invisible wall just outside so
-## nothing walks over a ridge and off the field.
-func _build_ridge_boundary(centre: Vector3, extent: float) -> void:
-	var half := extent / 2.0
-	var count := int(ceil(extent / RIDGE_SPACING)) + 1
-	for side in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
-		var along := Vector3(side.z, 0, side.x).abs()
-		for i in count:
-			var t := -half + i * RIDGE_SPACING
-			var pos: Vector3 = centre + side * (half + 1.5) + along * t
-			pos.y = _map.terrace_top(pos - side * 4.5)
-			_add_ellipsoid(pos, RIDGE_RADIUS * randf_range(0.85, 1.2), RIDGE_HEIGHT * randf_range(0.8, 1.15), _wall_mat if _wall_mat else _floor_mat, 0.0, true)
-		var wall_size := Vector3(extent + 8.0, BOUNDARY_WALL_HEIGHT, 1.0) if side.z != 0.0 else Vector3(1.0, BOUNDARY_WALL_HEIGHT, extent + 8.0)
-		_add_invisible_wall(centre + side * (half + 3.0) + Vector3(0, BOUNDARY_WALL_HEIGHT / 2.0, 0), wall_size)
+## Tall dune ridges along every outer cell edge, plus an invisible wall just
+## outside so nothing walks over a ridge and off the field. Sea edges (Beach,
+## islands) keep only the wall and look out over open water.
+func _build_ridge_boundary(graph: MapGraph, cell_size: float) -> void:
+	var half := cell_size / 2.0
+	var count := int(ceil(cell_size / RIDGE_SPACING))
+	for e in _map.boundary_edges():
+		var out: Vector3 = e["out"]
+		var along: Vector3 = e["along"]
+		var mid: Vector3 = e["mid"]
+		if not e["sea"]:
+			for i in count:
+				var t := -half + (i + randf_range(0.2, 0.8)) * RIDGE_SPACING
+				var pos: Vector3 = mid + out * 1.5 + along * t
+				pos.y = _map.terrace_top(pos - out * 4.5)
+				_add_ellipsoid(pos, RIDGE_RADIUS * randf_range(0.85, 1.2), RIDGE_HEIGHT * randf_range(0.8, 1.15), _wall_mat if _wall_mat else _floor_mat, 0.0, true)
+		var wall_size := along * (cell_size + 6.0) + Vector3.UP * BOUNDARY_WALL_HEIGHT + out.abs() * 1.0
+		_add_invisible_wall(mid + out * 3.0 + Vector3(0, BOUNDARY_WALL_HEIGHT / 2.0, 0), wall_size)
+
+## Cells inside the grid but outside the field's shape: a heap of high
+## ground, so the gap in an L or a ring reads as a crag, not a hole.
+func _fill_outside_cells(graph: MapGraph, cell_size: float) -> void:
+	for y in graph.dims.y:
+		for x in graph.dims.x:
+			var cell := Vector2i(x, y)
+			if graph.rooms.has(cell):
+				continue
+			var c := Vector3(x * cell_size, 0.0, y * cell_size)
+			# Kept inside the cell, so nothing reaches into the field.
+			for i in 4:
+				var p := c + Vector3(randf_range(-0.14, 0.14), 0.0, randf_range(-0.14, 0.14)) * cell_size
+				_add_ellipsoid(p, RIDGE_RADIUS * randf_range(1.0, 1.2), RIDGE_HEIGHT * randf_range(1.1, 1.5), _wall_mat if _wall_mat else _floor_mat, 0.0, true)
 
 ## Where a terrace face meets the boundary, the ridges either side of it
 ## would make a slope from one level to the other: an invisible no_climb fin
@@ -151,7 +184,6 @@ func _build_ridge_boundary(centre: Vector3, extent: float) -> void:
 const RIDGE_FIN_REACH := 8.0
 
 func _build_ridge_fins(graph: MapGraph, cell_size: float) -> void:
-	var last := graph.grid_size - 1
 	for cell in graph.rooms:
 		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
 			var n: Vector2i = cell + d
@@ -164,8 +196,7 @@ func _build_ridge_fins(graph: MapGraph, cell_size: float) -> void:
 			# The boundary sides both cells share: across the face's line.
 			var across := Vector2i(absi(d.y), absi(d.x))
 			for s in [-1, 1]:
-				var c: int = cell.x if across.x != 0 else cell.y
-				if (s < 0 and c != 0) or (s > 0 and c != last):
+				if graph.rooms.has(cell + across * s) and graph.rooms.has(n + across * s):
 					continue
 				var out: Vector3 = Vector3(across.x, 0, across.y) * s
 				var inner := cell_size / 2.0 - RIDGE_FIN_REACH
@@ -321,28 +352,43 @@ func build_tree_line(dresser: RoomDresser, tileset: MapTileset, graph: MapGraph,
 	var trees := tileset.floor_props.filter(func(s: PackedScene): return s != null and s.resource_path.get_file().to_lower().contains("tree"))
 	if trees.is_empty():
 		return
-	var extent := cell_size * graph.grid_size
-	var half := extent / 2.0
-	var centre := Vector3((graph.grid_size - 1) * cell_size / 2.0, 0.0, (graph.grid_size - 1) * cell_size / 2.0)
-	for side in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
-		var along := Vector3(side.z, 0, side.x).abs()
+	var half := cell_size / 2.0
+	for e in _map.boundary_edges():
+		if e["sea"]:
+			continue
+		var out: Vector3 = e["out"]
+		var along: Vector3 = e["along"]
 		var t := -half
 		while t <= half:
 			var inset := randf_range(TREE_LINE_INSET.x, TREE_LINE_INSET.y)
-			var pos: Vector3 = centre + side * (half - inset) + along * (t + randf_range(-1.5, 1.5))
+			var pos: Vector3 = (e["mid"] as Vector3) - out * inset + along * (t + randf_range(-1.5, 1.5))
 			pos.y = _map.terrace_top(pos)
 			dresser.place_loose(pos, trees.pick_random())
 			t += TREE_LINE_SPACING * randf_range(0.7, 1.3)
 
+## Loose props keep a lane this wide clear between joined cell centres, so a
+## dense scatter (jungle, forest) can't wall a cell off.
+const SCATTER_LANE := 3.2
+
 func scatter_doodads(dresser: RoomDresser, tileset: MapTileset, graph: MapGraph, cell_size: float, count_range: Vector2i, spawn: Vector3) -> void:
 	if dresser == null or tileset == null:
 		return
+	for cell in graph.rooms:
+		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
+			if graph.has_connection(cell, cell + d):
+				var a := Vector2(cell) * cell_size
+				var b := Vector2(cell + d) * cell_size
+				var lo := a.min(b) - Vector2.ONE * SCATTER_LANE / 2.0
+				dresser.reserve(Rect2(lo, b.max(a) + Vector2.ONE * SCATTER_LANE / 2.0 - lo))
 	var pool: Array = []
 	pool.append_array(tileset.clusters)
 	pool.append_array(tileset.floor_props)
 	pool = pool.filter(func(s): return s != null)
 	if pool.is_empty():
 		return
+	# Under the sea: coral and weed rather than trees and rocks.
+	var sea_pool: Array = tileset.water_props.filter(func(s: PackedScene): return s != null and not s.resource_path.to_lower().contains("lily"))
+	var sea := _map.water != null and _map.water.has_sea() and not sea_pool.is_empty()
 	var max_off := cell_size / 2.0 - 2.5
 	for cell in graph.rooms:
 		var room: MapGraph.RoomData = graph.rooms[cell]
@@ -356,7 +402,10 @@ func scatter_doodads(dresser: RoomDresser, tileset: MapTileset, graph: MapGraph,
 					continue
 				var at := centre + offset
 				at.y = _map.terrace_top(at)
-				if dresser.place_loose(at, pool.pick_random()):
+				var scene: PackedScene = pool.pick_random()
+				if sea and _map.water.in_sea(at, at.y):
+					scene = sea_pool.pick_random()
+				if dresser.place_loose(at, scene):
 					break
 
 ## ground: the level it stands on (a terrace top). Ridges are boundary, so no_climb.
@@ -440,6 +489,7 @@ func build_hills(graph: MapGraph, cell_size: float, spread: float, cliffs: bool)
 			footprint = minf(footprint, Vector2(pos.x - start.x, pos.z - start.z).length() - 5.0)
 			footprint = minf(footprint, Vector2(pos.x - vault.x, pos.z - vault.z).length() - DAIS_RADIUS - DAIS_RAMP_LENGTH - 1.5)
 			footprint = minf(footprint, _link_clearance(pos) - 1.0)
+			footprint = minf(footprint, _map.league_site_clearance(pos) - 1.0)
 			if _map.secret and _map.secret.access != SecretRoomBuilder.Access.CRACKED:
 				footprint = minf(footprint, Vector2(pos.x - _map.secret.centre.x, pos.z - _map.secret.centre.z).length() - SecretRoomBuilder.OUTCROP_CLEARANCE)
 			for other in _map.hills:

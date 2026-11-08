@@ -1,0 +1,515 @@
+{
+  "source": "barrens_treedoodad4.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -2.625480010986328,
+      -2.0607480010986325,
+      -3.391992004394531
+    ],
+    "max": [
+      2.6998739318847655,
+      5.130720153808594,
+      3.0806998901367186
+    ],
+    "height": 7.191468154907226
+  },
+  "sequences": [
+    {
+      "name": "Birth",
+      "start": 0,
+      "end": 3000,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Death 1",
+      "start": 3033,
+      "end": 4533,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Stand 1",
+      "start": 4567,
+      "end": 9333,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Stand Hit 1",
+      "start": 9367,
+      "end": 9667,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "barrensTree_rig:bt4_main_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "barrensTree_rig:bt4_leaves_geo",
+      "lod": 0,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": true,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "barrensTree_rig:bt4_death_main_geo",
+      "lod": 0,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 3,
+      "name": "barrensTree_rig:bt4_death_stump_geo",
+      "lod": 0,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 4,
+      "name": "barrensTree_rigbt4_main_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 5,
+      "name": "barrensTree_rigbt4_main_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 6,
+      "name": "barrensTree_rigbt4_main_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 7,
+      "name": "barrensTree_rigbt4_leaves_geo_LOD1",
+      "lod": 1,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": true,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 8,
+      "name": "barrensTree_rigbt4_leaves_geo_LOD2",
+      "lod": 2,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": true,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 9,
+      "name": "barrensTree_rigbt4_leaves_geo_LOD3",
+      "lod": 3,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": true,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 10,
+      "name": "barrensTree_rigbt4_death_main_geo_LOD1",
+      "lod": 1,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 11,
+      "name": "barrensTree_rigbt4_death_main_geo_LOD2",
+      "lod": 2,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 12,
+      "name": "barrensTree_rigbt4_death_main_geo_LOD3",
+      "lod": 3,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 13,
+      "name": "barrensTree_rigbt4_death_stump_geo_LOD1",
+      "lod": 1,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 14,
+      "name": "barrensTree_rigbt4_death_stump_geo_LOD2",
+      "lod": 2,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 15,
+      "name": "barrensTree_rigbt4_death_stump_geo_LOD3",
+      "lod": 3,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/wilds/barrenstree_diffuse.dds",
+        "normal": "res://assets/models/doodads/wilds/barrenstree_normal.dds",
+        "orm": "res://assets/models/doodads/wilds/barrenstree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Diffuse.tif",
+        "normal": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_Normal.tif",
+        "orm": "Doodads/Barrens/Plants/Barrens_TreeDoodad/BR_Tree_BarrensTreeWall_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    }
+  ]
+}

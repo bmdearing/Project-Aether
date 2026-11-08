@@ -67,3 +67,5 @@ grid_size = 5
 cell_size = 26.0
 mounds_per_cell = Vector2i(2, 4)
 mound_scale = 1.45
+grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 5), Vector2i(7, 4)])
+field_shapes = Array[String](["rect", "zigzag", "blob", "ring"])

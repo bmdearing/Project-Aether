@@ -65,3 +65,4 @@ room_size = Vector2(20, 26)
 corridor_width = 5.0
 wall_height = 6.5
 pillar_chance = 1.0
+grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(4, 6)])

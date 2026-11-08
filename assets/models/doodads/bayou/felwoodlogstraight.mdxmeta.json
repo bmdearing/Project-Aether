@@ -1,0 +1,160 @@
+{
+  "source": "felwoodlogstraight.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -1.2699882202148436,
+      -0.6860069961547851,
+      -2.685510131835937
+    ],
+    "max": [
+      0.9725778121948242,
+      2.029751998901367,
+      2.8478339538574216
+    ],
+    "height": 2.7157589950561523
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 0,
+      "end": 3000,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "FelwoodStraight_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "fw_environment_logangled_diffuse.dds",
+        "normal": "fw_environment_logangled_normal.dds",
+        "orm": "fw_environment_logangled_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_Diffuse.tif",
+        "normal": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_Normal.tif",
+        "orm": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "FelwoodStraight_geo",
+      "lod": 0,
+      "material_id": 1,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "fw_environment_logangled_diffuse.dds",
+        "normal": "fw_environment_logangled_normal.dds",
+        "orm": "fw_environment_logangled_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_Diffuse.tif",
+        "normal": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_Normal.tif",
+        "orm": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "FelwoodStraight_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "fw_environment_logangled_diffuse.dds",
+        "normal": "fw_environment_logangled_normal.dds",
+        "orm": "fw_environment_logangled_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_Diffuse.tif",
+        "normal": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_Normal.tif",
+        "orm": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "FelwoodStraight_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "fw_environment_logangled_diffuse.dds",
+        "normal": "fw_environment_logangled_normal.dds",
+        "orm": "fw_environment_logangled_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_Diffuse.tif",
+        "normal": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_Normal.tif",
+        "orm": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 4,
+      "name": "FelwoodStraight_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "fw_environment_logangled_diffuse.dds",
+        "normal": "fw_environment_logangled_normal.dds",
+        "orm": "fw_environment_logangled_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_Diffuse.tif",
+        "normal": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_Normal.tif",
+        "orm": "Doodads/Felwood/Props/FelwoodLogStraight/FW_Environment_LogAngled_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    }
+  ]
+}

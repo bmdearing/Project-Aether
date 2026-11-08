@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_0du16"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/ol_environment_rocks_diffuse.dds" id="2_v80nv"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/fw_environment_rocks_normal.dds" id="3_wdds1"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/ol_environment_rocks_orm.dds" id="4_g5132"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/volcanic/outland_rock6.glb" id="5_nt7ep"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_un243"]
+albedo_texture = ExtResource("2_v80nv")
+orm_texture = ExtResource("4_g5132")
+normal_enabled = true
+normal_texture = ExtResource("3_wdds1")
+
+[node name="OutlandRock6" type="Node3D" unique_id=1289246462]
+script = ExtResource("1_0du16")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_un243")
+}
+always_hidden = PackedInt32Array()
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=1963066365 instance=ExtResource("5_nt7ep")]

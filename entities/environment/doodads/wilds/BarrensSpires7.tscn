@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_mtnbx"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/wilds/br_environment_rockspires_v8_diffuse.dds" id="2_rlohd"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/wilds/br_environment_rockspires_v8_normal.dds" id="3_xh3bi"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/wilds/br_environment_rockspires_v8_orm.dds" id="4_tv02w"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/wilds/barrens_spires7.glb" id="5_33xay"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_iydot"]
+albedo_texture = ExtResource("2_rlohd")
+orm_texture = ExtResource("4_tv02w")
+normal_enabled = true
+normal_texture = ExtResource("3_xh3bi")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_iwic5"]
+albedo_texture = ExtResource("2_rlohd")
+orm_texture = ExtResource("4_tv02w")
+normal_enabled = true
+normal_texture = ExtResource("3_xh3bi")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_b4u2h"]
+albedo_texture = ExtResource("2_rlohd")
+orm_texture = ExtResource("4_tv02w")
+normal_enabled = true
+normal_texture = ExtResource("3_xh3bi")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_snahq"]
+albedo_texture = ExtResource("2_rlohd")
+orm_texture = ExtResource("4_tv02w")
+normal_enabled = true
+normal_texture = ExtResource("3_xh3bi")
+
+[node name="BarrensSpires7" type="Node3D" unique_id=815449539]
+script = ExtResource("1_mtnbx")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_iydot"),
+1: SubResource("ORMMaterial3D_iwic5"),
+2: SubResource("ORMMaterial3D_b4u2h"),
+3: SubResource("ORMMaterial3D_snahq")
+}
+always_hidden = PackedInt32Array(1, 2, 3)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=1737443066 instance=ExtResource("5_33xay")]

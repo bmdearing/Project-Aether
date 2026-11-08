@@ -64,3 +64,5 @@ grid_size = 4
 cell_size = 30.0
 mounds_per_cell = Vector2i(0, 1)
 mound_scale = 0.8
+grid_options = Array[Vector2i]([Vector2i(4, 4), Vector2i(5, 4)])
+field_shapes = Array[String](["rect", "blob", "l"])

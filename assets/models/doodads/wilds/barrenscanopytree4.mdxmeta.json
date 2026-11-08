@@ -1,0 +1,538 @@
+{
+  "source": "barrenscanopytree4.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -2.1741840362548825,
+      -2.357352081298828,
+      -2.2659120483398434
+    ],
+    "max": [
+      1.6741187896728513,
+      6.09019189453125,
+      2.360933898925781
+    ],
+    "height": 8.447543975830078
+  },
+  "sequences": [
+    {
+      "name": "Death 1",
+      "start": 0,
+      "end": 1500,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Spell Eattree 1",
+      "start": 1533,
+      "end": 3533,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Stand 1",
+      "start": 3567,
+      "end": 8333,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Stand Hit 1",
+      "start": 8367,
+      "end": 8667,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Birth",
+      "start": 8700,
+      "end": 68700,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "icecrownCanopyTree_rig:at4_main_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": false,
+        "Spell Eattree 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Birth": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "icecrownCanopyTree_rig:at4_leaves_geo",
+      "lod": 0,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Birth": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "icecrownCanopyTree_rig:at4_death_main_geo",
+      "lod": 0,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": false,
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Birth": false
+      }
+    },
+    {
+      "index": 3,
+      "name": "icecrownCanopyTree_rig:at4_death_stump_geo",
+      "lod": 0,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Birth": false
+      }
+    },
+    {
+      "index": 4,
+      "name": "icecrownCanopyTree_rigat4_main_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": false,
+        "Spell Eattree 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Birth": true
+      }
+    },
+    {
+      "index": 5,
+      "name": "icecrownCanopyTree_rigat4_main_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": false,
+        "Spell Eattree 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Birth": true
+      }
+    },
+    {
+      "index": 6,
+      "name": "icecrownCanopyTree_rigat4_main_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": false,
+        "Spell Eattree 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Birth": true
+      }
+    },
+    {
+      "index": 7,
+      "name": "icecrownCanopyTree_rigat4_leaves_geo_LOD1",
+      "lod": 1,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Birth": true
+      }
+    },
+    {
+      "index": 8,
+      "name": "icecrownCanopyTree_rigat4_leaves_geo_LOD2",
+      "lod": 2,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Birth": true
+      }
+    },
+    {
+      "index": 9,
+      "name": "icecrownCanopyTree_rigat4_leaves_geo_LOD3",
+      "lod": 3,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Birth": true
+      }
+    },
+    {
+      "index": 10,
+      "name": "icecrownCanopyTree_rigat4_death_main_geo_LOD1",
+      "lod": 1,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": false,
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Birth": false
+      }
+    },
+    {
+      "index": 11,
+      "name": "icecrownCanopyTree_rigat4_death_main_geo_LOD2",
+      "lod": 2,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": false,
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Birth": false
+      }
+    },
+    {
+      "index": 12,
+      "name": "icecrownCanopyTree_rigat4_death_main_geo_LOD3",
+      "lod": 3,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": false,
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Birth": false
+      }
+    },
+    {
+      "index": 13,
+      "name": "icecrownCanopyTree_rigat4_death_stump_geo_LOD1",
+      "lod": 1,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Birth": false
+      }
+    },
+    {
+      "index": 14,
+      "name": "icecrownCanopyTree_rigat4_death_stump_geo_LOD2",
+      "lod": 2,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Birth": false
+      }
+    },
+    {
+      "index": 15,
+      "name": "icecrownCanopyTree_rigat4_death_stump_geo_LOD3",
+      "lod": 3,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "barrenscanopytree_diffuse.dds",
+        "normal": "barrenscanopytree_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashentree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Death 1": true,
+        "Spell Eattree 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Birth": false
+      }
+    }
+  ]
+}

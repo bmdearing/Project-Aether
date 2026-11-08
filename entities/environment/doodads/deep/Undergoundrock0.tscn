@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_am3qu"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/deep/ug_environment_rocks_diffuse.dds" id="2_8j7jc"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/fw_environment_rocks_normal.dds" id="3_080tp"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/fw_environment_rocks_orm.dds" id="4_0xeeq"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/deep/undergoundrock0.glb" id="5_1smt7"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_oaxr4"]
+albedo_texture = ExtResource("2_8j7jc")
+orm_texture = ExtResource("4_0xeeq")
+normal_enabled = true
+normal_texture = ExtResource("3_080tp")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_cmo6d"]
+albedo_texture = ExtResource("2_8j7jc")
+orm_texture = ExtResource("4_0xeeq")
+normal_enabled = true
+normal_texture = ExtResource("3_080tp")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_4wk81"]
+albedo_texture = ExtResource("2_8j7jc")
+orm_texture = ExtResource("4_0xeeq")
+normal_enabled = true
+normal_texture = ExtResource("3_080tp")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_aj2si"]
+albedo_texture = ExtResource("2_8j7jc")
+orm_texture = ExtResource("4_0xeeq")
+normal_enabled = true
+normal_texture = ExtResource("3_080tp")
+
+[node name="Undergoundrock0" type="Node3D" unique_id=1308213958]
+script = ExtResource("1_am3qu")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_oaxr4"),
+1: SubResource("ORMMaterial3D_cmo6d"),
+2: SubResource("ORMMaterial3D_4wk81"),
+3: SubResource("ORMMaterial3D_aj2si")
+}
+always_hidden = PackedInt32Array(1, 2, 3)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=143113305 instance=ExtResource("5_1smt7")]

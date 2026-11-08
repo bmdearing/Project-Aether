@@ -18,6 +18,13 @@ const WEATHER_ODDS := {
 	"snow": [[Weather.CLEAR, 0.4], [Weather.SNOW, 0.45], [Weather.BLIZZARD, 0.15]],
 	"desert": [[Weather.CLEAR, 0.7], [Weather.SANDSTORM, 0.3]],
 	"pale": [[Weather.CLEAR, 0.6], [Weather.ASHFALL, 0.4]],
+	"coast": [[Weather.CLEAR, 0.6], [Weather.RAIN, 0.28], [Weather.STORM, 0.12]],
+	"wilds": [[Weather.CLEAR, 0.7], [Weather.RAIN, 0.2], [Weather.STORM, 0.1]],
+	"wetland": [[Weather.CLEAR, 0.4], [Weather.RAIN, 0.42], [Weather.STORM, 0.18]],
+}
+## Styles whose weather isn't their family's.
+const STYLE_WEATHER_ODDS := {
+	"coast_volcanic_island": [[Weather.CLEAR, 0.35], [Weather.ASHFALL, 0.65]],
 }
 ## Weather -> sun dimming, fog multiplier, fog tint, ambience layer.
 const WEATHER_LOOK := {
@@ -99,7 +106,7 @@ func setup(style: MapTileset, env: Environment, sun: DirectionalLight3D, map_see
 	_sun = sun
 	_rng.seed = map_seed ^ 0x5eed_a7
 	time_of_day = roll_time(_rng) if style.fixed_time < 0.0 else style.fixed_time
-	weather = roll_weather(style.family, _rng)
+	weather = roll_weather(style.family, _rng, style.id)
 	_base_fog = maxf(style.fog_density, 0.004)
 	_sky_mat = env.sky.sky_material as ShaderMaterial if env.sky else null
 	if _sky_mat:
@@ -115,8 +122,8 @@ static func roll_time(rng: RandomNumberGenerator) -> float:
 		return rng.randf_range(0.22, 0.3) if rng.randf() < 0.5 else rng.randf_range(0.68, 0.78)   # dawn, dusk
 	return fposmod(rng.randf_range(0.82, 1.15), 1.0)   # night
 
-static func roll_weather(family: String, rng: RandomNumberGenerator) -> Weather:
-	var odds: Array = WEATHER_ODDS.get(family, [[Weather.CLEAR, 1.0]])
+static func roll_weather(family: String, rng: RandomNumberGenerator, style_id: String = "") -> Weather:
+	var odds: Array = STYLE_WEATHER_ODDS.get(style_id, WEATHER_ODDS.get(family, [[Weather.CLEAR, 1.0]]))
 	var total: float = odds.reduce(func(sum, o): return sum + o[1], 0.0)
 	var roll := rng.randf() * total
 	for o in odds:

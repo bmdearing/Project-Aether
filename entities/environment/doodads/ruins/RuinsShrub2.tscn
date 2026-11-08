@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_hdnke"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/forest/grass_001_a_diffuse.dds" id="2_i2fds"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/forest/ashengrass_normal.dds" id="3_6qofo"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/grass_001_a_p.dds" id="4_exguv"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/ruins/ruins_shrub2.glb" id="5_suqnt"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_2qym0"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_i2fds")
+orm_texture = ExtResource("4_exguv")
+normal_enabled = true
+normal_texture = ExtResource("3_6qofo")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_ntp4n"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_i2fds")
+orm_texture = ExtResource("4_exguv")
+normal_enabled = true
+normal_texture = ExtResource("3_6qofo")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_1tky0"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_i2fds")
+orm_texture = ExtResource("4_exguv")
+normal_enabled = true
+normal_texture = ExtResource("3_6qofo")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_ks0te"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_i2fds")
+orm_texture = ExtResource("4_exguv")
+normal_enabled = true
+normal_texture = ExtResource("3_6qofo")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_tqf5e"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_i2fds")
+orm_texture = ExtResource("4_exguv")
+normal_enabled = true
+normal_texture = ExtResource("3_6qofo")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_elpw8"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_i2fds")
+orm_texture = ExtResource("4_exguv")
+normal_enabled = true
+normal_texture = ExtResource("3_6qofo")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_2jcnn"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_i2fds")
+orm_texture = ExtResource("4_exguv")
+normal_enabled = true
+normal_texture = ExtResource("3_6qofo")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_o5ywx"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_i2fds")
+orm_texture = ExtResource("4_exguv")
+normal_enabled = true
+normal_texture = ExtResource("3_6qofo")
+
+[node name="RuinsShrub2" type="Node3D" unique_id=510518612]
+script = ExtResource("1_hdnke")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_2qym0"),
+1: SubResource("ORMMaterial3D_ntp4n"),
+2: SubResource("ORMMaterial3D_1tky0"),
+3: SubResource("ORMMaterial3D_ks0te"),
+4: SubResource("ORMMaterial3D_tqf5e"),
+5: SubResource("ORMMaterial3D_elpw8"),
+6: SubResource("ORMMaterial3D_2jcnn"),
+7: SubResource("ORMMaterial3D_o5ywx")
+}
+always_hidden = PackedInt32Array(1, 2, 3, 5, 6, 7)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=1126897907 instance=ExtResource("5_suqnt")]

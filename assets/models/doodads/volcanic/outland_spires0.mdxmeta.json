@@ -1,0 +1,134 @@
+{
+  "source": "outland_spires0.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -3.6179818725585933,
+      -0.06052680158615112,
+      -3.533723876953125
+    ],
+    "max": [
+      3.6609658813476558,
+      8.209890197753905,
+      3.498119934082031
+    ],
+    "height": 8.270416999340057
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 0,
+      "end": 3333,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "BC_Environment_RockSpires_V1_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "bc_environment_rockspires_v1_diffuse.dds",
+        "normal": "bc_environment_rockspires_v1_normal.dds",
+        "orm": "bc_environment_rockspires_v1_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_Diffuse.tif",
+        "normal": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_Normal.tif",
+        "orm": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "BC_Environment_RockSpires_V1_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "bc_environment_rockspires_v1_diffuse.dds",
+        "normal": "bc_environment_rockspires_v1_normal.dds",
+        "orm": "bc_environment_rockspires_v1_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_Diffuse.tif",
+        "normal": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_Normal.tif",
+        "orm": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "BC_Environment_RockSpires_V1_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "bc_environment_rockspires_v1_diffuse.dds",
+        "normal": "bc_environment_rockspires_v1_normal.dds",
+        "orm": "bc_environment_rockspires_v1_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_Diffuse.tif",
+        "normal": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_Normal.tif",
+        "orm": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "BC_Environment_RockSpires_V1_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 0,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "bc_environment_rockspires_v1_diffuse.dds",
+        "normal": "bc_environment_rockspires_v1_normal.dds",
+        "orm": "bc_environment_rockspires_v1_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_Diffuse.tif",
+        "normal": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_Normal.tif",
+        "orm": "Doodads/Outland/Rocks/Outland_Spires/BC_Environment_RockSpires_V1_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    }
+  ]
+}

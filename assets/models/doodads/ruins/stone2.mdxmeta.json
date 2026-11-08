@@ -1,0 +1,145 @@
+{
+  "source": "stone2.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -0.8300159912109374,
+      -0.05189399814605713,
+      -1.4489604492187498
+    ],
+    "max": [
+      1.062333023071289,
+      1.772107223510742,
+      1.4750244140625
+    ],
+    "height": 1.8240012216567991
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 3367,
+      "end": 15467,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Death 1",
+      "start": 15800,
+      "end": 16800,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "SR_Props_RuinsStone_V3_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinsstone_v1_v3_diffuse.dds",
+        "normal": "sr_props_ruinsstone_v1_v3_normal.dds",
+        "orm": "sr_props_ruinsstone_v1_v3_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_Normal.tif",
+        "orm": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Death 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "SR_Props_RuinsStone_V3_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinsstone_v1_v3_diffuse.dds",
+        "normal": "sr_props_ruinsstone_v1_v3_normal.dds",
+        "orm": "sr_props_ruinsstone_v1_v3_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_Normal.tif",
+        "orm": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Death 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "SR_Props_RuinsStone_V3_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinsstone_v1_v3_diffuse.dds",
+        "normal": "sr_props_ruinsstone_v1_v3_normal.dds",
+        "orm": "sr_props_ruinsstone_v1_v3_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_Normal.tif",
+        "orm": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Death 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "SR_Props_RuinsStone_V3_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinsstone_v1_v3_diffuse.dds",
+        "normal": "sr_props_ruinsstone_v1_v3_normal.dds",
+        "orm": "sr_props_ruinsstone_v1_v3_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_Normal.tif",
+        "orm": "Doodads/Ruins/Props/Stone/SR_Props_RuinsStone_V1_V3_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Death 1": true
+      }
+    }
+  ]
+}

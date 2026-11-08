@@ -331,6 +331,279 @@
           "doodads/ashenvale/structures/piertrashed/piertrashed.mdx"
         ]
       }
+    },
+    "ruins": {
+      "dir": "assets/models/doodads/ruins",
+      "scale": 0.018,
+      "roles": {
+        "archway": [
+          "doodads/ruins/structures/sruinarch/sruinarch.mdx",
+          "doodads/ruins/structures/ruinsarchwaybroken00/ruinsarchwaybroken00.mdx"
+        ],
+        "wall": [
+          "doodads/ruins/props/ruinspillar/ruinspillar0.mdx",
+          "doodads/ruins/props/ruinspillar/ruinspillar3.mdx",
+          "doodads/ruins/props/statuebroken/statuebroken0.mdx",
+          "doodads/ruins/props/ruinsobelisk/ruinsobelisk0.mdx",
+          "doodads/ruins/props/statue/statue0.mdx"
+        ],
+        "floor": [
+          "doodads/ruins/props/ruins_shells/ruins_shells0.mdx",
+          "doodads/ruins/props/ruins_shells/ruins_shells3.mdx",
+          "doodads/ruins/props/ruins_shells/ruins_shells6.mdx",
+          "doodads/ruins/props/ruinstrash/ruinstrash0.mdx",
+          "doodads/northrend/water/floatingplank/floatingplank0.mdx",
+          "doodads/northrend/water/rowboatdestroyed/rowboatdestroyed.mdx",
+          "doodads/northrend/water/battleshipdestroyed/battleshipdestroyed.mdx",
+          "doodads/ruins/props/stone/stone0.mdx",
+          "doodads/ruins/props/stone/stone2.mdx",
+          "doodads/ruins/plants/ruins_flower/ruins_flower0.mdx",
+          "doodads/ruins/plants/ruins_flower/ruins_flower2.mdx",
+          "doodads/ruins/plants/ruins_flower/ruins_flower4.mdx",
+          "doodads/ruins/plants/ruins_shrub/ruins_shrub0.mdx",
+          "doodads/ruins/plants/ruins_shrub/ruins_shrub2.mdx",
+          "doodads/ruins/plants/ruins_shrub/ruins_shrub4.mdx",
+          "doodads/ruins/plants/vinyplant/vinyplant0.mdx",
+          "doodads/ruins/plants/vinyplant/vinyplant2.mdx",
+          "doodads/ruins/plants/ruins_shroom/ruins_shroom0.mdx",
+          "doodads/ruins/plants/ruins_shroom/ruins_shroom3.mdx"
+        ],
+        "cluster": [
+          "doodads/ruins/rocks/ruins_rock/ruins_rock0.mdx",
+          "doodads/ruins/rocks/ruins_rock/ruins_rock3.mdx",
+          "doodads/ruins/rocks/ruins_rock/ruins_rock6.mdx",
+          "doodads/ruins/rocks/ruins_rock/ruins_rock9.mdx",
+          "doodads/ruins/rocks/ruins_spires/ruins_spires0.mdx",
+          "doodads/ruins/rocks/ruins_spires/ruins_spires4.mdx",
+          "doodads/ruins/rocks/cliffrubble_single/cliffrubble_single0.mdx"
+        ],
+        "tree": [
+          "doodads/terrain/ruinstree/ruinstree0.mdx",
+          "doodads/terrain/ruinstree/ruinstree3.mdx",
+          "doodads/terrain/ruinstree/ruinstree6.mdx",
+          "doodads/terrain/ruinstree/ruinstree9.mdx",
+          "doodads/ashenvale/plants/ashencanopytree/ruinscanopytree0.mdx",
+          "doodads/ashenvale/plants/ashencanopytree/ruinscanopytree4.mdx"
+        ],
+        "water": [
+          "doodads/ruins/water/coral/coral0.mdx",
+          "doodads/ruins/water/coral/coral2.mdx",
+          "doodads/ruins/water/coral/coral4.mdx",
+          "doodads/ruins/water/coral/coral6.mdx",
+          "doodads/ruins/water/coral/coral8.mdx",
+          "doodads/ruins/water/seaweed0/seaweed00.mdx",
+          "doodads/ruins/water/seaweed0/seaweed02.mdx",
+          "doodads/ruins/water/seaweed0/seaweed04.mdx",
+          "doodads/ruins/water/coralarch/coralarch0.mdx",
+          "doodads/ruins/plants/ruins_lilypad/ruins_lilypad0.mdx",
+          "doodads/ruins/plants/ruins_lilypad/ruins_lilypad2.mdx",
+          "doodads/ruins/plants/ruins_rush/ruins_rush0.mdx",
+          "doodads/ruins/plants/ruins_rush/ruins_rush2.mdx"
+        ],
+        "light": [
+          "doodads/ruins/props/firepot/firepot.mdx"
+        ]
+      },
+      "replaceable": {
+        "ruinstree0.mdx": "replaceabletextures/ruinstree/ruinstree",
+        "ruinstree3.mdx": "replaceabletextures/ruinstree/ruinstree",
+        "ruinstree6.mdx": "replaceabletextures/ruinstree/ruinstree",
+        "ruinstree9.mdx": "replaceabletextures/ruinstree/ruinstree"
+      }
+    },
+    "volcanic": {
+      "dir": "assets/models/doodads/volcanic",
+      "scale": 0.018,
+      "roles": {
+        "archway": [
+          "doodads/outland/structures/outland_rockarch/outland_rockarch.mdx"
+        ],
+        "wall": [
+          "doodads/outland/rocks/outland_spires/outland_spires0.mdx",
+          "doodads/outland/rocks/outland_spires/outland_spires4.mdx",
+          "doodads/outland/rocks/outland_spires/outland_spires8.mdx"
+        ],
+        "floor": [
+          "doodads/outland/rocks/outland_magmarock/outland_magmarock0.mdx",
+          "doodads/outland/rocks/outland_magmarock/outland_magmarock2.mdx",
+          "doodads/outland/rocks/outland_magmarock/outland_magmarock4.mdx",
+          "doodads/underground/rocks/underground_fierycrator/underground_fierycrator.mdx",
+          "doodads/barrens/rocks/geyser/geyser0.mdx",
+          "doodads/barrens/rocks/geyser/geyser2.mdx",
+          "doodads/barrens/rocks/crator/crator0.mdx",
+          "doodads/barrens/rocks/crator/crator4.mdx",
+          "doodads/outland/props/skull/skull0.mdx",
+          "doodads/outland/plants/outland_plant/outland_plant0.mdx",
+          "doodads/outland/plants/outland_plant/outland_plant3.mdx",
+          "doodads/outland/plants/outland_plant/outland_plant6.mdx"
+        ],
+        "cluster": [
+          "doodads/outland/rocks/outland_rock/outland_rock0.mdx",
+          "doodads/outland/rocks/outland_rock/outland_rock3.mdx",
+          "doodads/outland/rocks/outland_rock/outland_rock6.mdx",
+          "doodads/outland/rocks/outland_rock/outland_rock9.mdx",
+          "doodads/outland/rocks/rubblerock/rubblerock0.mdx",
+          "doodads/outland/rocks/rubblerock/rubblerock3.mdx"
+        ],
+        "tree": [
+          "doodads/terrain/lordaerontree/lordaerontree1.mdx",
+          "doodads/terrain/lordaerontree/lordaerontree4.mdx",
+          "doodads/terrain/lordaerontree/lordaerontree7.mdx"
+        ]
+      },
+      "replaceable": {
+        "lordaerontree1.mdx": "replaceabletextures/scorchedtree/scorchedtree",
+        "lordaerontree4.mdx": "replaceabletextures/scorchedtree/scorchedtree",
+        "lordaerontree7.mdx": "replaceabletextures/scorchedtree/scorchedtree"
+      }
+    },
+    "wilds": {
+      "dir": "assets/models/doodads/wilds",
+      "scale": 0.018,
+      "roles": {
+        "floor": [
+          "doodads/barrens/plants/barrens_treedoodad/barrens_treedoodad0.mdx",
+          "doodads/barrens/plants/barrens_treedoodad/barrens_treedoodad4.mdx",
+          "doodads/barrens/plants/barrens_treedoodad/barrens_treedoodad8.mdx",
+          "doodads/barrens/plants/barrensthorns/barrensthorns2.mdx",
+          "doodads/barrens/plants/barrensthorns/barrensthorns7.mdx",
+          "doodads/barrens/plants/barrenstallgrass/barrenstallgrass1.mdx",
+          "doodads/barrens/plants/barrenstallgrass/barrenstallgrass3.mdx",
+          "doodads/barrens/rocks/barrensfissure/barrensfissure0.mdx",
+          "doodads/lordaeronsummer/plants/grasstuft/grass1.mdx",
+          "doodads/lordaeronsummer/plants/grasstuft/grass3.mdx"
+        ],
+        "cluster": [
+          "doodads/barrens/rocks/barrens_rocks/barrens_rocks2.mdx",
+          "doodads/barrens/rocks/barrens_rocks/barrens_rocks5.mdx",
+          "doodads/barrens/rocks/barrens_rocks/barrens_rocks9.mdx",
+          "doodads/barrens/rocks/barrens_spires/barrens_spires5.mdx",
+          "doodads/barrens/rocks/barrens_spires/barrens_spires7.mdx",
+          "doodads/barrens/rocks/rockpillar/rockpillar2.mdx"
+        ],
+        "tree": [
+          "doodads/terrain/barrenstree/barrenstree0.mdx",
+          "doodads/terrain/barrenstree/barrenstree3.mdx",
+          "doodads/terrain/barrenstree/barrenstree6.mdx",
+          "doodads/terrain/barrenstree/barrenstree9.mdx",
+          "doodads/barrens/plants/barrenscanopytree/barrenscanopytree0.mdx",
+          "doodads/barrens/plants/barrenscanopytree/barrenscanopytree4.mdx",
+          "doodads/barrens/plants/barrenscanopytree/barrenscanopytree8.mdx"
+        ]
+      },
+      "replaceable": {
+        "barrenstree0.mdx": "replaceabletextures/barrenstree/barrenstree",
+        "barrenstree3.mdx": "replaceabletextures/barrenstree/barrenstree",
+        "barrenstree6.mdx": "replaceabletextures/barrenstree/barrenstree",
+        "barrenstree9.mdx": "replaceabletextures/barrenstree/barrenstree",
+        "barrenscanopytree0.mdx": "replaceabletextures/barrenstree/barrenscanopytree",
+        "barrenscanopytree4.mdx": "replaceabletextures/barrenstree/barrenscanopytree",
+        "barrenscanopytree8.mdx": "replaceabletextures/barrenstree/barrenscanopytree"
+      }
+    },
+    "bayou": {
+      "dir": "assets/models/doodads/bayou",
+      "scale": 0.018,
+      "roles": {
+        "archway": [
+          "doodads/felwood/structures/crockarch/crockarch.mdx"
+        ],
+        "wall": [
+          "doodads/felwood/structures/felwoodbrokencolumn/felwoodbrokencolumn0.mdx",
+          "doodads/felwood/props/felwoodbrokenobilisk/felwoodbrokenobilisk0.mdx"
+        ],
+        "floor": [
+          "doodads/felwood/props/felwoodhollowstump/felwoodhollowstump.mdx",
+          "doodads/felwood/props/felwoodlogstraight/felwoodlogstraight.mdx",
+          "doodads/felwood/plants/felwoodshrooms/felwoodshrooms0.mdx",
+          "doodads/felwood/plants/felwoodshrooms/felwoodshrooms2.mdx",
+          "doodads/felwood/plants/felwoodbush/felwoodbush0.mdx",
+          "doodads/felwood/plants/felwoodbush/felwoodbush1.mdx",
+          "doodads/felwood/structures/felwoodrubble/felwoodrubble0.mdx"
+        ],
+        "cluster": [
+          "doodads/felwood/rocks/felwoodrock/felwoodrock0.mdx",
+          "doodads/felwood/rocks/felwoodrock/felwoodrock4.mdx",
+          "doodads/felwood/rocks/felwoodrock/felwoodrock8.mdx",
+          "doodads/felwood/plants/felwood_thorns/felwood_thorns0.mdx",
+          "doodads/felwood/plants/felwood_thorns/felwood_thorns3.mdx"
+        ],
+        "tree": [
+          "doodads/terrain/ashentree/ashentree1.mdx",
+          "doodads/terrain/ashentree/ashentree3.mdx",
+          "doodads/terrain/ashentree/ashentree5.mdx",
+          "doodads/terrain/ashentree/ashentree7.mdx",
+          "doodads/ashenvale/plants/ashencanopytree/ashencanopytree0.mdx",
+          "doodads/ashenvale/plants/ashencanopytree/ashencanopytree2.mdx"
+        ],
+        "water": [
+          "doodads/felwood/plants/felwoodcattail/felwoodcattail.mdx",
+          "doodads/felwood/plants/felwoodlillypad/felwoodlillypad0.mdx",
+          "doodads/felwood/plants/felwoodlillypad/felwoodlillypad2.mdx"
+        ]
+      },
+      "replaceable": {
+        "ashentree1.mdx": "replaceabletextures/ashenvaletree/felwoodtree",
+        "ashentree3.mdx": "replaceabletextures/ashenvaletree/felwoodtree",
+        "ashentree5.mdx": "replaceabletextures/ashenvaletree/felwoodtree",
+        "ashentree7.mdx": "replaceabletextures/ashenvaletree/felwoodtree",
+        "ashencanopytree0.mdx": "replaceabletextures/ashenvaletree/felwoodcanopytree",
+        "ashencanopytree2.mdx": "replaceabletextures/ashenvaletree/felwoodcanopytree"
+      }
+    },
+    "deep": {
+      "dir": "assets/models/doodads/deep",
+      "scale": 0.018,
+      "roles": {
+        "archway": [
+          "doodads/underground/structures/grockarch/grockarch.mdx",
+          "doodads/underground/structures/undergroundarchway1/undergroundarchway1.mdx"
+        ],
+        "wall": [
+          "doodads/underground/props/undergroundobilisk/undergroundobilisk.mdx",
+          "doodads/underground/rocks/undergroundstalagmite/undergroundstalagmite0.mdx",
+          "doodads/underground/rocks/undergroundstalagmite/undergroundstalagmite2.mdx"
+        ],
+        "floor": [
+          "doodads/underground/plants/shroomsblue/shroomsblue.mdx",
+          "doodads/underground/props/gcracks/gcracks0.mdx",
+          "doodads/underground/props/gcracks/gcracks2.mdx"
+        ],
+        "cluster": [
+          "doodads/underground/rocks/undergoundrock/undergoundrock0.mdx",
+          "doodads/underground/rocks/undergoundrock/undergoundrock3.mdx",
+          "doodads/underground/rocks/undergoundrock/undergoundrock6.mdx",
+          "doodads/underground/rocks/undergoundrock/undergoundrock9.mdx",
+          "doodads/underground/rocks/undergroundstalagmite/undergroundstalagmite1.mdx",
+          "doodads/underground/rocks/undergroundstalagmite/undergroundstalagmite3.mdx"
+        ],
+        "tree": [
+          "doodads/terrain/outlandmushroomtree/outlandmushroomtree0.mdx",
+          "doodads/terrain/outlandmushroomtree/outlandmushroomtree3.mdx",
+          "doodads/terrain/outlandmushroomtree/outlandmushroomtree6.mdx"
+        ]
+      },
+      "replaceable": {
+        "outlandmushroomtree0.mdx": "replaceabletextures/undergroundtree/undermushroomtree",
+        "outlandmushroomtree3.mdx": "replaceabletextures/undergroundtree/undermushroomtree",
+        "outlandmushroomtree6.mdx": "replaceabletextures/undergroundtree/undermushroomtree"
+      }
+    },
+    "taiga": {
+      "dir": "assets/models/doodads/taiga",
+      "scale": 0.018,
+      "roles": {
+        "tree": [
+          "doodads/terrain/lordaerontree/lordaerontree2.mdx",
+          "doodads/terrain/lordaerontree/lordaerontree5.mdx",
+          "doodads/terrain/lordaerontree/lordaerontree9.mdx"
+        ]
+      },
+      "replaceable": {
+        "lordaerontree2.mdx": "replaceabletextures/lordaerontree/lordaeronsnowtree",
+        "lordaerontree5.mdx": "replaceabletextures/lordaerontree/lordaeronsnowtree",
+        "lordaerontree9.mdx": "replaceabletextures/lordaerontree/lordaeronwintertree"
+      }
     }
   },
   "grounds": {
@@ -433,6 +706,55 @@
         "cityscape/city_grasstrim",
         "cityscape/city_cliff0"
       ]
+    },
+    "ruins": {
+      "wide": [
+        "ruins/ruins_dirt",
+        "ruins/ruins_largebricks"
+      ],
+      "narrow": [
+        "ruins/ruins_sand",
+        "ruins/ruins_grass",
+        "ruins/ruins_dirtgrass",
+        "ruins/ruins_dirtrough",
+        "ashenvale/ashen_vines"
+      ]
+    },
+    "volcanic": {
+      "wide": [
+        "outland/outland_dirt"
+      ],
+      "narrow": [
+        "outland/outland_rock"
+      ]
+    },
+    "wilds": {
+      "wide": [
+        "village/village_grassthick",
+        "lordaeronsummer/lords_dirtrough"
+      ],
+      "narrow": []
+    },
+    "bayou": {
+      "wide": [
+        "felwood/felwood_dirt",
+        "felwood/felwood_grass",
+        "felwood/felwood_rock"
+      ],
+      "narrow": []
+    },
+    "deep": {
+      "wide": [],
+      "narrow": []
+    },
+    "taiga": {
+      "wide": [
+        "lordaeronwinter/lordw_snow",
+        "lordaeronwinter/lordw_snowgrass",
+        "lordaeronwinter/lordw_dirt",
+        "lordaeronwinter/lordw_rock"
+      ],
+      "narrow": []
     }
   }
 }

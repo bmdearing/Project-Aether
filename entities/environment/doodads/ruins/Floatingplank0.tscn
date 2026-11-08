@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_1vhir"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ls_water_floatingplank_diffuse.dds" id="2_kytcm"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ls_water_floatingplank_normal.dds" id="3_b3th8"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ls_water_floatingplank_orm.dds" id="4_6vocq"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/ruins/floatingplank0.glb" id="5_ikc8a"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_3s058"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_kytcm")
+orm_texture = ExtResource("4_6vocq")
+normal_enabled = true
+normal_texture = ExtResource("3_b3th8")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_jr6aw"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_kytcm")
+orm_texture = ExtResource("4_6vocq")
+normal_enabled = true
+normal_texture = ExtResource("3_b3th8")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_kdfa8"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_kytcm")
+orm_texture = ExtResource("4_6vocq")
+normal_enabled = true
+normal_texture = ExtResource("3_b3th8")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_mae2f"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_kytcm")
+orm_texture = ExtResource("4_6vocq")
+normal_enabled = true
+normal_texture = ExtResource("3_b3th8")
+
+[node name="Floatingplank0" type="Node3D" unique_id=1537777697]
+script = ExtResource("1_1vhir")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_3s058"),
+1: SubResource("ORMMaterial3D_jr6aw"),
+2: SubResource("ORMMaterial3D_kdfa8"),
+3: SubResource("ORMMaterial3D_mae2f")
+}
+always_hidden = PackedInt32Array(1, 2, 3)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=255184167 instance=ExtResource("5_ikc8a")]

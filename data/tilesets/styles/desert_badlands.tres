@@ -60,3 +60,4 @@ light_energy = 0
 light_range = 8
 room_light_energy = 0
 branch_stop_chance = 0.55
+grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(5, 6)])

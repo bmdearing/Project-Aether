@@ -1,0 +1,238 @@
+{
+  "source": "grass1.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -0.6979481735229491,
+      -0.0676853985786438,
+      -0.6435773849487304
+    ],
+    "max": [
+      0.5904503860473632,
+      0.4134906120300293,
+      0.6984341812133789
+    ],
+    "height": 0.48117601060867304
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 0,
+      "end": 3333,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "grass1_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/forest/grass_001_a_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Diffuse.tif",
+        "normal": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Normal.tif",
+        "orm": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "grass1_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/forest/grass_001_a_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Diffuse.tif",
+        "normal": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Normal.tif",
+        "orm": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "grass1_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/forest/grass_001_a_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Diffuse.tif",
+        "normal": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Normal.tif",
+        "orm": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "grass1_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/forest/grass_001_a_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Diffuse.tif",
+        "normal": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Normal.tif",
+        "orm": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 4,
+      "name": "grass1_Reversed_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/forest/grass_001_a_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Diffuse.tif",
+        "normal": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Normal.tif",
+        "orm": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 5,
+      "name": "grass1_Reversed_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/forest/grass_001_a_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Diffuse.tif",
+        "normal": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Normal.tif",
+        "orm": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 6,
+      "name": "grass1_Reversed_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/forest/grass_001_a_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Diffuse.tif",
+        "normal": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Normal.tif",
+        "orm": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 7,
+      "name": "grass1_Reversed_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "res://assets/models/doodads/forest/grass_001_a_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Diffuse.tif",
+        "normal": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_Normal.tif",
+        "orm": "Doodads/LordaeronSummer/Plants/GrassTuft/Grass_001_A_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    }
+  ]
+}

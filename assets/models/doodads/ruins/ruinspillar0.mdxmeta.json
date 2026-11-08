@@ -1,0 +1,253 @@
+{
+  "source": "ruinspillar0.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -0.5837021713256836,
+      -0.012945600271224975,
+      -0.5955623931884765
+    ],
+    "max": [
+      0.5893829956054687,
+      3.3812641296386716,
+      0.5820750274658203
+    ],
+    "height": 3.3942097299098966
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 0,
+      "end": 3000,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Stand Alternate 1",
+      "start": 3033,
+      "end": 6033,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "SR_props_ruinsPillar_rig:rp0_main_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinspillars_v1_v5_diffuse.dds",
+        "normal": "sr_props_ruinspillars_v1_v5_normal.dds",
+        "orm": "sr_props_ruinspillars_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Alternate 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "SR_props_ruinsPillar_rig:rp0_vines_geo",
+      "lod": 0,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinspillars_v1_v5_diffuse.dds",
+        "normal": "sr_props_ruinspillars_v1_v5_normal.dds",
+        "orm": "sr_props_ruinspillars_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Alternate 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "SR_props_ruinsPillar_rigrp0_main_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinspillars_v1_v5_diffuse.dds",
+        "normal": "sr_props_ruinspillars_v1_v5_normal.dds",
+        "orm": "sr_props_ruinspillars_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Alternate 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "SR_props_ruinsPillar_rigrp0_main_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinspillars_v1_v5_diffuse.dds",
+        "normal": "sr_props_ruinspillars_v1_v5_normal.dds",
+        "orm": "sr_props_ruinspillars_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Alternate 1": true
+      }
+    },
+    {
+      "index": 4,
+      "name": "SR_props_ruinsPillar_rigrp0_main_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinspillars_v1_v5_diffuse.dds",
+        "normal": "sr_props_ruinspillars_v1_v5_normal.dds",
+        "orm": "sr_props_ruinspillars_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Alternate 1": true
+      }
+    },
+    {
+      "index": 5,
+      "name": "SR_props_ruinsPillar_rigrp0_vines_geo_LOD1",
+      "lod": 1,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinspillars_v1_v5_diffuse.dds",
+        "normal": "sr_props_ruinspillars_v1_v5_normal.dds",
+        "orm": "sr_props_ruinspillars_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Alternate 1": true
+      }
+    },
+    {
+      "index": 6,
+      "name": "SR_props_ruinsPillar_rigrp0_vines_geo_LOD2",
+      "lod": 2,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinspillars_v1_v5_diffuse.dds",
+        "normal": "sr_props_ruinspillars_v1_v5_normal.dds",
+        "orm": "sr_props_ruinspillars_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Alternate 1": true
+      }
+    },
+    {
+      "index": 7,
+      "name": "SR_props_ruinsPillar_rigrp0_vines_geo_LOD3",
+      "lod": 3,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_props_ruinspillars_v1_v5_diffuse.dds",
+        "normal": "sr_props_ruinspillars_v1_v5_normal.dds",
+        "orm": "sr_props_ruinspillars_v1_v5_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Diffuse.tif",
+        "normal": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_Normal.tif",
+        "orm": "Doodads/Ruins/Props/RuinsPillar/SR_Props_RuinsPillars_V1_V5_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Alternate 1": true
+      }
+    }
+  ]
+}

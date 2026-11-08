@@ -83,3 +83,4 @@ mounds_per_cell = Vector2i(1, 2)
 mound_scale = 0.8
 rivers = 1
 streams = 1
+grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(7, 4)])

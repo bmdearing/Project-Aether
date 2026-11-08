@@ -21,6 +21,16 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 ## differently. Zero (or -1 for chances) keeps the layout kind's default.
 @export_group("Layout")
 @export var grid_size: int = 0
+## Grid sizes (width x depth in cells), one rolled per map; empty keeps a
+## grid_size square.
+@export var grid_options: Array[Vector2i] = []
+## Open fields: outlines, one rolled per map (MapGraph.SHAPES); empty is "rect".
+@export var field_shapes: Array[String] = []
+## Rooms, canyons, streets: share of rooms linked to an extra neighbour so
+## routes loop (-1 = the layout's default).
+@export var loop_chance: float = -1.0
+## Rooms and canyons: share of rooms (basins) raised a ledge up (-1 = default).
+@export var raised_room_chance: float = -1.0
 @export var room_count: Vector2i = Vector2i.ZERO
 ## Lower = long winding chains, higher = bushy with dead ends.
 @export var branch_stop_chance: float = -1.0
@@ -45,6 +55,28 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 ## Open fields: deep rivers (crossed at fords) and shallow streams (WaterBuilder).
 @export var rivers: int = 0
 @export var streams: int = 0
+
+@export_group("Sea and marsh")
+## Open fields: the whole field lies under shallow sea; hills stand out of it
+## as islands (hills_per_cell, hill_scale) and every side opens onto deep water.
+@export var flooded: bool = false
+## Open fields: how many outer sides are a strip of shallow sea opening onto
+## deep water (Beach, Shore), and how far the strip reaches in, in cells.
+@export_range(0, 2) var sea_sides: int = 0
+@export var sea_band: float = 0.55
+## Movement in sea shallows; rivers, streams and pools use WaterBuilder.WADE_SLOW.
+@export var sea_wade_slow: float = 0.88
+## Open fields: shallow pools per cell and their radius (Bayou, tide pools).
+@export var pools_per_cell: Vector2i = Vector2i.ZERO
+@export var pool_radius: Vector2 = Vector2(3.0, 6.0)
+## Rooms: share of ordinary rooms flooded ankle-deep (Underground Sea).
+@export_range(0.0, 1.0) var flooded_room_chance: float = 0.0
+## Open fields: a line of trees inside the boundary (always on for forests).
+@export var tree_line: bool = false
+## Water colours for every river, pool and sea on the map (alpha 0 keeps the
+## shader's own).
+@export var shallow_water_color: Color = Color(0, 0, 0, 0)
+@export var deep_water_color: Color = Color(0, 0, 0, 0)
 
 ## Streets (City): street width, the chance a junction is a wider plaza.
 @export var street_width: float = 0.0
@@ -158,7 +190,7 @@ static func all_ids() -> PackedStringArray:
 	return ids
 
 ## Families in display order (Figment Tree, progress grid).
-const FAMILIES: Array[String] = ["dungeon", "desert", "forest", "snow", "city", "pale"]
+const FAMILIES: Array[String] = ["dungeon", "deep", "desert", "wilds", "forest", "wetland", "snow", "coast", "city", "pale"]
 
 ## Name and family per style, so menus, tooltips and Figment drops don't
 ## load a whole style (every texture and building scene it references).
@@ -169,8 +201,17 @@ const STYLE_INFO := {
 	"city_park": ["Park", "city"],
 	"city_residence": ["Residence", "city"],
 	"city_trainyard": ["Trainyard", "city"],
+	"coast_beach": ["Beach", "coast"],
+	"coast_ocean": ["Ocean", "coast"],
+	"coast_shore": ["Shore", "coast"],
+	"coast_tropical_island": ["Tropical Island", "coast"],
+	"coast_volcanic_island": ["Volcanic Island", "coast"],
+	"deep_caves": ["Caves", "deep"],
+	"deep_underground_sea": ["Underground Sea", "deep"],
 	"desert_badlands": ["Badlands", "desert"],
 	"desert_dunes": ["Dunes", "desert"],
+	"desert_mesa": ["Mesa", "desert"],
+	"desert_plateau": ["Plateau", "desert"],
 	"dungeon_cellblock": ["Cellblock", "dungeon"],
 	"dungeon_foundry_pit": ["Foundry Pit", "dungeon"],
 	"dungeon_mine": ["Mine", "dungeon"],
@@ -185,7 +226,12 @@ const STYLE_INFO := {
 	"snow_frostwood": ["Frostwood", "snow"],
 	"snow_frozen_crypt": ["Frozen Crypt", "snow"],
 	"snow_glacier_pass": ["Glacier Pass", "snow"],
+	"snow_taiga": ["Taiga", "snow"],
 	"snow_tundra": ["Tundra", "snow"],
+	"wetland_bayou": ["Bayou", "wetland"],
+	"wetland_jungle": ["Jungle", "wetland"],
+	"wilds_savannah": ["Savannah", "wilds"],
+	"wilds_scrubland": ["Scrubland", "wilds"],
 }
 
 ## Styles missing from STYLE_INFO fall back to loading the resource once.
@@ -250,6 +296,10 @@ const FAMILY_RENDER := {
 	"city": {"ssao": 1.6, "glow": 0.5, "glow_threshold": 1.4, "volumetric": 0.0},
 	"dungeon": {"ssao": 1.8, "glow": 0.6, "glow_threshold": 1.0, "volumetric": 0.015},
 	"pale": {"ssao": 1.2, "glow": 0.45, "glow_threshold": 1.4, "volumetric": 0.0},
+	"coast": {"ssao": 0.9, "glow": 0.35, "glow_threshold": 1.8, "volumetric": 0.0},
+	"wilds": {"ssao": 1.0, "glow": 0.3, "glow_threshold": 1.8, "volumetric": 0.0},
+	"wetland": {"ssao": 1.3, "glow": 0.4, "glow_threshold": 1.5, "volumetric": 0.0},
+	"deep": {"ssao": 1.8, "glow": 0.65, "glow_threshold": 1.0, "volumetric": 0.02},
 }
 
 func _render(key: String, override: float) -> float:

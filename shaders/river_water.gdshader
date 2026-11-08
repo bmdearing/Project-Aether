@@ -9,9 +9,22 @@ uniform vec4 shallow_color : source_color = vec4(0.22, 0.42, 0.4, 0.62);
 uniform float depth = 1.0; // 1 = river, 0 = shallow stream or ford
 uniform float flow_speed = 0.6;
 uniform float ripple_scale = 0.35;
+// Still water (sea, pools): ripples from world position instead of the
+// strip's along/across UVs, which only vary one way on a flat sheet.
+uniform bool world_ripples = false;
 
+varying vec2 world_xz;
+
+void vertex() {
+	world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
+
+// Integer lattice hash: a float sin-hash tears into blocks at the large
+// coordinates world-space ripples reach (Forward+).
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	uvec2 q = uvec2(ivec2(floor(p)) + ivec2(65536)) * uvec2(1597334673u, 3812015801u);
+	uint n = (q.x ^ q.y) * 1597334673u;
+	return float(n >> 8u) * (1.0 / 16777215.0);
 }
 
 float noise(vec2 p) {
@@ -23,6 +36,9 @@ float noise(vec2 p) {
 
 void fragment() {
 	vec2 flow = vec2(UV.x * ripple_scale - TIME * flow_speed * ripple_scale, UV.y * 2.0);
+	if (world_ripples) {
+		flow = world_xz * ripple_scale * 0.6 + vec2(TIME * flow_speed, TIME * flow_speed * 0.7);
+	}
 	float n1 = noise(flow * 3.0);
 	float n2 = noise(flow * 7.0 + vec2(TIME * 0.21, 3.7));
 	float ripple = n1 * 0.6 + n2 * 0.4;

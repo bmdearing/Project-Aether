@@ -1,0 +1,134 @@
+{
+  "source": "ruins_rock3.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -1.3472622070312499,
+      -0.13366800212860105,
+      -1.4209091949462889
+    ],
+    "max": [
+      1.190048400878906,
+      4.017780120849609,
+      1.2017646331787109
+    ],
+    "height": 4.15144812297821
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 3367,
+      "end": 6700,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "SR_Environment_Rocks_V7_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_rocks_v6_v10_diffuse.dds",
+        "normal": "sr_environment_rocks_v6_v10_normal.dds",
+        "orm": "sr_environment_rocks_v6_v10_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_Diffuse.tif",
+        "normal": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_Normal.tif",
+        "orm": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "SR_Environment_Rocks_V7_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_rocks_v6_v10_diffuse.dds",
+        "normal": "sr_environment_rocks_v6_v10_normal.dds",
+        "orm": "sr_environment_rocks_v6_v10_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_Diffuse.tif",
+        "normal": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_Normal.tif",
+        "orm": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "SR_Environment_Rocks_V7_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_rocks_v6_v10_diffuse.dds",
+        "normal": "sr_environment_rocks_v6_v10_normal.dds",
+        "orm": "sr_environment_rocks_v6_v10_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_Diffuse.tif",
+        "normal": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_Normal.tif",
+        "orm": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "SR_Environment_Rocks_V7_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "sr_environment_rocks_v6_v10_diffuse.dds",
+        "normal": "sr_environment_rocks_v6_v10_normal.dds",
+        "orm": "sr_environment_rocks_v6_v10_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_Diffuse.tif",
+        "normal": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_Normal.tif",
+        "orm": "Doodads/Ruins/Rocks/Ruins_Rock/SR_Environment_Rocks_V6_V10_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    }
+  ]
+}

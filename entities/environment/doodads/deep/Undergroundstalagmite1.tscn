@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_stvmk"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/deep/ug_environment_stalagmite_v2_diffuse.dds" id="2_uad7h"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/deep/ug_environment_stalagmite_v2_normal.dds" id="3_f1pnb"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/deep/ug_environment_stalagmite_v2_orm.dds" id="4_y6mkk"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/deep/undergroundstalagmite1.glb" id="5_bjba4"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_nxefe"]
+albedo_texture = ExtResource("2_uad7h")
+orm_texture = ExtResource("4_y6mkk")
+normal_enabled = true
+normal_texture = ExtResource("3_f1pnb")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_s67l3"]
+albedo_texture = ExtResource("2_uad7h")
+orm_texture = ExtResource("4_y6mkk")
+normal_enabled = true
+normal_texture = ExtResource("3_f1pnb")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_tvc2t"]
+albedo_texture = ExtResource("2_uad7h")
+orm_texture = ExtResource("4_y6mkk")
+normal_enabled = true
+normal_texture = ExtResource("3_f1pnb")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_ayyen"]
+albedo_texture = ExtResource("2_uad7h")
+orm_texture = ExtResource("4_y6mkk")
+normal_enabled = true
+normal_texture = ExtResource("3_f1pnb")
+
+[node name="Undergroundstalagmite1" type="Node3D" unique_id=613598425]
+script = ExtResource("1_stvmk")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_nxefe"),
+1: SubResource("ORMMaterial3D_s67l3"),
+2: SubResource("ORMMaterial3D_tvc2t"),
+3: SubResource("ORMMaterial3D_ayyen")
+}
+always_hidden = PackedInt32Array(1, 2, 3)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=1479597100 instance=ExtResource("5_bjba4")]

@@ -85,3 +85,4 @@ room_count = Vector2i(10, 14)
 branch_stop_chance = 0.25
 street_width = 8
 plaza_chance = 0.12
+grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(6, 5)])

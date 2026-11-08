@@ -1,0 +1,100 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_gqbnn"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ls_water_ship_destroyed_diffuse.dds" id="2_4jesh"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ls_water_ship_destroyed_normal.dds" id="3_2yful"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ls_water_ship_destroyed_orm.dds" id="4_8yhxp"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/ruins/battleshipdestroyed.glb" id="5_cxvrj"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_vwbkb"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_4jesh")
+orm_texture = ExtResource("4_8yhxp")
+normal_enabled = true
+normal_texture = ExtResource("3_2yful")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_2k5a4"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_4jesh")
+orm_texture = ExtResource("4_8yhxp")
+normal_enabled = true
+normal_texture = ExtResource("3_2yful")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_3l4oo"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_4jesh")
+orm_texture = ExtResource("4_8yhxp")
+normal_enabled = true
+normal_texture = ExtResource("3_2yful")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_mdqpt"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_4jesh")
+orm_texture = ExtResource("4_8yhxp")
+normal_enabled = true
+normal_texture = ExtResource("3_2yful")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_joxtg"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_4jesh")
+orm_texture = ExtResource("4_8yhxp")
+normal_enabled = true
+normal_texture = ExtResource("3_2yful")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_vpc75"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_4jesh")
+orm_texture = ExtResource("4_8yhxp")
+normal_enabled = true
+normal_texture = ExtResource("3_2yful")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_5on8g"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_4jesh")
+orm_texture = ExtResource("4_8yhxp")
+normal_enabled = true
+normal_texture = ExtResource("3_2yful")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_dlnws"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_4jesh")
+orm_texture = ExtResource("4_8yhxp")
+normal_enabled = true
+normal_texture = ExtResource("3_2yful")
+
+[node name="Battleshipdestroyed" type="Node3D" unique_id=1904958700]
+script = ExtResource("1_gqbnn")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_vwbkb"),
+1: SubResource("ORMMaterial3D_2k5a4"),
+2: SubResource("ORMMaterial3D_3l4oo"),
+3: SubResource("ORMMaterial3D_mdqpt"),
+4: SubResource("ORMMaterial3D_joxtg"),
+5: SubResource("ORMMaterial3D_vpc75"),
+6: SubResource("ORMMaterial3D_5on8g"),
+7: SubResource("ORMMaterial3D_dlnws")
+}
+always_hidden = PackedInt32Array(2, 3, 4, 5, 6, 7)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=44827762 instance=ExtResource("5_cxvrj")]

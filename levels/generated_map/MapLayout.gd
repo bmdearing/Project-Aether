@@ -23,6 +23,14 @@ enum Kind { ROOMS, OPEN_FIELD, CANYON, STREETS }
 var kind: Kind = Kind.ROOMS
 var cell_size: float = GeneratedMap.CELL_SIZE
 var grid_size: int = 5
+## Grid width and depth in cells; (grid_size, grid_size) unless the style
+## rolls one of its grid_options.
+var dims: Vector2i = Vector2i.ZERO
+## Open fields: the outline (MapGraph.SHAPES).
+var shape: String = "rect"
+## Rooms, canyons and streets: share of rooms given an extra link to a
+## neighbour, so some routes loop back.
+var loop_chance: float = 0.15
 var room_count: Vector2i = Vector2i(7, 10)
 var branch_stop_chance: float = 0.35
 ## Enemy packs per non-start cell (min, max).
@@ -69,6 +77,14 @@ func _apply_style(t: MapTileset) -> void:
 		scatter_per_cell = Vector2i(roundi(scatter_per_cell.x * t.scatter_scale), roundi(scatter_per_cell.y * t.scatter_scale))
 	if t.grid_size > 0:
 		grid_size = t.grid_size
+	if not t.grid_options.is_empty():
+		dims = t.grid_options.pick_random()
+	if not t.field_shapes.is_empty():
+		shape = t.field_shapes.pick_random()
+	if t.loop_chance >= 0.0:
+		loop_chance = t.loop_chance
+	if t.raised_room_chance >= 0.0:
+		raised_room_chance = t.raised_room_chance
 	if t.room_count.x > 0:
 		room_count = t.room_count
 	if t.branch_stop_chance >= 0.0:
@@ -120,6 +136,7 @@ static func create(layout_kind: Kind) -> MapLayout:
 			l.room_count = Vector2i(6, 8)
 			l.raised_room_chance = 0.35
 			l.branch_stop_chance = 0.5
+			l.loop_chance = 0.2
 			l.packs_per_cell = Vector2i(1, 2)
 			l.scatter_per_cell = Vector2i(3, 5)
 			l.hills_per_cell = Vector2i(0, 1)
@@ -128,10 +145,17 @@ static func create(layout_kind: Kind) -> MapLayout:
 			l.grid_size = 5
 			l.room_count = Vector2i(9, 13)
 			l.branch_stop_chance = 0.3
+			l.loop_chance = 0.2
 			l.packs_per_cell = Vector2i(1, 2)
 	return l
 
+func grid_dims() -> Vector2i:
+	return dims if dims.x > 0 and dims.y > 0 else Vector2i(grid_size, grid_size)
+
 func generate_graph() -> MapGraph:
 	if kind == Kind.OPEN_FIELD:
-		return MapGraph.generate_full_grid(grid_size)
-	return MapGraph.generate(-1, grid_size, room_count, branch_stop_chance)
+		return MapGraph.generate_field(grid_dims(), shape)
+	# Bigger grids get a few more rooms so the walk still spreads over them.
+	var d := grid_dims()
+	var extra := maxi(0, d.x * d.y - 25) / 5
+	return MapGraph.generate(-1, d, room_count + Vector2i(extra, extra), branch_stop_chance, loop_chance)

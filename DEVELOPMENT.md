@@ -896,8 +896,8 @@ strips those legacy mods.
 **Endgame progression** (`systems/figment_tree/FigmentProgress.gd`): every
 completion is recorded per style and tier (`GameState.figment_completions`,
 "style:tier"). Each style is worth three Figment Tree points, one for its
-first clear in each band (14 styles x 3 = 42; v4.72 user change from one per
-tier). Figments drop, and can
+first clear in each band (36 styles x 3 = 108 since 2026-11-07; v4.72 user
+change from one per tier). Figments drop, and can
 be empowered, at most one tier above the highest tier completed, so tiers open
 one at a time. The free Reality Engine run is always Tier 1. `MILESTONES` is
 the frame for the endgame story. Its texts are placeholders: the premise is
@@ -1148,7 +1148,29 @@ layout rules** (`MapLayout`, chosen by `MapTileset.layout`), and each style
 then reshapes its kind through the tileset's Layout fields (grid size, room
 count, how winding the graph is, room sizes, corridor width, wall height,
 pillar chance, cave outcrops, mound count/size, pass width, cliff height),
-so styles of one kind play differently (v4.51):
+so styles of one kind play differently (v4.51). Since 2026-11-07 the shape
+also changes per map: a style lists `grid_options` (grid sizes such as 7x3 or
+6x4, one rolled per map; long grids start at a short end) and, for open
+fields, `field_shapes` (`MapGraph.SHAPES`: rect, l, t, plus, ring, zigzag,
+blob; cells outside the shape are a crag of high ground, or open sea on a
+flooded map). Rooms, canyons and streets get extra links between
+neighbouring rooms (`loop_chance`, default 0.15-0.2) so some routes loop.
+Loops never go around a step of the start-to-Vault route, so a climb on it
+stays required. Field boundaries are built per exposed cell edge
+(`GeneratedMap.boundary_edges()`). Embankments only exist on rectangular
+fields; other outlines keep plain ledges with climb links, which stay in the
+middle of a face wherever the field's edge is beside it. Loose scatter keeps
+a 3.2 m lane clear between joined cell centres.
+**League sites** (`GeneratedMap.league_sites`): every map keeps 1-2 open
+sites (radius up to 7 m, at a room, cell or plaza centre, never the start or
+Vault cell, never next to each other) clear of doodads, hills, mounds,
+pillars, chests, pools and the secret. Streets widen a junction into a small
+square for one. Packs still stand there. `MapEncounters.LEAGUE_TABLE` (empty
+for now) is what a league mechanic fills: its node is built at the site
+centre, gets `setup_site(map, site)` and survives a portal trip through
+`capture_state()`/`restore_state()`. `tests/maps/test_map_sweep.tscn` builds
+every style over a few seeds and checks the route to the Vault, the sites
+and the water.
   - **Dungeon** - `rooms`: rooms of varied rectangular size joined by
     walled corridors. Cellblock: many small cells on long narrow corridors,
     bushy with dead ends. Undercroft: few huge pillared halls, 6.5 m walls.
@@ -1196,9 +1218,12 @@ pieces), dressed by the Figment's tileset style (below). The generation
   - **Tilesets** (`data/tilesets/`, plan: the Tileset Plan doc): each
     Figment rolls a random `MapTileset` style (`FigmentItem.tileset_id`,
     named "<Style> Figment"; older Figments get a random one on entry).
-    Built so far: Dungeon (Cellblock, Undercroft, Mine, Foundry Pit),
-    Desert (Dunes, Badlands) and Snow (Tundra, Frostwood, Glacier Pass,
-    Frozen Crypt). A style sets the floor and wall WC3 ground
+    Built so far (`MapTileset.FAMILIES`, 36 styles): Dungeon (Cellblock,
+    Undercroft, Mine, Foundry Pit), Deep (Caves, Underground Sea), Desert
+    (Dunes, Badlands, Plateau, Mesa), Wilds (Scrubland, Savannah), Forest,
+    Wetland (Bayou, Jungle), Snow (Tundra, Frostwood, Glacier Pass, Frozen
+    Crypt, Taiga), Coast (Beach, Shore, Tropical Island, Volcanic Island,
+    Ocean), City and Pale. A style sets the floor and wall WC3 ground
     textures (`shaders/wc3_ground.gdshader` picks one of the sheet's
     variant tiles per 2.3 m cell, with noise patches of a second ground),
     the doodads, and the light, fog and sun. `RoomDresser` places an arch
@@ -1210,8 +1235,21 @@ pieces), dressed by the Figment's tileset style (below). The generation
     Doodads are WC3 models extracted by `tools/mdx_pipeline/
     extract_doodads.js` (`doodads.json`; `replaceable` names the WC3
     replaceable texture for models like trees) into `assets/models/doodads/`,
-    with wrappers in `entities/environment/doodads/`. Beach/Shore/Strand
-    and the other coastal Desert styles need water and aren't built.
+    with wrappers in `entities/environment/doodads/`. Kits added
+    2026-11-07: `ruins` (Sunken Ruins: palms, coral, wrecks), `volcanic`
+    (Outland rock, magma, scorched trees), `wilds` (Barrens trees, thorns),
+    `bayou` (Felwood), `deep` (Underground) and `taiga` (snowy Lordaeron trees).
+    **Water** (`WaterBuilder`): rivers and streams on cell boundaries;
+    `pools_per_cell` shallow ponds (Bayou, Shore tide pools); `flooded`
+    fields lie entirely under shallow sea with hills as islands; `sea_sides`
+    turns 1-2 outer sides into a strip of shallows (`sea_band` cells deep,
+    fading at the shore) that look out over deep water (`OCEAN_Y`, below the
+    floors so land hides it); `flooded_room_chance` floods rooms ankle-deep
+    (Underground Sea). You wade wherever your feet are below a sheet's
+    surface (`sea_wade_slow`, pools and channels 0.7). Sea-level scatter uses
+    the style's `water_props` (coral, weed). `shallow_water_color` /
+    `deep_water_color` tint all of a map's water; still water ripples in
+    world space (`world_ripples`).
     **Pale (v4.83)**: Bone Flats (open field), Hollow Reach (canyon) and
     The Unbuilt (streets). Bone-white desaturated ground (`ground_desaturate`,
     tints above 1) with clustered pits from `shaders/pale_pits.gdshaderinc`
@@ -1232,7 +1270,8 @@ pieces), dressed by the Figment's tileset style (below). The generation
     the style's day values) and one weather per map, rolled from the map
     seed on its own RNG by family (forest/city: rain, storms with
     lightning and thunder; snow: snow, blizzard; desert: sandstorm; pale:
-    ashfall). Weather
+    ashfall; coast, wilds, wetland: rain and storms; Volcanic Island: ashfall
+    via `MapAtmosphere.STYLE_WEATHER_ODDS`). Weather
     dims the sun, thickens the fog (capped at `MAX_FOG_DENSITY`), falls in a
     box that follows the camera on render layer 20 (the minimap leaves it
     out) and layers its loop onto the style's ambience. The time of day

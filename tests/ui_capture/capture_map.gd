@@ -45,8 +45,8 @@ func _run() -> void:
 	var vault := map._cell_to_world(map.graph.vault_cell)
 	match view:
 		"top":
-			var size := map.cell_size * map.graph.grid_size
-			var centre := Vector3((map.graph.grid_size - 1) * map.cell_size / 2.0, 0, (map.graph.grid_size - 1) * map.cell_size / 2.0)
+			var size := map.cell_size * maxf(map.graph.dims.x, map.graph.dims.y)
+			var centre := Vector3((map.graph.dims.x - 1) * map.cell_size / 2.0, 0, (map.graph.dims.y - 1) * map.cell_size / 2.0)
 			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 			cam.size = size * 1.05
 			cam.position = centre + Vector3(0, 120, 0)
@@ -118,7 +118,7 @@ func _run() -> void:
 			screen.open()
 		"aerial":
 			# Angled overview from inside the draw distance (top is out of it).
-			var centre := Vector3((map.graph.grid_size - 1) * map.cell_size / 2.0, 0, (map.graph.grid_size - 1) * map.cell_size / 2.0)
+			var centre := Vector3((map.graph.dims.x - 1) * map.cell_size / 2.0, 0, (map.graph.dims.y - 1) * map.cell_size / 2.0)
 			cam.position = centre + Vector3(0, 38, map.cell_size * map.graph.grid_size * 0.42)
 			cam.look_at(centre, Vector3.UP)
 		"water":
@@ -182,7 +182,21 @@ func _run() -> void:
 			var player := get_tree().get_first_node_in_group("player") as Player
 			cam.global_transform = player.camera.global_transform
 	cam.make_current()
+	# CAPTURE_NOON=1 holds the clock at midday, so outdoor shots aren't taken at night.
+	if OS.get_environment("CAPTURE_NOON") == "1" and map.atmosphere:
+		map.atmosphere.time_of_day = 0.5
+	# CAPTURE_NOFOG=1 clears fog (top views of misty styles).
+	if OS.get_environment("CAPTURE_NOFOG") == "1":
+		if map.atmosphere:
+			map.atmosphere.process_mode = Node.PROCESS_MODE_DISABLED
+		var env: Environment = map.get_node("WorldEnvironment").environment
+		env.fog_enabled = false
+		env.volumetric_fog_enabled = false
 	await get_tree().create_timer(1.0).timeout
+	if view != "rarity":
+		for node in get_tree().root.find_children("*", "CanvasLayer", true, false):
+			(node as CanvasLayer).visible = false
+		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out)
 	await CaptureTiming.measure(self, out.get_file().get_basename())

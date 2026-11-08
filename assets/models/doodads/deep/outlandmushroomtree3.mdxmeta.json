@@ -1,0 +1,418 @@
+{
+  "source": "outlandmushroomtree3.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -1.1953008270263672,
+      -2.7437220153808592,
+      -0.9448001861572265
+    ],
+    "max": [
+      0.9102402191162109,
+      4.387031982421875,
+      1.122506996154785
+    ],
+    "height": 7.130753997802734
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 0,
+      "end": 1000,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Stand Hit 1",
+      "start": 1033,
+      "end": 1333,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Death 1",
+      "start": 1367,
+      "end": 2867,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Birth",
+      "start": 2900,
+      "end": 5900,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Spell Eattree 1",
+      "start": 5933,
+      "end": 7933,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "lordaeron_tree_00:main_3_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Death 1": false,
+        "Birth": true,
+        "Spell Eattree 1": false
+      }
+    },
+    {
+      "index": 1,
+      "name": "lordaeron_tree_00:death_main_3_geo",
+      "lod": 0,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Death 1": true,
+        "Birth": false,
+        "Spell Eattree 1": false
+      }
+    },
+    {
+      "index": 2,
+      "name": "lordaeron_tree_00:death_stump_3_geo",
+      "lod": 0,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Death 1": true,
+        "Birth": false,
+        "Spell Eattree 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "lordaeron_tree_00main_3_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Death 1": false,
+        "Birth": true,
+        "Spell Eattree 1": false
+      }
+    },
+    {
+      "index": 4,
+      "name": "lordaeron_tree_00main_3_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Death 1": false,
+        "Birth": true,
+        "Spell Eattree 1": false
+      }
+    },
+    {
+      "index": 5,
+      "name": "lordaeron_tree_00main_3_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Stand Hit 1": true,
+        "Death 1": false,
+        "Birth": true,
+        "Spell Eattree 1": false
+      }
+    },
+    {
+      "index": 6,
+      "name": "lordaeron_tree_00death_main_3_geo_LOD1",
+      "lod": 1,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Death 1": true,
+        "Birth": false,
+        "Spell Eattree 1": false
+      }
+    },
+    {
+      "index": 7,
+      "name": "lordaeron_tree_00death_main_3_geo_LOD2",
+      "lod": 2,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Death 1": true,
+        "Birth": false,
+        "Spell Eattree 1": false
+      }
+    },
+    {
+      "index": 8,
+      "name": "lordaeron_tree_00death_main_3_geo_LOD3",
+      "lod": 3,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Death 1": true,
+        "Birth": false,
+        "Spell Eattree 1": false
+      }
+    },
+    {
+      "index": 9,
+      "name": "lordaeron_tree_00death_stump_3_geo_LOD1",
+      "lod": 1,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Death 1": true,
+        "Birth": false,
+        "Spell Eattree 1": true
+      }
+    },
+    {
+      "index": 10,
+      "name": "lordaeron_tree_00death_stump_3_geo_LOD2",
+      "lod": 2,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Death 1": true,
+        "Birth": false,
+        "Spell Eattree 1": true
+      }
+    },
+    {
+      "index": 11,
+      "name": "lordaeron_tree_00death_stump_3_geo_LOD3",
+      "lod": 3,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "undermushroomtree_diffuse.dds",
+        "normal": "undermushroomtree_normal.dds",
+        "orm": "undermushroomtree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": false,
+        "Stand Hit 1": false,
+        "Death 1": true,
+        "Birth": false,
+        "Spell Eattree 1": true
+      }
+    }
+  ]
+}

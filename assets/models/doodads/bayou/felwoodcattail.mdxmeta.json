@@ -1,0 +1,134 @@
+{
+  "source": "felwoodcattail.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -1.2919176177978515,
+      -0.1124675989151001,
+      -1.2276611938476563
+    ],
+    "max": [
+      1.1648177490234375,
+      3.019158050537109,
+      1.1739276123046873
+    ],
+    "height": 3.1316256494522094
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 0,
+      "end": 3000,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "FelwoodCatTail_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "fw_environment_cattail_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_Diffuse.tif",
+        "normal": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_Normal.tif",
+        "orm": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "FelwoodCatTail_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "fw_environment_cattail_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_Diffuse.tif",
+        "normal": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_Normal.tif",
+        "orm": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "FelwoodCatTail_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "fw_environment_cattail_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_Diffuse.tif",
+        "normal": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_Normal.tif",
+        "orm": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "FelwoodCatTail_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "fw_environment_cattail_diffuse.dds",
+        "normal": "res://assets/models/doodads/forest/ashengrass_normal.dds",
+        "orm": "res://assets/models/doodads/forest/ashengrass_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_Diffuse.tif",
+        "normal": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_Normal.tif",
+        "orm": "Doodads/Felwood/Plants/FelwoodCatTail/FW_Environment_Cattail_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true
+      }
+    }
+  ]
+}

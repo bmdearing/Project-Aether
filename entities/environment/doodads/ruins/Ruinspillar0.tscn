@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_vipjf"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/sr_props_ruinspillars_v1_v5_diffuse.dds" id="2_axlnb"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/sr_props_ruinspillars_v1_v5_normal.dds" id="3_e76m7"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/sr_props_ruinspillars_v1_v5_orm.dds" id="4_66te3"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/ruins/ruinspillar0.glb" id="5_vj7rb"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_m057c"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_axlnb")
+orm_texture = ExtResource("4_66te3")
+normal_enabled = true
+normal_texture = ExtResource("3_e76m7")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_3adin"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_axlnb")
+orm_texture = ExtResource("4_66te3")
+normal_enabled = true
+normal_texture = ExtResource("3_e76m7")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_h7hnb"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_axlnb")
+orm_texture = ExtResource("4_66te3")
+normal_enabled = true
+normal_texture = ExtResource("3_e76m7")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_80d87"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_axlnb")
+orm_texture = ExtResource("4_66te3")
+normal_enabled = true
+normal_texture = ExtResource("3_e76m7")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_brgot"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_axlnb")
+orm_texture = ExtResource("4_66te3")
+normal_enabled = true
+normal_texture = ExtResource("3_e76m7")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_btc83"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_axlnb")
+orm_texture = ExtResource("4_66te3")
+normal_enabled = true
+normal_texture = ExtResource("3_e76m7")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_w8a0p"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_axlnb")
+orm_texture = ExtResource("4_66te3")
+normal_enabled = true
+normal_texture = ExtResource("3_e76m7")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_6hcai"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_axlnb")
+orm_texture = ExtResource("4_66te3")
+normal_enabled = true
+normal_texture = ExtResource("3_e76m7")
+
+[node name="Ruinspillar0" type="Node3D" unique_id=1998879501]
+script = ExtResource("1_vipjf")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_m057c"),
+1: SubResource("ORMMaterial3D_3adin"),
+2: SubResource("ORMMaterial3D_h7hnb"),
+3: SubResource("ORMMaterial3D_80d87"),
+4: SubResource("ORMMaterial3D_brgot"),
+5: SubResource("ORMMaterial3D_btc83"),
+6: SubResource("ORMMaterial3D_w8a0p"),
+7: SubResource("ORMMaterial3D_6hcai")
+}
+hidden_geosets = {
+"Stand 1": PackedInt32Array(1, 5, 6, 7)
+}
+always_hidden = PackedInt32Array(2, 3, 4, 5, 6, 7)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=595924350 instance=ExtResource("5_vj7rb")]

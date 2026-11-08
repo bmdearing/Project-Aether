@@ -1,0 +1,187 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_388gf"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/wilds/barrenstree_diffuse.dds" id="2_0cc7a"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/wilds/barrenstree_normal.dds" id="3_xwtry"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/wilds/barrenstree_orm.dds" id="4_c85cf"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/wilds/barrenstree9.glb" id="5_ndipx"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_8gy0h"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_toeoa"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_3v5s5"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_5lfet"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_xtp87"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_7kyn0"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_5nxjr"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_mok86"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_oxhci"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_7jm6q"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_ml8jd"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_n1xp1"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_fjk53"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_ltewk"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_fic4e"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_25i7i"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_0cc7a")
+orm_texture = ExtResource("4_c85cf")
+normal_enabled = true
+normal_texture = ExtResource("3_xwtry")
+
+[node name="Barrenstree9" type="Node3D" unique_id=1054708513]
+script = ExtResource("1_388gf")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_8gy0h"),
+1: SubResource("ORMMaterial3D_toeoa"),
+2: SubResource("ORMMaterial3D_3v5s5"),
+3: SubResource("ORMMaterial3D_5lfet"),
+4: SubResource("ORMMaterial3D_xtp87"),
+5: SubResource("ORMMaterial3D_7kyn0"),
+6: SubResource("ORMMaterial3D_5nxjr"),
+7: SubResource("ORMMaterial3D_mok86"),
+8: SubResource("ORMMaterial3D_oxhci"),
+9: SubResource("ORMMaterial3D_7jm6q"),
+10: SubResource("ORMMaterial3D_ml8jd"),
+11: SubResource("ORMMaterial3D_n1xp1"),
+12: SubResource("ORMMaterial3D_fjk53"),
+13: SubResource("ORMMaterial3D_ltewk"),
+14: SubResource("ORMMaterial3D_fic4e"),
+15: SubResource("ORMMaterial3D_25i7i")
+}
+hidden_geosets = {
+"Birth": PackedInt32Array(2, 3, 10, 11, 12, 13, 14, 15),
+"Death 1": PackedInt32Array(0, 4, 5, 6),
+"Spell Eattree 1": PackedInt32Array(0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12),
+"Stand 1": PackedInt32Array(2, 3, 10, 11, 12, 13, 14, 15),
+"Stand Hit 1": PackedInt32Array(2, 3, 10, 11, 12, 13, 14, 15)
+}
+always_hidden = PackedInt32Array(4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=141928542 instance=ExtResource("5_ndipx")]

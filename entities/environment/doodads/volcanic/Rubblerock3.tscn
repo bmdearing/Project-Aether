@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_wyc8c"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/bc_environment_rubble_v4_diffuse.dds" id="2_anaoq"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/bc_environment_rubble_v4_emissive.dds" id="3_j7hgh"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/bc_environment_rubble_v4_normal.dds" id="4_bahkr"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/bc_environment_rubble_v4_orm.dds" id="5_h6wxh"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/volcanic/rubblerock3.glb" id="6_bs18t"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_klc81"]
+albedo_texture = ExtResource("2_anaoq")
+orm_texture = ExtResource("5_h6wxh")
+emission_enabled = true
+emission_texture = ExtResource("3_j7hgh")
+normal_enabled = true
+normal_texture = ExtResource("4_bahkr")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_pgcmp"]
+albedo_texture = ExtResource("2_anaoq")
+orm_texture = ExtResource("5_h6wxh")
+emission_enabled = true
+emission_texture = ExtResource("3_j7hgh")
+normal_enabled = true
+normal_texture = ExtResource("4_bahkr")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_ju00i"]
+albedo_texture = ExtResource("2_anaoq")
+orm_texture = ExtResource("5_h6wxh")
+emission_enabled = true
+emission_texture = ExtResource("3_j7hgh")
+normal_enabled = true
+normal_texture = ExtResource("4_bahkr")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_o5woc"]
+albedo_texture = ExtResource("2_anaoq")
+orm_texture = ExtResource("5_h6wxh")
+emission_enabled = true
+emission_texture = ExtResource("3_j7hgh")
+normal_enabled = true
+normal_texture = ExtResource("4_bahkr")
+
+[node name="Rubblerock3" type="Node3D" unique_id=696727224]
+script = ExtResource("1_wyc8c")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_klc81"),
+1: SubResource("ORMMaterial3D_pgcmp"),
+2: SubResource("ORMMaterial3D_ju00i"),
+3: SubResource("ORMMaterial3D_o5woc")
+}
+always_hidden = PackedInt32Array(1, 2, 3)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=782026415 instance=ExtResource("6_bs18t")]

@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_k068s"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/br_environment_crater_v1_diffuse.dds" id="2_bobmn"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/br_environment_crater_v1_normal.dds" id="3_go2hw"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/br_environment_crater_v1_orm.dds" id="4_t8rij"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/volcanic/crator4.glb" id="5_nawlu"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_su7av"]
+albedo_texture = ExtResource("2_bobmn")
+orm_texture = ExtResource("4_t8rij")
+normal_enabled = true
+normal_texture = ExtResource("3_go2hw")
+
+[node name="Crator4" type="Node3D" unique_id=414679041]
+script = ExtResource("1_k068s")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_su7av")
+}
+always_hidden = PackedInt32Array(0)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=188362265 instance=ExtResource("5_nawlu")]

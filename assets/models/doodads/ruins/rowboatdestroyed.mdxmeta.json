@@ -1,0 +1,189 @@
+{
+  "source": "rowboatdestroyed.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -2.118438034057617,
+      0.00823140013217926,
+      -1.1923865661621094
+    ],
+    "max": [
+      2.1423780670166015,
+      1.4377482147216796,
+      1.9645379791259765
+    ],
+    "height": 1.4295168145895003
+  },
+  "sequences": [
+    {
+      "name": "Stand 1",
+      "start": 0,
+      "end": 9000,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Walk 1",
+      "start": 9033,
+      "end": 18033,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Stand 2",
+      "start": 0,
+      "end": 9000,
+      "move_speed": 0,
+      "duplicate_of": "Stand 1"
+    },
+    {
+      "name": "Stand 3",
+      "start": 0,
+      "end": 9000,
+      "move_speed": 0,
+      "duplicate_of": "Stand 1"
+    },
+    {
+      "name": "Walk 2",
+      "start": 9033,
+      "end": 18033,
+      "move_speed": 0,
+      "duplicate_of": "Walk 1"
+    },
+    {
+      "name": "Stand 4",
+      "start": 0,
+      "end": 9000,
+      "move_speed": 0,
+      "duplicate_of": "Stand 1"
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "NR_water_rowboat_rig:main_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_rowboatdestroyed_diffuse.dds",
+        "normal": "ls_water_rowboatdestroyed_normal.dds",
+        "orm": "ls_water_rowboatdestroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "NR_water_rowboat_rigmain_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_rowboatdestroyed_diffuse.dds",
+        "normal": "ls_water_rowboatdestroyed_normal.dds",
+        "orm": "ls_water_rowboatdestroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "NR_water_rowboat_rigmain_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_rowboatdestroyed_diffuse.dds",
+        "normal": "ls_water_rowboatdestroyed_normal.dds",
+        "orm": "ls_water_rowboatdestroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    },
+    {
+      "index": 3,
+      "name": "NR_water_rowboat_rigmain_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ls_water_rowboatdestroyed_diffuse.dds",
+        "normal": "ls_water_rowboatdestroyed_normal.dds",
+        "orm": "ls_water_rowboatdestroyed_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_Diffuse.tif",
+        "normal": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_Normal.tif",
+        "orm": "Doodads/Northrend/Water/RowboatDestroyed/LS_Water_RowboatDestroyed_ORM.tif",
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Stand 1": true,
+        "Walk 1": true,
+        "Stand 2": true,
+        "Stand 3": true,
+        "Walk 2": true,
+        "Stand 4": true
+      }
+    }
+  ]
+}

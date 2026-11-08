@@ -74,3 +74,5 @@ mounds_per_cell = Vector2i(0, 1)
 mound_scale = 0.6
 rivers = 0
 streams = 1
+grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 5), Vector2i(6, 4)])
+field_shapes = Array[String](["rect", "blob", "zigzag", "plus"])

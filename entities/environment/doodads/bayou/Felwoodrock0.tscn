@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_m4s56"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/fw_environment_rocks_diffuse.dds" id="2_ebr4q"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/fw_environment_rocks_normal.dds" id="3_6suvf"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/bayou/fw_environment_rocks_orm.dds" id="4_geu5e"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/bayou/felwoodrock0.glb" id="5_ggtom"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_jam4w"]
+albedo_texture = ExtResource("2_ebr4q")
+orm_texture = ExtResource("4_geu5e")
+normal_enabled = true
+normal_texture = ExtResource("3_6suvf")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_qkld8"]
+albedo_texture = ExtResource("2_ebr4q")
+orm_texture = ExtResource("4_geu5e")
+normal_enabled = true
+normal_texture = ExtResource("3_6suvf")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_qqa1a"]
+albedo_texture = ExtResource("2_ebr4q")
+orm_texture = ExtResource("4_geu5e")
+normal_enabled = true
+normal_texture = ExtResource("3_6suvf")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_2lews"]
+albedo_texture = ExtResource("2_ebr4q")
+orm_texture = ExtResource("4_geu5e")
+normal_enabled = true
+normal_texture = ExtResource("3_6suvf")
+
+[node name="Felwoodrock0" type="Node3D" unique_id=2130944609]
+script = ExtResource("1_m4s56")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_jam4w"),
+1: SubResource("ORMMaterial3D_qkld8"),
+2: SubResource("ORMMaterial3D_qqa1a"),
+3: SubResource("ORMMaterial3D_2lews")
+}
+always_hidden = PackedInt32Array(1, 2, 3)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=1147371099 instance=ExtResource("5_ggtom")]

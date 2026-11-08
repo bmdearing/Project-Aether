@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_kjavl"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/deep/undermushroomtree_diffuse.dds" id="2_bryrv"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/deep/undermushroomtree_normal.dds" id="3_1j00l"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/deep/undermushroomtree_orm.dds" id="4_akfki"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/deep/outlandmushroomtree6.glb" id="5_8i867"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_xf2k2"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_bryrv")
+orm_texture = ExtResource("4_akfki")
+normal_enabled = true
+normal_texture = ExtResource("3_1j00l")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_ibul7"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_bryrv")
+orm_texture = ExtResource("4_akfki")
+normal_enabled = true
+normal_texture = ExtResource("3_1j00l")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_u0lrc"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_bryrv")
+orm_texture = ExtResource("4_akfki")
+normal_enabled = true
+normal_texture = ExtResource("3_1j00l")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_ffng8"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_bryrv")
+orm_texture = ExtResource("4_akfki")
+normal_enabled = true
+normal_texture = ExtResource("3_1j00l")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_8qs5e"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_bryrv")
+orm_texture = ExtResource("4_akfki")
+normal_enabled = true
+normal_texture = ExtResource("3_1j00l")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_mco42"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_bryrv")
+orm_texture = ExtResource("4_akfki")
+normal_enabled = true
+normal_texture = ExtResource("3_1j00l")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_wplm2"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_bryrv")
+orm_texture = ExtResource("4_akfki")
+normal_enabled = true
+normal_texture = ExtResource("3_1j00l")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_6whkt"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("2_bryrv")
+orm_texture = ExtResource("4_akfki")
+normal_enabled = true
+normal_texture = ExtResource("3_1j00l")
+
+[node name="Outlandmushroomtree6" type="Node3D" unique_id=694845528]
+script = ExtResource("1_kjavl")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_xf2k2"),
+1: SubResource("ORMMaterial3D_ibul7"),
+2: SubResource("ORMMaterial3D_u0lrc"),
+3: SubResource("ORMMaterial3D_ffng8"),
+4: SubResource("ORMMaterial3D_8qs5e"),
+5: SubResource("ORMMaterial3D_mco42"),
+6: SubResource("ORMMaterial3D_wplm2"),
+7: SubResource("ORMMaterial3D_6whkt")
+}
+hidden_geosets = {
+"Birth": PackedInt32Array(1, 5, 6, 7),
+"Death 1": PackedInt32Array(0, 2, 3, 4),
+"Spell Eattree 1": PackedInt32Array(0, 1, 2, 3, 4, 5, 6, 7),
+"Stand 1": PackedInt32Array(1, 5, 6, 7),
+"Stand Hit 1": PackedInt32Array(1, 5, 6, 7)
+}
+always_hidden = PackedInt32Array(2, 3, 4, 5, 6, 7)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=1092597297 instance=ExtResource("5_8i867")]

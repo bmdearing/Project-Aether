@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/models/MdxModel.gd" id="1_e15d0"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/ol_structures_archwayoutland_diffuse.dds" id="2_imt5b"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/ol_structures_archwayoutland_normal.dds" id="3_lhope"]
+[ext_resource type="Texture2D" path="res://assets/models/doodads/volcanic/ol_structures_archwayoutland_orm.dds" id="4_5111r"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/volcanic/outland_rockarch.glb" id="5_b5j10"]
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_ce0su"]
+albedo_texture = ExtResource("2_imt5b")
+orm_texture = ExtResource("4_5111r")
+normal_enabled = true
+normal_texture = ExtResource("3_lhope")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_md5xl"]
+albedo_texture = ExtResource("2_imt5b")
+orm_texture = ExtResource("4_5111r")
+normal_enabled = true
+normal_texture = ExtResource("3_lhope")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_0f3n5"]
+albedo_texture = ExtResource("2_imt5b")
+orm_texture = ExtResource("4_5111r")
+normal_enabled = true
+normal_texture = ExtResource("3_lhope")
+
+[sub_resource type="ORMMaterial3D" id="ORMMaterial3D_tponl"]
+albedo_texture = ExtResource("2_imt5b")
+orm_texture = ExtResource("4_5111r")
+normal_enabled = true
+normal_texture = ExtResource("3_lhope")
+
+[node name="OutlandRockarch" type="Node3D" unique_id=1128461041]
+script = ExtResource("1_e15d0")
+geoset_materials = {
+0: SubResource("ORMMaterial3D_ce0su"),
+1: SubResource("ORMMaterial3D_md5xl"),
+2: SubResource("ORMMaterial3D_0f3n5"),
+3: SubResource("ORMMaterial3D_tponl")
+}
+always_hidden = PackedInt32Array(1, 2, 3)
+idle_clip = "Stand 1"
+
+[node name="Model" type="Node3D" parent="." unique_id=251752369 instance=ExtResource("5_b5j10")]

@@ -61,3 +61,5 @@ light_energy = 0
 light_range = 8
 room_light_energy = 0
 mounds_per_cell = Vector2i(1, 3)
+grid_options = Array[Vector2i]([Vector2i(4, 4), Vector2i(5, 4), Vector2i(5, 5)])
+field_shapes = Array[String](["rect", "blob", "ring", "l"])

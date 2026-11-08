@@ -148,6 +148,7 @@ func _ready() -> void:
 	_build_layout()
 	_spawn_player()
 	_spawn_enemies()
+	_spawn_league_encounters()
 	_spawn_chests()
 	_bake_navigation()
 	randomize()
@@ -169,22 +170,30 @@ func _build_layout() -> void:
 			_roll_room_floors()
 			_plan_stairs()
 			secret = SecretRoomBuilder.plan_in_rooms(self)
+			_plan_league_sites(_league_candidates_rooms())
+			_plan_flooded_rooms()
 			for cell in graph.rooms:
 				_build_room(graph.rooms[cell])
 			_build_corridors()
+			if water:
+				water.build([], null)
 		MapLayout.Kind.OPEN_FIELD:
-			if layout.rivers + layout.streams > 0:
+			if layout.rivers + layout.streams > 0 or tileset.flooded or tileset.sea_sides > 0 or tileset.pools_per_cell.y > 0:
 				water = WaterBuilder.new(self)
 				water.plan(graph, cell_size, layout.rivers, layout.streams)
+				water.plan_sea(graph, cell_size, tileset.flooded, tileset.sea_sides, tileset.sea_band, tileset.sea_wade_slow)
 			_roll_field_terraces()
+			if water:
+				water.plan_pools(graph, cell_size, tileset.pools_per_cell, tileset.pool_radius, func(c: Vector2i) -> float: return float(room_floor.get(c, 0.0)))
 			_plan_outcrop()
+			_plan_league_sites(_league_candidates_open())
 			_terrain = TerrainBuilder.new(self, _floor_mat, _wall_mat)
 			_terrain.build_open_field(graph, cell_size)
 			if tileset.building_boundary:
 				_line_boundary_with_buildings()
 			if water:
 				water.build(tileset.water_props, _dresser)
-			if tileset.family == "forest":
+			if tileset.family == "forest" or tileset.tree_line:
 				_terrain.build_tree_line(_dresser, tileset, graph, cell_size)
 			_terrain.scatter_doodads(_dresser, tileset, graph, cell_size, layout.scatter_per_cell, _cell_to_world(graph.start_cell))
 			if secret:
@@ -195,6 +204,8 @@ func _build_layout() -> void:
 		MapLayout.Kind.STREETS:
 			streets = StreetBuilder.new(self, tileset, _dresser, _wall_mat)
 			streets.build(graph, cell_size)
+			for site in streets.league_squares:
+				league_sites.append(site)
 			if streets.secret_cell in graph.rooms:
 				secret = SecretRoomBuilder.plan_outcrop(self, _cell_to_world(streets.secret_cell), false)
 				secret.build_outcrop()
@@ -205,6 +216,7 @@ func _build_layout() -> void:
 			_terrain = TerrainBuilder.new(self, _floor_mat, _wall_mat)
 			_roll_room_floors()
 			_plan_outcrop()
+			_plan_league_sites(_league_candidates_open())
 			_terrain.build_canyon(graph, cell_size)
 			_terrain.scatter_doodads(_dresser, tileset, graph, cell_size, layout.scatter_per_cell, _cell_to_world(graph.start_cell))
 			if secret:
@@ -492,12 +504,14 @@ func capture_state() -> Dictionary:
 		"chests_opened": _opened_chest_indices(),
 		"time_of_day": atmosphere.time_of_day if atmosphere else 0.0,
 		"secret": secret.capture() if secret else {},
+		"league": _capture_league(),
 	}
 
 func _apply_restore(state: Dictionary) -> void:
 	# First: a challenge the secret room brings back is culled with the other dead.
 	if secret:
 		secret.restore(state.get("secret", {}))
+	_restore_league(state.get("league", []))
 	var dead := {}
 	for i in state.get("dead", []):
 		dead[int(i)] = true
@@ -714,6 +728,166 @@ func _plan_outcrop() -> void:
 	# Dunes hide a cave under a mesa instead.
 	if layout.kind == MapLayout.Kind.OPEN_FIELD and tileset and tileset.family == "desert":
 		secret.access = SecretRoomBuilder.Access.SINKHOLE
+
+## ---- Boundary --------------------------------------------------------------
+
+## Every cell edge with no field cell beyond it: {"cell", "dir" (Vector2i
+## out of the field), "mid" (its middle on the ground), "out", "along"
+## (Vector3), "sea" (opens onto deep water)}.
+func boundary_edges() -> Array[Dictionary]:
+	if not _edges.is_empty():
+		return _edges
+	var cells := graph.rooms.keys()
+	cells.sort()
+	for cell in cells:
+		for dir in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			if graph.rooms.has(cell + dir):
+				continue
+			var out := Vector3(dir.x, 0, dir.y)
+			_edges.append({
+				"cell": cell, "dir": dir,
+				"mid": Vector3(cell.x * cell_size, 0.0, cell.y * cell_size) + out * cell_size / 2.0,
+				"out": out, "along": Vector3(absi(dir.y), 0, absi(dir.x)),
+				"sea": water != null and water.is_sea_edge(cell, dir, graph),
+			})
+	return _edges
+var _edges: Array[Dictionary] = []
+
+## ---- League sites ----------------------------------------------------------
+## Open ground set aside in every Figment for random content that isn't built
+## yet (league mechanics, events): no doodads, hills, mounds, pillars, chests,
+## pools or secret there. Packs still stand in them; content rolled from
+## MapEncounters.LEAGUE_TABLE takes a site over. {"cell", "centre", "radius"}.
+const LEAGUE_SITES := Vector2i(1, 2)
+const LEAGUE_SITE_RADIUS := 7.0
+var league_sites: Array[Dictionary] = []
+## The encounter built on each site (same order), or null.
+var league_nodes: Array[Node3D] = []
+
+func in_league_site(pos: Vector3, margin: float = 0.0) -> bool:
+	return league_site_clearance(pos) < margin
+
+## Distance from pos to the edge of the nearest league site (negative inside).
+## Flooded maps report none: their islands rise under the sites.
+func league_site_clearance(pos: Vector3) -> float:
+	if water and water.flooded:
+		return INF
+	var best := INF
+	for site in league_sites:
+		var c: Vector3 = site["centre"]
+		best = minf(best, Vector2(pos.x - c.x, pos.z - c.z).length() - float(site["radius"]))
+	return best
+
+## Cells that may hold a site: [cell, radius, weight], bigger rooms heavier.
+func _league_candidates_rooms() -> Array:
+	var out := []
+	for cell in graph.rooms:
+		var room: MapGraph.RoomData = graph.rooms[cell]
+		if room.is_start or room.is_vault or (secret and secret.host_cell == cell):
+			continue
+		var half: Vector2 = room_half[cell]
+		if minf(half.x, half.y) < 6.0:
+			continue
+		out.append([cell, minf(LEAGUE_SITE_RADIUS, minf(half.x, half.y) - 2.0), half.x * half.y])
+	return out
+
+func _league_candidates_open() -> Array:
+	var out := []
+	for cell in graph.rooms:
+		var room: MapGraph.RoomData = graph.rooms[cell]
+		if room.is_start or room.is_vault or room.distance_from_start < 1:
+			continue
+		var c := _cell_to_world(cell)
+		if secret and secret.blocks(c):
+			continue
+		if water and water.is_wet(c, LEAGUE_SITE_RADIUS):
+			continue
+		out.append([cell, LEAGUE_SITE_RADIUS, 1.0])
+	return out
+
+## Rolls LEAGUE_SITES of the candidates, weighted, never two side by side,
+## and keeps them clear of props.
+func _plan_league_sites(candidates: Array) -> void:
+	candidates.sort_custom(func(a, b): return a[0] < b[0])
+	var want := randi_range(LEAGUE_SITES.x, LEAGUE_SITES.y)
+	while league_sites.size() < want and not candidates.is_empty():
+		var total := 0.0
+		for c in candidates:
+			total += float(c[2])
+		var r := randf() * total
+		var pick: Array = candidates[candidates.size() - 1]
+		for c in candidates:
+			r -= float(c[2])
+			if r <= 0.0:
+				pick = c
+				break
+		var cell: Vector2i = pick[0]
+		var radius: float = pick[1]
+		var centre := _cell_to_world(cell)
+		league_sites.append({"cell": cell, "centre": centre, "radius": radius})
+		if _dresser:
+			_dresser.reserve(Rect2(Vector2(centre.x, centre.z) - Vector2.ONE * radius, Vector2.ONE * radius * 2.0))
+		candidates = candidates.filter(func(c): return absi((c[0] as Vector2i).x - cell.x) + absi((c[0] as Vector2i).y - cell.y) > 1)
+
+func _is_league_cell(cell: Vector2i) -> bool:
+	for site in league_sites:
+		if site["cell"] == cell:
+			return true
+	return false
+
+## Content for each site from MapEncounters.LEAGUE_TABLE (nothing while it's
+## empty). The node gets setup_site(map, site) if it has one.
+func _spawn_league_encounters() -> void:
+	for site in league_sites:
+		var node: Node3D = null
+		if not MapEncounters.LEAGUE_TABLE.is_empty():
+			node = MapEncounters.create(MapEncounters.roll(MapEncounters.LEAGUE_TABLE), self)
+		if node:
+			add_child(node)
+			node.global_position = site["centre"]
+			if node.has_method("setup_site"):
+				node.setup_site(self, site)
+		league_nodes.append(node)
+
+func _capture_league() -> Array:
+	var out := []
+	for node in league_nodes:
+		out.append(node.capture_state() if is_instance_valid(node) and node.has_method("capture_state") else {})
+	return out
+
+func _restore_league(states: Array) -> void:
+	for i in mini(states.size(), league_nodes.size()):
+		var node := league_nodes[i]
+		if is_instance_valid(node) and node.has_method("restore_state") and states[i] is Dictionary:
+			node.restore_state(states[i])
+
+## ---- Flooded rooms (rooms layouts) -----------------------------------------
+var _flooded_rooms: Dictionary = {}
+
+func _plan_flooded_rooms() -> void:
+	if tileset == null or tileset.flooded_room_chance <= 0.0:
+		return
+	var cells := graph.rooms.keys()
+	cells.sort()
+	for cell in cells:
+		var room: MapGraph.RoomData = graph.rooms[cell]
+		if room.is_start or room.is_vault or _is_league_cell(cell) or (secret and secret.host_cell == cell):
+			continue
+		if randf() < tileset.flooded_room_chance:
+			_flooded_rooms[cell] = true
+	if not _flooded_rooms.is_empty():
+		water = WaterBuilder.new(self)
+
+## Weed and coral on a flooded room's floor.
+func _dress_flooded_room(origin: Vector3, half: Vector2) -> void:
+	var pool := tileset.water_props.filter(func(s: PackedScene): return s != null and not s.resource_path.to_lower().contains("lily"))
+	if pool.is_empty() or _dresser == null:
+		return
+	for i in randi_range(2, 4):
+		for attempt in 6:
+			var spot := origin + Vector3(randf_range(-half.x + 1.5, half.x - 1.5), 0, randf_range(-half.y + 1.5, half.y - 1.5))
+			if _dresser.place_loose(spot, pool.pick_random()):
+				break
 
 ## ---- Raised rooms ---------------------------------------------------------
 ## Rooms and canyon layouts put some rooms (basins) on a plinth RAISED_FLOOR
@@ -958,6 +1132,7 @@ func _link_terraces() -> void:
 				continue
 			var fa: float = room_floor.get(cell, 0.0)
 			var fb: float = room_floor.get(n, 0.0)
+			_link_out_of_ravine(cell, n, Vector3(d.x, 0, d.y))
 			if is_equal_approx(fa, fb):
 				continue
 			var high: Vector2i = cell if fa > fb else n
@@ -967,6 +1142,16 @@ func _link_terraces() -> void:
 			if not rect.grow(0.05).has_point(Vector2(face.x, face.z)):
 				continue  # water runs along this side
 			var along := Vector3(absf(out.z), 0, absf(out.x))
+			# Ridges and their fins close off the face's ends where the field's
+			# edge is beside it; a link there stays in the open middle.
+			var lo_shift := -0.3 * cell_size
+			var hi_shift := 0.3 * cell_size
+			var side := Vector2i(roundi(along.x), roundi(along.z))
+			var open_half := cell_size / 2.0 - TerrainBuilder.RIDGE_FIN_REACH - 1.5
+			if not (graph.rooms.has(cell + side) and graph.rooms.has(n + side)):
+				hi_shift = minf(hi_shift, open_half)
+			if not (graph.rooms.has(cell - side) and graph.rooms.has(n - side)):
+				lo_shift = maxf(lo_shift, -open_half)
 			var bank_run := 0.0
 			var bank: Dictionary = embankments.face_for(rect, Vector2(out.x, out.z)) if embankments else {}
 			if not bank.is_empty():
@@ -974,11 +1159,12 @@ func _link_terraces() -> void:
 				var spot: Array = embankments.link_spot(bank)
 				if spot.is_empty():
 					continue
-				var at: float = spot[0]
+				var centre_along := face.x if int(bank["axis"]) == 0 else face.z
+				var at: float = clampf(spot[0], centre_along + lo_shift, centre_along + hi_shift)
 				face = Vector3(at, 0, face.z) if int(bank["axis"]) == 0 else Vector3(face.x, 0, at)
 				bank_run = spot[1]
 			else:
-				var shifted := face + along * randf_range(-0.3, 0.3) * cell_size
+				var shifted := face + along * randf_range(lo_shift, hi_shift)
 				var top := shifted - out * 1.1
 				if rect.grow(-1.0).has_point(Vector2(top.x, top.z)) and not (water and water.is_wet(shifted + out * 1.1, 1.0)):
 					face = shifted
@@ -986,6 +1172,45 @@ func _link_terraces() -> void:
 			if water and water.is_wet(low, 1.0):
 				continue
 			_add_climb_link(low, Vector3(face.x, maxf(fa, fb), face.z) - out * 1.1)
+
+## A stream or river between two cells cuts both terraces back to a ravine at
+## ground level. The face-to-face links skip that side, so each raised side
+## gets its own link down into the ravine (beside the water, at a ford on a
+## river), or a terrace ringed by water would have no way up.
+func _link_out_of_ravine(a: Vector2i, b: Vector2i, a_to_b: Vector3) -> void:
+	if water == null:
+		return
+	for side in [[a, a_to_b], [b, -a_to_b]]:
+		var cell: Vector2i = side[0]
+		var out: Vector3 = side[1]
+		var top: float = room_floor.get(cell, 0.0)
+		if top <= 0.0:
+			continue
+		var rect := terrace_rect(cell)
+		var centre := _cell_to_world(cell)
+		var edge := Vector3(centre.x, 0.0, centre.z) + out * cell_size / 2.0
+		if rect.grow(0.05).has_point(Vector2(edge.x, edge.z)):
+			continue  # no water on this side
+		var along := Vector3(absf(out.z), 0, absf(out.x))
+		var reach := (rect.end.x - centre.x) if out.x > 0.0 else (centre.x - rect.position.x) if out.x < 0.0 \
+				else (rect.end.y - centre.z) if out.z > 0.0 else (centre.z - rect.position.y)
+		for attempt in 8:
+			var shift := randf_range(-0.25, 0.25) * cell_size
+			var face := Vector3(centre.x, 0.0, centre.z) + out * reach + along * shift
+			var low := face + out * 1.1
+			if water.is_wet(low, 0.0) and not water.wading_at(low):
+				continue
+			if _river_bank_between(low):
+				continue
+			_add_climb_link(low, face - out * 1.1 + Vector3.UP * top)
+			break
+
+## On a deep river away from its fords (behind its bank walls).
+func _river_bank_between(p: Vector3) -> bool:
+	for c in water.channels:
+		if c["deep"] and water._distance_to_channel(c, p) <= float(c["half"]) + 0.6 and not water._at_ford(c, water._along(c, p)):
+			return true
+	return false
 
 ## Footprints are rolled up front so corridors know where each room's walls are.
 func _roll_room_sizes() -> void:
@@ -1025,13 +1250,17 @@ func _build_room(room: MapGraph.RoomData) -> void:
 
 	if room.is_vault:
 		_build_boss_room(origin, half, open_sides)
-	elif minf(half.x, half.y) * 2.0 >= minf(PILLAR_ROOM_MIN, layout.room_size.y - 1.0) and randf() < layout.pillar_chance and not (secret and secret.host_cell == room.cell):
+	elif minf(half.x, half.y) * 2.0 >= minf(PILLAR_ROOM_MIN, layout.room_size.y - 1.0) and randf() < layout.pillar_chance and not (secret and secret.host_cell == room.cell) and not _is_league_cell(room.cell):
 		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			_add_pillar(origin + Vector3(corner.x * half.x * 0.5, 0, corner.y * half.y * 0.5))
 	if layout.cave_walls and not room.is_vault:
 		_add_outcrops(origin, half, open_sides)
+	if _flooded_rooms.has(room.cell):
+		water.add_room_sheet(Rect2(Vector2(origin.x, origin.z) - half, half * 2.0), origin.y, WaterBuilder.WADE_SLOW + 0.1)
 	if _dresser:
 		_dresser.dress(origin, half, open_sides, room.is_vault)
+	if _flooded_rooms.has(room.cell):
+		_dress_flooded_room(origin, half)
 	if tileset and tileset.room_light_energy > 0.0:
 		var fill := OmniLight3D.new()
 		fill.light_color = tileset.light_color
@@ -1347,13 +1576,17 @@ func _spawn_chests() -> void:
 	cells.sort()
 	# Streets: dead ends first (alleys are where chests hide).
 	if layout.kind == MapLayout.Kind.STREETS:
-		var dead_ends := cells.filter(func(c: Vector2i): return (graph.rooms[c] as MapGraph.RoomData).connections.size() == 1)
+		var dead_ends := cells.filter(func(c: Vector2i): return (graph.rooms[c] as MapGraph.RoomData).connections.size() == 1 and not _is_league_cell(c))
 		if dead_ends.size() >= CHEST_COUNT.x:
 			cells.assign(dead_ends)
 	var count := mini(randi_range(CHEST_COUNT.x, CHEST_COUNT.y) + _extra_chests(), cells.size())
-	for i in count:
+	var placed := 0
+	while placed < count and not cells.is_empty():
 		var cell: Vector2i = cells.pop_at(randi() % cells.size())
 		var spot := _chest_spot(cell)
+		if not spot.is_finite():
+			continue
+		placed += 1
 		var chest := TreasureChest.new()
 		chest.rotation.y = randf() * TAU
 		add_child(chest)
@@ -1366,22 +1599,28 @@ func _chest_spot(cell: Vector2i) -> Vector3:
 	var half: Vector2 = room_half.get(cell, Vector2.ONE * cell_size * 0.4)
 	# Streets: a dead end's back wall, the alley's far end.
 	var room: MapGraph.RoomData = graph.rooms.get(cell)
-	if layout.kind == MapLayout.Kind.STREETS and room and room.connections.size() == 1:
+	if layout.kind == MapLayout.Kind.STREETS and room and room.connections.size() == 1 and not _is_league_cell(cell):
 		var back := Vector2(cell - room.connections[0]).normalized()
 		return origin + Vector3(back.x, 0, back.y) * maxf(half.x - CHEST_CLEARANCE - 0.5, 0.0)
 	var corners: Array[Vector2] = [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]
 	corners.shuffle()
-	var inset := 0.75 if layout.kind == MapLayout.Kind.ROOMS else 0.35
-	for corner in corners:
-		var pos := origin + Vector3(corner.x * half.x * inset, 0, corner.y * half.y * inset)
-		if not terraces.is_empty():
-			pos.y = terrace_top(pos)
-		var rect := Rect2(Vector2(pos.x, pos.z) - Vector2.ONE * CHEST_CLEARANCE, Vector2.ONE * CHEST_CLEARANCE * 2.0)
-		if _dresser == null or not _dresser._overlaps(rect):
-			if _dresser:
-				_dresser.reserve(rect)
-			return pos
-	return origin + Vector3(half.x * 0.3, 0, 0)
+	var insets: Array[float] = [0.35, 0.55, 0.75]
+	if layout.kind == MapLayout.Kind.ROOMS:
+		insets = [0.75, 0.85]
+	for inset in insets:
+		for corner in corners:
+			var pos := origin + Vector3(corner.x * half.x * inset, 0, corner.y * half.y * inset)
+			if not terraces.is_empty() or not hills.is_empty():
+				pos.y = terrace_top(pos)
+			var rect := Rect2(Vector2(pos.x, pos.z) - Vector2.ONE * CHEST_CLEARANCE, Vector2.ONE * CHEST_CLEARANCE * 2.0)
+			if in_league_site(pos, CHEST_CLEARANCE):
+				continue
+			if _dresser == null or not _dresser._overlaps(rect):
+				if _dresser:
+					_dresser.reserve(rect)
+				return pos
+	# Nowhere free in this cell: the caller tries another.
+	return Vector3.INF
 
 ## Sits each chest on the floor once the level's colliders are in the physics world.
 func _ground_chests() -> void:
@@ -1503,7 +1742,7 @@ func _spawn_enemy(enemy: Enemy, pos: Vector3) -> void:
 	if water:
 		var cell := Vector3(roundf(pos.x / cell_size) * cell_size, pos.y, roundf(pos.z / cell_size) * cell_size)
 		pos = water.dry_point(pos, cell)
-	if not terraces.is_empty():
+	if not terraces.is_empty() or not hills.is_empty():
 		pos.y = maxf(pos.y, terrace_top(pos))
 	add_child(enemy)
 	enemy.global_position = pos
@@ -1512,10 +1751,9 @@ func _spawn_enemy(enemy: Enemy, pos: Vector3) -> void:
 
 ## Park: buildings around the field's edge instead of ridges.
 func _line_boundary_with_buildings() -> void:
-	var extent := cell_size * graph.grid_size
-	var lo := -cell_size / 2.0
-	var hi := lo + extent
-	var corners := [Vector3(lo, 0, lo), Vector3(hi, 0, lo), Vector3(hi, 0, hi), Vector3(lo, 0, hi)]
+	var lo := Vector2.ONE * -cell_size / 2.0
+	var hi := lo + Vector2(graph.dims) * cell_size
+	var corners := [Vector3(lo.x, 0, lo.y), Vector3(hi.x, 0, lo.y), Vector3(hi.x, 0, hi.y), Vector3(lo.x, 0, hi.y)]
 	var segments: Array[Dictionary] = []
 	for i in 4:
 		var from: Vector3 = corners[i]
