@@ -142,11 +142,22 @@ func _test_outdoor(style: String) -> void:
 	var links := _links(map)
 	_check(links.size() > 0, "%s has climb links (%d)" % [style, links.size()])
 	print("%s: %d raised cells, %d terraces, %d links" % [style, map.room_floor.size(), map.terraces.size(), links.size()])
-	if style != "city_downtown":
-		_test_hills(map, style)
 	_test_route(map, style)
 	_test_boundary(map, style)
 	await _test_climb(map, style, links, true)
+	if style != "city_downtown":
+		# Organic layouts can roll a small map with no room for a hill: the
+		# check takes the first of a few seeds that has some.
+		var hilly := map
+		var s := 778
+		while hilly.hills.is_empty() and s < 784:
+			await _free_map(hilly)
+			hilly = _make_map(style, s)
+			for i in 4:
+				await get_tree().physics_frame
+			s += 1
+		_test_hills(hilly, style)
+		map = hilly
 	await _free_map(map)
 
 ## Hills are solid where terrace_top() says, and gentle enough to walk.

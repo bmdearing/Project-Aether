@@ -1156,11 +1156,28 @@ blob; cells outside the shape are a crag of high ground, or open sea on a
 flooded map). Rooms, canyons and streets get extra links between
 neighbouring rooms (`loop_chance`, default 0.15-0.2) so some routes loop.
 Loops never go around a step of the start-to-Vault route, so a climb on it
-stays required. Field boundaries are built per exposed cell edge
-(`GeneratedMap.boundary_edges()`). Embankments only exist on rectangular
-fields; other outlines keep plain ledges with climb links, which stay in the
-middle of a face wherever the field's edge is beside it. Loose scatter keeps
-a 3.2 m lane clear between joined cell centres.
+stays required. Loose scatter keeps a 3.2 m lane clear between joined cell
+centres.
+**Organic open fields and canyons** (2026-11-08, `OrganicField`): the grid
+only places things; the ground's shape ignores it. Each cell's site is
+jittered off its centre (`GeneratedMap.cell_offset`, used by
+`_cell_to_world`). The ground is a signed distance field: a rounded clearing
+per site, a corridor per connection, a noisy edge, the grid's edge trimmed in
+bays (never past a site's core or a corridor's middle), and a rock wall on
+the midline between neighbouring sites that aren't connected (so clearings
+never merge into a way the graph doesn't have). Marching-squares contours of
+it place ridges (open) or cliff blocks (canyons), invisible edge walls and
+the tree line. Small gaps become heaps or contour-shaped rock outcrops,
+deep blocked ground gets heaps (open) or a mesa cap (canyons). Terraces are
+plateau polygons (contours of the raised sites, wider than their clearings)
+extruded with collision from convex pieces; `terrace_top()` reads them.
+`_link_organic_tiers()` adds one climb link per connection that steps up.
+Organic open fields without water use a carved, winding graph (68-85% of
+the grid, edge start, loops); river and shore maps keep every cell. Flooded
+island maps, the Park, rooms and streets still build on the grid
+(`boundary_edges()`, embankments on rectangular fields, face links).
+`tests/maps/debug_links.tscn -- <style> <seed>` dumps a map's heights,
+plateaus, links and blockers near the start.
 **League sites** (`GeneratedMap.league_sites`): every map keeps 1-2 open
 sites (radius up to 7 m, at a room, cell or plaza centre, never the start or
 Vault cell, never next to each other) clear of doodads, hills, mounds,

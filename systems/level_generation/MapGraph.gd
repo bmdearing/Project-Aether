@@ -40,7 +40,9 @@ var branch_stop_chance: float = BRANCH_STOP_CHANCE
 ## Open fields: the mask's shape name.
 var shape: String = "rect"
 
-static func generate(room_count: int = -1, size: Variant = GRID_SIZE, count_range: Vector2i = Vector2i(ROOM_COUNT_MIN, ROOM_COUNT_MAX), branch_stop: float = BRANCH_STOP_CHANCE, loop_chance: float = 0.0) -> MapGraph:
+## edge_start: grow from the middle of a random outer side instead of the
+## centre (open fields, so the walk crosses the map).
+static func generate(room_count: int = -1, size: Variant = GRID_SIZE, count_range: Vector2i = Vector2i(ROOM_COUNT_MIN, ROOM_COUNT_MAX), branch_stop: float = BRANCH_STOP_CHANCE, loop_chance: float = 0.0, edge_start: bool = false) -> MapGraph:
 	var graph := MapGraph.new()
 	graph._set_dims(size)
 	graph.branch_stop_chance = branch_stop
@@ -48,6 +50,14 @@ static func generate(room_count: int = -1, size: Variant = GRID_SIZE, count_rang
 		room_count = randi_range(count_range.x, count_range.y)
 	room_count = mini(room_count, graph.dims.x * graph.dims.y)
 	graph.start_cell = graph._pick_start()
+	if edge_start:
+		var d := graph.dims
+		var mids := [Vector2i(d.x / 2, 0), Vector2i(d.x / 2, d.y - 1), Vector2i(0, d.y / 2), Vector2i(d.x - 1, d.y / 2)]
+		if d.x > d.y:
+			mids = [Vector2i(0, d.y / 2), Vector2i(d.x - 1, d.y / 2)]
+		elif d.y > d.x:
+			mids = [Vector2i(d.x / 2, 0), Vector2i(d.x / 2, d.y - 1)]
+		graph.start_cell = mids[randi() % mids.size()]
 	graph._carve(room_count)
 	graph._assign_special_rooms()
 	if loop_chance > 0.0:

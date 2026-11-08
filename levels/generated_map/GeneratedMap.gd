@@ -183,8 +183,9 @@ func _build_layout() -> void:
 				water.plan(graph, cell_size, layout.rivers, layout.streams)
 				water.plan_sea(graph, cell_size, tileset.flooded, tileset.sea_sides, tileset.sea_band, tileset.sea_wade_slow)
 			_roll_field_terraces()
+			_plan_organic(false)
 			if water:
-				water.plan_pools(graph, cell_size, tileset.pools_per_cell, tileset.pool_radius, func(c: Vector2i) -> float: return float(room_floor.get(c, 0.0)))
+				water.plan_pools(graph, cell_size, tileset.pools_per_cell, tileset.pool_radius, func(c: Vector2i) -> float: return 0.0 if organic else float(room_floor.get(c, 0.0)), _pool_fits)
 			_plan_outcrop()
 			_plan_league_sites(_league_candidates_open())
 			_terrain = TerrainBuilder.new(self, _floor_mat, _wall_mat)
@@ -215,6 +216,7 @@ func _build_layout() -> void:
 		MapLayout.Kind.CANYON:
 			_terrain = TerrainBuilder.new(self, _floor_mat, _wall_mat)
 			_roll_room_floors()
+			_plan_organic(true)
 			_plan_outcrop()
 			_plan_league_sites(_league_candidates_open())
 			_terrain.build_canyon(graph, cell_size)
@@ -705,7 +707,136 @@ func _spawn_ui() -> void:
 
 ## A raised room's centre is on its raised floor.
 func _cell_to_world(cell: Vector2i) -> Vector3:
-	return Vector3(cell.x * cell_size, room_floor.get(cell, 0.0), cell.y * cell_size)
+	var off: Vector2 = cell_offset.get(cell, Vector2.ZERO)
+	return Vector3(cell.x * cell_size + off.x, room_floor.get(cell, 0.0), cell.y * cell_size + off.y)
+
+## Organic layouts keep pools on the low ground (plateaus aren't built yet,
+## so this reads their fields), well inside the walkable shape.
+func _pool_fits(p: Vector2, r: float) -> bool:
+	if organic == null:
+		return true
+	if not organic.inside(p, r + 2.0):
+		return false
+	for i in 9:
+		var q := p if i == 8 else p + Vector2.from_angle(TAU * i / 8.0) * (r + 1.5)
+		if organic.tier_sdf(q, TERRACE_STEP, room_floor) < 0.0:
+			return false
+	return true
+
+## Inside the walkable ground (always, on grid-built layouts).
+func in_field(pos: Vector3, margin: float = 0.0) -> bool:
+	return organic == null or organic.inside(Vector2(pos.x, pos.z), margin)
+
+## Organic layouts: one climb link per connection that steps up a tier, where
+## the line between the two sites meets the higher plateau's edge, or a few
+## metres to the side when that spot is out of bounds or in a river.
+func _link_organic_tiers() -> void:
+	var cells := graph.rooms.keys()
+	cells.sort()
+	for cell in cells:
+		for n in graph.rooms[cell].connections:
+			var fa := float(room_floor.get(cell, 0.0))
+			var fb := float(room_floor.get(n, 0.0))
+			if fa >= fb - 0.01:
+				continue  # linked from the lower end
+			var a: Vector2 = organic.sites[cell]
+			var b: Vector2 = organic.sites[n]
+			var dir := (b - a).normalized()
+			var side := Vector2(-dir.y, dir.x)
+			for off in [0.0, 3.0, -3.0, 6.0, -6.0, 9.0, -9.0]:
+				var a2: Vector2 = a + side * off
+				var b2: Vector2 = b + side * off
+				if _tier_at(a2) >= fb - 0.01 or _tier_at(b2) < fb - 0.01:
+					continue
+				var lo := 0.0
+				var hi := 1.0
+				for i in 18:
+					var m := (lo + hi) / 2.0
+					if _tier_at(a2.lerp(b2, m)) >= fb - 0.01:
+						hi = m
+					else:
+						lo = m
+				var edge := a2.lerp(b2, (lo + hi) / 2.0)
+				# Step off square to the plateau's edge (it can cross the line
+				# at a slant), so both ends sit clear of the wall.
+				var out := _plateau_outward(edge, fb, -dir)
+				var low := edge + out * 1.5
+				var high := edge - out * 1.5
+				if _tier_at(high) < fb - 0.01 or absf(_tier_at(low) - fa) > 0.01:
+					continue
+				if not organic.inside(low, 2.5) or not organic.inside(high, 2.5):
+					continue
+				# Clear of the plateau's actual collision, not just its outline.
+				if _in_plateau_solid(low, fa, 0.9):
+					continue
+				if water and _river_bank_between(Vector3(low.x, 0.0, low.y)):
+					continue
+				_add_climb_link(Vector3(low.x, fa, low.y), Vector3(high.x, fb, high.y))
+				break
+
+## Organic layouts: distance from p to the nearest site-to-site corridor line
+## (INF on grid-built layouts). Solid clutter keeps off these lines.
+func corridor_clearance(p: Vector2) -> float:
+	if organic == null:
+		return INF
+	var best := INF
+	for c in organic.corridors:
+		best = minf(best, OrganicField._segment_distance(p, organic.sites[c[0]], organic.sites[c[1]]))
+	return best
+
+## Outward normal of the nearest plateau edge at height `top` near p
+## (`fallback` when none is close).
+func _plateau_outward(p: Vector2, top: float, fallback: Vector2) -> Vector2:
+	var best := 3.0
+	var out := fallback
+	for t in terraces:
+		if not t.has("poly") or absf(float(t["top"]) - top) > 0.01:
+			continue
+		var poly: PackedVector2Array = t["poly"]
+		for i in poly.size():
+			var a := poly[i]
+			var b := poly[(i + 1) % poly.size()]
+			var d := OrganicField._segment_distance(p, a, b)
+			if d < best:
+				best = d
+				var along := (b - a).normalized()
+				out = Vector2(-along.y, along.x)
+	return out
+
+## Within `margin` of a collision piece of any plateau higher than `ground`.
+func _in_plateau_solid(p: Vector2, ground: float, margin: float) -> bool:
+	for t in terraces:
+		if not t.has("pieces") or float(t["top"]) <= ground + 0.01 or not (t["rect"] as Rect2).grow(margin).has_point(p):
+			continue
+		for piece in t["pieces"]:
+			if Geometry2D.is_point_in_polygon(p, piece) or OrganicField.distance_to_loop(p, piece) < margin:
+				return true
+	return false
+
+func _tier_at(p: Vector2) -> float:
+	return terrace_top(Vector3(p.x, 0.0, p.y), false, false)
+
+## Organic layouts: the walkable shape (OrganicField), or null on grid-built ones.
+var organic: OrganicField
+## cell -> Vector2 offset of its site from the cell centre (organic layouts).
+var cell_offset: Dictionary = {}
+
+## Sets up the OrganicField once the graph, water and terrace heights are
+## known: sites move off their cell centres and plateaus stop short of water.
+func _plan_organic(canyon: bool) -> void:
+	if not layout.organic:
+		return
+	organic = OrganicField.new(graph, cell_size, canyon)
+	if water:
+		organic.sea_sides = water.sea_sides
+		organic.sea_band = tileset.sea_band if tileset else 0.4
+		if not water.channels.is_empty():
+			organic.tier_cut = func(p: Vector2) -> float:
+				var best := INF
+				for c in water.channels:
+					best = minf(best, water._distance_to_channel(c, Vector3(p.x, 0.0, p.y)) - float(c["half"]) - 2.5)
+				return best
+	cell_offset = organic.offsets()
 
 func _wall_height_of(cell: Vector2i) -> float:
 	return room_wall_height.get(cell, layout.wall_height)
@@ -720,7 +851,16 @@ func _plan_outcrop() -> void:
 			continue
 		if water and water.is_wet(_cell_to_world(cell), SecretRoomBuilder.OUTCROP_CLEARANCE):
 			continue
+		# Organic layouts: room around it, so the rock never plugs the way
+		# through; dead ends first.
+		# (a dead end needs less room than a cell the way passes through).
+		if organic and not in_field(_cell_to_world(cell), SecretRoomBuilder.OUTCROP_HALF + 3.0 if room.connections.size() == 1 else SecretRoomBuilder.OUTCROP_CLEARANCE + 7.0):
+			continue
 		cells.append(cell)
+	if organic:
+		var dead_ends := cells.filter(func(c: Vector2i): return graph.rooms[c].connections.size() == 1)
+		if not dead_ends.is_empty():
+			cells = dead_ends
 	if cells.is_empty():
 		return
 	cells.sort()
@@ -802,7 +942,12 @@ func _league_candidates_open() -> Array:
 			continue
 		if water and water.is_wet(c, LEAGUE_SITE_RADIUS):
 			continue
-		out.append([cell, LEAGUE_SITE_RADIUS, 1.0])
+		var radius := LEAGUE_SITE_RADIUS
+		if organic:
+			radius = minf(radius, -organic.field_sdf(Vector2(c.x, c.z)) - 0.5)
+			if radius < 4.5:
+				continue
+		out.append([cell, radius, 1.0])
 	return out
 
 ## Rolls LEAGUE_SITES of the candidates, weighted, never two side by side,
@@ -1053,8 +1198,9 @@ var embankments: EmbankmentBuilder
 ## chests and packs onto the right level.
 func terrace_top(pos: Vector3, with_hills: bool = true, with_banks: bool = true) -> float:
 	var top := 0.0
+	var p := Vector2(pos.x, pos.z)
 	for t in terraces:
-		if (t["rect"] as Rect2).has_point(Vector2(pos.x, pos.z)):
+		if (t["rect"] as Rect2).has_point(p) and (not t.has("poly") or Geometry2D.is_point_in_polygon(p, t["poly"])):
 			top = maxf(top, float(t["top"]))
 	if with_banks and embankments:
 		top = maxf(top, embankments.height_at(Vector2(pos.x, pos.z)))
@@ -1615,6 +1761,8 @@ func _chest_spot(cell: Vector2i) -> Vector3:
 			var rect := Rect2(Vector2(pos.x, pos.z) - Vector2.ONE * CHEST_CLEARANCE, Vector2.ONE * CHEST_CLEARANCE * 2.0)
 			if in_league_site(pos, CHEST_CLEARANCE):
 				continue
+			if organic and (not in_field(pos, CHEST_CLEARANCE + 0.5) or absf(_tier_at(Vector2(pos.x, pos.z)) - origin.y) > 0.01):
+				continue
 			if _dresser == null or not _dresser._overlaps(rect):
 				if _dresser:
 					_dresser.reserve(rect)
@@ -1651,7 +1799,11 @@ func _spawn_enemies_open() -> void:
 		for i in randi_range(layout.packs_per_cell.x, layout.packs_per_cell.y):
 			var offset := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * cell_size * OPEN_PACK_SPREAD
 			var at := center + offset
-			if layout.kind == MapLayout.Kind.OPEN_FIELD and room_floor.has(cell):
+			if organic:
+				# Packs stay on their site's level and inside the ground.
+				if absf(_tier_at(Vector2(at.x, at.z)) - center.y) > 0.01 or not in_field(at, PACK_RING_RADIUS + 1.0):
+					at = center
+			elif layout.kind == MapLayout.Kind.OPEN_FIELD and room_floor.has(cell):
 				# Packs stay up on a terrace cut back from a river.
 				var r := terrace_rect(cell).grow(-PACK_RING_RADIUS - 1.0)
 				at.x = clampf(at.x, r.position.x, r.end.x)

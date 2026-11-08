@@ -46,6 +46,9 @@ func _init(map: GeneratedMap, floor_mat: Material, wall_mat: Material) -> void:
 ## ---- Dunes: one open field ------------------------------------------------
 
 func build_open_field(graph: MapGraph, cell_size: float) -> void:
+	if _map.organic:
+		_build_organic_field(graph, cell_size)
+		return
 	var extent := Vector2(graph.dims) * cell_size
 	var flooded := _map.water != null and _map.water.flooded
 	# A floor per cell (the ground shader maps by world position, so they
@@ -128,7 +131,11 @@ func _face_clearance(pos: Vector3) -> float:
 	var best := INF
 	for t in _map.terraces:
 		var r: Rect2 = t["rect"]
-		if r.has_point(p):
+		if t.has("poly"):
+			var poly: PackedVector2Array = t["poly"]
+			if r.grow(best).has_point(p) and (Geometry2D.is_point_in_polygon(p, poly) or float(t["top"]) > pos.y + 0.1):
+				best = minf(best, OrganicField.distance_to_loop(p, poly))
+		elif r.has_point(p):
 			best = minf(best, minf(minf(p.x - r.position.x, r.end.x - p.x), minf(p.y - r.position.y, r.end.y - p.y)))
 		elif float(t["top"]) > pos.y + 0.1:
 			var closest := p.clamp(r.position, r.end)
@@ -210,6 +217,9 @@ func _build_ridge_fins(graph: MapGraph, cell_size: float) -> void:
 ## Raised basins (GeneratedMap.room_floor) stand on a plinth, so the pass
 ## into one ends at a ledge to mantle; cliffs grow by the higher side's lift.
 func build_canyon(graph: MapGraph, cell_size: float) -> void:
+	if _map.organic:
+		_build_organic_canyon(graph, cell_size)
+		return
 	var half := cell_size / 2.0
 	var corners := {}
 	var done := {}
@@ -244,7 +254,7 @@ func build_canyon(graph: MapGraph, cell_size: float) -> void:
 	for c in corners.values():
 		_add_cliff_block(c["at"], Vector3(CORNER_PILLAR_SIZE, randf_range(CLIFF_HEIGHT.x, CLIFF_HEIGHT.y) * _map.layout.cliff_height_scale + float(c["lift"]), CORNER_PILLAR_SIZE), randf() * TAU)
 	_reserve_link_ends()
-	build_hills(graph, cell_size, 0.15, true)
+	build_hills(graph, cell_size, 0.22, true)
 
 ## Cliffs along a connected edge, leaving one opening somewhere along it.
 ## Returns the opening's centre.
@@ -294,6 +304,321 @@ func _add_cliff_block(pos: Vector3, size: Vector3, yaw: float) -> void:
 	body.add_child(collision)
 	cliff_count += 1
 
+## ---- Organic layouts (OrganicField) ------------------------------------------
+## The ground, the plateaus and the edge follow the field's contours instead
+## of the cell grid.
+
+## Loops of the walkable ground's edge (inside on the left), for the tree line.
+var _field_loops: Array[PackedVector2Array] = []
+## Below this perimeter a loop is a little island of blocked ground inside
+## the field: filled with rock rather than ringed with ridges.
+const ISLAND_LOOP := 70.0
+## Blocked ground deeper than this past the edge gets fill (heaps or blocks)
+## so the gaps between ridges don't show bare floor.
+const FILL_DEPTH := 9.0
+const FILL_SPACING := 11.0
+
+func _build_organic_field(graph: MapGraph, cell_size: float) -> void:
+	var org := _map.organic
+	_build_organic_floor(org)
+	_build_plateaus(org)
+	_field_loops = OrganicField.contours(org.field_sdf, org.bounds.grow(2.0), 3.0)
+	for loop in _field_loops:
+		if OrganicField.loop_length(loop) < ISLAND_LOOP:
+			_fill_island(loop, false)
+			continue
+		var travelled := 0.0
+		var next_ridge := 0.0
+		for i in loop.size():
+			var p := loop[i]
+			var q := loop[(i + 1) % loop.size()]
+			var n := OrganicField.outward(loop, i)
+			var sea := org.on_sea_line(p) and org.on_sea_line(q)
+			if travelled >= next_ridge and not sea:
+				var radius := RIDGE_RADIUS * randf_range(0.85, 1.2)
+				# Mostly past the edge: a ridge reaches ~2 m into the field.
+				var pos := Vector3(p.x + n.x * (radius - 2.0), 0.0, p.y + n.y * (radius - 2.0))
+				# A ridge across a plateau's edge would be a ramp onto it: skipped,
+				# and the plateau's own side meets the edge there.
+				if _ground_level_varies(Vector2(pos.x, pos.z), radius + 1.0):
+					next_ridge = travelled + 2.0
+				else:
+					pos.y = _map.terrace_top(Vector3(p.x - n.x * 4.5, 0.0, p.y - n.y * 4.5))
+					_add_ellipsoid(pos, radius, RIDGE_HEIGHT * randf_range(0.8, 1.15), _wall_mat if _wall_mat else _floor_mat, 0.0, true)
+					next_ridge = travelled + RIDGE_SPACING * randf_range(0.75, 1.1)
+			_edge_wall(p, q, n, 3.0)
+			travelled += p.distance_to(q)
+	_fill_blocked(org, false)
+	_map._link_organic_tiers()
+	_reserve_link_ends()
+	build_hills(graph, cell_size, 0.25, false)
+	for cell in graph.rooms:
+		var room: MapGraph.RoomData = graph.rooms[cell]
+		if room.is_start or room.is_vault:
+			continue
+		for i in randi_range(_map.layout.mounds_per_cell.x, _map.layout.mounds_per_cell.y):
+			var pos := _map._cell_to_world(cell) + Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.4, 0.4)) * cell_size
+			pos.y = 0.0
+			var radius := DUNE_MOUND_RADIUS.y * _map.layout.mound_scale
+			if not _map.in_field(pos, radius * 0.8 + 6.0):
+				continue
+			pos.y = _map.terrace_top(pos)
+			if _map.water and _map.water.is_wet(pos, radius):
+				continue
+			if _near_hill(pos, radius * 0.6) or (_map.secret and _map.secret.blocks(pos)) or _map.in_league_site(pos, radius * 0.7):
+				continue
+			if _map.corridor_clearance(Vector2(pos.x, pos.z)) < radius + 2.5:
+				continue
+			_build_mound(pos)
+
+func _build_organic_canyon(graph: MapGraph, cell_size: float) -> void:
+	var org := _map.organic
+	_build_organic_floor(org)
+	_build_plateaus(org)
+	_field_loops = OrganicField.contours(org.field_sdf, org.bounds.grow(2.0), 2.5)
+	for loop in _field_loops:
+		if OrganicField.loop_length(loop) < ISLAND_LOOP * 0.6:
+			_fill_island(loop, true)
+			continue
+		var travelled := 0.0
+		var next_block := 0.0
+		for i in loop.size():
+			var p := loop[i]
+			var q := loop[(i + 1) % loop.size()]
+			var n := OrganicField.outward(loop, i)
+			if travelled >= next_block:
+				var tangent := (q - p).normalized()
+				var depth := randf_range(CLIFF_DEPTH.x, CLIFF_DEPTH.y)
+				var length := randf_range(CLIFF_LENGTH.x, CLIFF_LENGTH.y)
+				var at := p + n * (depth / 2.0 - 0.3 + randf_range(-CLIFF_JITTER, CLIFF_JITTER) * 0.5)
+				var lift := _map.terrace_top(Vector3(p.x - n.x * 1.5, 0.0, p.y - n.y * 1.5), false, false)
+				var height := randf_range(CLIFF_HEIGHT.x, CLIFF_HEIGHT.y) * _map.layout.cliff_height_scale + lift
+				var yaw := atan2(tangent.x, tangent.y) + deg_to_rad(randf_range(-CLIFF_YAW_JITTER_DEG, CLIFF_YAW_JITTER_DEG))
+				_add_cliff_block(Vector3(at.x, 0.0, at.y), Vector3(depth, height, length), yaw)
+				next_block = travelled + CLIFF_STEP
+			_edge_wall(p, q, n, depth_of_wall())
+			travelled += p.distance_to(q)
+	_build_mass_cap(org)
+	_map._link_organic_tiers()
+	_reserve_link_ends()
+	build_hills(graph, cell_size, 0.22, true)
+
+func depth_of_wall() -> float:
+	return CLIFF_DEPTH.y + 0.5
+
+## One floor under the whole grid and a margin, so nothing past the edge
+## shows the void.
+func _build_organic_floor(org: OrganicField) -> void:
+	var r := org.bounds.grow(30.0)
+	_map._build_floor(Vector3(r.get_center().x, 0.0, r.get_center().y), r.size.x, r.size.y, 0.0, GeneratedMap.ROOM_FLOOR_COLORS[0])
+
+## An invisible no-climb wall `offset` metres out from the edge segment p-q.
+func _edge_wall(p: Vector2, q: Vector2, n: Vector2, offset: float) -> void:
+	var length := p.distance_to(q)
+	if length < 0.05:
+		return
+	var mid := (p + q) / 2.0 + n * offset
+	var body := StaticBody3D.new()
+	LedgeClimb.forbid(body)
+	body.position = Vector3(mid.x, BOUNDARY_WALL_HEIGHT / 2.0, mid.y)
+	var dir := (q - p) / length
+	body.rotation.y = atan2(dir.x, dir.y)
+	_map.add_child(body)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.0, BOUNDARY_WALL_HEIGHT, length + 1.2)
+	collision.shape = shape
+	body.add_child(collision)
+
+## A small loop of blocked ground inside the field: a boulder heap (open
+## fields) or a rock spire (canyons) filling it.
+func _fill_island(loop: PackedVector2Array, canyon: bool) -> void:
+	var c := Vector2.ZERO
+	for p in loop:
+		c += p
+	c /= loop.size()
+	var r := 0.0
+	for p in loop:
+		r = maxf(r, c.distance_to(p))
+	r = maxf(r, 1.5)
+	if not canyon and not _ground_level_varies(c, r + 1.0):
+		var ground := _map.terrace_top(Vector3(c.x, 0.0, c.y), false, false)
+		_add_ellipsoid(Vector3(c.x, ground, c.y), r + 1.0, RIDGE_HEIGHT * randf_range(0.5, 0.8), _wall_mat if _wall_mat else _floor_mat, ground, true)
+	else:
+		# A rock outcrop the island's own shape (a heap across a ledge would be
+		# a ramp onto it), standing well above the higher side.
+		var outline := loop.duplicate()
+		outline.reverse()  # the island is outside the field: wind it as an outer loop
+		var lift := 0.0
+		for p in loop:
+			lift = maxf(lift, _map.terrace_top(Vector3(p.x, 0.0, p.y), false, false))
+		var height := lift + (randf_range(CLIFF_HEIGHT.x, CLIFF_HEIGHT.y) * _map.layout.cliff_height_scale if canyon else RIDGE_HEIGHT * randf_range(0.5, 0.75))
+		_build_plateau(_grow_loop(outline, 0.6), height, true)
+
+## Deep blocked ground (past the edge, between arms of the field) gets heaps or
+## rock blocks on a jittered grid.
+func _fill_blocked(org: OrganicField, canyon: bool) -> void:
+	var r := org.bounds
+	var y := r.position.y
+	while y <= r.end.y:
+		var x := r.position.x
+		while x <= r.end.x:
+			var p := Vector2(x, y) + Vector2(randf_range(-2.5, 2.5), randf_range(-2.5, 2.5))
+			if org.field_sdf(p) > FILL_DEPTH:
+				if canyon:
+					_add_cliff_block(Vector3(p.x, 0.0, p.y), Vector3(FILL_SPACING + 2.0, randf_range(CLIFF_HEIGHT.x, CLIFF_HEIGHT.y) * _map.layout.cliff_height_scale + 2.0, FILL_SPACING + 2.0), randf() * TAU)
+				else:
+					var radius := RIDGE_RADIUS * randf_range(1.0, 1.25)
+					if not _ground_level_varies(p, radius):
+						var ground := _map.terrace_top(Vector3(p.x, 0.0, p.y), false, false)
+						_add_ellipsoid(Vector3(p.x, ground, p.y), radius, RIDGE_HEIGHT * randf_range(1.0, 1.4), _wall_mat if _wall_mat else _floor_mat, ground, true)
+			x += FILL_SPACING
+		y += FILL_SPACING
+
+## A loop pushed out by `amount` along its outward normals.
+static func _grow_loop(loop: PackedVector2Array, amount: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in loop.size():
+		out.append(loop[i] + OrganicField.outward(loop, i) * amount)
+	return out
+
+## Canyons: the rock between the basins gets a flat cap just under the cliff
+## tops, so from above (and the minimap) it reads as one mesa, not blocks.
+## Visual only: the cliffs and edge walls already keep everyone out.
+func _build_mass_cap(org: OrganicField) -> void:
+	var height := CLIFF_HEIGHT.x * _map.layout.cliff_height_scale - 0.6
+	var step := 3.0
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := org.bounds.grow(6.0)
+	var count := 0
+	var y := r.position.y
+	while y < r.end.y:
+		var x := r.position.x
+		while x < r.end.x:
+			var corners := [Vector2(x, y), Vector2(x + step, y), Vector2(x + step, y + step), Vector2(x, y + step)]
+			var blocked := true
+			for c in corners:
+				if org.field_sdf(c) < 2.5 or _map.terrace_top(Vector3(c.x, 0.0, c.y), false, false) > height - 1.0:
+					blocked = false
+					break
+			if blocked:
+				var v: Array[Vector3] = []
+				for c in corners:
+					v.append(Vector3(c.x, height, c.y))
+				_tri(st, v[0], v[1], v[2], Vector3.UP, true)
+				_tri(st, v[0], v[2], v[3], Vector3.UP, true)
+				count += 1
+			x += step
+		y += step
+	if count == 0:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "MesaCap"
+	mi.mesh = st.commit()
+	mi.material_override = _wall_mat
+	_map.add_child(mi)
+
+## Raised ground as extruded plateau polygons, one set per height.
+func _build_plateaus(org: OrganicField) -> void:
+	var tops: Array[float] = []
+	for cell in _map.room_floor:
+		var t := float(_map.room_floor[cell])
+		if t > 0.0 and not tops.has(t):
+			tops.append(t)
+	tops.sort()
+	for top in tops:
+		var fn := func(p: Vector2) -> float: return org.tier_sdf(p, top, _map.room_floor)
+		for loop in OrganicField.contours(fn, org.bounds, 2.5):
+			# Holes (wound the other way) are filled: the outer loop's block covers them.
+			if OrganicField.signed_area(loop) > 0.0 or loop.size() < 3:
+				continue
+			_build_plateau(loop, top)
+
+## A block from below the ground up to `top` over the loop: top paved with the
+## floor material, sides with the wall material, collision from convex pieces.
+## rock: an unclimbable outcrop instead (rock top, not walkable ground).
+func _build_plateau(loop: PackedVector2Array, top: float, rock: bool = false) -> void:
+	var tris := Geometry2D.triangulate_polygon(loop)
+	if tris.is_empty():
+		return
+	var lo := loop[0]
+	var hi := loop[0]
+	for p in loop:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var pieces := Geometry2D.decompose_polygon_in_convex(loop)
+	if not rock:
+		_map.terraces.append({"rect": Rect2(lo, hi - lo), "top": top, "poly": loop, "pieces": pieces})
+	var body := StaticBody3D.new()
+	body.name = "Rock" if rock else "Plateau"
+	if rock:
+		LedgeClimb.forbid(body)
+	_map.add_child(body)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in range(0, tris.size(), 3):
+		var pa: Vector2 = loop[tris[k]]
+		var pb: Vector2 = loop[tris[k + 1]]
+		var pc: Vector2 = loop[tris[k + 2]]
+		_tri(st, Vector3(pa.x, top, pa.y), Vector3(pb.x, top, pb.y), Vector3(pc.x, top, pc.y), Vector3.UP, true)
+	var top_mesh := st.commit()
+	var sides := SurfaceTool.new()
+	sides.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bottom := -0.5
+	for i in loop.size():
+		var a := loop[i]
+		var b := loop[(i + 1) % loop.size()]
+		var d := (b - a).normalized()
+		var n := Vector3(-d.y, 0.0, d.x)
+		var v0 := Vector3(a.x, bottom, a.y)
+		var v1 := Vector3(b.x, bottom, b.y)
+		var v2 := Vector3(b.x, top, b.y)
+		var v3 := Vector3(a.x, top, a.y)
+		_tri(sides, v0, v1, v2, n, false)
+		_tri(sides, v0, v2, v3, n, false)
+	sides.commit(top_mesh)
+	var mi := MeshInstance3D.new()
+	mi.mesh = top_mesh
+	if _floor_mat and not rock:
+		mi.set_surface_override_material(0, _floor_mat)
+	elif _wall_mat:
+		mi.set_surface_override_material(0, _wall_mat)
+	if _wall_mat:
+		mi.set_surface_override_material(1, _wall_mat)
+	body.add_child(mi)
+	for piece in pieces:
+		var pts := PackedVector3Array()
+		for p in piece:
+			pts.append(Vector3(p.x, bottom, p.y))
+			pts.append(Vector3(p.x, top, p.y))
+		var shape := ConvexPolygonShape3D.new()
+		shape.points = pts
+		var collision := CollisionShape3D.new()
+		collision.shape = shape
+		body.add_child(collision)
+
+## True when the ground within `radius` of p isn't all one height (it reaches
+## across a plateau's edge).
+func _ground_level_varies(p: Vector2, radius: float) -> bool:
+	var h := _map.terrace_top(Vector3(p.x, 0.0, p.y), false, false)
+	for i in 12:
+		var q := p + Vector2.from_angle(TAU * i / 12.0) * radius
+		if absf(_map.terrace_top(Vector3(q.x, 0.0, q.y), false, false) - h) > 0.01:
+			return true
+	return false
+
+## Adds triangle a-b-c to st facing `facing` (Godot's front faces wind
+## clockwise, so the order is chosen from the triangle's own normal).
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, facing: Vector3, uv: bool) -> void:
+	var front := (c - a).cross(b - a)
+	var order := [a, b, c] if front.dot(facing) >= 0.0 else [a, c, b]
+	for v in order:
+		st.set_normal(facing)
+		if uv:
+			st.set_uv(Vector2(v.x, v.z) * 0.25)
+		st.add_vertex(v)
+
 ## ---- Shared ----------------------------------------------------------------
 
 ## A raised round platform with ramps on two opposite sides, for the boss.
@@ -320,6 +645,24 @@ func build_dais(centre: Vector3, height: float, material: Material) -> Vector3:
 	var slope := atan2(height, DAIS_RAMP_LENGTH)
 	var ramp_len := sqrt(DAIS_RAMP_LENGTH * DAIS_RAMP_LENGTH + height * height) + 0.6
 	var yaw0 := randf() * TAU
+	if _map.organic:
+		# Ramps land on the Vault's own ground, inside the field: both if any
+		# turn allows it, else the turn with the roomiest one.
+		var best := -INF
+		var best_yaw := yaw0
+		for k in 24:
+			var yaw := yaw0 + PI * k / 24.0
+			var score := 0.0
+			for s in [0.0, PI]:
+				var foot := centre + Vector3(sin(yaw + s), 0, cos(yaw + s)) * (DAIS_RADIUS + DAIS_RAMP_LENGTH + 1.5)
+				var room := -_map.organic.field_sdf(Vector2(foot.x, foot.z))
+				if absf(_map.terrace_top(foot, false, false) - centre.y) > 0.01:
+					room = -10.0
+				score += 100.0 if room > 2.0 else room
+			if score > best:
+				best = score
+				best_yaw = yaw
+		yaw0 = best_yaw
 	for i in 2:
 		var yaw := yaw0 + PI * i
 		var out := Vector3(sin(yaw), 0, cos(yaw))
@@ -352,6 +695,24 @@ func build_tree_line(dresser: RoomDresser, tileset: MapTileset, graph: MapGraph,
 	var trees := tileset.floor_props.filter(func(s: PackedScene): return s != null and s.resource_path.get_file().to_lower().contains("tree"))
 	if trees.is_empty():
 		return
+	if _map.organic:
+		for loop in _field_loops:
+			if OrganicField.loop_length(loop) < 80.0:
+				continue
+			var travelled := 0.0
+			var next_at := 0.0
+			for i in loop.size():
+				var p := loop[i]
+				var seg := p.distance_to(loop[(i + 1) % loop.size()])
+				if travelled >= next_at and not _map.organic.on_sea_line(p):
+					var at2 := p - OrganicField.outward(loop, i) * randf_range(3.5, 6.5)
+					var pos := Vector3(at2.x, 0.0, at2.y)
+					if _map.organic.inside(at2, 3.0):
+						pos.y = _map.terrace_top(pos)
+						dresser.place_loose(pos, trees.pick_random())
+					next_at = travelled + TREE_LINE_SPACING * randf_range(0.7, 1.3)
+				travelled += seg
+		return
 	var half := cell_size / 2.0
 	for e in _map.boundary_edges():
 		if e["sea"]:
@@ -376,10 +737,15 @@ func scatter_doodads(dresser: RoomDresser, tileset: MapTileset, graph: MapGraph,
 	for cell in graph.rooms:
 		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
 			if graph.has_connection(cell, cell + d):
-				var a := Vector2(cell) * cell_size
-				var b := Vector2(cell + d) * cell_size
-				var lo := a.min(b) - Vector2.ONE * SCATTER_LANE / 2.0
-				dresser.reserve(Rect2(lo, b.max(a) + Vector2.ONE * SCATTER_LANE / 2.0 - lo))
+				var wa := _map._cell_to_world(cell)
+				var wb := _map._cell_to_world(cell + d)
+				var a := Vector2(wa.x, wa.z)
+				var b := Vector2(wb.x, wb.z)
+				# The lane in short squares, so a slanted one stays narrow.
+				var steps := maxi(1, int(a.distance_to(b) / SCATTER_LANE))
+				for s in steps + 1:
+					var c := a.lerp(b, float(s) / steps)
+					dresser.reserve(Rect2(c - Vector2.ONE * SCATTER_LANE / 2.0, Vector2.ONE * SCATTER_LANE))
 	var pool: Array = []
 	pool.append_array(tileset.clusters)
 	pool.append_array(tileset.floor_props)
@@ -396,11 +762,15 @@ func scatter_doodads(dresser: RoomDresser, tileset: MapTileset, graph: MapGraph,
 			continue
 		var centre := _map._cell_to_world(cell)
 		for i in randi_range(count_range.x, count_range.y):
-			for attempt in 6:
+			for attempt in 10:
 				var offset := Vector3(randf_range(-max_off, max_off), 0, randf_range(-max_off, max_off))
 				if offset.length() < SCATTER_MIN_FROM_CENTRE or (centre + offset).distance_to(spawn) < SCATTER_MIN_FROM_SPAWN:
 					continue
 				var at := centre + offset
+				at.y = 0.0
+				# Organic layouts: inside the ground and not across a ledge.
+				if _map.organic and (not _map.in_field(at, 1.5) or _face_clearance(at) < 1.5):
+					continue
 				at.y = _map.terrace_top(at)
 				var scene: PackedScene = pool.pick_random()
 				if sea and _map.water.in_sea(at, at.y):
@@ -479,27 +849,37 @@ func build_hills(graph: MapGraph, cell_size: float, spread: float, cliffs: bool)
 			continue
 		var centre := _map._cell_to_world(cell)
 		for i in randi_range(_map.layout.hills_per_cell.x, _map.layout.hills_per_cell.y):
-			var pos := centre + Vector3(randf_range(-spread, spread), 0.0, randf_range(-spread, spread)) * cell_size
-			pos.y = _map.terrace_top(pos, false)
-			var footprint := randf_range(HILL_FOOTPRINT.x, HILL_FOOTPRINT.y) * _map.layout.hill_scale
-			var room_left := _face_clearance(pos) - 1.5
-			if cliffs:
-				room_left = minf(room_left, cell_size / 2.0 - maxf(absf(pos.x - centre.x), absf(pos.z - centre.z)) - CLIFF_DEPTH.y - 1.0)
-			footprint = minf(footprint, room_left)
-			footprint = minf(footprint, Vector2(pos.x - start.x, pos.z - start.z).length() - 5.0)
-			footprint = minf(footprint, Vector2(pos.x - vault.x, pos.z - vault.z).length() - DAIS_RADIUS - DAIS_RAMP_LENGTH - 1.5)
-			footprint = minf(footprint, _link_clearance(pos) - 1.0)
-			footprint = minf(footprint, _map.league_site_clearance(pos) - 1.0)
-			if _map.secret and _map.secret.access != SecretRoomBuilder.Access.CRACKED:
-				footprint = minf(footprint, Vector2(pos.x - _map.secret.centre.x, pos.z - _map.secret.centre.z).length() - SecretRoomBuilder.OUTCROP_CLEARANCE)
-			for other in _map.hills:
-				footprint = minf(footprint, (Vector2(pos.x, pos.z) - other["centre"]).length() - float(other["footprint"]) * 0.8)
-			if footprint < HILL_MIN_FOOTPRINT * _map.layout.hill_scale:
-				continue
-			if _map.water and _map.water.is_wet(pos, footprint + 1.0):
-				continue
-			var height := minf(randf_range(HILL_HEIGHT.x, HILL_HEIGHT.y) * _map.layout.hill_scale, footprint * HILL_MAX_RISE)
-			_add_hill(pos, footprint, height)
+			# Organic ground is tighter: a few tries per hill.
+			for attempt in (4 if _map.organic else 1):
+				var pos := centre + Vector3(randf_range(-spread, spread), 0.0, randf_range(-spread, spread)) * cell_size
+				pos.y = _map.terrace_top(pos, false)
+				# A hill's collider is a big sphere sunk under its cap: on a
+				# plateau it would bulge out past the plateau's edge below.
+				if _map.organic and pos.y > 0.01:
+					continue
+				var footprint := randf_range(HILL_FOOTPRINT.x, HILL_FOOTPRINT.y) * _map.layout.hill_scale
+				var room_left := _face_clearance(pos) - 1.5
+				if _map.organic:
+					# Clear of the edge's ridges or cliffs (they reach ~7 m in).
+					room_left = minf(room_left, -_map.organic.field_sdf(Vector2(pos.x, pos.z)) - (1.5 if cliffs else 3.5))
+				elif cliffs:
+					room_left = minf(room_left, cell_size / 2.0 - maxf(absf(pos.x - centre.x), absf(pos.z - centre.z)) - CLIFF_DEPTH.y - 1.0)
+				footprint = minf(footprint, room_left)
+				footprint = minf(footprint, Vector2(pos.x - start.x, pos.z - start.z).length() - 5.0)
+				footprint = minf(footprint, Vector2(pos.x - vault.x, pos.z - vault.z).length() - DAIS_RADIUS - DAIS_RAMP_LENGTH - 1.5)
+				footprint = minf(footprint, _link_clearance(pos) - 1.0)
+				footprint = minf(footprint, _map.league_site_clearance(pos) - 1.0)
+				if _map.secret and _map.secret.access != SecretRoomBuilder.Access.CRACKED:
+					footprint = minf(footprint, Vector2(pos.x - _map.secret.centre.x, pos.z - _map.secret.centre.z).length() - SecretRoomBuilder.OUTCROP_CLEARANCE)
+				for other in _map.hills:
+					footprint = minf(footprint, (Vector2(pos.x, pos.z) - other["centre"]).length() - float(other["footprint"]) * 0.8)
+				if footprint < HILL_MIN_FOOTPRINT * _map.layout.hill_scale:
+					continue
+				if _map.water and _map.water.is_wet(pos, footprint + 1.0):
+					continue
+				var height := minf(randf_range(HILL_HEIGHT.x, HILL_HEIGHT.y) * _map.layout.hill_scale, footprint * HILL_MAX_RISE)
+				_add_hill(pos, footprint, height)
+				break
 
 func _near_hill(pos: Vector3, margin: float) -> bool:
 	for h in _map.hills:

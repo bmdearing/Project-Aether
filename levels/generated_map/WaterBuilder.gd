@@ -327,7 +327,7 @@ func _sheet_mesh(rect: Rect2, y: float, fade: Vector2) -> MeshInstance3D:
 
 ## `count` pools inside `cell` (on its own ground level), clear of the cell
 ## centre (packs, league sites), the start, the Vault and channels.
-func plan_pools(graph: MapGraph, cell_size: float, per_cell: Vector2i, radius: Vector2, ground_of: Callable) -> void:
+func plan_pools(graph: MapGraph, cell_size: float, per_cell: Vector2i, radius: Vector2, ground_of: Callable, fits: Callable = Callable()) -> void:
 	if per_cell.y <= 0:
 		return
 	var cells := graph.rooms.keys()
@@ -336,7 +336,8 @@ func plan_pools(graph: MapGraph, cell_size: float, per_cell: Vector2i, radius: V
 		var room: MapGraph.RoomData = graph.rooms[cell]
 		if room.is_start or room.is_vault:
 			continue
-		var centre := Vector2(cell) * cell_size
+		var site: Vector3 = _map.call(&"_cell_to_world", cell)
+		var centre := Vector2(site.x, site.z)
 		for i in randi_range(per_cell.x, per_cell.y):
 			var r := randf_range(radius.x, radius.y)
 			var reach := cell_size / 2.0 - r - 2.0
@@ -348,6 +349,8 @@ func plan_pools(graph: MapGraph, cell_size: float, per_cell: Vector2i, radius: V
 					continue
 				var at := Vector3(p.x, 0.0, p.y)
 				if is_wet(at, r + 1.5):
+					continue
+				if fits.is_valid() and not fits.call(p, r):
 					continue
 				pools.append({"centre": p, "radius": r, "surface": float(ground_of.call(cell)) + SHEET_Y})
 				break

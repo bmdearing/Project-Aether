@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-11-08 — Organic open fields and canyons (user)
+
+The user clarified the 2026-11-07 ask: open maps "feel like squares and generate similarly... like chunks in Minecraft", where PoE maps have unique shapes. Everything was still built on the 28 m cell grid: square borders, ridge lines along cell edges, box terraces, straight canyon walls. The grid L/T/plus outlines from yesterday were still made of squares.
+- **`OrganicField`** (`levels/generated_map/OrganicField.gd`): the MapGraph still places packs, the start and the Vault, but each cell's site is jittered off its centre. The ground is the union of a rounded clearing per site and a corridor per connection, with a noisy edge (a signed distance field). The grid's edge is trimmed in big slow bays but never cuts a site's core or a corridor's middle. Marching-squares contours give the outline.
+- **Open fields** (all but flooded maps and the Park): ridges, edge walls and the tree line follow the outline. Small enclosed gaps become a rock heap, or a rock outcrop extruded from the gap's own shape when it sits on a ledge. Deep blocked ground is filled with heaps. Open fields with no rivers, streams or sea now use a winding carved graph over 68-85% of the grid (start at an edge, loops) instead of every cell. River and shore maps keep every cell (channels need full rows) and get their shape from the outline and gaps.
+- **Terraces** are organic plateau polygons (contours of the raised sites) extruded with a floor-textured top and rock sides, with convex-piece collision. `terrace_top()` reads polygons. One climb link per connection that steps up, where the line between the sites meets the plateau edge (or beside it). Ridges that would straddle a ledge are skipped. Embankments are rectangular-field only, so organic maps don't use them.
+- **Canyons**: rounded basins and narrower winding passes, cliff blocks along the outline, rock spires for small gaps, and a flat mesa cap over the rock between basins (visual only), instead of a grid of blocks.
+- The boss dais turns so its ramps land on the Vault's own ground. Packs, chests, pools, hills, mounds, scatter and league sites stay inside the ground and on one level.
+- Unchanged: dungeons (rooms), streets, flooded island maps and the Park.
+- Found while testing: a rock wall now runs halfway between neighbouring sites that aren't connected. Without it, close clearings merged into a shortcut the graph doesn't have (it bypassed Badlands' required climb). Plateaus are wider than their clearing (no walk-around ring) but stay out of lower neighbours' cores and the Vault's dais area. The secret rock goes to dead ends, or only very roomy through-cells. Ridges sit mostly past the edge (about 2 m into the field, not 7). Hills stay off plateaus: a hill's sphere collider bulged out past the plateau edge at ground level and swallowed the navmesh there.
+
 ## 2026-11-08 — Fewer WC3 sounds: block, evade, map ambience (user)
 
 The user found some WC3 sounds out of place, including the evade and block sounds.
