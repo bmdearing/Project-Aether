@@ -208,6 +208,8 @@ func _refresh() -> void:
 	var cost: int = _resolver.cost_of(target, _craft, family(), outcome_count()) if target else 0
 	var focus := CraftingResolver.focus_multiplier(_craft, family())
 	_cost.text = ("Cost: %d residue   (this item's multiplier x%.2f%s)" % [cost, CraftingResolver.cost_multiplier(target), ", focused x%.0f" % focus if focus > 1.0 else ""]) if target else "Cost: -"
+	if target and Residue.is_free():
+		_cost.text += "   - free in Dev mode"
 	_refresh_payment(cost)
 	if target is Slate:
 		_card.display_slate(target as Slate)
@@ -273,7 +275,7 @@ func _refresh_payment(cost: int) -> void:
 		return
 	# Caps first: a SpinBox clamps on assignment and starts with a max of 100.
 	for pool in _spins:
-		(_spins[pool] as SpinBox).max_value = float(mini(Residue.amount(pool), cost))
+		(_spins[pool] as SpinBox).max_value = float(cost if Residue.is_free() else mini(Residue.amount(pool), cost))
 	var auto := _resolver.auto_payment(item(), _craft, family(), outcome_count())
 	var total := 0
 	for pool in _spins:

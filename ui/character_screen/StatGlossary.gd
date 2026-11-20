@@ -32,7 +32,7 @@ const FLAT_DECIMALS := {"mana_regen": 1, "ward_delay_reduction": 1, "life_regen_
 const EXPLAIN := {
 	"strength": "Strength: +1% increased Weapon Damage and +4 maximum Life per point. Weapons and Armour can need a minimum Strength to equip.",
 	"agility": "Agility: +1% increased Attack Speed, +1% increased Evasion and +1% increased Critical Strike Chance per point. Some gear needs a minimum Agility.",
-	"intellect": "Intellect: +1% increased Spell Damage, +0.5% increased Ward and +3 maximum Mana per point. Some gear needs a minimum Intellect.",
+	"intellect": "Intellect: +1% increased Spell Damage and +3 maximum Mana per point. Some gear needs a minimum Intellect.",
 	"flat_life": "Added to maximum Life (with Strength's Life) before % increased Life multiplies the total.",
 	"life_increased": "Multiplies maximum Life. All % increased Life you have is added together first.",
 	"life_regen_flat": "Life recovered every second, added to your base regeneration. % increased Life Regeneration multiplies the total.",
@@ -49,7 +49,7 @@ const EXPLAIN := {
 	"flat_accuracy": "Added to your Accuracy Rating (base by level plus Agility's) before % increased Accuracy multiplies it. Accuracy lowers the chance enemies evade your weapon attacks.",
 	"increased_accuracy": "Multiplies your total Accuracy Rating. All % increased Accuracy is added together.",
 	"increased_evasion": "Multiplies your total Evasion. Evasion gives a chance to Dodge attack hits entirely (up to 65%) and to Deflect hits for reduced damage (up to 75%).",
-	"flat_ward": "Added to your Ward pool before % increased Ward (and Intellect's) multiplies it. Ward absorbs damage of every type before Life and recharges after a short delay.",
+	"flat_ward": "Added to your Ward pool before % increased Ward multiplies it. Ward absorbs damage of every type before Life and recharges after a short delay.",
 	"increased_ward": "Multiplies your Ward pool.",
 	"ward_recovery_increased": "Ward refills faster once it starts recharging.",
 	"ward_delay_reduction": "Ward starts recharging this many seconds sooner after you take damage.",

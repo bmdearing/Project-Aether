@@ -32,13 +32,21 @@ static func add(pool: StringName, gain: int) -> int:
 		EventBus.residue_changed.emit(pool, after - before, after)
 	return after - before
 
+## Dev mode crafts for free: costs still show, but nothing is checked or
+## taken. Headless runs (tests) always pay, so cost tests hold in Dev mode.
+static func is_free() -> bool:
+	return Dev.enabled and DisplayServer.get_name() != "headless"
+
 static func can_pay(payment: Dictionary) -> bool:
 	for pool in payment:
-		if int(payment[pool]) < 0 or amount(pool) < int(payment[pool]):
+		if int(payment[pool]) < 0 or (amount(pool) < int(payment[pool]) and not is_free()):
 			return false
 	return true
 
 static func pay(payment: Dictionary) -> void:
+	if is_free():
+		EventBus.residue_spent.emit(payment)
+		return
 	for pool in payment:
 		var spent := int(payment[pool])
 		if spent > 0:

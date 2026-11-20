@@ -33,6 +33,10 @@ signal ward_depleted(target: Node)
 signal ward_restored(target: Node, amount: float)
 
 signal player_died
+## An enemy's hit rolled a crit (Enemy.roll_crit()); amount is the crit damage.
+signal enemy_crit_rolled(enemy: Node, amount: float)
+## The player took a crit or dropped into low Life (HurtDistortion).
+signal player_hurt_badly(player: Node)
 
 signal ability_cast(caster: Node, ability: Ability)
 signal ability_cast_failed(caster: Node, ability: Ability, reason: String)

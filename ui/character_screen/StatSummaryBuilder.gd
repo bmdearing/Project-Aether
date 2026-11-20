@@ -15,9 +15,9 @@ const STAT_TOOLTIPS := {
 	# "Evasion Rating" is built live in _evasion_tooltip() - it shows the derived percentages.
 	"Max Health": "Your Life: 32 base, +8 per level, Strength's +4 per point and flat Life, all multiplied by % increased Life. You die when it runs out. Ward takes damage before it.",
 	"Life Regen": "Life recovered per second: 0.5% of maximum Life plus flat regeneration, multiplied by % increased Life Regeneration.",
-	"Max Ward": "Absorbs damage of every type before Life, and refills after a short time without being hit. Comes from Ward on gear, multiplied by % increased Ward and Intellect (0.5% per point).",
+	"Max Ward": "Absorbs damage of every type before Life, and refills after a short time without being hit. Comes from Ward on gear, multiplied by % increased Ward.",
 	"Armor": "Reduces Physical hits by Armour / (Armour + 30 x the hit), so it stops small hits better than big ones.",
-	"Intellect": "Intellect: +1% increased Spell Damage, +0.5% increased Ward and +3 Mana per point. Gear can need a minimum Intellect.",
+	"Intellect": "Intellect: +1% increased Spell Damage and +3 Mana per point. Gear can need a minimum Intellect.",
 	"Spell Damage": "% increased spell damage from Intellect (1% per point), added to your other % increased spell damage.",
 	"Max Mana": "Spent on spells and auras. Intellect gives +3 per point.",
 	"Mana Regen": "Mana recovered per second.",

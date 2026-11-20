@@ -29,7 +29,7 @@ const FAMILY := {
 	"Lever Action Rifle": &"rifle", "Machine Gun": &"rifle",
 	"Pump Action Shotgun": &"rifle", "Loaded Shotgun": &"rifle",
 	"Bow": &"bow", "Longbow": &"bow", "Shortbow": &"bow",
-	"Crossbow": &"rifle",
+	"Crossbow": &"rifle", "Grenade Launcher": &"rifle",
 	"Throwing Knife": &"thrown", "Throwing Axe": &"thrown", "Javelin": &"thrown", "Grenade": &"thrown",
 }
 
@@ -109,10 +109,12 @@ static func build(weapon: Weapon) -> Node3D:
 	elif BOW_SIZE.has(t):
 		forward_authored = false
 		_build_bow(inner, BOW_SIZE[t][0], BOW_SIZE[t][1])
-	elif t == "Crossbow":
+	elif t == "Crossbow" or t == "Grenade Launcher":
 		_mount_pack(inner, "Crossbow", 0.42, Basis.IDENTITY, Vector3(0, 0.05, 0.02))
 		inner.set_meta("offhand_grip", Vector3(0, 0.0, -0.18))
 		inner.set_meta("muzzle", Vector3(0, 0.07, -0.2))
+		if t == "Grenade Launcher":
+			_build_launcher_tube(inner, accent)
 	else:
 		match t:
 			"Service Pistol": _build_pistol(inner)
@@ -431,6 +433,23 @@ static func _build_grenade(root: Node3D, accent: Color) -> void:
 	_sphere(root, 0.055, Vector3(0, 0.05, 0), &"darksteel")
 	_cyl(root, 0.018, 0.022, 0.03, Vector3(0, 0.115, 0), &"brass")
 	_glow_orb(root, Vector3(0, 0.14, 0), 0.01, accent)
+
+## Placeholder for the Grenade Launcher: a short wide iron tube with brass
+## bands on the crossbow's tray, a grenade showing in its mouth.
+static func _build_launcher_tube(root: Node3D, accent: Color) -> void:
+	_cyl(root, 0.042, 0.042, 0.3, Vector3(0, 0.085, -0.08), &"darksteel", Vector3(90, 0, 0))
+	for z in [-0.215, -0.08, 0.05]:
+		_cyl(root, 0.047, 0.047, 0.02, Vector3(0, 0.085, z), &"brass", Vector3(90, 0, 0))
+	_sphere(root, 0.034, Vector3(0, 0.085, -0.215), &"darksteel")
+	_glow_orb(root, Vector3(0, 0.085, -0.245), 0.008, accent)
+
+## The round a Grenade Launcher fires (Projectile.model), grip space.
+static func build_launcher_round(accent: Color) -> Node3D:
+	var root := Node3D.new()
+	_sphere(root, 0.06, Vector3.ZERO, &"darksteel")
+	_cyl(root, 0.02, 0.024, 0.03, Vector3(0, 0.065, 0), &"brass")
+	_glow_orb(root, Vector3(0, 0.09, 0), 0.014, accent)
+	return root
 
 static func _build_fallback_blade(root: Node3D, accent: Color) -> void:
 	_box(root, Vector3(0.05, 0.42, 0.012), Vector3(0, 0.27, 0), &"steel")

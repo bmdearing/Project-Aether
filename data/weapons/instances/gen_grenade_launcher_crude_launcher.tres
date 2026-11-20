@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_idyxw"]
+[ext_resource type="Script" path="res://data/weapons/weapon.gd" id="2_pbw2h"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_my543"]
+
+[sub_resource type="Resource" id="Resource_ub6g5"]
+script = ExtResource("1_idyxw")
+description = "+12% increased Explosive damage"
+stat_key = "increased_explosive_damage"
+value = 12.0
+is_implicit = true
+display_name = "Explosive Damage"
+
+[resource]
+script = ExtResource("2_pbw2h")
+weapon_type = "Grenade Launcher"
+base_damage_min = 9.0
+base_damage_max = 13.0
+rolled_base_damage = 0.0
+honed = false
+native_damage_type = 2
+infused_damage_type = -1
+is_two_handed = true
+is_ranged = true
+ammo_type = 5
+magazine_size = 1
+fire_mode = 5
+pellet_count = 1
+pellet_spread_degrees = 0.0
+fire_rate = 0.0
+cycle_time = 2.5
+reload_time = 0.0
+reload_per_shell = false
+skill_ids = Array[String]([])
+is_main_hand = true
+is_offhand = false
+is_conduit = false
+conduit_stance_type = ""
+spell_page_tag = ""
+unleash_copy_count = 0
+spell_page_modifier = ""
+stance_buff = ""
+item_id = "gen_grenade_launcher_crude_launcher"
+display_name = "Crude Launcher"
+rarity = 0
+equip_slot = 4
+max_sockets = 2
+sockets = 0
+socketed = Array[ExtResource("3_my543")]([])
+quality = 0
+quality_cap_bonus = 0
+craft_count = 0
+sockets_rolled = false
+tolerance = 0
+tolerance_max = 0
+item_type = &""
+affixes = Array[ExtResource("1_idyxw")]([SubResource("Resource_ub6g5")])
+flavor_text = "Explosive Rounds"
+unique_id = ""
+perks = {}
+is_corrupted = false
+is_craftable = true
+mark = 0
+item_level = 1
+base_line_id = "grenade_launcher_line1"
+base_level = 0
+stat_requirement = 0
+stat_requirement_value = 0.5
+level_requirement = 1
+strength_requirement = 0
+agility_requirement = 0
+intellect_requirement = 0

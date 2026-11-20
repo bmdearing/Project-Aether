@@ -14,7 +14,7 @@ const POOL_SECONDS := 30.0
 const SPLAT_SECONDS := 22.0
 ## Dried blood is darker and browner than fresh.
 const DRIED := Color(0.55, 0.42, 0.4)
-const MAX_SPLATS := 100
+const MAX_SPLATS := 140
 ## World geometry (layer 1).
 const WORLD_MASK := 1
 ## The exit spray: cone (degrees), upward tip, and the gravity its drops fall under.
@@ -29,6 +29,13 @@ const SPLAT_JITTER := 0.025
 const CLUSTER_COUNT := Vector2i(3, 5)
 const CLUSTER_RADIUS := 0.22
 const CLUSTER_SIZE := Vector2(0.18, 0.42)
+## Under the wound: a few small round pools laid over each other.
+const POOL_COUNT := Vector2i(2, 4)
+const POOL_SPREAD := 0.16
+const POOL_SIZE := Vector2(0.2, 0.42)
+## From the pools, one streak stretched along the blow (length, width / length).
+const STREAK_LENGTH := Vector2(0.8, 1.3)
+const STREAK_WIDTH := 0.42
 const POOL_DELAY := 0.15
 
 static var _gore: Array[AudioStream] = []
@@ -176,9 +183,9 @@ static func _mist(parent: Node, at: Vector3, dir: Vector3, weight: float) -> voi
 
 # --- splats ---------------------------------------------------------------
 
-## Splats where the exit spray comes down: a drip just past the wound and
-## small clusters at the drops' landing points, all on one beat after the
-## hit (`beat` < 0 rolls one).
+## Splats where the exit spray comes down: small round pools and a streak
+## along the blow just past the wound, and small clusters at the drops'
+## landing points, all on one beat after the hit (`beat` < 0 rolls one).
 static func _floor_splats(target: Enemy, at: Vector3, dir: Vector3, weight: float, speed: Vector2, beat: float = -1.0) -> void:
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	if flat.length_squared() < 0.01:
@@ -192,32 +199,58 @@ static func _floor_splats(target: Enemy, at: Vector3, dir: Vector3, weight: floa
 	var tree := target.get_tree()
 	if beat < 0.0:
 		beat = randf_range(SPLAT_DELAY.x, SPLAT_DELAY.y)
+	var scale := clampf(weight, 0.8, 1.4)
+	_pools_and_streak(target, at + flat * randf_range(0.1, 0.25), flat, scale, beat)
 	var count := clampi(int(weight * 1.2), 1, 3)
-	for k in count + 1:
-		var where: Vector3
-		if k == 0:
-			where = at + flat * randf_range(0.15, 0.35)
-		else:
-			var heading := flat.rotated(Vector3.UP, deg_to_rad(randf_range(-SPRAY_CONE, SPRAY_CONE) * 0.5))
-			var aim := (heading + Vector3.UP * EXIT_LIFT).normalized()
-			var v := randf_range(speed.x, speed.y)
-			var vy := v * aim.y
-			var t := (vy + sqrt(vy * vy + 2.0 * GRAVITY * drop_height)) / GRAVITY
-			where = at + heading * v * Vector3(aim.x, 0.0, aim.z).length() * t
-		var scale := clampf(weight, 0.8, 1.4)
-		var members := 2 if k == 0 else randi_range(CLUSTER_COUNT.x, CLUSTER_COUNT.y)
+	for k in count:
+		var heading := flat.rotated(Vector3.UP, deg_to_rad(randf_range(-SPRAY_CONE, SPRAY_CONE) * 0.5))
+		var aim := (heading + Vector3.UP * EXIT_LIFT).normalized()
+		var v := randf_range(speed.x, speed.y)
+		var vy := v * aim.y
+		var t := (vy + sqrt(vy * vy + 2.0 * GRAVITY * drop_height)) / GRAVITY
+		var where := at + heading * v * Vector3(aim.x, 0.0, aim.z).length() * t
+		var members := randi_range(CLUSTER_COUNT.x, CLUSTER_COUNT.y)
 		for m in members:
 			# Scattered round the landing point, stretched a little along the blow.
 			var offset := flat * randf_range(-1.0, 1.4) * CLUSTER_RADIUS + flat.cross(Vector3.UP) * randf_range(-0.6, 0.6) * CLUSTER_RADIUS
 			var spot := _floor(target, where + offset * scale)
 			if spot.size() == 0:
 				continue
-			var size := randf_range(CLUSTER_SIZE.x, CLUSTER_SIZE.y) * scale * (1.4 if m == 0 and k > 0 else 1.0)
+			var size := randf_range(CLUSTER_SIZE.x, CLUSTER_SIZE.y) * scale * (1.4 if m == 0 else 1.0)
 			var pos: Vector3 = spot[0]
 			var normal: Vector3 = spot[1]
 			tree.create_timer(beat + randf() * SPLAT_JITTER, false).timeout.connect(func() -> void:
 				if is_instance_valid(parent):
 					_splat(parent, pos, normal, flat, size, randi_range(2, 3), SPLAT_SECONDS))
+
+## Small round pools overlapping at `centre`, then one long streak running
+## out of them along `flat` (the way the blow travelled).
+static func _pools_and_streak(target: Enemy, centre: Vector3, flat: Vector3, scale: float, beat: float) -> void:
+	var parent := target.get_parent()
+	var tree := target.get_tree()
+	var side := flat.cross(Vector3.UP)
+	for m in randi_range(POOL_COUNT.x, POOL_COUNT.y):
+		var spot := _floor(target, centre + (flat * randf_range(-1.0, 1.0) + side * randf_range(-1.0, 1.0)) * POOL_SPREAD * scale)
+		if spot.size() == 0:
+			continue
+		var size := randf_range(POOL_SIZE.x, POOL_SIZE.y) * scale
+		var pos: Vector3 = spot[0]
+		var normal: Vector3 = spot[1]
+		tree.create_timer(beat + randf() * SPLAT_JITTER, false).timeout.connect(func() -> void:
+			if is_instance_valid(parent):
+				_splat(parent, pos, normal, flat.rotated(Vector3.UP, randf() * TAU), size, randi_range(0, 1), SPLAT_SECONDS))
+	# The streak texture starts a third of the way in, so its centre sits
+	# ahead of the pools by about that much.
+	var length := randf_range(STREAK_LENGTH.x, STREAK_LENGTH.y) * scale
+	var heading := flat.rotated(Vector3.UP, deg_to_rad(randf_range(-6.0, 6.0)))
+	var streak := _floor(target, centre + heading * length * 0.18)
+	if streak.size() == 0:
+		return
+	var at: Vector3 = streak[0]
+	var up: Vector3 = streak[1]
+	tree.create_timer(beat + SPLAT_JITTER, false).timeout.connect(func() -> void:
+		if is_instance_valid(parent):
+			_splat(parent, at, up, heading, length, randi_range(2, 3), SPLAT_SECONDS, length * STREAK_WIDTH, 0.0))
 
 ## Spatter on a wall close behind the target.
 static func _wall_splat(target: Enemy, at: Vector3, dir: Vector3, weight: float) -> void:
@@ -248,9 +281,10 @@ static func _floor(target: Enemy, where: Vector3) -> Array:
 	return [hit_info.position, hit_info.normal]
 
 ## A blood decal on the surface at `pos` facing `normal`, its spatter
-## streaking along `dir`. It appears at full size at once (reads as blood
-## slapping down in fast fights) and darkens as it dries.
-static func _splat(parent: Node, pos: Vector3, normal: Vector3, dir: Vector3, size: float, variant: int, lasts: float) -> void:
+## streaking along `dir` (`width` across it, `size` when unset). It appears
+## at full size at once (reads as blood slapping down in fast fights) and
+## darkens as it dries.
+static func _splat(parent: Node, pos: Vector3, normal: Vector3, dir: Vector3, size: float, variant: int, lasts: float, width: float = -1.0, twist: float = 0.25) -> void:
 	var d := Decal.new()
 	d.texture_albedo = GroundFx.texture("blood_%d_albedo" % variant)
 	d.texture_normal = GroundFx.texture("blood_%d_normal" % variant)
@@ -265,11 +299,11 @@ static func _splat(parent: Node, pos: Vector3, normal: Vector3, dir: Vector3, si
 	var x := dir - y * dir.dot(y)
 	if x.length_squared() < 0.001:
 		x = y.cross(Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.FORWARD)
-	x = x.normalized().rotated(y, randf_range(-0.25, 0.25))
+	x = x.normalized().rotated(y, randf_range(-twist, twist))
 	var z := x.cross(y)
 	parent.add_child(d)
 	d.global_transform = Transform3D(Basis(x, y, z), pos)
-	d.size = Vector3(size, 0.5, size)
+	d.size = Vector3(size, 0.5, width if width > 0.0 else size)
 	var tween := d.create_tween()
 	tween.tween_property(d, "modulate", DRIED, lasts * 0.6)
 	tween.tween_property(d, "modulate:a", 0.0, lasts * 0.4)

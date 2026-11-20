@@ -613,7 +613,7 @@ func _use_armed_on(target: Resource) -> void:
 		return
 	var outcome := use_consumable(id, target)
 	status_label.text = outcome["message"]
-	if outcome["success"]:
+	if outcome["success"] and not Residue.is_free():
 		GameState.inventory.remove_currency(id)
 	if GameState.inventory.count_of(id) <= 0:
 		_armed = &""
@@ -638,11 +638,11 @@ func _on_entry_hovered(_view: InventoryGridView, _entry: GridInventory.Entry) ->
 	pass
 
 func _empower_figment(figment: FigmentItem) -> void:
-	if GameState.gold < CraftingSystem.EMPOWER_FIGMENT_GOLD_COST:
+	if GameState.gold < CraftingSystem.EMPOWER_FIGMENT_GOLD_COST and not Residue.is_free():
 		status_label.text = "Empowering a Figment costs %d Gold." % CraftingSystem.EMPOWER_FIGMENT_GOLD_COST
 		return
 	var result := CraftingSystem.empower_figment(figment)
-	if result["success"]:
+	if result["success"] and not Residue.is_free():
 		GameState.gold -= CraftingSystem.EMPOWER_FIGMENT_GOLD_COST
 	status_label.text = result["message"]
 	_build_inventory_grid()

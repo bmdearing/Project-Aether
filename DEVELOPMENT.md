@@ -196,7 +196,7 @@ regardless of the weapon/ability's own damage type:
   Chance per point (each in the same increased% bracket as gear's own
   bonus; attack speed also shortens ability cooldowns via
   `Player.get_action_speed_multiplier()`).
-- **Intellect**: +1% increased Spell damage (additive with every other % increased for spells), +0.5% increased Ward and +3 Mana per point.
+- **Intellect**: +1% increased Spell damage (additive with every other % increased for spells) and +3 Mana per point. It doesn't scale Ward.
 
 `Constants.DAMAGE_TYPE_MAIN_STAT` doesn't feed damage; it only picks a
 rolled Slate's Main Stat line. **Mastery and Supercharge were removed**
@@ -505,7 +505,11 @@ future enemy-side applier works with zero new plumbing. Covers Ignite
 (Fire DoT, ticks over 4s), Chill (Cold, -30% move/action speed, 3
 applications escalate to Freeze), Freeze (full immobilization), Electrocute
 (Lightning stun/stagger), and Unraveling (Entropic, +25% Esoteric damage
-taken) — the 5 effects with a real applier today, via each spell's
+taken). Damaging ailments (Ignite, Bleed, Aetherburn) never stack and never
+crit per tick: each is a share of the hit that applied it (so a crit hit
+makes a crit-sized one), and a new one replaces the running one only when
+it is at least as strong (`_takes_hold()`). Those were the 5 effects with a
+real applier at first, via each spell's
 `applies_status_effects` (see Abilities above). **A 6th, `"slow"`, was
 added 2026-08-30** for Caltrops specifically (-35% move/action speed,
 stacks multiplicatively with Chill if somehow both are active) - not
@@ -879,7 +883,7 @@ Pack Size, Item Quantity and Item Rarity (`FigmentItem.recompute_rewards()`).
 Easy mods pay mostly in Pack Size, hard ones in Quantity/Rarity.
   - **Pool I:** monster Movement Speed, Area of Effect, Cast Speed; more Boss Life.
   - **Pool II:** monster Attack Speed, Crit Chance and Crit Damage (monsters
-    can't crit without it; x1.5 base), extra Projectiles; more Boss Area and
+    always have a 5% base crit chance, `Enemy.BASE_CRIT_CHANCE`; x1.5 base), extra Projectiles; more Boss Area and
     Boss Speed (cast, attack and move).
   - **Pool III:** monster Damage, damage conversion (30-50% to a random
     Fire/Cold/Lightning/Aetheric/Entropic/Pale, split and mitigated separately

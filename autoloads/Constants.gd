@@ -260,6 +260,7 @@ const WEAPON_BASE_CRIT_CHANCE := {
 	"Revolver": 0.07,
 	"Machine Pistol": 0.03,
 	"Crossbow": 0.08,
+	"Grenade Launcher": 0.05,
 	"Throwing Knife": 0.07,
 	"Throwing Axe": 0.05,
 	"Javelin": 0.06,

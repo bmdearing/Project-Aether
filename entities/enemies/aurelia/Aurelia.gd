@@ -68,7 +68,10 @@ const ROOT_LINES := 5
 const ROOT_FAN_DEG := 40.0
 const ROOT_WAVE_GAP := 0.6
 
-const SWEEP_RADIUS := 5.0
+## The sweep aims where she faces as the telegraph starts (a cone on the
+## ground), so stepping round her or dashing back out of it escapes. Its
+## reach is the telegraph edge, no further.
+const SWEEP_RADIUS := 4.2
 const SWEEP_HALF_ANGLE := 70.0
 const THRUST_LENGTH := 8.0
 const THRUST_WIDTH := 2.0
@@ -445,12 +448,12 @@ func _entangling_roots(ability: BossAbility) -> void:
 func _staff_sweep(ability: BossAbility) -> void:
 	var t := _t(ability.telegraph)
 	var origin := global_position
+	var facing := _forward()
 	begin_attack_telegraph(t)
-	BossTelegraph.circle(get_parent(), origin, SWEEP_RADIUS, t, FROST)
+	BossTelegraph.cone(get_parent(), origin, facing, SWEEP_RADIUS, SWEEP_HALF_ANGLE, t, FROST)
 	await _wait(t)
 	if not health.is_alive():
 		return
-	var facing := _forward()
 	SpellFx.sweep(get_parent(), origin, facing, SWEEP_RADIUS + 0.5, SWEEP_HALF_ANGLE, FROST, 0.22, 1.0, 1.1)
 	SpellFx.shards(get_parent(), origin + facing * SWEEP_RADIUS * 0.6 + Vector3.UP * 0.8, FROST, 16, Vector2(2, 5), Vector2(0.05, 0.13), 0.6, 80.0)
 	SpellCastFx.mist_ring(get_parent(), origin, SWEEP_RADIUS * 0.8, FROST)
@@ -460,7 +463,7 @@ func _staff_sweep(ability: BossAbility) -> void:
 		return
 	var rel := p.global_position - origin
 	rel.y = 0.0
-	if rel.length() <= SWEEP_RADIUS + 0.4 and (rel.length() < 0.6 or rad_to_deg(facing.angle_to(rel.normalized())) <= SWEEP_HALF_ANGLE):
+	if rel.length() <= SWEEP_RADIUS and (rel.length() < 0.6 or rad_to_deg(facing.angle_to(rel.normalized())) <= SWEEP_HALF_ANGLE):
 		AureliaAilments.hit(p, _damage(ability), Constants.DamageType.COLD, self, Player.HitKind.ATTACK, true)
 		if p.status_effects:
 			p.status_effects.apply_effect("chill", self, _damage(ability))

@@ -241,7 +241,11 @@ func _test_enemy_mods() -> void:
 	var base_damage := normal.get_outgoing_damage_multiplier()
 	GameState.active_map = _figment_with({}, 1)
 	_check(is_equal_approx(base_damage / normal.get_outgoing_damage_multiplier(), 1.4), "damage mod")
-	_check(is_zero_approx(normal.roll_crit(10.0) - 10.0), "no crit mod, no crits")
+	var crits := 0
+	for i in 2000:
+		if normal.roll_crit(10.0) > 10.0:
+			crits += 1
+	_check(crits > 40 and crits < 180, "no crit mod: the 5%% base crit chance (%d/2000)" % crits)
 	GameState.active_map = _figment_with(mods, 1)
 	_check(is_equal_approx(asc.get_outgoing_damage_multiplier() / normal.get_outgoing_damage_multiplier(), 1.5 * asc.rarity_component.get_damage_multiplier()), "boss damage on Ascendants")
 

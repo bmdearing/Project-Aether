@@ -7,6 +7,21 @@ there. Most recent first.
 
 ---
 
+## 2026-11-20 — Strongest ailment holds, blood pools, Grenade Launcher, hurt distortion (user)
+
+A feedback batch from the user.
+- **Only the strongest damaging ailment takes hold** (`StatusEffectComponent._takes_hold()`). Before, every new Bleed replaced the running one, so a small hit could overwrite a big crit Bleed. Now a weaker one does nothing (it doesn't refresh the duration either), and one at least as strong replaces it. Ignite and Aetherburn follow the same rule. An Enhanced application only stretches the duration when it actually took hold.
+- **DoTs and crits** (user asked; no code change): a DoT never crits per tick. It's a share of the hit that applied it, so it's crit-sized when that hit crit. Puncture works the same way: its stab is a weapon hit with the weapon's crit, and its Bleed (Hemorrhage, or gear) comes from that hit. The "half and half" was the old overwrite rule: a crit Bleed got replaced by the next non-crit one.
+- **Monsters crit 5% of the time by default** (`Enemy.BASE_CRIT_CHANCE`). The Figment crit mod adds its chance on top, and it's still the only thing that raises monster crit damage (x1.5 base).
+- **Intellect no longer scales Ward.** Ward is the gear's Ward times % increased Ward. The text on the character sheet, glossary and Defence wiki changed with it.
+- **Dev mode crafts for free** (`Residue.is_free()`): Siphon crafts still show their cost but don't need or spend Residue, and Tempering, the Shard and Empower Figment aren't used up. Headless runs always pay, so the cost tests still mean something with Dev mode on.
+- **Blood**: each hit now lays 2-4 small round pools over each other under the wound and one long streak running out of them the way the blow went (`BloodFx._pools_and_streak()`, the round `blood_0/1` and the streaked `blood_2/3` textures, stretched). The landing clusters stay the same size. The splat cap went from 100 to 140.
+- **Sockets** sit in a row along the top of the item art, wrapping to a second row when they don't fit. They're larger (up to 12.5 px radius). New setting: **Hide Item Sockets** (never shown, even on hover).
+- **Hurt distortion** (`AudioManager.play_hurt_distortion()`): a 0.6s overdrive and low-pass dip on the Master bus when an enemy crit lands on you or a hit drops you below 35% Life. Crits are rolled before a hit travels, so `Enemy.roll_crit()` announces each crit amount (`EventBus.enemy_crit_rolled`) and `Player.take_damage()` matches the hit that arrives with it.
+- **Aurelia's Staff Sweep** could not be dodged. It aimed at wherever you stood when it landed, not where she faced at the start of the telegraph, and it reached 0.4 m past the telegraph. Its circle telegraph also didn't show that only the front 140 degrees gets hit. Now it aims as the telegraph starts, the telegraph is a cone of that shape, the hit stops at its edge, and the reach is 4.2 m (was 5). One dash back from melee range gets you out.
+- **Grenade Launcher** (new crossbow type, `gen_grenade_launcher_*`, made by `tools/generate_grenade_launcher_line.gd` from Crossbow line 1): same levels, requirements and sockets as the crossbows, Explosive damage, +12% increased Explosive damage implicit. It fires a round that lobs on an arc (28 m/s, 9 m/s² drop, tipped up 4°) and bursts on impact over 3.2 m (increased Area of Effect widens it). Damage scale is 2.6 (the Crossbow is 3.285), the cycle is 2.5s, base crit is 5%. It uses bolt ammo rules, so quivers fit it. The model is the crossbow with an iron tube on its tray (placeholder); it has its own icon.
+- New test: `tests/v1120/test_1120.tscn`.
+
 ## 2026-11-08 — Caverns, a high Plateau, sandier coasts (user)
 
 The user asked whether Caves and Underground Sea should be craggier ("Mines could also be part of the Caves family"), said Plateau should be "up high, opposite of the walls", and that Beach and Shore need sandier ground and a better shoreline.

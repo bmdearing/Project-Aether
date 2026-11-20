@@ -34,7 +34,7 @@ const WEAPON_STATS := {
 	"dagger": ["agility", ""], "whip": ["agility", ""], "service_pistol": ["agility", ""],
 	"revolver": ["agility", ""], "machine_pistol": ["agility", ""], "submachine_gun": ["agility", ""],
 	"shortbow": ["agility", ""], "longbow": ["agility", ""], "bow": ["agility", ""],
-	"lever_action_rifle": ["agility", ""], "bolt_action_rifle": ["agility", ""], "crossbow": ["agility", ""],
+	"lever_action_rifle": ["agility", ""], "bolt_action_rifle": ["agility", ""], "crossbow": ["agility", ""], "grenade_launcher": ["agility", ""],
 	"wand": ["intellect", ""], "staff": ["intellect", ""], "athame": ["intellect", ""],
 	"spell_gauntlet": ["intellect", ""], "gauntlet": ["intellect", ""],
 	"rod": ["intellect", ""], "grimoire": ["intellect", ""], "tome": ["intellect", ""],

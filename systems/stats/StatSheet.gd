@@ -94,12 +94,6 @@ func get_spell_power_from_stats() -> float:
 func get_mana_from_stats() -> float:
 	return get_stat(Constants.Stat.INTELLECT) * 3.0
 
-## Intellect: +0.5% increased Ward per point, multiplying gear's Ward value.
-const WARD_PER_INTELLECT := 0.005
-
-func get_ward_increased_from_stats() -> float:
-	return get_stat(Constants.Stat.INTELLECT) * WARD_PER_INTELLECT
-
 func get_chain_bonus(tag: Constants.DamageType) -> float:
 	return chain_bonus_by_tag.get(tag, 0.0)
 

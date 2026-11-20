@@ -229,6 +229,7 @@ func _ready() -> void:
 	collision_mask |= 1 << (WaterBuilder.BANK_WALL_LAYER - 1)  # river banks
 	collision_mask |= 1 << (GeneratedMap.CEILING_LAYER - 1)  # indoor ceilings
 	health.died.connect(_on_died)
+	EventBus.enemy_crit_rolled.connect(_on_enemy_crit_rolled)
 	# Captured before any gear bonus applies.
 	_base_mana_regen = mana.regen_per_second
 	if collision_shape.shape:
@@ -332,8 +333,8 @@ func _apply_fate_board_bonuses() -> void:
 ## (flat_resilience), re-derived in _apply_derived_stats().
 var resilience: float = 0.0
 
-## Ward's base comes from armour (flat_ward) only; Intellect multiplies it
-## (StatSheet.get_ward_increased_from_stats()), so no armour means no Ward.
+## Ward comes from armour (flat_ward) and its % increased Ward only, so no
+## armour means no Ward. Intellect doesn't scale it.
 const BASE_REGEN_PERCENT := 0.5
 
 ## Every character starts with BASE_LIFE / BASE_MANA and gains a fixed amount
@@ -384,7 +385,7 @@ func _apply_derived_stats() -> void:
 	stat_sheet.finesse_crit_bonus = stat_sheet.get_crit_chance_from_stats() + stat_sheet.get_gear_crit_chance_bonus()
 
 	var ward_mult := (unique_effects.ward_multiplier() if unique_effects else 1.0)
-	ward.set_max_ward(equipment.compute_ward_bonus() * (1.0 + stat_sheet.get_ward_increased_from_stats()) * ward_mult)
+	ward.set_max_ward(equipment.compute_ward_bonus() * ward_mult)
 	ward.restoration_multiplier = 1.0 + stat_sheet.get_misc_bonus("ward_recovery_increased") / 100.0
 	# WardComponent has no StatSheet, so the delay is pushed in.
 	ward.regen_delay_reduction = stat_sheet.get_ward_delay_reduction()
@@ -663,7 +664,29 @@ const AIRBORNE_DAMAGE_TAKEN := 1.1
 func is_airborne() -> bool:
 	return not is_on_floor() and not (ledge_climb and ledge_climb.busy())
 
+## ---- Hurt distortion (AudioManager): a landed crit, or dropping below
+## LOW_LIFE_SHARE of Life. Crits are rolled before the hit travels
+## (Enemy.roll_crit()), so each rolled amount waits here until a hit of that
+## size arrives.
+const LOW_LIFE_SHARE := 0.35
+const CRIT_MATCH_MSEC := 5000
+var _incoming_crits: Array = []  # [amount, msec]
+var _crit_hit := false
+
+func _on_enemy_crit_rolled(_enemy: Node, amount: float) -> void:
+	var now := Time.get_ticks_msec()
+	_incoming_crits = _incoming_crits.filter(func(c: Array) -> bool: return now - int(c[1]) < CRIT_MATCH_MSEC)
+	_incoming_crits.append([amount, now])
+
+func _take_incoming_crit(amount: float) -> bool:
+	for i in _incoming_crits.size():
+		if is_equal_approx(float(_incoming_crits[i][0]), amount):
+			_incoming_crits.remove_at(i)
+			return true
+	return false
+
 func take_damage(amount: float, damage_type: Constants.DamageType, source: Node = null, hit_kind: HitKind = HitKind.ATTACK, is_melee: bool = false) -> void:
+	_crit_hit = hit_kind != HitKind.DOT and not _incoming_crits.is_empty() and _take_incoming_crit(amount)
 	if parry_handler and parry_handler.is_invulnerable:
 		return
 	if hit_kind != HitKind.DOT and has_dash_iframes():
@@ -765,7 +788,12 @@ func _take_damage_single(amount: float, damage_type: Constants.DamageType, sourc
 		mana.spend(actual_drain)
 		mitigated -= actual_drain
 	var overflow := ward.absorb(mitigated)
+	var low_line := health.max_health * LOW_LIFE_SHARE
+	var was_above := health.current_health > low_line
 	health.apply_damage(overflow)
+	if mitigated > 0.0 and (_crit_hit or (was_above and health.current_health <= low_line and health.is_alive())):
+		_crit_hit = false
+		EventBus.player_hurt_badly.emit(self)
 	EventBus.damage_dealt.emit(source, self, mitigated, damage_type, false, false)
 
 ## Gear Armour that also reduces hits of this Elemental type:

@@ -285,8 +285,9 @@ func apply_effect(effect_id: String, source: Node = null, hit_damage: float = 0.
 		return
 	if effect_id.begins_with("enhanced:"):
 		var base_id := effect_id.trim_prefix("enhanced:")
+		var before: float = _timers.get(base_id, -1.0)
 		apply_effect(base_id, source, hit_damage)
-		if _timers.has(base_id):
+		if _timers.has(base_id) and _timers[base_id] != before:
 			_timers[base_id] *= ENHANCED_DURATION_MULTIPLIER
 		return
 	match effect_id:
@@ -307,9 +308,12 @@ func apply_effect(effect_id: String, source: Node = null, hit_damage: float = 0.
 			_apply_timed("shock", SHOCK_DURATION, source)
 			_emit_applied("shock")
 		"bleed":
-			_bleed_source = source
 			var speed := _ailment_speed(source)
-			_bleed_dps = hit_damage * BLEED_DAMAGE_PERCENT * _ailment_damage_multiplier(source, "bleed") * effect_multiplier(source, "bleed") / BLEED_DURATION * speed
+			var dps := hit_damage * BLEED_DAMAGE_PERCENT * _ailment_damage_multiplier(source, "bleed") * effect_multiplier(source, "bleed") / BLEED_DURATION * speed
+			if not _takes_hold("bleed", dps, _bleed_dps):
+				return
+			_bleed_source = source
+			_bleed_dps = dps
 			_timers["bleed"] = BLEED_DURATION * _duration_multiplier(source, "bleed") / speed
 			_emit_applied("bleed")
 		"armor_shred":
@@ -325,9 +329,12 @@ func apply_effect(effect_id: String, source: Node = null, hit_damage: float = 0.
 			_apply_timed("pallid", PALLID_DURATION, source)
 			_emit_applied("pallid")
 		"aetherburn":
-			_aetherburn_source = source
 			var speed := _ailment_speed(source)
-			_aetherburn_dps = hit_damage * AETHERBURN_DAMAGE_PERCENT * _ailment_damage_multiplier(source, "aetherburn") * effect_multiplier(source, "aetherburn") / AETHERBURN_DURATION * speed
+			var dps := hit_damage * AETHERBURN_DAMAGE_PERCENT * _ailment_damage_multiplier(source, "aetherburn") * effect_multiplier(source, "aetherburn") / AETHERBURN_DURATION * speed
+			if not _takes_hold("aetherburn", dps, _aetherburn_dps):
+				return
+			_aetherburn_source = source
+			_aetherburn_dps = dps
 			_timers["aetherburn"] = AETHERBURN_DURATION * _duration_multiplier(source, "aetherburn") / speed
 			_emit_applied("aetherburn")
 		"guard_break":
@@ -573,17 +580,26 @@ func _apply_chill(source: Node) -> void:
 		_apply_timed("chill", CHILL_DURATION, source)
 		_emit_applied("chill")
 
-## Re-applying refreshes rather than stacking. Damage and speed bonuses come
-## from the source's gear; a faster Ignite deals the same total sooner.
+## Damaging ailments don't stack: only the strongest takes hold (see
+## _takes_hold()). Damage and speed bonuses come from the source's gear; a
+## faster Ignite deals the same total sooner.
 func _apply_ignite(source: Node, hit_damage: float) -> void:
-	_ignite_source = source
 	var total_damage := hit_damage * IGNITE_DAMAGE_PERCENT * effect_multiplier(source, "ignite")
 	if source is Player:
 		total_damage *= _ailment_damage_multiplier(source, "ignite")
 	var speed := _ailment_speed(source)
-	_ignite_dps = total_damage / IGNITE_DURATION * speed
+	var dps := total_damage / IGNITE_DURATION * speed
+	if not _takes_hold("ignite", dps, _ignite_dps):
+		return
+	_ignite_source = source
+	_ignite_dps = dps
 	_timers["ignite"] = IGNITE_DURATION * _duration_multiplier(source, "ignite") / speed
 	_emit_applied("ignite")
+
+## A new damaging ailment replaces the running one only when it is at least
+## as strong; a weaker one does nothing (it doesn't refresh the duration).
+func _takes_hold(effect_id: String, new_dps: float, current_dps: float) -> bool:
+	return not has_effect(effect_id) or new_dps >= current_dps
 
 ## "+% increased X duration" from the source's gear.
 func _duration_multiplier(source: Node, effect_id: String) -> float:

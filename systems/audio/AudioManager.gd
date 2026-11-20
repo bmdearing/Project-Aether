@@ -5,7 +5,8 @@ extends Node
 ## quiet. (No class_name: autoload singleton.)
 ##
 ## Also plays the sounds that hang off EventBus (blocks, loot, crafting),
-## a click for every button, and one looping ambience bed (play_ambience()).
+## a click for every button, one looping ambience bed (play_ambience()) and
+## the hurt distortion (play_hurt_distortion()).
 
 const SFX_POOL_SIZE := 16
 const PITCH_VARIATION := 0.05
@@ -36,6 +37,7 @@ func _ready() -> void:
 	EventBus.craft_completed.connect(func(_item, _result): play_2d(SoundLib.library.craft_apply, -6.0))
 	EventBus.craft_failed.connect(func(_item, _error, _message): play_2d(SoundLib.library.dry_click, -6.0))
 	EventBus.ability_cast_failed.connect(_on_ability_cast_failed)
+	_setup_hurt_fx()
 
 ## Monster Infrequents land louder, with a second chime, so they stand out.
 func _on_loot_dropped(item: Item, at: Vector3) -> void:
@@ -127,3 +129,50 @@ func play_ambience(spec: String, volume_db: float = 0.0) -> void:
 
 func ambience_id() -> String:
 	return _ambience_id if _ambience.any(func(p: AudioStreamPlayer): return is_instance_valid(p) and p.playing) else ""
+
+## ---- Hurt distortion: a short crunchy, muffled dip on the Master bus when
+## the player takes a crit or drops into low Life (EventBus.player_hurt_badly).
+const HURT_SECONDS := 0.6
+const HURT_ATTACK := 0.06
+const HURT_DRIVE := 0.55
+const HURT_CUTOFF_HZ := 1100.0
+const OPEN_CUTOFF_HZ := 20000.0
+var _hurt_distortion: AudioEffectDistortion
+var _hurt_filter: AudioEffectLowPassFilter
+var _hurt_tween: Tween
+
+func _setup_hurt_fx() -> void:
+	var bus := AudioServer.get_bus_index("Master")
+	_hurt_distortion = AudioEffectDistortion.new()
+	_hurt_distortion.mode = AudioEffectDistortion.MODE_OVERDRIVE
+	_hurt_distortion.drive = 0.0
+	_hurt_filter = AudioEffectLowPassFilter.new()
+	_hurt_filter.cutoff_hz = OPEN_CUTOFF_HZ
+	AudioServer.add_bus_effect(bus, _hurt_distortion)
+	AudioServer.add_bus_effect(bus, _hurt_filter)
+	_set_hurt_enabled(false)
+	EventBus.player_hurt_badly.connect(func(_player: Node) -> void: play_hurt_distortion())
+
+func _set_hurt_enabled(on: bool) -> void:
+	var bus := AudioServer.get_bus_index("Master")
+	for i in AudioServer.get_bus_effect_count(bus):
+		var fx := AudioServer.get_bus_effect(bus, i)
+		if fx == _hurt_distortion or fx == _hurt_filter:
+			AudioServer.set_bus_effect_enabled(bus, i, on)
+
+## In fast, out over the rest of HURT_SECONDS; a new one restarts it.
+func play_hurt_distortion() -> void:
+	if _hurt_distortion == null:
+		return
+	if _hurt_tween and _hurt_tween.is_valid():
+		_hurt_tween.kill()
+	_set_hurt_enabled(true)
+	_hurt_tween = create_tween().set_parallel(true)
+	_hurt_tween.tween_method(_set_hurt_amount, 0.0, 1.0, HURT_ATTACK)
+	_hurt_tween.chain().tween_method(_set_hurt_amount, 1.0, 0.0, HURT_SECONDS - HURT_ATTACK).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_hurt_tween.chain().tween_callback(_set_hurt_enabled.bind(false))
+
+func _set_hurt_amount(t: float) -> void:
+	_hurt_distortion.drive = HURT_DRIVE * t
+	_hurt_distortion.post_gain = -4.0 * t
+	_hurt_filter.cutoff_hz = lerpf(OPEN_CUTOFF_HZ, HURT_CUTOFF_HZ, sqrt(t))

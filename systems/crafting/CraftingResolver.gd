@@ -73,6 +73,8 @@ static func payment_pools(craft_id: StringName, family: StringName) -> Array[Str
 func auto_payment(item: Resource, craft_id: StringName, family: StringName = &"", outcomes: int = 1) -> Dictionary:
 	var left := cost_of(item, craft_id, family, outcomes)
 	var allowed := payment_pools(craft_id, family)
+	if Residue.is_free():
+		return {allowed[0]: left} if left > 0 and not allowed.is_empty() else {}
 	allowed.sort_custom(func(a: StringName, b: StringName) -> bool: return Residue.amount(a) > Residue.amount(b))
 	var payment := {}
 	for pool in allowed:

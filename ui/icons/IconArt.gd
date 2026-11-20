@@ -269,6 +269,7 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 		"shortbow", "bow": _bow(pen, accent, false)
 		"longbow": _bow(pen, accent, true)
 		"crossbow": _crossbow(pen, accent)
+		"grenade_launcher": _grenade_launcher(pen, accent)
 		# Firearms
 		"service_pistol", "revolver", "voltage_pistol", "thermal_pistol", "machine_pistol": _pistol(pen, accent, k)
 		"battle_rifle", "lever_action_rifle", "bolt_action_rifle", "pressurized_rifle", "jet_rifle", "rail_carbine", "loaded_shotgun", "pump_action_shotgun", "submachine_gun", "machine_gun": _long_gun(pen, accent, k)
@@ -694,6 +695,16 @@ static func _crossbow(pen: Pen, accent: Color) -> void:
 	pen.poly([0.4, 0.04, 0.6, 0.04, 0.56, 0.14, 0.44, 0.14], IRON)
 	pen.rect(0.47, 0.42, 0.53, 0.6, STEEL)
 	pen.circle(0.5, 0.72, 0.05, accent)
+
+
+## The crossbow with a fat iron tube on its tray and a round in the mouth.
+static func _grenade_launcher(pen: Pen, accent: Color) -> void:
+	_crossbow(pen, accent)
+	pen.rect(0.4, 0.1, 0.6, 0.62, DARK_STEEL)
+	pen.rect(0.38, 0.2, 0.62, 0.25, BRONZE)
+	pen.rect(0.38, 0.5, 0.62, 0.55, BRONZE)
+	pen.circle(0.5, 0.1, 0.075, IRON)
+	pen.circle(0.5, 0.06, 0.025, accent)
 
 # --- firearms -----------------------------------------------------------------
 

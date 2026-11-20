@@ -272,11 +272,18 @@ func get_projectile_speed_multiplier() -> float:
 func get_extra_projectiles() -> int:
 	return roundi(map_mod("monster_projectiles") * 100.0)
 
-## A hit's damage after the Figment's crit mod (monsters can't crit without it).
+## Every monster's crit chance before the Figment's crit mod adds to it.
+const BASE_CRIT_CHANCE := 0.05
+
+## A hit's damage after a crit roll: BASE_CRIT_CHANCE plus the Figment's crit
+## mod, which alone raises crit damage. A crit is announced so the player's
+## take_damage() can tell it apart (HurtDistortion).
 func roll_crit(amount: float) -> float:
-	var chance := map_mod("monster_crit")
-	if chance > 0.0 and randf() < chance:
-		return amount * (FigmentMods.MONSTER_BASE_CRIT_MULTIPLIER + chance * FigmentMods.CRIT_DAMAGE_PER_CHANCE)
+	var mod := map_mod("monster_crit")
+	if randf() < BASE_CRIT_CHANCE + mod:
+		var crit := amount * (FigmentMods.MONSTER_BASE_CRIT_MULTIPLIER + mod * FigmentMods.CRIT_DAMAGE_PER_CHANCE)
+		EventBus.enemy_crit_rolled.emit(self, crit)
+		return crit
 	return amount
 
 ## [fraction, damage type] of each hit the Figment's conversion mod turns

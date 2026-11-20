@@ -57,6 +57,7 @@ footprints = {
 "warded_barrier": Vector2i(2, 3),
 "rod": Vector2i(2, 3),
 "crossbow": Vector2i(2, 3),
+"grenade_launcher": Vector2i(2, 3),
 "bow": Vector2i(2, 3),
 "greatsword": Vector2i(2, 4),
 "claymore": Vector2i(2, 4),

@@ -238,7 +238,7 @@ func get_total_armor() -> float:
 func get_total_evasion(extra_increased: float = 0.0) -> float:
 	return _defence_total("evasion", extra_increased)
 
-## Ward pool from gear; Intellect's increased Ward applies on top (Player).
+## Ward pool from gear (Intellect doesn't scale it).
 func compute_ward_bonus() -> float:
 	return _defence_total("ward")
 

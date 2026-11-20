@@ -38,6 +38,15 @@ const EXTRA_ARROW_SPREAD_DEG := 5.0
 ## Arrows and bolts drop over distance (m/s^2); bullets fly straight.
 const ARROW_GRAVITY := 5.0
 const BOLT_GRAVITY := 2.5
+## Grenade Launcher: its round lobs on a steeper arc, tipped up LAUNCHER_LIFT
+## degrees so it lands near the crosshair at mid range, and bursts on impact
+## over LAUNCHER_BLAST metres (increased Area of Effect widens it).
+const LAUNCHER := "Grenade Launcher"
+const LAUNCHER_GRAVITY := 9.0
+const LAUNCHER_LIFT := 4.0
+const LAUNCHER_SPEED := 28.0
+const LAUNCHER_BLAST := 3.2
+const LAUNCHER_SPIN := 7.0
 ## How far a hitscan shot reaches.
 const HITSCAN_RANGE := 120.0
 
@@ -623,9 +632,20 @@ func _fire(weapon: Weapon, aimed: bool = false) -> void:
 		if st:
 			projectile.pierce = st.pierce
 			projectile.on_hit = _on_projectile_hit.bind(st)
+		var launcher := weapon.weapon_type == LAUNCHER
+		if launcher:
+			projectile.speed = LAUNCHER_SPEED * speed / projectile_speed
+			projectile.drop_gravity = LAUNCHER_GRAVITY
+			projectile.blast_radius = LAUNCHER_BLAST * (1.0 + _player.stat_sheet.get_misc_bonus("increased_aoe_radius") / 100.0)
+			projectile.spin = LAUNCHER_SPIN
+			var round_model := WeaponModelLibrary.build_launcher_round(Constants.DAMAGE_TYPE_COLOR.get(damage_type, Color(1.0, 0.6, 0.2)))
+			round_model.basis = Basis(Vector3.RIGHT, -PI * 0.5)
+			projectile.model = round_model
 		_player.get_tree().current_scene.add_child(projectile)
 
 		var spawn_transform := aim_transform
+		if launcher:
+			spawn_transform.basis = Basis(spawn_transform.basis.x.normalized(), deg_to_rad(LAUNCHER_LIFT)) * spawn_transform.basis
 		if spread > 0.0:
 			var spread_rad := deg_to_rad(spread)
 			var fire_dir := (-aim_transform.basis.z).normalized()
