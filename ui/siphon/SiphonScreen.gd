@@ -5,10 +5,18 @@ class_name SiphonScreen
 ## item's cost multiplier, the odds on the item's card, a payment split for
 ## crafts any pool can pay, and your inventory on the right. Put an item in by
 ## dragging it onto the box or right-clicking it; click the box to take it
-## back. Closing returns it. The rules are CraftingResolver's.
+## back. Closing returns it, and reopening puts it back while you still carry
+## it. The craft and family stay picked between crafts; R crafts again, 1-N
+## pick a Foresight outcome. The rules are CraftingResolver's.
 
 const SLOT_SIZE := 132
 const CELL := 36
+## Crafts again with the same craft, family and payment. Foresight outcomes
+## are picked with 1-N.
+const REPEAT_KEY := KEY_R
+
+## The item in the box when the screen last closed: put back on open.
+var _last_item: Resource
 
 var _is_open := false
 var _resolver := CraftingResolver.create_default()
@@ -56,10 +64,14 @@ func open() -> void:
 	visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# The last item crafted on goes back in if you're still carrying it.
+	if item() == null and _last_item and GameState.get_inventory_items().has(_last_item):
+		place(_last_item)
 	_refresh()
 
 func close() -> void:
 	_close_session()
+	_last_item = item()
 	if item():
 		_stow(item())
 		_box.set_content(null)
@@ -69,8 +81,21 @@ func close() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_open and event.is_action_pressed("ui_cancel"):
+	if not _is_open:
+		return
+	if event.is_action_pressed("ui_cancel"):
 		close()
+		get_viewport().set_input_as_handled()
+		return
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.keycode == REPEAT_KEY and _session == null:
+		if not _craft_button.disabled:
+			craft()
+		get_viewport().set_input_as_handled()
+	elif _session and key.keycode >= KEY_1 and key.keycode < KEY_1 + _session.outcomes.size():
+		_choose(key.keycode - KEY_1)
 		get_viewport().set_input_as_handled()
 
 ## ---- State ---------------------------------------------------------------
@@ -219,7 +244,7 @@ func _refresh() -> void:
 	var error := _craft_error()
 	_craft_button.disabled = error != "" or _session != null
 	_craft_button.tooltip_text = error
-	_craft_button.text = "%s (%d)" % [CurrencyText.name_of(StringName("craft_" + String(_craft))), cost]
+	_craft_button.text = "%s (%d)   [R]" % [CurrencyText.name_of(StringName("craft_" + String(_craft))), cost]
 	_refresh_outcomes()
 	_show_spend()
 
@@ -299,7 +324,7 @@ func _refresh_outcomes() -> void:
 		if o.has("perk"):
 			lines.append("+ " + PerkCatalog.text_of(o["perk"][0], o["perk"][1]))
 		var button := Button.new()
-		button.text = "Outcome %d: %s" % [i + 1, ", ".join(lines) if not lines.is_empty() else "values rerolled"]
+		button.text = "[%d] Outcome: %s" % [i + 1, ", ".join(lines) if not lines.is_empty() else "values rerolled"]
 		button.pressed.connect(_choose.bind(i))
 		_outcomes.add_child(button)
 	var keep := Button.new()
@@ -310,8 +335,11 @@ func _refresh_outcomes() -> void:
 		_refresh())
 	_outcomes.add_child(keep)
 
-## The picker for the selected craft: families, damage types, bosses or modifiers.
+## The picker for the selected craft: families, damage types, bosses or
+## modifiers. It keeps whatever was picked when the new list has it, so a
+## craft, a new item or a switch between Add and Recast doesn't reset it.
 func _fill_picker() -> void:
+	var kept := str(_picker.get_item_metadata(_picker.selected)) if _picker.item_count > 0 and _picker.selected >= 0 else ""
 	_picker.clear()
 	var target := item()
 	match _craft:
@@ -337,6 +365,10 @@ func _fill_picker() -> void:
 				_picker.set_item_metadata(_picker.item_count - 1, id)
 		_:
 			_picker_label.text = ""
+	for i in _picker.item_count:
+		if kept != "" and str(_picker.get_item_metadata(i)) == kept:
+			_picker.select(i)
+			break
 	_picker.visible = _picker.item_count > 0
 	_picker_label.visible = _picker.visible
 

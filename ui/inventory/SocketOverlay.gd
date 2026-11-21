@@ -1,14 +1,18 @@
 extends Control
 class_name SocketOverlay
-## Drawn over an item's art: its sockets in a row along the top edge (wrapping
-## to more rows when they don't fit), shown while the parent is hovered or
-## always with the Always Show Item Sockets setting, and never with Hide Item
-## Sockets. A filled socket shows its jewel's rarity.
+## Sockets drawn on the item itself, Diablo II style: recessed holes laid out
+## over the item's body (a column on narrow items; on wide ones 2x2, 2-1-2,
+## 2x3), and a socketed jewel shows as a gem in its rarity's colour. Shown
+## always with Always Show Item Sockets (the default), else while the parent
+## is hovered; never with Hide Item Sockets.
 
-const SOCKET_BG := Color(0.02, 0.02, 0.04, 0.85)
-const MAX_STEP := 34.0
-const RADIUS := Vector2(6.0, 12.5)
-const TOP_MARGIN := 3.0
+const HOLE := Color(0.03, 0.025, 0.03, 0.88)
+const RIM := Color(0.42, 0.33, 0.2)
+const RIM_LIGHT := Color(0.78, 0.64, 0.4, 0.9)
+const RIM_SHADOW := Color(0.0, 0.0, 0.0, 0.75)
+const RADIUS := Vector2(7.0, 19.0)
+## Holes never spread further apart than this many radii.
+const MAX_SPACING := 2.9
 
 var item: Item:
 	set(value):
@@ -34,28 +38,59 @@ func _update() -> void:
 	visible = item != null and item.sockets > 0 and not GameState.hide_sockets and (_hovered or GameState.always_show_sockets)
 	queue_redraw()
 
+## Socket centres in grid units: [columns, rows, Array[Vector2] of cells].
+static func layout(count: int, wide: bool) -> Array:
+	if not wide or count <= 3:
+		var column: Array[Vector2] = []
+		for i in count:
+			column.append(Vector2(0, i))
+		return [1, maxi(count, 1), column]
+	match count:
+		4:
+			return [2, 2, [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]]
+		5:
+			return [2, 3, [Vector2(0, 0), Vector2(1, 0), Vector2(0.5, 1), Vector2(0, 2), Vector2(1, 2)]]
+	var cells: Array[Vector2] = []
+	for i in count:
+		cells.append(Vector2(i % 2, floori(i / 2.0)))
+	return [2, ceili(count / 2.0), cells]
+
 func _draw() -> void:
 	if item == null:
 		return
 	var count := item.sockets
-	# As many per row as fit at full size, the rows centred across the top.
-	var step := minf(MAX_STEP, size.x / maxf(count, 1))
-	var cols := clampi(floori(size.x / maxf(step, 1.0)), 1, count)
-	if step < RADIUS.y * 2.4 and count > 1:
-		cols = clampi(ceili(count / 2.0), 1, count)
-		step = minf(MAX_STEP, size.x / cols)
-	var radius := clampf(step * 0.4, RADIUS.x, RADIUS.y)
+	var plan := layout(count, GridInventory.footprint_of(item).x >= 2)
+	var cols: int = plan[0]
+	var rows: int = plan[1]
+	var cell := Vector2(size.x / cols, size.y / rows)
+	var radius := clampf(minf(cell.x, cell.y) * 0.3, RADIUS.x, RADIUS.y)
+	var step := Vector2(minf(cell.x, radius * MAX_SPACING), minf(cell.y, radius * MAX_SPACING))
+	var origin := size / 2.0 - Vector2(cols - 1, rows - 1) * step / 2.0
 	var jewels := item.get_socketed_jewels()
+	var cells: Array = plan[2]
 	for i in count:
-		var row := floori(float(i) / cols)
-		var in_row := mini(cols, count - row * cols)
-		var col := i % cols
-		if row % 2 == 1:
-			col = in_row - 1 - col  # snake order, like linked sockets
-		var left := size.x / 2.0 - (in_row - 1) * step / 2.0
-		var centre := Vector2(left + col * step, TOP_MARGIN + radius + 1.5 + row * step)
-		draw_circle(centre, radius + 1.5, SOCKET_BG)
-		draw_arc(centre, radius, 0.0, TAU, 28, AetherStyle.GOLD, 2.0, true)
+		var centre: Vector2 = origin + (cells[i] as Vector2) * step
+		_hole(centre, radius)
 		if i < jewels.size():
-			var colour: Color = Constants.ITEM_RARITY_COLOR.get(jewels[i].rarity, Color.WHITE)
-			AetherStyle.diamond(self, centre, radius * 0.75, colour.darkened(0.25), colour.lightened(0.3))
+			_gem(centre, radius * 0.78, Constants.ITEM_RARITY_COLOR.get(jewels[i].rarity, Color.WHITE))
+
+## A recessed hole: bronze rim, shadow on the upper-left inner edge, light
+## catching the lower-right one.
+func _hole(centre: Vector2, r: float) -> void:
+	draw_circle(centre, r + 2.5, RIM_SHADOW)
+	draw_circle(centre, r + 1.5, RIM)
+	draw_circle(centre, r, HOLE)
+	var w := maxf(1.5, r * 0.16)
+	draw_arc(centre, r - w * 0.5, PI * 0.75, PI * 1.75, 20, RIM_SHADOW, w, true)
+	draw_arc(centre, r + 0.8, -PI * 0.25, PI * 0.75, 20, RIM_LIGHT, 1.4, true)
+
+## A round cut gem: dark body, brighter crown up-left, a glint.
+func _gem(centre: Vector2, r: float, colour: Color) -> void:
+	draw_circle(centre, r, colour.darkened(0.45))
+	var facets := PackedVector2Array()
+	for k in 8:
+		facets.append(centre + Vector2.from_angle(TAU * k / 8.0 + PI / 8.0) * r * 0.78)
+	draw_colored_polygon(facets, colour)
+	draw_circle(centre + Vector2(-0.22, -0.22) * r, r * 0.38, colour.lightened(0.35))
+	draw_circle(centre + Vector2(-0.32, -0.36) * r, maxf(r * 0.13, 1.2), Color(1, 1, 1, 0.85))
+	draw_arc(centre, r, 0.0, TAU, 24, colour.darkened(0.65), 1.2, true)

@@ -34,7 +34,7 @@ var fullscreen: bool = false
 var field_of_view: float = 80.0
 var vsync: bool = true
 ## Draw item sockets on inventory art all the time, not just on hover.
-var always_show_sockets: bool = false
+var always_show_sockets: bool = true
 ## Never draw sockets on item art, even on hover (overrides the above).
 var hide_sockets: bool = false
 ## Pale maps draw their clustered holes faint and sparse (trypophobia).
