@@ -77,6 +77,23 @@ func _run() -> void:
 				if not existing.has(e):
 					e._last_combat_msec = Time.get_ticks_msec() + 100000
 			cam.global_transform = player.camera.global_transform
+		"aura":
+			# A Champion pack seen from above and behind, to show its whole aura.
+			var player := get_tree().get_first_node_in_group("player") as Player
+			player._iframes_remaining = 999.0
+			var existing := get_tree().get_nodes_in_group("enemy")
+			var fwd := -player.global_transform.basis.z
+			var at := player.global_position + fwd * 9.0
+			var champs: Array[String] = ["unchartered_brigand", "unchartered_cutthroat"]
+			map._spawn_pack(champs, at, Constants.EnemyRarity.CHAMPION)
+			for e in get_tree().get_nodes_in_group("enemy"):
+				e.set_physics_process(false)
+				if not existing.has(e):
+					e._last_combat_msec = Time.get_ticks_msec() + 100000
+			for c in get_tree().get_nodes_in_group("ceiling"):
+				(c as Node3D).visible = false
+			cam.global_position = player.global_position - fwd * 4.0 + Vector3(0, 9.0, 0)
+			cam.look_at(at, Vector3.UP)
 		"treetest":
 			var player := get_tree().get_first_node_in_group("player") as Player
 			var fwd := -player.global_transform.basis.z

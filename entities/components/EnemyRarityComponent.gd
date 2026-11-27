@@ -25,6 +25,7 @@ const MECHANIC_ARCHON := &"archon"
 const AURA_TICK := 0.4
 ## An aura buff lasts this long after its Champion last reached the enemy.
 const AURA_LINGER := 0.9
+const AURA_SHADER := preload("res://shaders/champion_aura.gdshader")
 const FRENZY_MAX_STACKS := 5
 const SOUL_EATER_MAX_STACKS := 10
 const SOUL_EATER_RADIUS := 15.0
@@ -298,23 +299,42 @@ func _build_visuals() -> void:
 	_enemy.add_child(light)
 	for affix in affixes:
 		if affix.has_aura:
-			_aura_ring = MeshInstance3D.new()
-			var torus := TorusMesh.new()
-			torus.inner_radius = affix.aura_radius - 0.12
-			torus.outer_radius = affix.aura_radius
-			torus.rings = 64
-			_aura_ring.mesh = torus
-			_aura_ring.scale = Vector3(1, 0.04, 1)
-			_aura_ring.position = Vector3(0, 0.05, 0)
-			var mat := StandardMaterial3D.new()
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			# Elemental banners take their element's colour.
 			var ring_color: Color = Constants.DAMAGE_TYPE_COLOR.get(affix.added_damage_type, get_name_color()) if affix.added_damage_percent > 0.0 else get_name_color()
-			mat.albedo_color = Color(ring_color, 0.45)
-			_aura_ring.material_override = mat
-			_enemy.add_child(_aura_ring)
+			_build_aura(affix.aura_radius, ring_color)
 			break
+
+## The aura's ground sigil (champion_aura shader) and motes drifting up off its rim.
+func _build_aura(radius: float, color: Color) -> void:
+	_aura_ring = MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * (radius + 0.5) * 2.0
+	_aura_ring.mesh = plane
+	_aura_ring.position = Vector3(0, 0.06, 0)
+	_aura_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = AURA_SHADER
+	mat.set_shader_parameter("color", color)
+	mat.set_shader_parameter("radius", radius)
+	_aura_ring.material_override = mat
+	_enemy.add_child(_aura_ring)
+	var motes := SpellFx.emitter(_aura_ring, int(radius * 3.0), 1.8)
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	motes.emission_ring_axis = Vector3.UP
+	motes.emission_ring_radius = radius - 0.1
+	motes.emission_ring_inner_radius = radius - 0.3
+	motes.emission_ring_height = 0.05
+	motes.direction = Vector3.UP
+	motes.spread = 8.0
+	motes.initial_velocity_min = 0.4
+	motes.initial_velocity_max = 0.9
+	motes.scale_amount_min = 0.07
+	motes.scale_amount_max = 0.13
+	motes.scale_amount_curve = SpellFx.curve(1.0, 0.3)
+	motes.color_ramp = SpellFx.ramp(Color(color, 0.0), Color(color.lightened(0.25), 0.8), 0.3)
+	motes.mesh = SpellFx.glow_quad()
+	motes.local_coords = false
+	motes.emitting = true
 
 ## ---- Spawn-time rolls (static) -----------------------------------------------
 
