@@ -14,7 +14,9 @@ uniform float seed = 0.0;
 varying vec3 local_pos;
 
 void vertex() {
-	local_pos = VERTEX;
+	// In metres from the model's origin: imported models' local units can be
+	// far from metres, which made the noise a fine glitter.
+	local_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - NODE_POSITION_WORLD;
 }
 
 float hash(vec3 p) {
@@ -50,24 +52,32 @@ void fragment() {
 	vec3 col = vec3(0.0);
 	float a = 0.0;
 
-	// Ignite / charred: dark crust broken by glowing cracks that pulse upward.
-	float heat = max(burn, charred);
-	if (heat > 0.0) {
-		float n = fbm(p * 1.6 + vec3(0.0, -t * 0.6, 0.0));
-		float crack = smoothstep(0.52, 0.6, n) * (1.0 - smoothstep(0.6, 0.7, n));
-		float flick = 0.75 + 0.25 * sin(t * 9.0 + n * 12.0);
-		vec3 ember = mix(vec3(1.0, 0.22, 0.03), vec3(1.0, 0.62, 0.15), n) * 2.4 * flick;
-		vec3 crust = vec3(0.035, 0.02, 0.015);
-		float glow = crack * (burn + charred * 0.35) + fres * burn * 0.6;
-		col = mix(crust, ember, clamp(glow, 0.0, 1.0));
-		a = max(a, clamp(burn * 0.35 + charred * 0.85 + glow, 0.0, 0.95));
+	// Ignite: a smoulder, not a coat of lava. A soft flickering orange glow at
+	// the body's edges, strongest low down where the flames lick up, broken by
+	// slow rising noise. The flames and embers themselves are particles.
+	if (burn > 0.0) {
+		float low = clamp(1.0 - local_pos.y / 2.2, 0.2, 1.0);
+		float n = fbm(p * 0.9 + vec3(0.0, -t * 1.4, 0.0));
+		float flick = 0.7 + 0.3 * sin(t * 11.0 + n * 9.0);
+		float g = (fres * 1.3 + 0.15) * low * smoothstep(0.25, 0.6, n) * flick * burn;
+		col = vec3(1.0, 0.42, 0.1) * 1.6;
+		a = max(a, clamp(g, 0.0, 0.7));
 	}
-	// Shock: thin veins of light crawling over the body, flickering on and off.
+	// A burnt corpse: a dark crust with a few thin cracks still glowing.
+	if (charred > 0.0) {
+		float n = fbm(p * 1.6 + vec3(0.0, -t * 0.3, 0.0));
+		float crack = smoothstep(0.56, 0.6, n) * (1.0 - smoothstep(0.6, 0.64, n));
+		vec3 crust = vec3(0.03, 0.02, 0.015);
+		vec3 ember = vec3(1.0, 0.3, 0.05) * 1.8 * (0.7 + 0.3 * sin(t * 4.0 + n * 10.0));
+		float glow = crack * 0.6;
+		col = mix(crust, ember, glow);
+		a = max(a, clamp(charred * 0.8 + glow * 0.2, 0.0, 0.9));
+	}
+	// Shock: only a faint rim that flickers with the arcs; the arcs themselves
+	// (AilmentVisuals) carry the look.
 	if (shock > 0.0) {
-		float beat = step(0.35, hash(vec3(mod(floor(TIME * 18.0), 257.0), seed, 1.7)));
-		float v = abs(fbm(p * 2.2 + vec3(t * 2.5, t * 1.3, 0.0)) - 0.5);
-		float vein = 1.0 - smoothstep(0.0, 0.03 + 0.02 * shock, v);
-		float s = (vein * (0.5 + 0.5 * beat) + fres * 0.35) * shock;
+		float beat = step(0.55, hash(vec3(mod(floor(TIME * 14.0), 257.0), seed, 1.7)));
+		float s = fres * (0.12 + 0.25 * beat) * shock;
 		col = mix(col, vec3(0.7, 0.85, 1.0) * 2.6, clamp(s, 0.0, 1.0));
 		a = max(a, clamp(s, 0.0, 0.95));
 	}

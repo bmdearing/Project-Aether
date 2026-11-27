@@ -13,8 +13,8 @@ class_name AilmentVisuals
 const OVERLAY_SHADER := preload("res://shaders/ailment_overlay.gdshader")
 const FADE_RATE := 4.0
 const SHAKE := 0.045
-const ARC_GAP := Vector2(0.25, 0.6)
-const ELECTROCUTE_ARC_GAP := Vector2(0.06, 0.16)
+const ARC_GAP := Vector2(0.12, 0.3)
+const ELECTROCUTE_ARC_GAP := Vector2(0.04, 0.09)
 const SPARK := Color(0.72, 0.86, 1.0)
 const EMBER := Color(1.0, 0.45, 0.1)
 ## Corpse looks: how long the charred embers / death twitches last.
@@ -28,6 +28,7 @@ var _meshes: Array[MeshInstance3D] = []
 var _now := {"burn": 0.0, "charred": 0.0, "shock": 0.0, "frost": 0.0}
 var _goal := {"burn": 0.0, "charred": 0.0, "shock": 0.0, "frost": 0.0}
 var _embers: CPUParticles3D
+var _flames: CPUParticles3D
 var _spike: IceSpike
 var _arc_timer := 0.0
 var _shake_base := Vector3.INF
@@ -133,12 +134,28 @@ func _tick_arcs(delta: float) -> void:
 	var electro := _enemy.status_effects.has_effect("electrocute") or (_dead and _twitch_left > 0.0)
 	var gap := ELECTROCUTE_ARC_GAP if electro else ARC_GAP
 	_arc_timer = randf_range(gap.x, gap.y)
+	for i in (randi_range(2, 3) if electro else 1):
+		_body_arc(electro)
+
+## One short arc crawling over the body's surface, with a crackle of sparks
+## where it lands; now and then one leaps down to the ground instead.
+func _body_arc(electro: bool) -> void:
 	var h := _enemy.body_height
-	var r := _enemy.body_radius
+	var r := _enemy.body_radius * 1.05
 	var base := _enemy.global_position
-	var a := base + Vector3(randf_range(-r, r), randf_range(0.2, 0.95) * h, randf_range(-r, r))
-	var b := base + Vector3(randf_range(-r, r), randf_range(0.1, 0.9) * h, randf_range(-r, r))
-	LightningArc.spawn(_enemy.get_parent(), a, b, SPARK, 0.35 if electro else 0.22, true, 1 if electro else 0)
+	var angle := randf() * TAU
+	var y := randf_range(0.15, 0.9) * h
+	var a := base + Vector3(cos(angle) * r, y, sin(angle) * r)
+	var b: Vector3
+	if randf() < 0.2:
+		var out := angle + randf_range(-0.6, 0.6)
+		b = base + Vector3(cos(out), 0.0, sin(out)) * r * randf_range(1.6, 2.6) + Vector3.UP * 0.03
+	else:
+		var turn := angle + randf_range(0.5, 1.4) * (1.0 if randf() < 0.5 else -1.0)
+		b = base + Vector3(cos(turn) * r, clampf(y + randf_range(-0.45, 0.45) * h * 0.5, 0.1 * h, h), sin(turn) * r)
+	var parent := _enemy.get_parent()
+	LightningArc.spawn(parent, a, b, SPARK, 0.3 if electro else 0.18, false, 1 if electro else 0)
+	SpellFx.burst(parent, b, SPARK.lightened(0.3), 5 if electro else 3, Vector2(1.0, 2.5), 0.18, Vector2(0.02, 0.04), 180.0, -6.0)
 
 var _drip_timer := 0.0
 
@@ -181,8 +198,27 @@ func _set_embers(on: bool) -> void:
 		_embers.color_ramp = SpellFx.ramp(Color(EMBER, 0.0), Color(EMBER.lightened(0.3), 1.0), 0.2)
 		_embers.mesh = SpellFx.glow_quad()
 		_embers.emitting = true
+		# Small flame licks hugging the lower body.
+		_flames = SpellFx.emitter(self, 30, 0.5)
+		_flames.local_coords = false
+		_flames.position = Vector3.UP * _enemy.body_height * 0.3
+		_flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_flames.emission_box_extents = Vector3(r, _enemy.body_height * 0.3, r)
+		_flames.direction = Vector3.UP
+		_flames.spread = 10.0
+		_flames.gravity = Vector3.UP * 2.0
+		_flames.initial_velocity_min = 0.6
+		_flames.initial_velocity_max = 1.4
+		_flames.scale_amount_min = 0.12
+		_flames.scale_amount_max = 0.24
+		_flames.scale_amount_curve = SpellFx.curve(1.0, 0.1)
+		_flames.color_ramp = SpellFx.ramp(Color(1.0, 0.85, 0.4, 0.9), Color(1.0, 0.4, 0.08, 0.7), 0.35)
+		_flames.mesh = SpellFx.glow_quad()
+		_flames.emitting = true
 	elif is_instance_valid(_embers):
 		_embers.emitting = on
+		if is_instance_valid(_flames):
+			_flames.emitting = on and not _dead
 
 ## The killing blow's type decides the corpse: burnt, shocked or frozen.
 func on_death(damage_type: int) -> void:

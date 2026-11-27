@@ -53,7 +53,7 @@ static func _crystal() -> ArrayMesh:
 
 static func _ice_material() -> ShaderMaterial:
 	if _material == null:
-		_material = SpellFx.energy_material(ICE, 0.9, 0.55)
+		_material = SpellFx.energy_material(ICE, 0.45, 0.3)
 	return _material
 
 func _build(body_radius: float, body_height: float) -> void:
