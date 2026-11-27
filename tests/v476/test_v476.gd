@@ -44,7 +44,7 @@ func _run() -> void:
 	get_tree().quit(1 if _failures > 0 else 0)
 
 func _test_slots() -> void:
-	_check(SaveManager.SLOT_COUNT == 3, "three slots")
+	_check(SaveManager.SLOT_COUNT == 5, "five slots")
 	_check(not SaveManager.has_any_save(), "test slots start empty")
 	SaveManager.select_slot(2)
 	GameState.player_name = "Aria"

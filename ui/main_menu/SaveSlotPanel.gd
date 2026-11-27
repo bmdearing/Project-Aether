@@ -1,6 +1,6 @@
 extends VBoxContainer
 class_name SaveSlotPanel
-## The three save slots (SaveManager.SLOT_COUNT). In "continue" mode each
+## The five save slots (SaveManager.SLOT_COUNT). In "continue" mode each
 ## filled slot can be played or deleted; in "new" mode any slot can take a
 ## new character or a Level 90 Test Character (EndgameTestCharacter).
 ## Overwriting or deleting a filled slot asks first.

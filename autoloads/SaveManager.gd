@@ -1,11 +1,11 @@
 extends Node
-## Three save slots (user://save_slot<N>.json). The last-used slot loads at
+## Five save slots (user://save_slot<N>.json). The last-used slot loads at
 ## boot straight into GameState; the main menu picks or starts another.
 ## Saved on scene transitions and quit, not on a timer.
 ## Not saved: current Health/Ward/Mana, player position, active_map.
 ## The stash is shared by every slot, in its own file (stash_path()).
 
-const SLOT_COUNT := 3
+const SLOT_COUNT := 5
 
 ## The single save from before slots; moved into slot 1 on first boot.
 const LEGACY_PATH := "user://savegame.json"

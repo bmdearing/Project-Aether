@@ -7,6 +7,10 @@ there. Most recent first.
 
 ---
 
+## 2026-11-27 — Five save slots (user)
+
+- `SaveManager.SLOT_COUNT` 3 -> 5. Existing saves keep their slots; Slots 4 and 5 start empty.
+
 ## 2026-11-27 — Mob plates, corpse spells, undead allies (user)
 
 - **Mob plates** (`EnemyHealthBar`): a thin dark bar with the Life and percent written inside ("10 (14.1%)"), the monster level in gold above its right end, and the name in its rarity colour underneath (Rare affixes and status icons below that). Ward is a cyan line along the bar's top. Plates now show over **every** creature in view within 30m (`PlayerHUD.ENEMY_BAR_RANGE`), not only hovered or in-combat ones. Line-of-sight checks are cached for 150ms. Bosses and lone Ascendants still use the big bar once engaged.
