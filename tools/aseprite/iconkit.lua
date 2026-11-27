@@ -45,6 +45,10 @@ K.RAMPS = {
   wood      = { "#1f130b", "#3d2615", "#64401f", "#8c5d2e", "#b07d45" },
   leather   = { "#1c120c", "#3a2416", "#5c3a22", "#7d5232" },
   night     = { "#0a0a12", "#151528", "#22223d", "#33335a" },
+  storm     = { "#0b0d14", "#1a1f2c", "#2b3243", "#414a5f", "#5d6780", "#8590a8" },
+  blood     = { "#1a0508", "#3d0a10", "#6e1219", "#a3202a", "#d4434a", "#f08a80" },
+  rock      = { "#100b09", "#241a15", "#3e2e25", "#5f4737", "#83654f", "#a88a70" },
+  rot       = { "#0e1009", "#1f2612", "#38431b", "#5d6a27", "#8c973a", "#c4c76e" },
 }
 
 local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
@@ -337,6 +341,75 @@ end
 local BAYER = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }
 function K.bayer(ix, iy, amount)
   return (BAYER[(iy % 4) * 4 + (ix % 4) + 1] + 0.5) / 16 < amount
+end
+
+-- Zigzag point list from a to b with `segments` jogs of up to `amp`.
+function K.zigzag(ax, ay, bx, by, segments, amp, seed)
+  local pts = {}
+  local dx, dy = bx - ax, by - ay
+  local l = math.sqrt(dx * dx + dy * dy)
+  local px, py = -dy / l, dx / l
+  for i = 0, segments do
+    local t = i / segments
+    local j = (i == 0 or i == segments) and 0 or (K.noise(i * 2.3 + (seed or 0), 1.7) - 0.5) * 2 * amp
+    pts[#pts + 1] = ax + dx * t + px * j
+    pts[#pts + 1] = ay + dy * t + py * j
+  end
+  return pts
+end
+
+-- Lightning along `pts`: a glow stroke into `glow_buf`, a coloured body into
+-- `body_buf`, and a 1px white-hot core into `core_buf`.
+function K.bolt(glow_buf, body_buf, core_buf, pts, ramp, width)
+  width = width or 1.6
+  glow_buf:fill(K.stroke(pts, width * 2.6), ramp[4], 0.45)
+  body_buf:fill(K.stroke(pts, width), ramp[5])
+  core_buf:path(pts, ramp[7] or ramp[#ramp])
+end
+
+-- Billowing cloud bank: discs shaded lighter toward their tops.
+function K.cloud(buf, puffs, ramp)
+  for _, p in ipairs(puffs) do
+    buf:fill(K.disc(p[1], p[2], p[3]), function(x, y, ix, iy)
+      return K.at(ramp, 0.75 - (y - p[2]) / p[3] * 0.5, ix, iy, true)
+    end)
+  end
+end
+
+-- Curse sigil: broken rune ring with tick marks, shared by every curse.
+function K.curse_ring(buf, cx, cy, r, c, a)
+  for k = 0, 7 do
+    local a0 = k * math.pi / 4 + 0.12
+    buf:fill(K.arc(cx, cy, r - 0.6, r + 0.6, a0, a0 + 0.5), c, a)
+    local am = a0 + 0.66
+    buf:line(cx + math.cos(am) * (r - 1.6), cy + math.sin(am) * (r - 1.6), cx + math.cos(am) * (r + 1.4), cy + math.sin(am) * (r + 1.4), c, a)
+  end
+end
+
+-- Teardrop (blood, water) hanging from its point at (cx, cy - 2r).
+function K.drop(cx, cy, r)
+  return K.union(K.disc(cx, cy, r), K.poly({ cx - r * 0.85, cy - r * 0.45, cx, cy - r * 2.3, cx + r * 0.85, cy - r * 0.45 }))
+end
+
+-- Straight sword from pommel (x0, y0) to tip (x1, y1).
+function K.sword(buf, x0, y0, x1, y1, blade_w, steel, gold, grip)
+  local dx, dy = x1 - x0, y1 - y0
+  local l = math.sqrt(dx * dx + dy * dy)
+  local ux, uy = dx / l, dy / l
+  local px, py = -uy, ux
+  local gx, gy = x0 + ux * l * 0.22, y0 + uy * l * 0.22
+  local bw = blade_w * 0.5
+  local tipx, tipy = x1, y1
+  local sx, sy = tipx - ux * bw * 2.2, tipy - uy * bw * 2.2
+  buf:fill(K.poly({ gx + px * bw, gy + py * bw, sx + px * bw, sy + py * bw, tipx, tipy, sx - px * bw, sy - py * bw, gx - px * bw, gy - py * bw }),
+    function(x, y)
+      local side = (x - gx) * px + (y - gy) * py
+      return side > 0 and steel[6] or steel[4]
+    end)
+  buf:line(gx + ux, gy + uy, sx, sy, steel[3])
+  buf:fill(K.seg(x0 + ux * 1.2, y0 + uy * 1.2, gx, gy, 1.6), grip[3])
+  buf:fill(K.seg(gx + px * 3.2, gy + py * 3.2, gx - px * 3.2, gy - py * 3.2, 1.5), gold[4])
+  buf:fill(K.disc(x0, y0, 1.3), gold[4])
 end
 
 -- --- paints ------------------------------------------------------------------

@@ -48,7 +48,7 @@ end
 
 local sheet = app.params["sheet"]
 if sheet and #flats > 0 then
-  local cols = math.min(#flats, 6)
+  local cols = math.min(#flats, tonumber(app.params["cols"] or "6"))
   local rows = math.ceil(#flats / cols)
   local cw, ch = K.N * 4 + 12, K.N * 6 + 24
   local img = Image(cols * cw, rows * ch, ColorMode.RGB)
