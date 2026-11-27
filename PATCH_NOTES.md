@@ -7,6 +7,21 @@ there. Most recent first.
 
 ---
 
+## 2026-11-27 — Crafting tightening, Ascend, neater plates, three boss frames (user)
+
+- **Focus-only lines**: the 15 damage conversion and Gain as Extra lines no longer appear in unfocused Siphon crafts (`CraftingResolver.FOCUS_ONLY_STAT_PREFIXES`). A family-focused craft can still roll them, and drops still roll them. Unfocused pools are now: amulet 59 lines (was 74), gloves 41 (was 54), ring 36 (was 51).
+- **Prefix/suffix by hand** (`GearModifierPool.AFFIX_SIDES`): each rolling line's side is listed explicitly instead of guessed from words in its stat name. Prefixes are raw power: damage, flat defences, Life, Mana, conversion, penetration, skill levels and ailment defence. Suffixes are attributes, resistances, speed, crit chance, sustain and utility. Splits at item level 83: helmet 19P/19S, body 22/16, gloves 17/24, boots 15/13, shield 23/18, amulet 35/24, belt 11/15, ring 17/19 (ring was 37/14, body 26/12). Items already rolled keep their sides.
+- **Offence and defence families**: a damage-type focus (Fire, Cold...) now offers only lines that deal or scale that damage. Resistances, damage taken, ailment defence and attributes lose their damage-type tags and keep their own families: Resistance, Resilience, Attributes (`GearModifierPool.is_defensive()`). For example, Fire focus on a ring no longer offers Fire Resistance.
+- **Ascend** (new Siphon craft): raises the modifier you pick by one tier, up to the best tier the item's level allows. The value keeps its place in the new range. It's paid in **boss residue**: 20 base, rising with the item's craft count like every craft. Tier 6 to Tier 1 on a fresh ring cost 146 boss residue in a test.
+- **Mob plates**: the name now uses the heavier serif cut (the regular cut's thin strokes broke up into grain at small sizes). All text uses outlines instead of 1px shadows and is snapped to whole pixels. The frame is drawn only at the corners: each edge's stroke runs a fifth of the width in from both ends (`AetherStyle.corner_frame()`).
+- **Three boss frames** (`BossHealthBar.Style`), each with a small tag above the name:
+  - **Ascendant**: narrow, with ember-orange corner brackets.
+  - **Figment boss**: gold corner brackets, diamond end caps and a crest under the bar.
+  - **Pinnacle**: widest and tallest, with a full double gold frame, curled corner flourishes and blade wings with pulsing gems. A light runs along the frame, a slow sheen crosses the fill, and the "PINNACLE" tag sits between ornamental rules.
+  - All three show Life and percent inside the bar and the level in gold above its right end; the running damage total moved to the top left.
+  - Pinnacle bosses are found by scene (`Pinnacle.is_boss()`).
+- `test_siphon`'s unaffordable-craft check used gloves whose only open slot was a suffix. Cold Resistance is no longer in the Cold family, so the check now uses a fresh item.
+
 ## 2026-11-27 — Five save slots (user)
 
 - `SaveManager.SLOT_COUNT` 3 -> 5. Existing saves keep their slots; Slots 4 and 5 start empty.

@@ -24,6 +24,15 @@ const BOSSES := {
 	"almighty": {"name": "The Sealed King", "scene": "res://entities/enemies/almighty/Almighty.tscn"},
 }
 
+## True for one of the BOSSES above (by its scene), for the Pinnacle boss bar.
+static func is_boss(node: Node) -> bool:
+	if node == null or node.scene_file_path == "":
+		return false
+	for id: String in BOSSES:
+		if BOSSES[id]["scene"] == node.scene_file_path:
+			return true
+	return false
+
 ## The Herald of the Maw's exclusive Lens: its drop chance rises with each
 ## Anchor pylon still standing when she dies (MawArena). Placeholder odds.
 const MAW_LENS_BASE_CHANCE := 0.04

@@ -555,8 +555,15 @@ func _update_boss_bar(boss: Enemy) -> void:
 		add_child(_boss_bar)
 	_boss_bar.visible = true
 	_boss_bar.set_boss_name(boss.get_display_name())
+	_boss_bar.set_level(boss.level)
 	var rarity_component := boss.rarity_component
 	var ascendant := rarity_component != null and rarity_component.rarity == Constants.EnemyRarity.ASCENDANT
+	if Pinnacle.is_boss(boss):
+		_boss_bar.set_style(BossHealthBar.Style.PINNACLE)
+	elif boss.rank == Constants.EnemyRank.BOSS:
+		_boss_bar.set_style(BossHealthBar.Style.FIGMENT)
+	else:
+		_boss_bar.set_style(BossHealthBar.Style.ASCENDANT)
 	_boss_bar.set_name_color(rarity_component.get_name_color() if ascendant else AetherStyle.GOLD_BRIGHT)
 	_boss_bar.set_subtitle(rarity_component.get_affix_names() if ascendant else "")
 	_boss_bar.set_health(boss.health.current_health, boss.health.max_health)

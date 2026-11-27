@@ -101,6 +101,29 @@ static func text(ci: CanvasItem, font: Font, pos: Vector2, s: String, size_px: i
 	ci.draw_string(font, pos + Vector2(1, 1), s, align, width, size_px, Color(0, 0, 0, 0.75 * color.a))
 	ci.draw_string(font, pos, s, align, width, size_px, color)
 
+## Outlined text (crisper than an offset shadow at small sizes), snapped to
+## whole pixels.
+static func text_outlined(ci: CanvasItem, font: Font, pos: Vector2, s: String, size_px: int, color: Color, outline := 3, outline_color := Color(0, 0, 0, 0.85)) -> void:
+	var at := pos.round()
+	ci.draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, outline, outline_color)
+	ci.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, color)
+
+## A frame drawn only at the corners: each edge's stroke runs `reach` of the
+## way in from both ends (0.2 = a fifth of the width), leaving the middle open.
+static func corner_frame(ci: CanvasItem, rect: Rect2, color: Color, reach := 0.2, width := 1.0) -> void:
+	var r := Rect2(rect.position + Vector2(width, width) * 0.5, rect.size - Vector2(width, width))
+	var w := r.size.x * reach
+	# Sides use the same length, so a thin bar keeps whole sides: [ ].
+	var h := minf(w, r.size.y)
+	var tl := r.position
+	var br := r.end
+	var tr := Vector2(br.x, tl.y)
+	var bl := Vector2(tl.x, br.y)
+	for corner: Array in [[tl, 1, 1], [tr, -1, 1], [bl, 1, -1], [br, -1, -1]]:
+		var p: Vector2 = corner[0]
+		ci.draw_line(p, p + Vector2(w * corner[1], 0), color, width)
+		ci.draw_line(p, p + Vector2(0, h * corner[2]), color, width)
+
 static func text_width(font: Font, s: String, size_px: int) -> float:
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 

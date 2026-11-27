@@ -13,7 +13,10 @@ const E := CraftResult.CraftError
 const PREFIX := ModifierDef.AffixType.PREFIX
 const SUFFIX := ModifierDef.AffixType.SUFFIX
 
-const CRAFT_IDS: Array[StringName] = [&"add", &"recast", &"bleed", &"absolve", &"settle", &"anchor", &"sockets", &"retype", &"restore_type", &"vestige_add"]
+const CRAFT_IDS: Array[StringName] = [&"add", &"recast", &"bleed", &"absolve", &"settle", &"anchor", &"ascend", &"sockets", &"retype", &"restore_type", &"vestige_add"]
+## Build-defining lines only a family-focused craft can roll; unfocused
+## crafts never offer them (drops still can).
+const FOCUS_ONLY_STAT_PREFIXES := ["convert_", "gain_as_extra_"]
 const FAMILY_CRAFTS: Array[StringName] = [&"add", &"recast", &"bleed", &"settle"]
 ## Crafts a Figment takes (on its map mods, unfocused, any pool).
 const FIGMENT_CRAFTS: Array[StringName] = [&"add", &"recast", &"bleed", &"absolve", &"settle"]
@@ -58,7 +61,7 @@ static func cost_multiplier(item: Resource) -> float:
 
 ## Pools allowed to pay: one typed pool, the boss pool, or any regular pool.
 static func payment_pools(craft_id: StringName, family: StringName) -> Array[StringName]:
-	if craft_id == &"vestige_add":
+	if craft_id == &"vestige_add" or craft_id == &"ascend":
 		return [Residue.BOSS] as Array[StringName]
 	if craft_id == &"retype":
 		var type := _damage_type_named(family)
@@ -140,6 +143,8 @@ func preview(item: Resource, craft_id: StringName, family: StringName = &"", cho
 			var options := _anchorable(explicits)
 			for affix in options:
 				p.affected.append({"affix": affix, "effect": &"anchor", "probability": 1.0 / options.size()})
+		&"ascend":
+			p.affected.append({"affix": explicits[choice], "effect": &"upgrade", "probability": 1.0})
 	return p
 
 func begin(item: Resource, craft_id: StringName, family: StringName, payment: Dictionary, outcomes: int = 1, choice: int = -1) -> CraftSession:
@@ -237,6 +242,12 @@ func _check(t: CraftTarget, craft_id: StringName, family: StringName, choice: in
 				return E.NOTHING_TO_REMOVE
 		&"settle":
 			if _settleable(t, explicits, family).is_empty() and not (family == &"" and _lens_radius_range(t).y > _lens_radius_range(t).x):
+				return E.NO_VALID_OUTCOME
+		&"ascend":
+			if choice < 0 or choice >= explicits.size():
+				return E.NO_VALID_OUTCOME
+			var best := best_tier_of(t, explicits[choice])
+			if best < 1 or explicits[choice].tier <= best:
 				return E.NO_VALID_OUTCOME
 		&"anchor":
 			if explicits.size() < Constants.ANCHORING_MIN_MODIFIERS:
@@ -338,6 +349,11 @@ func _simulate(t: CraftTarget, craft_id: StringName, family: StringName, choice:
 			copy.anchored = true
 			explicits[explicits.find(chosen)] = copy
 			out["anchored"] = copy
+		&"ascend":
+			var copy := explicits[choice].duplicate() as ItemAffix
+			ItemRoller.retier(copy, copy.tier - 1, (t.resource as Item).equip_slot if t.resource is Item else -1)
+			explicits[choice] = copy
+			out["ascended"] = copy
 		&"sockets":
 			var item := t.resource as Item
 			out["sockets"] = rng.randi_range(maxi(1, item.socketed.size()), item.max_sockets)
@@ -377,6 +393,8 @@ func commit(item: Resource, craft_id: StringName, outcome: Dictionary) -> CraftR
 		result.added = outcome["added"]
 		result.removed = outcome["removed"]
 		result.anchored = outcome["anchored"]
+		if outcome.has("ascended"):
+			result.added = [outcome["ascended"]] as Array[ItemAffix]
 		if item is Item and rarity_changed:
 			EventBus.item_rarity_changed.emit(item)
 	result.success = true
@@ -411,6 +429,8 @@ func _candidates(t: CraftTarget, explicits: Array[ItemAffix], open: Array[int], 
 		if not open.has(def.affix_type):
 			continue
 		if family != &"" and not def.tags.has(family):
+			continue
+		if family == &"" and FOCUS_ONLY_STAT_PREFIXES.any(func(p: String) -> bool: return def.stat_key.begins_with(p)):
 			continue
 		if present_groups.has(def.group):
 			continue
@@ -479,6 +499,20 @@ func _recast_branches(t: CraftTarget, explicits: Array[ItemAffix], family: Strin
 		if not cands.is_empty():
 			branches.append({"affix": affix, "candidates": cands})
 	return branches
+
+## Ascend: the best tier this item's level allows for a rolled modifier,
+## or -1 when its pool entry can't be found (Uniques, corruptions, slates).
+func best_tier_of(t: CraftTarget, affix: ItemAffix) -> int:
+	if t.is_slate or not t.resource is Item:
+		return -1
+	var key := StringName(affix.key())
+	for def in _pool_defs(t):
+		if def.id == affix.modifier_id or (affix.affix_id != "" and String(def.id) == affix.affix_id) or def.id == StringName(affix.stat_key) or def.group == key:
+			var best := 99
+			for tier in def.tiers:
+				best = mini(best, tier.tier)
+			return best if best != 99 else -1
+	return -1
 
 ## A rolled modifier's family tags. Modifiers from drops or saves have no def,
 ## so they're matched to the pool's def by id or stat.

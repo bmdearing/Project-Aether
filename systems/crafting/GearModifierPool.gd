@@ -10,6 +10,58 @@ class_name GearModifierPool
 ## Words in an AFFIX_POOL stat_key that make it a suffix; everything else
 ## is a prefix. AFFIX_POOL has no prefix/suffix of its own.
 const SUFFIX_KEYWORDS := ["resistance", "speed", "regen", "cooldown", "crit", "debuff", "stamina", "ailment", "skill_level", "rarity", "magic_find", "increased_block", "accuracy"]
+## AFFIX_SIDES values.
+const P := false
+const S := true
+## Which side each rolling AFFIX_POOL line takes, set by hand so every slot
+## keeps a fair prefix/suffix split. Raw power (damage, flat defences, Life,
+## Mana, conversion, penetration, skill levels, ailment defence) is a prefix;
+## attributes, resistances, speed, crit chance, sustain and utility are suffixes. Lines not listed (jewels,
+## retired lines) fall back to SUFFIX_KEYWORDS.
+const AFFIX_SIDES := {
+	"flat_strength": S, "flat_agility": S, "flat_intellect": S,
+	"elemental_dmg_increased": P, "esoteric_dmg_increased": P, "flat_armor": P,
+	"flat_ward": P, "flat_evasion": P, "flat_resilience": P,
+	"mana_regen": S, "attack_speed": S, "fire_rate": S,
+	"added_attack_damage": P, "reload_speed": S, "cast_speed": S,
+	"move_speed": S, "item_rarity": S, "increased_ailment_damage_bleed": P,
+	"increased_ailment_damage_ignite": P, "increased_ailment_damage_aetherburn": P, "dot_multiplier": P,
+	"ailment_tick_rate": S, "damaging_ailment_chance": S, "control_ailment_chance": S,
+	"ailment_duration": S, "control_ailment_effect": S, "mana_on_kill": S,
+	"ward_percent_on_kill": S, "mana_on_ailment": S, "ward_percent_on_ailment": S,
+	"ailment_ignore_chance": S, "ailment_threshold": P, "ailment_threshold_increased": S,
+	"reduced_physical_ailment_effect": P, "reduced_elemental_ailment_effect": P, "reduced_esoteric_ailment_effect": P,
+	"unaffected_ignite": P, "unaffected_chill": P, "unaffected_shock": P,
+	"unaffected_electrocute": P, "unaffected_bleed": P, "increased_physical_damage": P,
+	"crit_chance_increased": S, "crit_damage_increased": P, "increased_spell_damage": P,
+	"minion_damage": P, "minion_attack_speed": S, "minion_duration": S,
+	"skill_effect_duration": S, "mana_cost_reduction": S, "cooldown_recovery_rate": S,
+	"flat_accuracy": S, "increased_accuracy": S, "increased_aoe_radius": P,
+	"increased_area_damage": P, "parry_window_duration": S, "ward_on_parry": S,
+	"increased_riposte_damage": P, "life_regen_flat": S, "flat_life": P,
+	"life_increased": P, "mana_regen_increased": P, "flat_mana": P,
+	"mana_increased": P, "ward_recovery_increased": P, "fire_penetration": P,
+	"cold_penetration": P, "lightning_penetration": P, "elemental_penetration": P,
+	"esoteric_penetration": P, "physical_shred": P, "increased_retaliation_damage": P,
+	"block_chance_bonus": P, "increased_block_chance": S, "curse_effect": S,
+	"additional_curses": P, "retaliate_on_block": S, "reduced_physical_taken": P,
+	"reduced_elemental_taken": P, "reduced_esoteric_taken": P, "ward_delay_reduction": S,
+	"armor_to_elemental": S, "evasion_to_spells": S, "dash_speed": S,
+	"damage_from_mana": P, "all_elemental_resistance": S, "esoteric_resistance": S,
+	"fire_resistance": S, "cold_resistance": S, "lightning_resistance": S,
+	"phys_as_elemental": P, "convert_phys_to_fire": P, "convert_phys_to_cold": P,
+	"convert_phys_to_lightning": P, "convert_elemental_to_aetheric": P, "convert_elemental_to_entropic": P,
+	"convert_elemental_to_pale": P, "gain_as_extra_kinetic": P, "gain_as_extra_piercing": P,
+	"gain_as_extra_explosive": P, "gain_as_extra_fire": P, "gain_as_extra_cold": P,
+	"gain_as_extra_lightning": P, "gain_as_extra_aetheric": P, "gain_as_extra_entropic": P,
+	"gain_as_extra_pale": P, "increased_ward": P, "increased_armor": P,
+	"increased_evasion": P, "amulet_increased_armor": P, "amulet_increased_evasion": P,
+	"amulet_increased_ward": P, "hybrid_defense_life": P, "flat_aether": P,
+	"skill_level_all": P, "skill_level_kinetic": P, "skill_level_piercing": P,
+	"skill_level_fire": P, "skill_level_cold": P, "skill_level_lightning": P,
+	"skill_level_aetheric": P, "skill_level_entropic": P, "skill_level_pale": P,
+}
+
 ## Old Brand category tags -> the Rev2 Brand tags they correspond to.
 const TAG_ALIASES := {"resource": &"mana", "movement": &"speed"}
 ## Stat_key words -> Brand tags, for lines with no brand_tags of their own.
@@ -88,6 +140,8 @@ static func _library_def(source: ItemAffix, best_tier: int, level: int) -> Modif
 	return def
 
 static func _is_suffix(stat_key: String) -> bool:
+	if AFFIX_SIDES.has(stat_key):
+		return AFFIX_SIDES[stat_key]
 	for word in SUFFIX_KEYWORDS:
 		if stat_key.contains(word):
 			return true
@@ -150,7 +204,18 @@ static func _tags(source_tags: Array, raw_stat_key: String) -> Array[StringName]
 			var tag := StringName(String(Constants.DAMAGE_TYPE_NAME[damage_type]).to_lower())
 			if not tags.has(tag):
 				tags.append(tag)
+	# Families split offence from defence: a damage-type focus (Fire...)
+	# only offers lines that deal or scale that damage. Resistances, damage
+	# taken, ailment defence and attributes keep their own families.
+	if is_defensive(stat_key):
+		tags.assign(tags.filter(func(t: StringName) -> bool: return not DAMAGE_TYPE_TAGS.has(t)))
 	return tags
+
+const DAMAGE_TYPE_TAGS: Array[StringName] = [&"kinetic", &"piercing", &"explosive", &"fire", &"cold", &"lightning", &"aetheric", &"entropic", &"pale"]
+const DEFENSIVE_WORDS := ["resistance", "_taken", "unaffected", "ailment_effect", "ailment_threshold", "ailment_ignore", "armor_to_elemental", "phys_as_elemental", "evasion_to_spells"]
+
+static func is_defensive(stat_key: String) -> bool:
+	return DEFENSIVE_WORDS.any(func(w: String) -> bool: return stat_key.contains(w)) 		or ATTRIBUTE_WORDS.any(func(w: String) -> bool: return stat_key.contains(w))
 
 static func _tiers(tier1_min: float, tier1_max: float, best_tier: int, stat_key: String = "") -> Array[ModifierTier]:
 	var tiers: Array[ModifierTier] = []

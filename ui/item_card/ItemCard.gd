@@ -349,10 +349,11 @@ func _render_slate(slate: Slate) -> void:
 
 ## ---- Orb preview ------------------------------------------------------
 
-const CRAFT_EFFECT_TEXT := {&"remove": "Remove", &"replace": "Replace", &"anchor": "Anchor", &"reroll": "Reroll"}
+const CRAFT_EFFECT_TEXT := {&"remove": "Remove", &"replace": "Replace", &"anchor": "Anchor", &"reroll": "Reroll", &"upgrade": "Ascend"}
 const CRAFT_EFFECT_COLOR := {
 	&"remove": Color(1.0, 0.6, 0.12), &"replace": Color(1.0, 0.45, 0.6),
 	&"anchor": Color(0.45, 0.9, 1.0), &"reroll": Color(1.0, 0.86, 0.35),
+	&"upgrade": Color(0.55, 1.0, 0.55),
 }
 const CRAFT_SAFE_COLOR := Color(0.5, 0.5, 0.52)
 const CRAFT_OUTCOME_LINES := 6

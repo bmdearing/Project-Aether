@@ -111,12 +111,15 @@ func set_craft(craft_id: StringName) -> void:
 
 ## The picker's value: family tag, damage type name, boss id, or "".
 func family() -> StringName:
-	if _craft == &"anchor" or _picker.item_count == 0 or _picker.selected < 0:
+	if _craft == &"anchor" or _craft == &"ascend" or _picker.item_count == 0 or _picker.selected < 0:
 		return &""
 	return StringName(str(_picker.get_item_metadata(_picker.selected)))
 
+## Ascend: the index of the picked modifier among the item's explicits.
 func choice() -> int:
-	return -1
+	if _craft != &"ascend" or _picker.item_count == 0 or _picker.selected < 0:
+		return -1
+	return int(_picker.get_item_metadata(_picker.selected))
 
 func outcome_count() -> int:
 	return clampi(GameState.foresight_outcomes, 1, Constants.FORESIGHT_MAX_OUTCOMES)
@@ -358,6 +361,17 @@ func _fill_picker() -> void:
 			for type in Constants.DAMAGE_TYPE_NAME:
 				_picker.add_item(String(Constants.DAMAGE_TYPE_NAME[type]))
 				_picker.set_item_metadata(_picker.item_count - 1, String(Constants.DAMAGE_TYPE_NAME[type]).to_lower())
+		&"ascend":
+			_picker_label.text = "Modifier"
+			var t := CraftTarget.wrap(target) if target else null
+			if t:
+				var explicits := t.get_explicits()
+				for i in explicits.size():
+					var best := _resolver.best_tier_of(t, explicits[i])
+					var room := best >= 1 and explicits[i].tier > best
+					_picker.add_item("%s%s" % [explicits[i].description, "" if room else "  (top tier)"])
+					_picker.set_item_metadata(_picker.item_count - 1, i)
+					_picker.set_item_disabled(_picker.item_count - 1, not room)
 		&"vestige_add":
 			_picker_label.text = "Boss (its perk)"
 			for id in GameState.killed_bosses:
@@ -369,6 +383,12 @@ func _fill_picker() -> void:
 		if kept != "" and str(_picker.get_item_metadata(i)) == kept:
 			_picker.select(i)
 			break
+	# Never leave a greyed-out modifier picked (Ascend).
+	if _picker.selected >= 0 and _picker.is_item_disabled(_picker.selected):
+		for i in _picker.item_count:
+			if not _picker.is_item_disabled(i):
+				_picker.select(i)
+				break
 	_picker.visible = _picker.item_count > 0
 	_picker_label.visible = _picker.visible
 

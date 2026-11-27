@@ -110,7 +110,10 @@ func _test_families_and_payment() -> void:
 	var count := ring.craft_count
 	_check(_resolver.begin(ring, &"add", &"", {Residue.PHYSICAL: 1}).error == E.INVALID_PAYMENT and ring.craft_count == count, "a wrong payment spends nothing and doesn't count")
 	GameState.residue[Residue.ELEMENTAL] = 0
-	_check(_resolver.begin(gloves, &"add", &"cold", {Residue.ELEMENTAL: _resolver.cost_of(gloves, &"add", &"cold")}).error == E.CANT_AFFORD, "an unaffordable craft fails")
+	# A fresh item: Cold resistance is in the Resistance family, not Cold, so
+	# the gloves above (one suffix slot left) have no Cold line to offer.
+	var fresh := _item(GLOVES)
+	_check(_resolver.begin(fresh, &"add", &"cold", {Residue.ELEMENTAL: _resolver.cost_of(fresh, &"add", &"cold")}).error == E.CANT_AFFORD, "an unaffordable craft fails")
 	_fill()
 	var vest := _item(RING)
 	_check(_resolver.apply(vest, &"vestige_add", &"ataras").error == E.NOT_UNLOCKED, "Vestige needs the boss killed")
