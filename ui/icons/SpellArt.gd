@@ -27,7 +27,23 @@ static func colour_of(ability: Ability) -> Color:
 	var c: Color = Constants.DAMAGE_TYPE_COLOR.get(ability.damage_type, Color.WHITE)
 	return c.lightened(0.3) if c.get_luminance() < 0.3 else c
 
+## Pixel-art icons built by tools/aseprite/build.lua, drawn in place of the
+## vector art when present.
+const PIXEL_DIR := "res://assets/icons/spells/"
+static var _pixel_cache := {}
+
+static func pixel_icon(ability: Ability) -> Texture2D:
+	var id := "meteor" if ability.ability_id == "comet" and ability.has_twist("molten_core") else String(ability.ability_id)
+	if not _pixel_cache.has(id):
+		var path := PIXEL_DIR + id + ".png"
+		_pixel_cache[id] = load(path) if ResourceLoader.exists(path) else null
+	return _pixel_cache[id]
+
 static func draw(ci: CanvasItem, ability: Ability, rect: Rect2) -> void:
+	var tex := pixel_icon(ability)
+	if tex:
+		ci.draw_texture_rect(tex, IconArt.fit(rect, 1.0, 0.04), false)
+		return
 	var pen := IconArt.Pen.new(ci, IconArt.fit(rect, 1.0, 0.04))
 	var c := colour_of(ability)
 	_backdrop(pen, c)

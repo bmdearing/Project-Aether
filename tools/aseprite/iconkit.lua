@@ -1,0 +1,374 @@
+-- iconkit: pixel-art icon toolkit for Aseprite's Lua API.
+-- Icons are drawn into RGBA buffers on a 32x32 grid (pixel centres at
+-- x + 0.5), then written as a layered .aseprite file:
+--   backdrop  dark disc + glows (alpha blending allowed)
+--   outline   generated 1px outline around `art`
+--   art       the opaque subject
+--   fx        sparks/highlights drawn over everything, no outline
+-- Shapes are predicates over pixel centres; paints are a colour or a
+-- function(px, py, x, y) -> colour.
+
+local K = {}
+K.N = 32
+K.C = 16  -- canvas centre
+
+-- --- colour ------------------------------------------------------------------
+
+function K.hex(h)
+  if type(h) == "table" then return h end
+  h = h:gsub("#", "")
+  local a = #h >= 8 and tonumber(h:sub(7, 8), 16) or 255
+  return { tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16), a }
+end
+
+-- Hue-shifted ramps, darkest first: shadows lean cool, highlights warm.
+K.RAMPS = {
+  fire      = { "#2a0d12", "#5c1a14", "#a3281a", "#e0521f", "#f79a2e", "#ffd96a", "#fff4c2" },
+  cold      = { "#0f1a33", "#1f3d66", "#2f6fa3", "#4fa8d6", "#8fdcf2", "#e0fbff", "#ffffff" },
+  lightning = { "#1a1530", "#3a2f5c", "#8a6f1f", "#d9b52a", "#ffe75a", "#fff8c2", "#ffffff" },
+  aetheric  = { "#0c1f24", "#14404a", "#1f6e73", "#36a39b", "#6fd6c0", "#c9fff0", "#ffffff" },
+  entropic  = { "#120a1c", "#2a1340", "#4a1f6b", "#7a3399", "#b05fd1", "#e3a8ff", "#fff0ff" },
+  pale      = { "#1a1a1f", "#3d3b38", "#6e6a60", "#a8a392", "#d6d1bf", "#f5f2e6", "#ffffff" },
+  steel     = { "#121318", "#2b2e38", "#4d525f", "#7a8090", "#b1b6c2", "#e6e9ef", "#ffffff" },
+  blink     = { "#0e1a2e", "#1d3557", "#2f5f8f", "#4f93c9", "#8cc6ff", "#d6eeff", "#ffffff" },
+  warcry    = { "#2a140a", "#55260f", "#8f3f17", "#d06a25", "#f2994a", "#ffd08a", "#fff1d6" },
+  gold      = { "#2e1f0a", "#5e3f12", "#9c6b1e", "#d19a34", "#eec66a", "#fff0b0", "#ffffff" },
+  wood      = { "#1f130b", "#3d2615", "#64401f", "#8c5d2e", "#b07d45" },
+  leather   = { "#1c120c", "#3a2416", "#5c3a22", "#7d5232" },
+  night     = { "#0a0a12", "#151528", "#22223d", "#33335a" },
+}
+
+local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
+K.clamp = clamp
+
+-- Colour from a ramp at t in [0, 1]. With `dither`, the middle of each step
+-- boundary is checkered so bands blend instead of stepping.
+function K.at(ramp, t, x, y, dither)
+  local n = #ramp
+  local f = clamp(t, 0, 1) * (n - 1)
+  local i = math.floor(f)
+  local fr = f - i
+  if dither and x and fr > 0.35 and fr < 0.65 then
+    if (x + y) % 2 == 0 then i = i + 1 end
+  elseif fr >= 0.5 then
+    i = i + 1
+  end
+  return ramp[clamp(i, 0, n - 1) + 1]
+end
+
+-- --- buffers -----------------------------------------------------------------
+
+local Buf = {}
+Buf.__index = Buf
+
+function K.buffer() return setmetatable({ px = {} }, Buf) end
+
+function Buf:get(x, y)
+  if x < 0 or y < 0 or x >= K.N or y >= K.N then return nil end
+  return self.px[y * K.N + x]
+end
+
+-- Composites colour `c` (with extra alpha `a`) over the pixel.
+function Buf:put(x, y, c, a)
+  if x < 0 or y < 0 or x >= K.N or y >= K.N then return end
+  c = K.hex(c)
+  local alpha = (c[4] / 255) * (a or 1)
+  if alpha <= 0.001 then return end
+  local k = y * K.N + x
+  local d = self.px[k]
+  if alpha >= 0.999 or not d then
+    self.px[k] = { c[1], c[2], c[3], math.floor(alpha * 255 + 0.5) }
+    return
+  end
+  local da = d[4] / 255
+  local oa = alpha + da * (1 - alpha)
+  local function mix(s, t) return math.floor((s * alpha + t * da * (1 - alpha)) / oa + 0.5) end
+  self.px[k] = { mix(c[1], d[1]), mix(c[2], d[2]), mix(c[3], d[3]), math.floor(oa * 255 + 0.5) }
+end
+
+function Buf:erase(x, y) self.px[y * K.N + x] = nil end
+
+function Buf:fill(shape, paint, a)
+  for y = 0, K.N - 1 do
+    for x = 0, K.N - 1 do
+      local px, py = x + 0.5, y + 0.5
+      if shape(px, py) then
+        local c = paint
+        if type(paint) == "function" then c = paint(px, py, x, y) end
+        if c then self:put(x, y, c, a) end
+      end
+    end
+  end
+end
+
+-- Removes every pixel inside `shape` (cut-outs).
+function Buf:cut(shape)
+  for y = 0, K.N - 1 do
+    for x = 0, K.N - 1 do
+      if shape(x + 0.5, y + 0.5) then self:erase(x, y) end
+    end
+  end
+end
+
+-- Crisp 1px line between integer pixel coords (Bresenham).
+function Buf:line(x0, y0, x1, y1, c, a)
+  x0, y0, x1, y1 = math.floor(x0 + 0.5), math.floor(y0 + 0.5), math.floor(x1 + 0.5), math.floor(y1 + 0.5)
+  local dx, dy = math.abs(x1 - x0), -math.abs(y1 - y0)
+  local sx, sy = x0 < x1 and 1 or -1, y0 < y1 and 1 or -1
+  local err = dx + dy
+  while true do
+    self:put(x0, y0, c, a)
+    if x0 == x1 and y0 == y1 then break end
+    local e2 = 2 * err
+    if e2 >= dy then err = err + dy; x0 = x0 + sx end
+    if e2 <= dx then err = err + dx; y0 = y0 + sy end
+  end
+end
+
+-- Crisp 1px polyline through {x, y, x, y, ...}.
+function Buf:path(pts, c, a)
+  for i = 1, #pts - 3, 2 do self:line(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], c, a) end
+end
+
+function Buf:dot(x, y, c, a) self:put(math.floor(x), math.floor(y), c, a) end
+
+-- 4-point sparkle: centre pixel plus arms of `len`.
+function Buf:sparkle(x, y, len, c, arm)
+  self:dot(x, y, c)
+  for i = 1, len do
+    local col = (i == len and arm) or c
+    self:dot(x + i, y, col); self:dot(x - i, y, col); self:dot(x, y + i, col); self:dot(x, y - i, col)
+  end
+end
+
+-- New buffer holding a 1px outline round every opaque pixel of `self`.
+function Buf:outline(c, diagonal)
+  local out = K.buffer()
+  for y = 0, K.N - 1 do
+    for x = 0, K.N - 1 do
+      if not self:get(x, y) then
+        local hit = self:get(x - 1, y) or self:get(x + 1, y) or self:get(x, y - 1) or self:get(x, y + 1)
+        if not hit and diagonal then
+          hit = self:get(x - 1, y - 1) or self:get(x + 1, y - 1) or self:get(x - 1, y + 1) or self:get(x + 1, y + 1)
+        end
+        if hit then out:put(x, y, c) end
+      end
+    end
+  end
+  return out
+end
+
+-- --- shapes ------------------------------------------------------------------
+
+function K.disc(cx, cy, r) return function(x, y) return (x - cx) ^ 2 + (y - cy) ^ 2 <= r * r end end
+
+function K.ellipse(cx, cy, rx, ry)
+  return function(x, y) return ((x - cx) / rx) ^ 2 + ((y - cy) / ry) ^ 2 <= 1 end
+end
+
+function K.ring(cx, cy, r0, r1)
+  return function(x, y)
+    local d = (x - cx) ^ 2 + (y - cy) ^ 2
+    return d >= r0 * r0 and d <= r1 * r1
+  end
+end
+
+function K.rect(x0, y0, x1, y1) return function(x, y) return x >= x0 and x <= x1 and y >= y0 and y <= y1 end end
+
+local function seg_dist(x, y, ax, ay, bx, by)
+  local vx, vy = bx - ax, by - ay
+  local l2 = vx * vx + vy * vy
+  local t = l2 > 0 and clamp(((x - ax) * vx + (y - ay) * vy) / l2, 0, 1) or 0
+  return math.sqrt((x - ax - t * vx) ^ 2 + (y - ay - t * vy) ^ 2), t
+end
+K.seg_dist = seg_dist
+
+-- Capsule of width `w` from a to b.
+function K.seg(ax, ay, bx, by, w)
+  return function(x, y) return seg_dist(x, y, ax, ay, bx, by) <= w * 0.5 end
+end
+
+-- Polyline {x, y, ...}; `w` is a number or a function(t along the line).
+function K.stroke(pts, w)
+  local n = #pts / 2 - 1
+  return function(x, y)
+    for i = 1, n do
+      local j = i * 2 - 1
+      local d, t = seg_dist(x, y, pts[j], pts[j + 1], pts[j + 2], pts[j + 3])
+      local width = type(w) == "function" and w((i - 1 + t) / n) or w
+      if d <= width * 0.5 then return true end
+    end
+    return false
+  end
+end
+
+-- Even-odd point-in-polygon for {x, y, ...}.
+function K.poly(pts)
+  local n = #pts / 2
+  return function(x, y)
+    local inside = false
+    local j = n
+    for i = 1, n do
+      local xi, yi, xj, yj = pts[i * 2 - 1], pts[i * 2], pts[j * 2 - 1], pts[j * 2]
+      if (yi > y) ~= (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi then inside = not inside end
+      j = i
+    end
+    return inside
+  end
+end
+
+-- Ring section between angles a0..a1 (radians, y down, clockwise positive).
+function K.arc(cx, cy, r0, r1, a0, a1)
+  local ring = K.ring(cx, cy, r0, r1)
+  return function(x, y)
+    if not ring(x, y) then return false end
+    local a = math.atan(y - cy, x - cx)
+    return (a - a0) % (2 * math.pi) <= (a1 - a0)
+  end
+end
+
+function K.union(...)
+  local s = { ... }
+  return function(x, y)
+    for _, f in ipairs(s) do if f(x, y) then return true end end
+    return false
+  end
+end
+
+function K.diff(a, b) return function(x, y) return a(x, y) and not b(x, y) end end
+function K.inter(a, b) return function(x, y) return a(x, y) and b(x, y) end end
+
+-- Diamond shard centred near (cx, cy) pointing along `ang`.
+function K.shard(cx, cy, ang, len, half)
+  local dx, dy = math.cos(ang), math.sin(ang)
+  local sx, sy = -dy * half, dx * half
+  return K.poly({
+    cx - dx * len * 0.35, cy - dy * len * 0.35,
+    cx + sx, cy + sy,
+    cx + dx * len * 0.65, cy + dy * len * 0.65,
+    cx - sx, cy - sy,
+  })
+end
+
+-- Flame tongue standing on (cx, base): round bottom, tapering, leaning tip.
+function K.flame(cx, base, w, h, lean)
+  lean = lean or 0
+  return function(x, y)
+    local u = (base - y) / h
+    if u < -0.12 or u > 1 then return false end
+    local hw
+    if u < 0.3 then
+      local k = (0.3 - u) / 0.42
+      hw = w * math.sqrt(math.max(0, 1 - k * k))
+    else
+      hw = w * ((1 - u) / 0.7) ^ 1.25
+    end
+    local mid = cx + lean * u * u * h * 0.35
+    return math.abs(x - mid) <= hw
+  end
+end
+
+-- --- paints ------------------------------------------------------------------
+
+-- Lit sphere: light from (lx, ly) on screen (default upper-left).
+function K.sphere(cx, cy, r, ramp, lx, ly, dither)
+  lx, ly = lx or -0.55, ly or -0.6
+  local lz = math.sqrt(math.max(0, 1 - lx * lx - ly * ly))
+  return function(x, y, ix, iy)
+    local nx, ny = (x - cx) / r, (y - cy) / r
+    local nz = math.sqrt(math.max(0, 1 - nx * nx - ny * ny))
+    local t = clamp(nx * lx + ny * ly + nz * lz, 0, 1)
+    return K.at(ramp, t, ix, iy, dither)
+  end
+end
+
+-- Gradient from point a (t = 0) to b (t = 1).
+function K.linear(ax, ay, bx, by, ramp, dither)
+  local vx, vy = bx - ax, by - ay
+  local l2 = vx * vx + vy * vy
+  return function(x, y, ix, iy)
+    return K.at(ramp, ((x - ax) * vx + (y - ay) * vy) / l2, ix, iy, dither)
+  end
+end
+
+-- Radial gradient: t = 1 at the centre, 0 at radius r.
+function K.radial(cx, cy, r, ramp, dither)
+  return function(x, y, ix, iy)
+    return K.at(ramp, 1 - math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2) / r, ix, iy, dither)
+  end
+end
+
+-- Soft round glow composited onto `buf` (backdrop only).
+function K.glow(buf, cx, cy, r, c, strength)
+  strength = strength or 0.5
+  buf:fill(K.disc(cx, cy, r), function(x, y)
+    local t = 1 - math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2) / r
+    local c2 = K.hex(c)
+    return { c2[1], c2[2], c2[3], math.floor(255 * strength * t * t + 0.5) }
+  end)
+end
+
+-- --- standard parts ----------------------------------------------------------
+
+-- Dark disc in the spell's colour: near-black rim, centre lifted a step.
+function K.backdrop(buf, ramp)
+  local c = K.C
+  buf:fill(K.disc(c, c, 15.6), "#07070b")
+  buf:fill(K.disc(c, c, 14.6), function(x, y, ix, iy)
+    local d = math.sqrt((x - c) ^ 2 + (y - c) ^ 2) / 14.6
+    local t = 1 - d
+    if t > 0.55 then return ramp[2] end
+    if t > 0.3 and (ix + iy) % 2 == 0 then return ramp[2] end
+    return ramp[1]
+  end)
+end
+
+function K.layers()
+  return { bg = K.buffer(), art = K.buffer(), fx = K.buffer(), outline_colour = "#06060a" }
+end
+
+-- Writes the four layers to `path` as a .aseprite file.
+function K.save(L, path)
+  local spr = Sprite(K.N, K.N, ColorMode.RGB)
+  local list = {
+    { "backdrop", L.bg },
+    { "outline", L.art:outline(L.outline_colour, L.outline_diagonal) },
+    { "art", L.art },
+    { "fx", L.fx },
+  }
+  for i, entry in ipairs(list) do
+    local layer = i == 1 and spr.layers[1] or spr:newLayer()
+    layer.name = entry[1]
+    local img = Image(K.N, K.N, ColorMode.RGB)
+    for k, c in pairs(entry[2].px) do
+      img:drawPixel(k % K.N, k // K.N, app.pixelColor.rgba(c[1], c[2], c[3], c[4]))
+    end
+    spr:newCel(layer, 1, img, Point(0, 0))
+  end
+  spr:saveAs(path)
+  spr:close()
+end
+
+-- Flattens a .aseprite file and writes it as a PNG at integer `scale`.
+function K.export(src, dst, scale)
+  local spr = app.open(src)
+  local flat = Image(spr.spec)
+  flat:drawSprite(spr, 1)
+  local w, h = spr.width, spr.height
+  local big = Image(w * scale, h * scale, ColorMode.RGB)
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      local p = flat:getPixel(x, y)
+      if app.pixelColor.rgbaA(p) > 0 then
+        for yy = 0, scale - 1 do
+          for xx = 0, scale - 1 do big:drawPixel(x * scale + xx, y * scale + yy, p) end
+        end
+      end
+    end
+  end
+  big:saveAs(dst)
+  spr:close()
+  return flat
+end
+
+return K

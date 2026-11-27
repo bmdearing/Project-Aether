@@ -1614,6 +1614,24 @@ A Stamina pool (gap #6), per-weapon skill sockets (gap #21), and co-op.
    a jump-gap to an elevated platform) somewhere in the layout — walk/look
    around immediately, mouse is captured on scene start.
 
+## Pixel-art icons (Aseprite)
+
+Spell icons can be 32x32 pixel art built with Aseprite's Lua API
+(`tools/aseprite/`). Each `tools/aseprite/spells/<id>.lua` draws one icon
+with the `iconkit.lua` helpers. `build.lua` writes a layered
+`assets/icons/spells/src/<id>.aseprite` (backdrop, outline, art, fx) and
+exports `assets/icons/spells/<id>.png` at 8x. `SpellArt.draw()` uses the PNG
+when one exists and the vector art otherwise.
+
+```
+Aseprite.exe -b --script-param ids=nova,comet --script tools/aseprite/build.lua
+```
+
+`ids` defaults to all scripts. `stage=export` only re-exports the .aseprite
+files, so hand edits in Aseprite survive; `stage=draw` regenerates them from
+the scripts and overwrites those edits. `sheet=<png>` writes a contact sheet.
+Run `Godot --headless --path . --import` after adding PNGs.
+
 ## Exporting
 
 `export_presets.cfg` (gitignored — machine-local, not committed) has two
