@@ -188,7 +188,7 @@ func _open_services_list() -> void:
 	screen.set_notice("Recut rerolls the radius modifier, Regrind the jewel modifiers, Polish raises rarity. Any change moves the Lens's Star bonuses." if not entries.is_empty() else "Carry a Lens to have it worked.")
 
 func _service_row(label: String, lens: Lens, cost: int, button: String, color: Color, on_buy: Callable) -> Dictionary:
-	return {"label": label, "item": lens, "cost": cost, "button_label": button, "color": color,
+	return {"label": label, "item": lens, "cost": cost, "button_label": button, "color": color, "free_in_dev": true,
 		"on_buy": func() -> bool:
 			on_buy.call()
 			_reopen_services.call_deferred()

@@ -119,14 +119,15 @@ func craft_error() -> String:
 		_: error = SlateRecombinator.recombine_error(_inputs[0].slate, _inputs[1].slate)
 	if error != "":
 		return error
-	if GameState.gold < cost():
+	if GameState.gold < cost() and not Residue.is_free():
 		return "Need %d Gold." % cost()
 	return ""
 
 func craft() -> bool:
 	if craft_error() != "":
 		return false
-	GameState.gold -= cost()
+	if not Residue.is_free():
+		GameState.gold -= cost()
 	var results: Array[Resource] = []
 	match mode:
 		Mode.SPLIT:
