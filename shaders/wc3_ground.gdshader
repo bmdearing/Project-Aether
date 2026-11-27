@@ -15,6 +15,16 @@ uniform bool wide_a = true;
 uniform bool seamless_a = false;
 uniform float sheet_metres = 8.0;
 uniform float drift_amount : hint_range(0.0, 1.0) = 0.0;
+// Seamless sheets only: a height map (1 = stone top) marched for parallax
+// up to parallax_depth metres deep, faded out with distance.
+uniform sampler2D height_a : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float parallax_depth = 0.0;
+uniform float parallax_fade = 16.0;
+// Fine grit normal covering detail_metres, blended in near the camera.
+uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float detail_metres = 1.0;
+uniform float detail_strength = 0.0;
+uniform float detail_fade = 9.0;
 
 uniform sampler2D albedo_b : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D normal_b : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -75,14 +85,43 @@ vec2 atlas_uv(vec2 uv, bool wide, float salt, out vec2 cell_size) {
 	return vec2((float(index % 4) + f.x) * 0.25, (float(index / 4) + f.y) * 0.25);
 }
 
+// Steep parallax with a linear refine: where the view ray, entering at `uv`
+// and travelling `step_uv` per unit of depth, first goes below the height map.
+vec2 parallax(vec2 uv, vec2 step_uv, float view_z, vec2 dx, vec2 dy) {
+	float layers = mix(24.0, 8.0, view_z);
+	float layer = 1.0 / layers;
+	vec2 delta = step_uv * layer;
+	float depth = 0.0;
+	vec2 p = uv;
+	float surface = 1.0 - textureGrad(height_a, p, dx, dy).r;
+	for (int i = 0; i < 24 && depth < surface; i++) {
+		p -= delta;
+		depth += layer;
+		surface = 1.0 - textureGrad(height_a, p, dx, dy).r;
+	}
+	vec2 prev = p + delta;
+	float before = (1.0 - textureGrad(height_a, prev, dx, dy).r) - (depth - layer);
+	float after = surface - depth;
+	float w = after / (after - before);
+	return mix(p, prev, clamp(w, 0.0, 1.0));
+}
+
 void fragment() {
 	vec2 uv;
+	// World directions of +u and of -v (Godot's binormal) for the projection used.
+	vec3 axis_u = vec3(1.0, 0.0, 0.0);
+	vec3 axis_b = vec3(0.0, 0.0, -1.0);
 	if (wall_mode) {
 		vec3 n = abs(world_normal);
 		if (n.y > 0.5) {
 			uv = world_pos.xz;  // wall tops
+		} else if (n.x > n.z) {
+			uv = world_pos.zy * vec2(1.0, -1.0);
+			axis_u = vec3(0.0, 0.0, 1.0);
+			axis_b = vec3(0.0, 1.0, 0.0);
 		} else {
-			uv = (n.x > n.z ? world_pos.zy : world_pos.xy) * vec2(1.0, -1.0);
+			uv = world_pos.xy * vec2(1.0, -1.0);
+			axis_b = vec3(0.0, 1.0, 0.0);
 		}
 	} else {
 		uv = world_pos.xz;
@@ -90,13 +129,24 @@ void fragment() {
 	uv /= tile_size;
 	vec2 dx = dFdx(uv);
 	vec2 dy = dFdy(uv);
+	float cam_dist = length(CAMERA_POSITION_WORLD - world_pos);
 
 	vec2 size_a;
 	vec2 ua;
 	if (seamless_a) {
+		// The mesh's own tangents don't follow a world projection; use the projection's.
+		TANGENT = normalize((VIEW_MATRIX * vec4(axis_u, 0.0)).xyz);
+		BINORMAL = normalize((VIEW_MATRIX * vec4(axis_b, 0.0)).xyz);
 		vec2 sheet_uv = uv * tile_size / sheet_metres;
-		ua = fract(sheet_uv);
 		size_a = vec2(tile_size / sheet_metres);
+		float fade = 1.0 - smoothstep(parallax_fade * 0.6, parallax_fade, cam_dist);
+		if (parallax_depth > 0.0 && fade > 0.0) {
+			vec3 v = normalize(CAMERA_POSITION_WORLD - world_pos);
+			vec3 v_ts = vec3(dot(v, axis_u), -dot(v, axis_b), max(dot(v, world_normal), 0.05));
+			vec2 step_uv = v_ts.xy / v_ts.z * parallax_depth * fade / sheet_metres;
+			sheet_uv = parallax(sheet_uv, step_uv, v_ts.z, dx * size_a, dy * size_a);
+		}
+		ua = fract(sheet_uv);
 	} else {
 		ua = atlas_uv(uv, wide_a, 0.0, size_a);
 	}
@@ -132,6 +182,14 @@ void fragment() {
 		n.xy += tilt;
 		nrm = normalize(n) * 0.5 + 0.5;
 		orm.r *= 1.0 - hole * 0.7;
+	}
+	if (detail_strength > 0.0) {
+		float k = detail_strength * (1.0 - smoothstep(detail_fade * 0.4, detail_fade, cam_dist));
+		if (k > 0.0) {
+			// Only xy matter: the renderer rebuilds z from them.
+			vec2 d = texture(detail_normal, uv * tile_size / detail_metres).rg * 2.0 - 1.0;
+			nrm.rg = clamp(nrm.rg + d * k * 0.5, 0.0, 1.0);
+		}
 	}
 
 	ALBEDO = col;

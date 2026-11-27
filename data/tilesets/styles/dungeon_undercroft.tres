@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=25 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/floor_albedo.png" id="2"]
@@ -7,9 +7,9 @@
 [ext_resource type="Texture2D" path="res://assets/models/doodads/dungeon/ground/ggreystones_diffuse.dds" id="5"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/dungeon/ground/ggreystones_normal.dds" id="6"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/dungeon/ground/cave_greystones_orm.dds" id="7"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/dungeon/ground/gbrick_diffuse.dds" id="8"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/dungeon/ground/gbrick_normal.dds" id="9"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/dungeon/ground/gbrick_orm.dds" id="10"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/wall_albedo.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/wall_normal.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/wall_orm.png" id="10"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Dungeonarchway1.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Bookshelfwall.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Bookshelf.tscn" id="13"]
@@ -24,6 +24,9 @@
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/trim_albedo.png" id="22"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/trim_normal.png" id="23"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/trim_orm.png" id="24"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/floor_height.png" id="25"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/wall_height.png" id="26"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/detail_normal.png" id="27"]
 
 [resource]
 script = ExtResource("1")
@@ -38,6 +41,7 @@ floor_wide = false
 floor_seamless = true
 floor_sheet_metres = 8.0
 ground_drift = 0.22
+floor_height = ExtResource("25")
 patch_albedo = ExtResource("5")
 patch_normal = ExtResource("6")
 patch_orm = ExtResource("7")
@@ -49,10 +53,17 @@ trim_normal = ExtResource("23")
 trim_orm = ExtResource("24")
 decal_dir = "res://assets/textures/floor_kit/undercroft"
 rune_chance = 0.35
+parallax_depth = 0.035
+detail_normal = ExtResource("27")
+detail_strength = 0.6
+wall_dressing = true
 wall_albedo = ExtResource("8")
 wall_normal = ExtResource("9")
 wall_orm = ExtResource("10")
-wall_wide = true
+wall_wide = false
+wall_seamless = true
+wall_sheet_metres = 4.0
+wall_height_map = ExtResource("26")
 archways = Array[PackedScene]([ExtResource("11")])
 wall_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15")])
 floor_props = Array[PackedScene]([ExtResource("16"), ExtResource("17"), ExtResource("18")])

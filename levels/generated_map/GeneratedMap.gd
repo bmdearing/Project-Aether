@@ -709,6 +709,7 @@ func _build_corridor(a: Vector2i, b: Vector2i) -> void:
 		for s: float in [-1.0, 1.0]:
 			var off := side * s * layout.corridor_width / 2.0
 			_floor_kit.add_run(from + d * WALL_THICKNESS + off, to - d * WALL_THICKNESS + off, -side * s)
+			_floor_kit.add_cornice(from + d * WALL_THICKNESS + off, to - d * WALL_THICKNESS + off, -side * s, top)
 		_floor_kit.dress_corridor(from, to)
 	# A doorway taller or shorter than the corridor gets a lintel over the
 	# difference, so neither side looks into the void above the other's ceiling.
@@ -1492,11 +1493,14 @@ func _build_room(room: MapGraph.RoomData) -> void:
 			opening = secret.opening
 		_build_wall_side(origin, half, dir, connected, wall_h, opening)
 		if _floor_kit:
-			_skirt_room_side(origin, half, dir, DOORWAY_WIDTH if connected else (opening.x if opening.y < 0.1 else 0.0))
+			_skirt_room_side(origin, half, dir, DOORWAY_WIDTH if connected else (opening.x if opening.y < 0.1 else 0.0), DOORWAY_WIDTH if connected else 0.0, origin.y + wall_h)
 		if connected:
 			open_sides.append(dir)
 	if secret and secret.host_cell == room.cell:
 		secret.build(origin, half)
+	if _floor_kit:
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			_floor_kit.add_pier(origin + Vector3(corner.x * half.x, 0, corner.y * half.y), -corner, origin.y + wall_h)
 
 	if room.is_vault:
 		_build_boss_room(origin, half, open_sides)
@@ -2060,15 +2064,21 @@ func _line_boundary_with_buildings() -> void:
 	streets.line_edges(segments)
 
 ## Skirting along one side of a room's floor, broken by a `gap` wide opening
-## in the middle (a doorway, a secret room's hole).
-func _skirt_room_side(origin: Vector3, half: Vector2, dir: Vector2i, gap: float) -> void:
+## in the middle (a doorway, a secret room's hole), and a cornice under the
+## wall top at `top_y` broken by `top_gap`.
+func _skirt_room_side(origin: Vector3, half: Vector2, dir: Vector2i, gap: float, top_gap: float, top_y: float) -> void:
 	var horizontal := dir == Vector2i.UP or dir == Vector2i.DOWN
 	var edge := Vector3(origin.x + dir.x * half.x, origin.y, origin.z + dir.y * half.y)
 	var along := Vector3(1, 0, 0) if horizontal else Vector3(0, 0, 1)
 	var reach: float = half.x if horizontal else half.y
 	var inward := -Vector3(dir.x, 0, dir.y)
+	for part: Vector2 in _wall_parts(reach, gap):
+		_floor_kit.add_run(edge + along * part.x, edge + along * part.y, inward)
+	for part: Vector2 in _wall_parts(reach, top_gap):
+		_floor_kit.add_cornice(edge + along * part.x, edge + along * part.y, inward, top_y)
+
+## The stretches (from, to along the wall) either side of a centred `gap`.
+func _wall_parts(reach: float, gap: float) -> Array[Vector2]:
 	if gap <= 0.0:
-		_floor_kit.add_run(edge - along * reach, edge + along * reach, inward)
-		return
-	_floor_kit.add_run(edge - along * reach, edge - along * gap / 2.0, inward)
-	_floor_kit.add_run(edge + along * gap / 2.0, edge + along * reach, inward)
+		return [Vector2(-reach, reach)]
+	return [Vector2(-reach, -gap / 2.0), Vector2(gap / 2.0, reach)]

@@ -1,7 +1,9 @@
 extends SceneTree
 ## Bakes a family floor kit into assets/textures/floor_kit/<kit>/: a seamless
-## flagstone sheet (floor_*), a plain dressed-stone sheet for curbs (trim_*),
-## and floor decals (grime, cracks, a rune inlay). Run from the project root:
+## flagstone sheet (floor_*), an ashlar wall sheet (wall_*), a plain
+## dressed-stone sheet for curbs (trim_*), a close-up grit normal (detail_*),
+## and floor decals (grime, cracks, a rune inlay). The floor and wall sheets
+## also get a height map for the shader's parallax. Run from the project root:
 ##   Godot --headless --path . --script res://tools/floor_kit/bake_floor_kit.gd [kit] [size]
 ## then `Godot --headless --path . --import`.
 
@@ -15,6 +17,8 @@ const KITS := {
 		"grout": Color(0.03, 0.03, 0.034), "grime": Color(0.035, 0.04, 0.05),
 		"rune_glow": Color(0.45, 0.65, 1.0),
 		"stones_across": 8, "sheet_metres": 8.0, "seed": 31,
+		"wall_metres": 4.0, "courses": [0.5, 0.6, 0.7], "block_length": Vector2(0.75, 1.7),
+		"moss": Color(0.07, 0.085, 0.07),
 	},
 }
 
@@ -34,8 +38,12 @@ func _init() -> void:
 	_flagstones(dir)
 	print("floor %d ms" % (Time.get_ticks_msec() - t))
 	t = Time.get_ticks_msec()
+	_masonry(dir)
+	print("wall %d ms" % (Time.get_ticks_msec() - t))
+	t = Time.get_ticks_msec()
 	_trim(dir)
-	print("trim %d ms" % (Time.get_ticks_msec() - t))
+	_detail(dir)
+	print("trim+detail %d ms" % (Time.get_ticks_msec() - t))
 	t = Time.get_ticks_msec()
 	for n in 2:
 		_grime(dir, n)
@@ -48,7 +56,7 @@ func _init() -> void:
 # --- helpers ---------------------------------------------------------------
 
 ## Seamless noise over a `size` square, as floats 0..1.
-func _seamless(size: int, seed: int, freq: float, octaves: int, type: FastNoiseLite.NoiseType = FastNoiseLite.TYPE_SIMPLEX_SMOOTH, cell_return: FastNoiseLite.CellularReturnType = FastNoiseLite.RETURN_DISTANCE) -> PackedFloat32Array:
+func _seamless(size: int, seed: int, freq: float, octaves: int, type: FastNoiseLite.NoiseType = FastNoiseLite.TYPE_SIMPLEX_SMOOTH, cell_return: FastNoiseLite.CellularReturnType = FastNoiseLite.RETURN_DISTANCE, rows: int = 0) -> PackedFloat32Array:
 	var n := FastNoiseLite.new()
 	n.seed = seed
 	n.noise_type = type
@@ -56,7 +64,7 @@ func _seamless(size: int, seed: int, freq: float, octaves: int, type: FastNoiseL
 	n.fractal_type = FastNoiseLite.FRACTAL_FBM if octaves > 1 else FastNoiseLite.FRACTAL_NONE
 	n.fractal_octaves = octaves
 	n.cellular_return_type = cell_return
-	var img := n.get_seamless_image(size, size, false, false, 0.15, true)
+	var img := n.get_seamless_image(size, rows if rows > 0 else size, false, false, 0.15, true)
 	img.convert(Image.FORMAT_RF)
 	var data := img.get_data().to_float32_array()
 	return data
@@ -81,6 +89,20 @@ func _normals(h: PackedFloat32Array, size: int, depth: float, texel: float, wrap
 			bytes[i + 1] = int(clampf(n.y * 0.5 + 0.5, 0.0, 1.0) * 255.0)
 			bytes[i + 2] = int(clampf(n.z * 0.5 + 0.5, 0.0, 1.0) * 255.0)
 	return Image.create_from_data(size, size, false, Image.FORMAT_RGB8, bytes)
+
+## A height field normalised to 0..1, as an 8-bit greyscale image.
+func _height_image(h: PackedFloat32Array, size: int) -> Image:
+	var lo := INF
+	var hi := -INF
+	for v in h:
+		lo = minf(lo, v)
+		hi = maxf(hi, v)
+	var bytes := PackedByteArray()
+	bytes.resize(h.size())
+	var k := 255.0 / maxf(hi - lo, 0.0001)
+	for i in h.size():
+		bytes[i] = int((h[i] - lo) * k)
+	return Image.create_from_data(size, size, false, Image.FORMAT_L8, bytes)
 
 func _save(img: Image, path: String) -> void:
 	img.save_png(ProjectSettings.globalize_path(path))
@@ -228,17 +250,154 @@ func _flagstones(dir: String) -> void:
 	var alb := Image.create_from_data(S, S, false, Image.FORMAT_RGB8, albedo)
 	_save(alb, dir + "floor_albedo.png")
 	_save(_normals(height, S, 0.018, metres / S, true), dir + "floor_normal.png")
+	_save(_height_image(height, S), dir + "floor_height.png")
 	_save(Image.create_from_data(S, S, false, Image.FORMAT_RGB8, orm), dir + "floor_orm.png")
 
-func _to_srgb(img: Image) -> void:
-	var data := img.get_data()
-	var lut := PackedByteArray()
-	lut.resize(256)
-	for v in 256:
-		lut[v] = int(clampf(Color(v / 255.0, 0, 0).linear_to_srgb().r, 0.0, 1.0) * 255.0)
-	for i in data.size():
-		data[i] = lut[data[i]]
-	img.set_data(img.get_width(), img.get_height(), false, img.get_format(), data)
+# --- wall masonry ----------------------------------------------------------
+
+## Ashlar courses in running bond, wrapping both ways: course heights picked
+## from kit.courses and stretched to fill the sheet exactly, and each course's
+## blocks filling its width from a random start.
+func _masonry(dir: String) -> void:
+	_rng.seed = int(kit.seed) + 7
+	var metres: float = kit.wall_metres
+	var picks: Array = kit.courses
+	var heights: Array[float] = []
+	var total := 0.0
+	while total < metres - 0.2:
+		var hgt: float = picks[_rng.randi() % picks.size()]
+		heights.append(hgt)
+		total += hgt
+	for k in heights.size():
+		heights[k] *= metres / total
+	var px := metres / S
+	# Each pixel row's course, and its distance (m) to the nearer bed joint.
+	var row_course := PackedInt32Array()
+	row_course.resize(S)
+	var row_bed := PackedFloat32Array()
+	row_bed.resize(S)
+	var course_top := 0.0
+	for k in heights.size():
+		var bottom: float = course_top + heights[k]
+		for y in range(int(course_top / px), mini(int(bottom / px) + 1, S)):
+			var m := (y + 0.5) * px
+			if m >= course_top and m < bottom:
+				row_course[y] = k
+				row_bed[y] = minf(m - course_top, bottom - m)
+		course_top = bottom
+	# Each course's head joints (metres, sorted) and the block id after each.
+	var joints: Array[PackedFloat32Array] = []
+	var block_ids: Array[PackedInt32Array] = []
+	var rand := PackedFloat32Array()
+	var lengths: Vector2 = kit.block_length
+	var next_id := 0
+	for k in heights.size():
+		var cuts := PackedFloat32Array()
+		var at := _rng.randf() * lengths.y
+		var start := at
+		while at < start + metres - lengths.x * 0.7:
+			cuts.append(fmod(at, metres))
+			at += _rng.randf_range(lengths.x, lengths.y)
+		cuts.sort()
+		joints.append(cuts)
+		var ids := PackedInt32Array()
+		for c in cuts.size():
+			ids.append(next_id)
+			next_id += 1
+			for _r in 4:
+				rand.append(_rng.randf())
+		block_ids.append(ids)
+
+	var count := S * S
+	var fine := _seamless(S, 31, 0.05, 5)
+	var mid := _seamless(S, 32, 0.009, 4)
+	var large := _seamless(S, 33, 0.0018, 3)
+	var rag := _seamless(S, 34, 0.03, 2)
+	var mortar_w := _seamless(S, 35, 0.012, 2)
+	var chips := _seamless(S, 36, 0.03, 2)
+	var pits := _seamless(S, 37, 0.07, 1, FastNoiseLite.TYPE_CELLULAR, FastNoiseLite.RETURN_DISTANCE)
+	# Damp streaks: noise S/8 rows tall, stretched 8x down the wall.
+	var streak := _seamless(S, 38, 0.006, 3, FastNoiseLite.TYPE_SIMPLEX_SMOOTH, FastNoiseLite.RETURN_DISTANCE, S >> 3)
+	var rag_shift := int(S * 0.37)
+	var stone: Color = kit.stone
+	var warm: Color = kit.warm
+	var grout_col: Color = kit.grout
+	var moss: Color = kit.moss
+	var height := PackedFloat32Array()
+	height.resize(count)
+	var albedo := PackedByteArray()
+	albedo.resize(count * 3)
+	var orm := PackedByteArray()
+	orm.resize(count * 3)
+	for y in S:
+		var cuts := joints[row_course[y]]
+		var ids := block_ids[row_course[y]]
+		var bed := row_bed[y]
+		for x in S:
+			var i := y * S + x
+			var m := fposmod((x + 0.5) * px + (rag[i] - 0.5) * 0.035, metres)
+			# The block this pixel is in, and the distance to its nearer head joint.
+			var c := cuts.bsearch(m) - 1
+			if c < 0:
+				c = cuts.size() - 1
+			var dl := fposmod(m - cuts[c], metres)
+			var dr := fposmod(cuts[(c + 1) % cuts.size()] - m, metres)
+			var id := ids[c]
+			var e := minf(bed + (rag[(i + rag_shift) % count] - 0.5) * 0.02 + (rand[id * 4 + 3] - 0.5) * 0.025, minf(dl, dr))
+			var r1 := rand[id * 4]
+			var r2 := rand[id * 4 + 1]
+			var r3 := rand[id * 4 + 2]
+			var r4 := rand[id * 4 + 3]
+			var f := fine[i]
+			var md := mid[i]
+			var gw := 0.006 + 0.012 * mortar_w[i]
+			var t := clampf((e - gw) / (0.025 + 0.025 * md), 0.0, 1.0)
+			var shoulder := t * (2.0 - t)
+			# Broken arrises: noise bites out of the block edges.
+			var chip := smoothstep(0.6, 0.66, chips[i]) * (1.0 - smoothstep(0.04, 0.08, e - gw)) * minf(t * 3.0, 1.0)
+			var pit := 1.0 - smoothstep(0.0, 0.05, pits[i])
+			# Blocks stand a little proud or sit back; faces are pillowed.
+			var h := shoulder * (0.75 + 0.25 * r1) + (f - 0.5) * (0.1 + 0.16 * r4) * shoulder + (md - 0.5) * 0.1 - pit * 0.15 * shoulder
+			h += (1.0 - shoulder) * f * 0.1
+			h -= chip * (0.35 + f * 0.15)
+			height[i] = h
+
+			var col := stone.lerp(warm, r2 * 0.6) * (0.72 + 0.5 * r1)
+			col *= 0.82 + 0.36 * md
+			col *= 0.9 + 0.2 * f
+			col *= 1.0 - pit * 0.3
+			col *= lerpf(0.6, 1.0, smoothstep(0.0, 0.08, e - gw))
+			var wet := smoothstep(0.5, 0.8, streak[(y >> 3) * S + x] * 0.7 + large[i] * 0.3)
+			col *= 1.0 - wet * 0.35
+			if r3 < 0.12:
+				col = col.lerp(moss, smoothstep(0.5, 0.85, md) * 0.35)
+			col *= 1.0 - chip * 0.22
+			col = col.lerp(grout_col.lerp(warm * 0.45, f * 0.5), 1.0 - shoulder)
+			col = col.linear_to_srgb()
+			var o := i * 3
+			albedo[o] = int(clampf(col.r, 0.0, 1.0) * 255.0)
+			albedo[o + 1] = int(clampf(col.g, 0.0, 1.0) * 255.0)
+			albedo[o + 2] = int(clampf(col.b, 0.0, 1.0) * 255.0)
+			orm[o] = int(clampf(lerpf(0.35, 1.0, shoulder) * (1.0 - pit * 0.3) * (1.0 - chip * 0.25), 0.0, 1.0) * 255.0)
+			orm[o + 1] = int(clampf(0.9 - wet * 0.35 + (1.0 - shoulder) * 0.05, 0.0, 1.0) * 255.0)
+			orm[o + 2] = 0
+	_save(Image.create_from_data(S, S, false, Image.FORMAT_RGB8, albedo), dir + "wall_albedo.png")
+	_save(_normals(height, S, 0.016, px, true), dir + "wall_normal.png")
+	_save(_height_image(height, S), dir + "wall_height.png")
+	_save(Image.create_from_data(S, S, false, Image.FORMAT_RGB8, orm), dir + "wall_orm.png")
+
+## Fine grit and pitting covering 1 m, blended in by the shader near the
+## camera so stone keeps its grain up close.
+func _detail(dir: String) -> void:
+	var size := 1024
+	var grit := _seamless(size, 91, 0.25, 3)
+	var grain := _seamless(size, 92, 0.05, 3)
+	var pits := _seamless(size, 93, 0.12, 1, FastNoiseLite.TYPE_CELLULAR, FastNoiseLite.RETURN_DISTANCE)
+	var height := PackedFloat32Array()
+	height.resize(size * size)
+	for i in height.size():
+		height[i] = grit[i] * 0.45 + grain[i] * 0.55 - (1.0 - smoothstep(0.0, 0.12, pits[i])) * 0.6
+	_save(_normals(height, size, 0.0009, 1.0 / size, true), dir + "detail_normal.png")
 
 # --- curb stone ------------------------------------------------------------
 

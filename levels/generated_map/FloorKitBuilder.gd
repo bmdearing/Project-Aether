@@ -1,8 +1,8 @@
 extends RefCounted
 class_name FloorKitBuilder
 ## A style's floor kit on a rooms map: dressed-stone skirting along the foot
-## of walls and pillars, a lip on raised floor edges (one MultiMesh of
-## chamfered blocks, visual only), and floor decals - grime, cracks, and an
+## of walls and pillars, a lip on raised floor edges, corner piers and a
+## cornice (one MultiMesh of chamfered blocks, visual only), and floor decals - grime, cracks, and an
 ## engraved rune ring in some rooms. Textures come from tools/floor_kit.
 
 const BLOCK_SIZE := Vector3(0.85, 0.34, 0.32)  # length, height, depth
@@ -11,6 +11,12 @@ const CHAMFER := 0.04
 const PROUD := 0.14
 const LIP_HEIGHT := 0.22
 const LIP_OVERHANG := 0.07
+const CORNICE_HEIGHT := 0.32
+const CORNICE_PROUD := 0.22
+## Corner piers: courses alternate PIER_LONG along one wall and PIER_DEPTH
+## along the other.
+const PIER_LONG := 1.05
+const PIER_DEPTH := 0.55
 const DECAL_FADE_BEGIN := 40.0
 const DECAL_FADE_LENGTH := 10.0
 
@@ -27,7 +33,7 @@ func _init(style: MapTileset, parent: Node3D, map_seed: int) -> void:
 	_rng.seed = map_seed
 
 static func wanted(style: MapTileset) -> bool:
-	return style != null and (style.skirting_height > 0.0 or not style.decal_dir.is_empty())
+	return style != null and (style.skirting_height > 0.0 or style.wall_dressing or not style.decal_dir.is_empty())
 
 # --- blocks ----------------------------------------------------------------
 
@@ -55,6 +61,33 @@ func add_lip(a: Vector3, b: Vector3, outward: Vector3) -> void:
 	if _style.skirting_height <= 0.0:
 		return
 	_lay(a, b, -outward, LIP_HEIGHT, a.y - LIP_HEIGHT / 2.0 + 0.015, -(BLOCK_SIZE.z / 2.0 + LIP_OVERHANG))
+
+## A cornice course along a wall face from `a` to `b` whose top is at `top_y`.
+func add_cornice(a: Vector3, b: Vector3, inward: Vector3, top_y: float) -> void:
+	if not _style.wall_dressing:
+		return
+	_lay(a, b, inward, CORNICE_HEIGHT, top_y - CORNICE_HEIGHT / 2.0 - 0.01, CORNICE_PROUD - BLOCK_SIZE.z / 2.0)
+
+## A quoined pier in a room corner at `corner` (on the floor), the room's
+## interior lying toward `into` (signs per axis), running up to `top_y`.
+func add_pier(corner: Vector3, into: Vector2, top_y: float) -> void:
+	if not _style.wall_dressing:
+		return
+	var y := corner.y
+	var course := 0
+	while y < top_y - 0.1:
+		var h := minf(_rng.randf_range(0.42, 0.56), top_y - y)
+		# Alternate courses run long one way, then the other, like quoins.
+		var long_x := course % 2 == 0
+		var size := Vector3(PIER_LONG if long_x else PIER_DEPTH, h, PIER_DEPTH if long_x else PIER_LONG)
+		var centre := corner + Vector3(into.x * size.x / 2.0, 0, into.y * size.z / 2.0)
+		centre.y = y + h / 2.0
+		var scale := Vector3((size.x - 0.014) / BLOCK_SIZE.x, (h - 0.012) / BLOCK_SIZE.y, size.z / BLOCK_SIZE.z)
+		_blocks.append(Transform3D(Basis(Vector3.UP, _rng.randf_range(-0.008, 0.008)).scaled_local(scale), centre))
+		var v := _rng.randf_range(0.55, 0.78)
+		_tints.append(Color(v, v * _rng.randf_range(0.97, 1.0), v * _rng.randf_range(0.95, 1.02)))
+		y += h
+		course += 1
 
 ## Blocks of varied length end to end from a to b. `centre_y` is each block's
 ## centre height, `offset` how far its centre sits from the a-b line toward `inward`.

@@ -115,6 +115,8 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var floor_sheet_metres: float = 8.0
 ## Broad light/dark drifts across the ground, hiding where a sheet repeats.
 @export_range(0.0, 1.0) var ground_drift: float = 0.0
+## Height map for a seamless floor sheet (1 = stone top), for parallax.
+@export var floor_height: Texture2D
 @export var patch_albedo: Texture2D          # optional second ground blended in as patches
 @export var patch_normal: Texture2D
 @export var patch_orm: Texture2D
@@ -135,12 +137,24 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var decals_per_room: Vector2i = Vector2i(5, 9)
 ## Share of ordinary rooms with an engraved rune ring in the middle.
 @export_range(0.0, 1.0) var rune_chance: float = 0.0
+## How deep (metres) joints read through parallax on seamless sheets with a
+## height map; 0 = flat.
+@export var parallax_depth: float = 0.0
+## Close-up grit normal over floors and walls, faded out past a few metres.
+@export var detail_normal: Texture2D
+@export_range(0.0, 1.0) var detail_strength: float = 0.0
+## Stone corner piers in each room and a cornice course along the wall tops.
+@export var wall_dressing: bool = false
 
 @export_group("Walls")
 @export var wall_albedo: Texture2D
 @export var wall_normal: Texture2D
 @export var wall_orm: Texture2D
 @export var wall_wide: bool = true
+## A baked masonry sheet (tools/floor_kit) covering wall_sheet_metres square.
+@export var wall_seamless: bool = false
+@export var wall_sheet_metres: float = 4.0
+@export var wall_height_map: Texture2D
 @export var wall_tint: Color = Color.WHITE
 
 @export_group("Pits")
@@ -282,8 +296,7 @@ static func random_id() -> String:
 func make_floor_material() -> ShaderMaterial:
 	var mat := _ground_material(floor_albedo, floor_normal, floor_orm, floor_wide, floor_tint)
 	if floor_seamless:
-		mat.set_shader_parameter("seamless_a", true)
-		mat.set_shader_parameter("sheet_metres", floor_sheet_metres)
+		_set_seamless(mat, floor_sheet_metres, floor_height)
 	mat.set_shader_parameter("drift_amount", ground_drift)
 	if patch_albedo and patch_amount > 0.0:
 		mat.set_shader_parameter("albedo_b", patch_albedo)
@@ -297,8 +310,18 @@ func make_floor_material() -> ShaderMaterial:
 func make_wall_material() -> ShaderMaterial:
 	var mat := _ground_material(wall_albedo, wall_normal, wall_orm, wall_wide, wall_tint)
 	mat.set_shader_parameter("wall_mode", true)
+	if wall_seamless:
+		_set_seamless(mat, wall_sheet_metres, wall_height_map)
+		mat.set_shader_parameter("drift_amount", ground_drift)
 	_apply_pits(mat, wall_pit_amount)
 	return mat
+
+func _set_seamless(mat: ShaderMaterial, metres: float, height: Texture2D) -> void:
+	mat.set_shader_parameter("seamless_a", true)
+	mat.set_shader_parameter("sheet_metres", metres)
+	if height and parallax_depth > 0.0:
+		mat.set_shader_parameter("height_a", height)
+		mat.set_shader_parameter("parallax_depth", parallax_depth)
 
 func _apply_pits(mat: ShaderMaterial, amount: float) -> void:
 	mat.set_shader_parameter("desaturate", ground_desaturate)
@@ -315,6 +338,9 @@ func _ground_material(albedo: Texture2D, normal: Texture2D, orm: Texture2D, wide
 	mat.set_shader_parameter("orm_a", orm)
 	mat.set_shader_parameter("wide_a", wide)
 	mat.set_shader_parameter("tint", tint)
+	if detail_normal and detail_strength > 0.0:
+		mat.set_shader_parameter("detail_normal", detail_normal)
+		mat.set_shader_parameter("detail_strength", detail_strength)
 	return mat
 
 const FAMILY_RENDER := {
