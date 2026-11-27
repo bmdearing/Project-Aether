@@ -19,15 +19,15 @@ static func hit(p: Player, amount: float, type: int, source: Node, kind: Player.
 		match type:
 			Constants.DamageType.LIGHTNING:
 				if s.has_effect("chill") or s.has_effect("freeze"):
-					s.apply_effect("electrocute", source, amount)
-					s.apply_effect("shock", source, amount)
+					s.apply_forced("electrocute", source, amount)
+					s.apply_forced("shock", source, amount)
 					_electrocute_fx(p)
 			Constants.DamageType.FIRE:
 				if s.has_effect("entangle"):
 					ForbiddenFire.ignite(p, source)
 			Constants.DamageType.COLD:
 				if s.has_effect("ignite") and not s.has_effect("pallid"):
-					s.apply_effect("pallid", source, amount)
+					s.apply_forced("pallid", source, amount)
 					_pallid_fx(p)
 	p.take_damage(amount, type, source, kind, is_melee)
 

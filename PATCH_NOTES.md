@@ -7,6 +7,29 @@ there. Most recent first.
 
 ---
 
+## 2026-11-27 — Ailment Threshold, ailment visuals, corpses, Rake, Mage Armor, Frost Nova, AoE markers (user)
+
+A feedback batch from the user.
+- **Ailment Threshold** (`StatusEffectComponent.ailment_threshold()`). Non-damaging ailments (Chill, Freeze, Shock, Electrocute, Unraveling, Pallid, Scorch) now need hits that could cause them to build up enough damage against the target's threshold. Then a successful chance roll lands the ailment and spends the build-up. Each ailment builds up on its own. Build-up holds for 3s after the last hit, then drains at 50%/s. Damaging ailments (Bleed, Ignite, Aetherburn) skip the threshold, as do zero-damage applications (field ticks, stance riders). Enemy threshold: 25% of max Life, x1.3 Elite, x1.6 Champion, x2 Ascendant, x2.5 bosses. Each Chill needs a third of the threshold, so a Freeze (three Chills) costs one full threshold. Player threshold: 50% of max Life plus gear; enemy hits build up against it in `apply_effect()`.
+- **New player mods**: +Ailment Threshold (flat and increased), % reduced effect of Physical / Elemental / Esoteric Ailments on you (scales strength, DoT damage and stun length), and Unaffected by Ignite / Chill and Freeze / Shock / Electrocute / Bleed. They roll on armour, shields and jewellery. % chance to ignore Ailments already existed.
+- `apply_effect("freeze")` did nothing before (no case for it), so Frost Nova's old **Deep Freeze** twist never froze anything. Freeze can now be applied directly.
+- **Ice Pulse is now Frost Nova** (id `ice_pulse` kept for saves). It applies Freeze then Chill at 75%, its hits count 3x toward the Freeze threshold (`Ability.ailment_buildup_weight`), and it costs 14 Mana (was 8).
+- **Static Discharge folded into Nova** (`SkillTome.MERGED`). Nova arcs into every enemy it hits and on to the next, and can Shock or Electrocute. Its web gained Capacitor, Grounded and Chain Lightning. Saves, loadouts and tomes with Static Discharge get Nova (`SaveManager._migrate_merged()`, `ItemSerializer`).
+- **Rake** (new Skill, Kinetic, slashing weapons). It slashes a 120° arc and tears out each enemy's Bleed, which then deals 120% of that Bleed's whole damage at once, ignoring Armour. Web: Open Wounds (an unbleeding enemy is left Bleeding), Spatter (40% of the burst to enemies within 3m), Deep Rake (+15% per point).
+- **Mage Armor** (new Aetheric toggle). While it's on, a share of each hit you take is paid from Mana at 1 Mana per damage. Damage over time isn't covered, and nothing drains while you aren't hit. The share is 15% at level 1 to 35% at level 20 (cap 50%). Web: Attunement (8% less Mana per damage per point), Deep Weave (+3% share per point), Mana Bulwark (+10% while above half Mana).
+- **Death Shroud / Pale Pyre**: two nodes behind Pale Pyre. Kindling gives +15% more pyre damage to enemies per point (3). Pyre Fuel adds +10% of max Life and Ward to the enemy burn per point (3); your own burn is unchanged.
+- **Corpses** (`Corpses`): enemies with a death clip now lie as corpses for 20s (30 at most, oldest first) instead of fading 1.5s after it. Bosses still fade. **Corpse Burst** (new Fire spell) explodes the corpse nearest your crosshair for its hit plus 6% of the dead enemy's max Life, in 3.5m. Web: Chain Reaction, Fat of the Dead.
+- **Ailment visuals** (`AilmentVisuals`, `ailment_overlay.gdshader`): Ignite smoulders with glowing cracks and embers. Shock crawls with lightning veins and stray arcs. Electrocute is brighter, arcs constantly and shakes the body. Chill frosts the body and Freeze thrusts an **IceSpike** up from the ground around it, which cracks away on thaw. Bleeding enemies drip and leave small spots under them.
+- **Corpse looks by killing blow** (`Enemy.last_damage_type`): Fire chars the body with dying embers, Lightning leaves it twitching with arcs, and Cold freezes it as a frosted statue partway into its death clip. An enemy killed while Frozen shatters the top of its ice spike (no damage).
+- **AoE markers** (`BossTelegraph`, `aoe_marker.gdshader`): one shader marker for circles, strips and cones. A bright wave front sweeps out from the origin and reaches the outline exactly when the hit lands, filling the area behind it, then flashes. Strips now sweep from their start. Persistent hazards pulse. The API is unchanged except `dim()`.
+- **Mob density**: every layout now fills to the same count (`GeneratedMap.MAP_MOB_TARGET` 55, before Pack Size mods). Pack spots are gathered per layout and packs go round them until the count is met, up to 4 rounds. Open maps had up to ~100 and indoor maps 10-30.
+- **Tooltips**: item, spell and Slate cards were drawn at 74% opacity; now 90%.
+- **Blood**: heavy hits and kills also throw a few thick, slow gouts, and Bleeding enemies drip.
+- **Spell effects pass**: Nova gets forked ground bolts, a crackling ring and a scorched mark. Frost Nova gets a ring of ice spikes that bursts up as the wave reaches it. Blizzard gets a turning cloud deck, wind-swirled snow, ground spindrift and heavier icicle impacts. Thunder Javelin crackles along its path, arcs into each enemy it pierces and scorches where it lands. Spark pops on hit and fizzles out. Death Shroud raises pale motes inside its radius, brighter under Pale Pyre.
+- Scripted boss ailments still always land (`StatusEffectComponent.apply_forced()`, which skips the threshold; Unaffected and ignore chance still apply): the Lord of the Elements' unparried Cold Strike now Freezes directly instead of stacking three Chills, and Aurelia's element reactions use it too. Other boss and enemy ailments on the player build up against the player's threshold.
+- New test: `tests/ailments/test_ailment_threshold.tscn`. Spell-test dummies (1,000,000 Life) set `StatusEffectComponent.threshold_scale = 0`.
+
+
 ## 2026-11-20 — Strongest ailment holds, blood pools, Grenade Launcher, hurt distortion (user)
 
 A feedback batch from the user.

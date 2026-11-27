@@ -1149,7 +1149,7 @@ func _set_card_style(accent: Color, bg_color: Color, corner_radius: int, border_
 	_accent = accent
 	_frame = frame if frame.a > 0.0 else accent
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(bg_color.r * 0.6, bg_color.g * 0.6, bg_color.b * 0.75, 0.74)
+	box.bg_color = Color(bg_color.r * 0.6, bg_color.g * 0.6, bg_color.b * 0.75, 0.9)
 	box.border_color = _frame
 	box.set_border_width_all(maxi(border_width - 1, 1) if corner_radius <= ITEM_CORNER_RADIUS else border_width)
 	box.set_corner_radius_all(corner_radius)

@@ -686,6 +686,7 @@ func _take_incoming_crit(amount: float) -> bool:
 	return false
 
 func take_damage(amount: float, damage_type: Constants.DamageType, source: Node = null, hit_kind: HitKind = HitKind.ATTACK, is_melee: bool = false) -> void:
+	_incoming_dot = hit_kind == HitKind.DOT
 	_crit_hit = hit_kind != HitKind.DOT and not _incoming_crits.is_empty() and _take_incoming_crit(amount)
 	if parry_handler and parry_handler.is_invulnerable:
 		return
@@ -751,6 +752,9 @@ func take_damage(amount: float, damage_type: Constants.DamageType, source: Node 
 			return
 	_take_damage_single(amount, damage_type, source)
 
+## True while the damage arriving is damage over time (take_damage() sets it).
+var _incoming_dot := false
+
 func _take_damage_single(amount: float, damage_type: Constants.DamageType, source: Node = null) -> void:
 	var mitigated := amount * status_effects.get_damage_taken_multiplier(damage_type)
 	var category = Constants.DAMAGE_TYPE_CATEGORY.get(damage_type)
@@ -787,6 +791,9 @@ func _take_damage_single(amount: float, damage_type: Constants.DamageType, sourc
 		var actual_drain: float = min(mana_portion, mana.current_mana)
 		mana.spend(actual_drain)
 		mitigated -= actual_drain
+	# Mage Armor pays its share of hits (not damage over time) from Mana.
+	if ability_cast and not _incoming_dot:
+		mitigated = ability_cast.mage_armor_absorb(mitigated)
 	var overflow := ward.absorb(mitigated)
 	var low_line := health.max_health * LOW_LIFE_SHARE
 	var was_above := health.current_health > low_line

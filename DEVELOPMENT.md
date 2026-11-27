@@ -499,6 +499,8 @@ scaling - breaks the generic damage model every other ability shares),
 and Conduit/Prowess (both explicitly "(Passive)" in the doc - no passive-
 node system exists outside gear/Slates/Stats).
 
+**Ailment Threshold, visuals and corpses** (2026-11-27): non-damaging ailments build up hit damage against the owner's threshold (`StatusEffectComponent.ailment_threshold()`, enemies 25% of Life scaled by rarity/boss, player 50% of Life plus gear) before a successful roll lands them; damaging ailments and zero-damage applications skip it. `AilmentVisuals` (one per Enemy) draws ailments with `shaders/ailment_overlay.gdshader` plus embers/arcs/shake and an `IceSpike` for Freeze, and dresses the corpse by `Enemy.last_damage_type`. Dead enemies with a death clip lie as corpses (`systems/combat/Corpses.gd`, 20s, 30 max) for corpse spells (Corpse Burst). Enemy AoE warnings are `BossTelegraph` (`shaders/aoe_marker.gdshader`, wave front reaches the edge on impact). Map mob count is `GeneratedMap.MAP_MOB_TARGET` for every layout.
+
 **Status Effects** (`entities/components/StatusEffectComponent.gd`,
 Section 09): bidirectional — a copy lives on both Player and Enemy, so any
 future enemy-side applier works with zero new plumbing. Covers Ignite

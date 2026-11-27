@@ -17,10 +17,12 @@ const DUST := Color(0.45, 0.4, 0.35, 0.6)
 static func play(ability_id: String, parent: Node, at: Vector3, radius: float, color: Color) -> void:
 	match ability_id:
 		"ice_pulse":
-			_ice_pulse(parent, at, radius)
+			_frost_nova(parent, at, radius)
 		"entropic_decay":
 			_entropic_decay(parent, at, radius, color)
-		"static_discharge", "stormcall":
+		"nova":
+			_nova(parent, at, radius)
+		"stormcall":
 			_crackle(parent, at, radius)
 		"battle_cry":
 			_battle_cry(parent, at, radius)
@@ -36,6 +38,41 @@ static func play(ability_id: String, parent: Node, at: Vector3, radius: float, c
 			_frost_armor(parent, at)
 		"booming_blade":
 			_booming_blade(parent, at)
+
+## Frost Nova: frost floods the ground, a ring of ice spikes bursts up at
+## the edge as the wave reaches it, and cold mist rolls out.
+static func _frost_nova(parent: Node, at: Vector3, radius: float) -> void:
+	_ice_pulse(parent, at, radius)
+	_outward_ring(parent, at, radius, Color(0.85, 0.95, 1.0, 0.35), 30, 0.6, Vector2(0.8, 1.6), false)
+	SpellFx.flash(parent, at + Vector3.UP * 0.6, Color(0.75, 0.9, 1.0, 0.7), radius * 0.5, 0.2)
+	var count := clampi(int(radius * 2.0), 8, 16)
+	for i in count:
+		var a := TAU * i / count + randf_range(-0.12, 0.12)
+		var dist := radius * randf_range(0.72, 0.98)
+		var spot := at + Vector3(cos(a), 0.0, sin(a)) * dist
+		# The spike rises as the wave (PlayerAbilityCast.WAVE_DURATION) gets there.
+		parent.get_tree().create_timer(PlayerAbilityCast.WAVE_DURATION * dist / radius, false).timeout.connect(func() -> void:
+			if is_instance_valid(parent):
+				var spike := IceSpike.spawn(parent, spot, 0.25, randf_range(0.9, 1.6))
+				parent.get_tree().create_timer(randf_range(0.5, 0.8), false).timeout.connect(func() -> void:
+					if is_instance_valid(spike):
+						spike.thaw()))
+
+## Nova: a white-hot flash at the caster, forked bolts racing along the
+## ground to the edge, a crackling ring and scorched, sparking ground.
+static func _nova(parent: Node, at: Vector3, radius: float) -> void:
+	var bolt := Color(0.7, 0.82, 1.0)
+	SpellFx.light_pop(parent, at + Vector3.UP, bolt, 4.0, radius * 1.3, 0.3)
+	SpellFx.ground_mark(parent, at, radius * 0.7, SpellFx.Mark.SHOCK, Color(0.04, 0.04, 0.05, 0.5), bolt, 2.5, 0.5)
+	_outward_ring(parent, at, radius, Color(bolt, 0.6), 48, 0.38, Vector2(0.2, 0.45), true)
+	var forks := 6
+	for i in forks:
+		var a := TAU * i / forks + randf_range(-0.2, 0.2)
+		var tip := at + Vector3(cos(a), 0.0, sin(a)) * radius * randf_range(0.75, 0.95) + Vector3.UP * randf_range(0.1, 0.3)
+		# Starts a little out from the caster so the bolts don't cover the view.
+		var from := at + Vector3(cos(a), 0.0, sin(a)) * 2.0 + Vector3.UP * 0.15
+		LightningArc.spawn(parent, from, tip, bolt, 0.3, true, 1, true)
+	SpellFx.burst(parent, at + Vector3.UP * 0.3, SPARK, 30, Vector2(radius * 0.8, radius * 1.6), 0.3, Vector2(0.03, 0.07), 85.0, -9.0)
 
 static func _ice_pulse(parent: Node, at: Vector3, radius: float) -> void:
 	SpellFx.ground_mark(parent, at, radius * 0.9, SpellFx.Mark.FROST, Color(0.7, 0.85, 0.95, 0.35), Color(0.85, 0.95, 1.0, 0.8), 3.0, 1.5)

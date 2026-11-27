@@ -219,6 +219,11 @@ static func from_dict(d: Dictionary) -> Item:
 	if item is SkillTome:
 		item.ability_id = d.get("ability_id", "")
 		item.ability_path = d.get("ability_path", "")
+		# Merged spells: a tome of the old one teaches the one it joined.
+		if SkillTome.MERGED.has(item.ability_id):
+			var into: String = SkillTome.MERGED[item.ability_id]
+			item.ability_id = into
+			item.ability_path = "res://data/abilities/instances/%s.tres" % into
 	elif item is AmmoPack:
 		item.ammo_type = int(d.get("ammo_type", 0))
 		item.amount = int(d.get("amount", 0))

@@ -8,3 +8,7 @@ class_name SkillTome
 
 @export var ability_id: String
 @export var ability_path: String
+
+## Spells folded into another: old id -> the spell that replaced it.
+## SaveManager and ItemSerializer move saves and tomes over.
+const MERGED := {"static_discharge": "nova"}

@@ -111,6 +111,22 @@ static func lines(ability: Ability, sheet: StatSheet, player: Player = null) -> 
 		"puncture":
 			out.append("Thrusts your weapon into the nearest enemy in front of you within %sm, as Piercing damage" % _num(ability.get_radius(sheet)))
 			out.append("Punctured for %ss: Bleeding deals %s more damage to it" % [_num(PlayerAbilityCast.PUNCTURE_DURATION * duration), _pct(StatusEffectComponent.PUNCTURED_BLEED_TAKEN)])
+		"rake":
+			out.append("Slashes every enemy in a %s° arc within %sm, as Kinetic damage" % [_num(PlayerAbilityCast.RAKE_HALF_ANGLE * 2.0), _num(ability.get_radius(sheet))])
+			out.append("Tears out each enemy's Bleed: it takes %s of that Bleed's whole damage at once, ignoring Armour" % _pct(PlayerAbilityCast.rake_bleed_share(ability)))
+		"corpse_burst":
+			out.append("Explodes the corpse nearest your crosshair, up to %sm away" % _num(PlayerAbilityCast.CORPSE_RANGE))
+			out.append("Everything within %sm also takes %s of the dead enemy's maximum Life as Fire damage" % [_num(ability.get_radius(sheet)), _pct(PlayerAbilityCast.CORPSE_LIFE_SHARE)])
+		"mage_armor":
+			var share := PlayerAbilityCast.mage_armor_share(ability, sheet)
+			out.append("Toggle: cast to switch on, cast again to switch off")
+			out.append("%s of each hit you take is paid from Mana instead (damage over time is not)" % _pct(share))
+			out.append("Costs %s Mana per point of damage it takes; it drains nothing while you aren't hit" % _num(PlayerAbilityCast.mage_armor_mana_per_damage(ability)))
+		"nova":
+			var jumps := 3 if ability.has_twist("chain_lightning") else 1
+			out.append("Arcs into every enemy it hits, and on to %d more within %sm for %s damage" % [jumps, _num(PlayerAbilityCast.STATIC_CHAIN_RANGE), _pct(PlayerAbilityCast.STATIC_CHAIN_DAMAGE)])
+		"ice_pulse":
+			out.append("Its hits count %sx toward an enemy's Ailment Threshold for Freeze" % _num(ability.ailment_buildup_weight))
 		"invocation_of_arach":
 			out.append("Marks the enemy at your crosshair for %ss" % _num(PlayerAbilityCast.ARACH_MARK_DURATION * duration))
 			out.append("If it dies while marked, a spider rises to fight for you (at most %d at once)" % SpiderMinion.LIMIT)

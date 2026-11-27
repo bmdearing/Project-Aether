@@ -5,18 +5,19 @@
 [resource]
 script = ExtResource("1")
 ability_id = "ice_pulse"
-display_name = "Ice Pulse"
-description = "A rapid shimmer of freezing energy radiates outward from the caster, coating nearby enemies in a thin layer of ice on contact."
+display_name = "Frost Nova"
+description = "A ring of killing frost bursts from the caster, locking everything it touches in ice."
 damage_type = 4
 motion_value = 0.4
 cooldown_seconds = 0.0
-resource_cost = 8.0
+resource_cost = 14.0
 cast_type = 1
 base_cast_time = 0.75
 can_trigger_riposte = false
 is_auto_cast_eligible = true
-applies_status_effects = Array[String](["chill"])
-status_chance = 0.35
+applies_status_effects = Array[String](["freeze", "chill"])
+status_chance = 0.75
+ailment_buildup_weight = 3.0
 radius = 5.0
 base_crit_chance = 0.03
 base_damage_min = 12.0

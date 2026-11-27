@@ -79,6 +79,53 @@ const ELEMENTAL_FRAGILITY_RESISTANCE := 20.0
 ## movement and actions). PlayerAbilityCast spreads it when the target dies.
 const LINGER_SLOW := 0.25
 
+## Ailment Threshold: a non-damaging ailment (THRESHOLD_AILMENT_IDS) lands
+## only once the hits that could cause it have built up this much damage on
+## the owner; a successful chance roll then lands it and spends the build-up.
+## Damaging ailments and zero-damage applications (field ticks, stance
+## riders) skip it. Enemies: a share of max Life, more for rarer and bosses.
+## The player: half max Life plus gear (ailment_threshold[_increased]).
+const THRESHOLD_AILMENT_IDS := ["chill", "freeze", "shock", "electrocute", "unraveling", "pallid", "scorch"]
+const ENEMY_THRESHOLD_LIFE_SHARE := 0.25
+const ENEMY_THRESHOLD_RARITY := {
+	Constants.EnemyRarity.NORMAL: 1.0, Constants.EnemyRarity.ELITE: 1.3,
+	Constants.EnemyRarity.CHAMPION: 1.6, Constants.EnemyRarity.ASCENDANT: 2.0,
+}
+const ENEMY_THRESHOLD_BOSS := 2.5
+const PLAYER_THRESHOLD_LIFE_SHARE := 0.5
+## Each Chill needs this share of the threshold, so a Freeze (three Chills)
+## costs one full threshold.
+const CHILL_THRESHOLD_SHARE := 1.0 / 3.0
+## Build-up holds this long after the last hit, then drains this share per second.
+const BUILDUP_HOLD := 3.0
+const BUILDUP_DRAIN := 0.5
+## Category of each ailment, for the player's "reduced effect of X Ailments".
+const AILMENT_CATEGORY_TYPE := {
+	"ignite": Constants.DamageType.FIRE, "scorch": Constants.DamageType.FIRE,
+	"chill": Constants.DamageType.COLD, "freeze": Constants.DamageType.COLD,
+	"shock": Constants.DamageType.LIGHTNING, "electrocute": Constants.DamageType.LIGHTNING,
+	"bleed": Constants.DamageType.KINETIC, "aetherburn": Constants.DamageType.AETHERIC,
+	"unraveling": Constants.DamageType.ENTROPIC, "pallid": Constants.DamageType.PALE,
+}
+const REDUCED_EFFECT_KEYS := {
+	Constants.DamageCategory.PHYSICAL: "reduced_physical_ailment_effect",
+	Constants.DamageCategory.ELEMENTAL: "reduced_elemental_ailment_effect",
+	Constants.DamageCategory.ESOTERIC: "reduced_esoteric_ailment_effect",
+}
+## Scales this owner's Ailment Threshold (tests set 0 for huge-Life dummies).
+var threshold_scale := 1.0
+var _buildup: Dictionary = {}  # effect_id -> damage built up
+var _forced := false
+
+## A scripted effect that always lands (a boss's guaranteed Freeze): skips the
+## Ailment Threshold, though Unaffected and ignore chance still apply.
+func apply_forced(effect_id: String, source: Node = null, hit_damage: float = 0.0) -> void:
+	_forced = true
+	apply_effect(effect_id, source, hit_damage)
+	_forced = false
+
+var _buildup_hold := 0.0
+
 ## Effects this owner ignores (an Ascendant Juggernaut's crowd control).
 var immune_to: Array = []
 var _timers: Dictionary = {}  # effect_id -> float seconds remaining
@@ -89,6 +136,8 @@ var _ignite_dps: float = 0.0
 var _ignite_source: Node
 var _bleed_dps: float = 0.0
 var _bleed_source: Node
+## The running Bleed's whole damage (per second x its full duration), for Rake.
+var _bleed_total: float = 0.0
 var _aetherburn_dps: float = 0.0
 var _aetherburn_source: Node
 var _linger_dps: float = 0.0
@@ -115,6 +164,65 @@ func _process(delta: float) -> void:
 		if _timers[effect_id] <= 0.0:
 			_expire(effect_id)
 	_tick_resistance_shred(delta)
+	_drain_buildup(delta)
+
+func _drain_buildup(delta: float) -> void:
+	if _buildup.is_empty():
+		return
+	_buildup_hold -= delta
+	if _buildup_hold > 0.0:
+		return
+	for id in _buildup.keys():
+		_buildup[id] *= maxf(1.0 - BUILDUP_DRAIN * delta, 0.0)
+		if _buildup[id] < 1.0:
+			_buildup.erase(id)
+
+## The damage hits must build up before effect_id can land on this owner.
+func ailment_threshold(effect_id: String = "") -> float:
+	var threshold := 0.0
+	if _owner is Player:
+		var sheet: StatSheet = _owner.stat_sheet
+		threshold = _owner.health.max_health * PLAYER_THRESHOLD_LIFE_SHARE + sheet.get_misc_bonus("ailment_threshold")
+		threshold *= 1.0 + sheet.get_misc_bonus("ailment_threshold_increased") / 100.0
+	elif _owner is Enemy:
+		var enemy := _owner as Enemy
+		var mult := ENEMY_THRESHOLD_BOSS if enemy.rank == Constants.EnemyRank.BOSS else 1.0
+		if enemy.rarity_component:
+			mult = maxf(mult, ENEMY_THRESHOLD_RARITY.get(enemy.rarity_component.rarity, 1.0))
+		threshold = enemy.health.max_health * ENEMY_THRESHOLD_LIFE_SHARE * mult
+	return threshold * threshold_scale * (CHILL_THRESHOLD_SHARE if effect_id == "chill" else 1.0)
+
+## Adds a hit's damage to effect_id's build-up; true once it reaches the
+## threshold (always true for ungated ailments and zero-damage applications).
+func _builds_up(effect_id: String, hit_damage: float, weight: float = 1.0) -> bool:
+	if hit_damage <= 0.0 or not THRESHOLD_AILMENT_IDS.has(effect_id):
+		return true
+	_buildup_hold = BUILDUP_HOLD
+	var total: float = float(_buildup.get(effect_id, 0.0)) + hit_damage * weight
+	_buildup[effect_id] = total
+	return total >= ailment_threshold(effect_id)
+
+## 0-1: how far effect_id's build-up is toward its threshold.
+func buildup_fraction(effect_id: String) -> float:
+	var threshold := ailment_threshold(effect_id)
+	return clampf(float(_buildup.get(effect_id, 0.0)) / threshold, 0.0, 1.0) if threshold > 0.0 else 0.0
+
+## The player's "reduced effect of <Category> Ailments": scales an ailment's
+## strength (and a stun's length) on the player. 1 on enemies.
+func _incoming_scale(effect_id: String) -> float:
+	if not _owner is Player:
+		return 1.0
+	var damage_type: int = AILMENT_CATEGORY_TYPE.get(effect_id, -1)
+	if damage_type < 0:
+		return 1.0
+	var key: String = REDUCED_EFFECT_KEYS.get(Constants.DAMAGE_TYPE_CATEGORY.get(damage_type), "")
+	return clampf(1.0 - _owner.stat_sheet.get_misc_bonus(key) / 100.0, 0.1, 1.0)
+
+## The player's "Unaffected by X" (Chill's line covers Freeze).
+func _unaffected(effect_id: String) -> bool:
+	if not _owner is Player or _owner.stat_sheet == null:
+		return false
+	return _owner.stat_sheet.get_misc_bonus("unaffected_" + ("chill" if effect_id == "freeze" else effect_id)) > 0.0
 
 ## This frame's share of every damaging effect, up to the end of its duration.
 func _burn(delta: float) -> void:
@@ -242,11 +350,17 @@ static func get_chance_bonus(source: Node, effect_id: String) -> float:
 		return 0.0
 	return player.stat_sheet.get_ailment_chance_bonus(CHANCE_STAT_ALIAS.get(effect_id, effect_id))
 
-## Ailments roll base_chance + the source's gear chance; anything else always lands.
-func try_apply(effect_id: String, source: Node, hit_damage: float, base_chance: float) -> bool:
+## Ailments (and Freeze) build up against the Ailment Threshold, then roll
+## base_chance + the source's gear chance; anything else always lands.
+## buildup_weight: how much each point of hit_damage counts toward the threshold.
+func try_apply(effect_id: String, source: Node, hit_damage: float, base_chance: float, buildup_weight: float = 1.0) -> bool:
 	var base_id := effect_id.trim_prefix("enhanced:")
-	if AILMENT_IDS.has(base_id) and randf() >= base_chance + get_chance_bonus(source, base_id):
-		return false
+	if AILMENT_IDS.has(base_id) or base_id == "freeze":
+		if not _owner is Player and not _builds_up(base_id, hit_damage, buildup_weight):
+			return false
+		if randf() >= base_chance + get_chance_bonus(source, base_id):
+			return false
+		_buildup.erase(base_id)
 	apply_effect(effect_id, source, hit_damage)
 	return true
 
@@ -261,7 +375,10 @@ func roll_gear_ailments(source: Node, hit_damage: float, damage_type: int, skip:
 		if skip.has(effect_id) or skip.has("enhanced:" + effect_id) or not damage_can_cause(effect_id, damage_type):
 			continue
 		var chance := get_chance_bonus(source, effect_id)
-		if chance > 0.0 and randf() < chance:
+		if chance <= 0.0 or not _builds_up(effect_id, hit_damage):
+			continue
+		if randf() < chance:
+			_buildup.erase(effect_id)
 			apply_effect(effect_id, source, hit_damage)
 	_ailment_hit_type = -1
 
@@ -281,8 +398,14 @@ func apply_effect(effect_id: String, source: Node = null, hit_damage: float = 0.
 		return
 	if has_effect("steadfast") and BOSS_STUN_EFFECTS.has(effect_id.trim_prefix("enhanced:")):
 		return
-	if _owner is Player and is_ailment(effect_id) and randf() < _owner.stat_sheet.get_ailment_ignore_chance():
-		return
+	# "enhanced:" re-enters with the base id, which is checked then.
+	if _owner is Player and not effect_id.begins_with("enhanced:") and (is_ailment(effect_id) or effect_id == "freeze"):
+		if _unaffected(effect_id) or randf() < _owner.stat_sheet.get_ailment_ignore_chance():
+			return
+		# Enemy hits build up against the player's Ailment Threshold here.
+		if not _forced and not _builds_up(effect_id, hit_damage):
+			return
+		_buildup.erase(effect_id)
 	if effect_id.begins_with("enhanced:"):
 		var base_id := effect_id.trim_prefix("enhanced:")
 		var before: float = _timers.get(base_id, -1.0)
@@ -295,6 +418,8 @@ func apply_effect(effect_id: String, source: Node = null, hit_damage: float = 0.
 			_apply_ignite(source, hit_damage)
 		"chill":
 			_apply_chill(source)
+		"freeze":
+			_apply_freeze(source)
 		"electrocute":
 			_apply_timed("electrocute", ELECTROCUTE_DURATION, source)
 			_emit_applied("electrocute")
@@ -309,12 +434,13 @@ func apply_effect(effect_id: String, source: Node = null, hit_damage: float = 0.
 			_emit_applied("shock")
 		"bleed":
 			var speed := _ailment_speed(source)
-			var dps := hit_damage * BLEED_DAMAGE_PERCENT * _ailment_damage_multiplier(source, "bleed") * effect_multiplier(source, "bleed") / BLEED_DURATION * speed
+			var dps := hit_damage * BLEED_DAMAGE_PERCENT * _ailment_damage_multiplier(source, "bleed") * effect_multiplier(source, "bleed") / BLEED_DURATION * speed * _incoming_scale("bleed")
 			if not _takes_hold("bleed", dps, _bleed_dps):
 				return
 			_bleed_source = source
 			_bleed_dps = dps
 			_timers["bleed"] = BLEED_DURATION * _duration_multiplier(source, "bleed") / speed
+			_bleed_total = dps * _timers["bleed"]
 			_emit_applied("bleed")
 		"armor_shred":
 			_armor_shred_stacks = mini(_armor_shred_stacks + 1, ARMOR_SHRED_MAX_STACKS)
@@ -330,7 +456,7 @@ func apply_effect(effect_id: String, source: Node = null, hit_damage: float = 0.
 			_emit_applied("pallid")
 		"aetherburn":
 			var speed := _ailment_speed(source)
-			var dps := hit_damage * AETHERBURN_DAMAGE_PERCENT * _ailment_damage_multiplier(source, "aetherburn") * effect_multiplier(source, "aetherburn") / AETHERBURN_DURATION * speed
+			var dps := hit_damage * AETHERBURN_DAMAGE_PERCENT * _ailment_damage_multiplier(source, "aetherburn") * effect_multiplier(source, "aetherburn") / AETHERBURN_DURATION * speed * _incoming_scale("aetherburn")
 			if not _takes_hold("aetherburn", dps, _aetherburn_dps):
 				return
 			_aetherburn_source = source
@@ -417,6 +543,14 @@ func apply_forbidden_flame(source: Node, dps: float, duration: float) -> void:
 	_forbidden_dps = maxf(dps, _forbidden_dps) if has_effect("forbidden_fire") else dps
 	_timers["forbidden_fire"] = maxf(_timers.get("forbidden_fire", 0.0), duration)
 	_emit_applied("forbidden_fire")
+
+## Rake: tears the Bleed out, returning its whole damage (0 when not Bleeding).
+func tear_bleed() -> float:
+	if not has_effect("bleed"):
+		return 0.0
+	var total := _bleed_total
+	_expire("bleed")
+	return total
 
 ## Ends an effect now (Elemental Lightning shattering a Freeze).
 func remove_effect(effect_id: String) -> void:
@@ -558,9 +692,19 @@ func get_shock_multiplier() -> float:
 	return 1.0
 
 func _apply_timed(effect_id: String, base_duration: float, source: Node) -> void:
-	var duration := base_duration * _duration_multiplier(source, effect_id)
-	_magnitude[effect_id] = effect_multiplier(source, effect_id)
+	var scale := _incoming_scale(effect_id)
+	var duration := base_duration * _duration_multiplier(source, effect_id) * (scale if BOSS_STUN_EFFECTS.has(effect_id) else 1.0)
+	_magnitude[effect_id] = effect_multiplier(source, effect_id) * scale
 	_timers[effect_id] = max(_timers.get(effect_id, 0.0), duration)
+
+## Freeze straight away (Frost Nova), clearing any Chill.
+func _apply_freeze(source: Node) -> void:
+	if has_effect("chill"):
+		_timers.erase("chill")
+		_emit_expired("chill")
+	_chill_stacks = 0
+	_apply_timed("freeze", FREEZE_DURATION, source)
+	_emit_applied("freeze")
 
 ## The CHILL_STACKS_TO_FREEZE-th Chill upgrades to Freeze.
 func _apply_chill(source: Node) -> void:
@@ -584,7 +728,7 @@ func _apply_chill(source: Node) -> void:
 ## _takes_hold()). Damage and speed bonuses come from the source's gear; a
 ## faster Ignite deals the same total sooner.
 func _apply_ignite(source: Node, hit_damage: float) -> void:
-	var total_damage := hit_damage * IGNITE_DAMAGE_PERCENT * effect_multiplier(source, "ignite")
+	var total_damage := hit_damage * IGNITE_DAMAGE_PERCENT * effect_multiplier(source, "ignite") * _incoming_scale("ignite")
 	if source is Player:
 		total_damage *= _ailment_damage_multiplier(source, "ignite")
 	var speed := _ailment_speed(source)

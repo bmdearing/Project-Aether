@@ -43,7 +43,7 @@ var _wander_target: Vector3 = Vector3.FORWARD
 
 func _ready() -> void:
 	if not straight:
-		get_tree().create_timer(lifetime).timeout.connect(queue_free)
+		get_tree().create_timer(lifetime).timeout.connect(_fizzle)
 	if mesh and ability:
 		_build_visuals(Constants.DAMAGE_TYPE_COLOR.get(ability.damage_type, Color.WHITE))
 
@@ -107,6 +107,9 @@ func _hit_enemies_in_reach() -> void:
 			enemy.stance.apply_attack_stance_damage(damage, ability.damage_type)
 		DamageMeter.label = ability.display_name
 		EventBus.damage_dealt.emit(source, enemy, damage, ability.damage_type, false, hit["is_critical"])
+		var struck: Vector3 = enemy.global_position + Vector3.UP * enemy.body_height * 0.5
+		SpellFx.flash(get_parent(), struck, Color(_color.lightened(0.4), 0.85), 0.9, 0.1)
+		SpellFx.burst(get_parent(), struck, _color.lightened(0.5), 10, Vector2(2.0, 4.5), 0.25, Vector2(0.03, 0.06), 120.0, -8.0)
 		ability.apply_statuses(enemy, source, damage)
 		if on_hit.is_valid():
 			on_hit.call(enemy, damage)
@@ -204,3 +207,12 @@ func _crackle(delta: float) -> void:
 		# A short arc leaping up and over the orb.
 		var up := from + Vector3(randf_range(-0.5, 0.5), randf_range(0.3, 0.6), randf_range(-0.5, 0.5))
 		LightningArc.spawn(get_parent(), from, up, _color, 0.25, false, 0, true)
+
+## Burnt out: a last pop of sparks and a scorch where it died.
+func _fizzle() -> void:
+	if not is_inside_tree():
+		return
+	var at := global_position + Vector3.UP * ORB_HEIGHT
+	SpellFx.burst(get_parent(), at, _color.lightened(0.5), 14, Vector2(1.5, 3.5), 0.3, Vector2(0.03, 0.06), 180.0, -8.0)
+	SpellFx.light_pop(get_parent(), at, _color, 1.5, 2.5, 0.2)
+	queue_free()

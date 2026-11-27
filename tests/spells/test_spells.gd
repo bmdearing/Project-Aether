@@ -100,6 +100,8 @@ func _dummy(pos: Vector3) -> Enemy:
 	e.armor_value = 0.0
 	e.health.max_health = 1.0e6
 	e.health.current_health = 1.0e6
+	# A million Life would put the Ailment Threshold out of reach.
+	e.status_effects.threshold_scale = 0.0
 	var melee := e.get_node_or_null("MeleeAttack")
 	if melee:
 		melee.set_physics_process(false)
@@ -151,7 +153,7 @@ func _test_wave() -> void:
 	_check(_lost(far) == 0.0, "ice pulse hasn't reached the far enemy yet")
 	await _wait(0.5)
 	_check(_lost(near) > 0.0 and _lost(far) > 0.0, "ice pulse wave reaches everyone in range")
-	_check(near.status_effects.has_effect("chill"), "ice pulse chills")
+	_check(near.status_effects.has_effect("freeze"), "frost nova freezes")
 	_finished += 1
 
 func _test_stormcall_forks() -> void:
@@ -170,14 +172,14 @@ func _test_stormcall_forks() -> void:
 
 func _test_static_chain() -> void:
 	await _reset_effects()
-	var sd := _ability("static_discharge")
+	var sd := _ability("nova")
 	var inside := _dummy(Vector3(2, 0, 30))
-	var beyond := _dummy(Vector3(6.5, 0, 30))
+	var beyond := _dummy(Vector3(7.0, 0, 30))
 	await _frames(2)
 	_cast._cast(sd, _player.global_position)
 	await _wait(0.5)
-	_check(_lost(inside) > 0.0, "static discharge hits nearby enemies")
-	_check(_lost(beyond) > 0.0, "static discharge arcs on to an enemy outside the burst")
+	_check(_lost(inside) > 0.0, "nova hits nearby enemies")
+	_check(_lost(beyond) > 0.0, "nova arcs on to an enemy outside the burst")
 	_finished += 1
 
 func _test_black_hole_pull() -> void:

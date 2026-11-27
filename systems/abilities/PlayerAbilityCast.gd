@@ -241,6 +241,9 @@ func _try_cast(slot_index: int, cast_position: Vector3, from_page: bool = false)
 		if weapon_error != "":
 			EventBus.ability_cast_failed.emit(_player, ability, weapon_error)
 			return
+	if ability.ability_id == "corpse_burst" and _aimed_corpse() == null:
+		EventBus.ability_cast_failed.emit(_player, ability, "No corpse")
+		return
 	if TARGETED_ABILITY_IDS.has(ability.ability_id) and _crosshair_enemy() == null:
 		EventBus.ability_cast_failed.emit(_player, ability, "No target")
 		return
@@ -435,6 +438,14 @@ func _cast_resolved(ability: Ability, cast_position: Vector3, damage_multiplier:
 		_cast_puncture(ability, damage_multiplier, apply_composure)
 		EventBus.ability_cast.emit(_player, ability)
 		return
+	if ability.ability_id == "rake":
+		_cast_rake(ability, damage_multiplier, apply_composure)
+		EventBus.ability_cast.emit(_player, ability)
+		return
+	if ability.ability_id == "corpse_burst":
+		_cast_corpse_burst(ability, damage_multiplier, apply_composure)
+		EventBus.ability_cast.emit(_player, ability)
+		return
 	if ability.ability_id == "invocation_of_arach":
 		_cast_arach(ability)
 		EventBus.ability_cast.emit(_player, ability)
@@ -518,8 +529,8 @@ func _cast_resolved(ability: Ability, cast_position: Vector3, damage_multiplier:
 		_cast_stormcall(ability, cast_position, damage_multiplier, apply_composure)
 		EventBus.ability_cast.emit(_player, ability)
 		return
-	if ability.ability_id == "static_discharge":
-		_cast_static_discharge(ability, cast_position, damage_multiplier, apply_composure)
+	if ability.ability_id == "nova":
+		_cast_nova(ability, cast_position, damage_multiplier, apply_composure)
 		EventBus.ability_cast.emit(_player, ability)
 		return
 
@@ -565,13 +576,6 @@ func _cast_resolved(ability: Ability, cast_position: Vector3, damage_multiplier:
 			func(enemy: Enemy, tick: float) -> void:
 				enemy.status_effects.apply_effect("slow", _player)
 				enemy.take_dot(frost, tick, Constants.DamageType.COLD, _player, "permafrost"))
-	# Web: Implosion - the nova drags everything to its centre.
-	if ability.ability_id == "nova" and ability.has_twist("implosion"):
-		for enemy in _enemies_near(cast_position, radius):
-			var inward := cast_position - enemy.global_position
-			inward.y = 0.0
-			if inward.length() > 0.5:
-				enemy.apply_knockback(inward.normalized() * minf(inward.length() * IMPLOSION_PULL, IMPLOSION_PULL * 4.0))
 	EventBus.ability_cast.emit(_player, ability)
 
 ## Shatter: Resonance adds this much per ailment broken beyond the first;
@@ -625,7 +629,7 @@ func _shatter_hit(enemy: Enemy, damage: float, damage_type: Constants.DamageType
 	EventBus.damage_dealt.emit(_player, enemy, damage, damage_type, false, is_critical)
 
 const IMPACT_ABILITY_IDS := ["comet"]
-const WAVE_ABILITY_IDS := ["ice_pulse", "static_discharge", "entropic_decay", "nova"]
+const WAVE_ABILITY_IDS := ["ice_pulse", "entropic_decay", "nova"]
 const WAVE_DURATION := 0.35  # AbilityRangeEffect's ring expands over the same time
 const COMET_CHILLED_BONUS := 2.5  # "massively increased damage against Chilled or Frozen"
 ## Skill web: Meteor Shower's three smaller comets, Heavy Mass's slower fall.
@@ -728,7 +732,7 @@ const VARIANTS := [
 	["flame_wall", "frost_wall", Constants.DamageType.COLD, ["chill"], false],
 	["caltrops", "barbed", -1, ["bleed"], false],
 	["inferno", "conflagration", -1, ["ignite"], true],
-	["static_discharge", "grounded", -1, ["shock"], true],
+	["nova", "grounded", -1, ["shock"], true],
 	["frost_armor", "rime", -1, ["chill"], true],
 	["thunder_javelin", "frost_javelin", Constants.DamageType.COLD, ["chill"], false],
 	["cinder_lance", "storm_lance", Constants.DamageType.LIGHTNING, ["shock"], false],
@@ -901,7 +905,9 @@ func _cast_stormcall(ability: Ability, centre: Vector3, damage_multiplier: float
 		SpellFx.light_pop(scene, second.global_position + Vector3.UP, color, 2.5, 5.0, 0.2)
 		_hit_enemy(ability, second, damage_multiplier, apply_composure, Callable())
 
-func _cast_static_discharge(ability: Ability, centre: Vector3, damage_multiplier: float, apply_composure: bool) -> void:
+## Nova (Static Discharge folded in): a lightning ring from the caster that
+## arcs into everything it touches; Chain Lightning carries each arc on.
+func _cast_nova(ability: Ability, centre: Vector3, damage_multiplier: float, apply_composure: bool) -> void:
 	var radius := ability.get_radius(_player.stat_sheet)
 	# Web: Grounded - half the radius, double the damage.
 	if ability.has_twist("grounded"):
@@ -935,6 +941,13 @@ func _cast_static_discharge(ability: Ability, centre: Vector3, damage_multiplier
 			from = found
 	_damage_area(ability, centre, radius, damage_multiplier, apply_composure, WAVE_DURATION, arc_on)
 	_play_range_effect(ability, centre)
+	# Web: Implosion - the nova drags everything to its centre.
+	if ability.has_twist("implosion"):
+		for enemy in _enemies_near(centre, radius):
+			var inward := centre - enemy.global_position
+			inward.y = 0.0
+			if inward.length() > 0.5:
+				enemy.apply_knockback(inward.normalized() * minf(inward.length() * IMPLOSION_PULL, IMPLOSION_PULL * 4.0))
 
 ## Expanding ring with no damage - Blink/Purge feedback.
 func _flash_ring(pos: Vector3, radius: float, ability: Ability, color: Color = Color(0, 0, 0, 0)) -> void:
@@ -1829,6 +1842,10 @@ const DEATH_SHROUD_DRAIN := 0.1
 ## Pale Pyre twist: per second, this share of maximum Life + Ward burns every
 ## enemy in the shroud (scaled by spell damage) and the player.
 const PALE_PYRE_SHARE := 0.7
+## Web: Pyre Fuel adds this share of max Life + Ward to the enemy burn per
+## point; Kindling is this much more pyre damage to enemies per point.
+const PYRE_FUEL_PER_POINT := 0.1
+const PYRE_KINDLING_PER_POINT := 0.15
 ## Curse auras: stronger than the cast curse, and each drains on its own.
 const HEX_AURA_STRENGTH := 1.25
 const HEX_AURA_DRAIN := 0.08
@@ -1867,6 +1884,9 @@ func _tick_auras(delta: float) -> void:
 		if not ids.has(id):
 			if is_instance_valid(_aura_rings[id]["mesh"]):
 				_aura_rings[id]["mesh"].queue_free()
+			if is_instance_valid(_aura_rings[id].get("motes")):
+				(_aura_rings[id]["motes"] as CPUParticles3D).emitting = false
+				SpellFx.free_after(_aura_rings[id]["motes"], 2.5)
 			_aura_rings.erase(id)
 	if auras.is_empty():
 		return
@@ -1903,7 +1923,10 @@ func _tick_auras(delta: float) -> void:
 func _burn_pale_pyre(shroud: Ability, delta: float) -> void:
 	var sheet := _player.stat_sheet
 	_player.take_damage(_pale_pyre_per_sec() * delta * (1.0 - _player.get_dot_mitigation()), Constants.DamageType.PALE, null, Player.HitKind.DOT)
-	var per_sec: float = shroud._base_hit(_pale_pyre_per_sec(), sheet)["base_damage"] * (1.0 + sheet.get_dot_multiplier())
+	# Web: Pyre Fuel burns enemies for a bigger share; Kindling is more damage.
+	var enemy_share := (PALE_PYRE_SHARE + PYRE_FUEL_PER_POINT * SkillWeb.points_in(shroud, "pyre_fuel")) / PALE_PYRE_SHARE
+	var kindling := 1.0 + PYRE_KINDLING_PER_POINT * SkillWeb.points_in(shroud, "kindling")
+	var per_sec: float = shroud._base_hit(_pale_pyre_per_sec() * enemy_share, sheet)["base_damage"] * (1.0 + sheet.get_dot_multiplier()) * kindling
 	for enemy in _enemies_near(_player.global_position, shroud.get_radius(sheet)):
 		enemy.take_dot(per_sec, delta, Constants.DamageType.PALE, _player, "pale_pyre")
 
@@ -1939,6 +1962,41 @@ func _update_aura_ring(ability: Ability) -> void:
 		mesh.mesh = torus
 	# Flat on the ground whatever way the player faces.
 	mesh.global_transform = Transform3D(Basis.from_scale(Vector3(1.0, 0.15, 1.0)), _player.global_position + Vector3.UP * 0.05)
+	if ability.ability_id == "death_shroud":
+		_update_shroud_motes(entry, radius, ability.has_twist("pale_pyre"))
+
+## Death Shroud: pale grave-motes drifting up off the ground inside the
+## shroud, slowly circling; brighter and quicker while Pale Pyre burns.
+func _update_shroud_motes(entry: Dictionary, radius: float, pyre: bool) -> void:
+	var motes: CPUParticles3D = entry.get("motes")
+	if not is_instance_valid(motes):
+		motes = SpellFx.emitter(_player, 60, 2.4)
+		motes.local_coords = false
+		motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		motes.emission_ring_axis = Vector3.UP
+		motes.emission_ring_height = 0.05
+		motes.direction = Vector3.UP
+		motes.spread = 15.0
+		motes.gravity = Vector3.ZERO
+		motes.tangential_accel_min = 0.3
+		motes.tangential_accel_max = 0.8
+		motes.scale_amount_min = 0.04
+		motes.scale_amount_max = 0.1
+		motes.scale_amount_curve = SpellFx.curve(0.6, 0.0)
+		motes.mesh = SpellFx.glow_quad()
+		motes.emitting = true
+		entry["motes"] = motes
+		entry["motes_pyre"] = not pyre
+	motes.position = Vector3.UP * 0.05
+	motes.emission_ring_radius = radius * 0.95
+	motes.emission_ring_inner_radius = maxf(radius * 0.35, 1.5)
+	if bool(entry.get("motes_pyre", false)) != pyre:
+		entry["motes_pyre"] = pyre
+		var c := Color(1.0, 0.92, 0.85) if pyre else PALE_COLOR
+		motes.amount = 110 if pyre else 60
+		motes.initial_velocity_min = 0.6 if pyre else 0.25
+		motes.initial_velocity_max = 1.4 if pyre else 0.6
+		motes.color_ramp = SpellFx.ramp(Color(c, 0.0), Color(c, 0.85 if pyre else 0.6), 0.25)
 
 ## ---- Arkanus, the Forbidden Staff ------------------------------------------
 
@@ -2094,7 +2152,7 @@ func _elemental_earth() -> void:
 ## ---- Thunderstorm, Inner Power, Charged Reflexes, Manasaber, Puncture, Arach
 
 ## Switched on by casting and off by casting again (free), like Booming Blade.
-const TOGGLE_SPELLS := ["thunderstorm", "inner_power", "charged_reflexes", "triangulation", "dark_arts", "enchantment", "innervate"]
+const TOGGLE_SPELLS := ["thunderstorm", "inner_power", "charged_reflexes", "triangulation", "dark_arts", "enchantment", "innervate", "mage_armor"]
 
 ## Thunderstorm: every STORM_INTERVAL, a bolt strikes each enemy within its
 ## radius, and each round drains STORM_DRAIN of its Mana cost (it stops when
@@ -2356,6 +2414,152 @@ func _cast_puncture(ability: Ability, damage_multiplier: float, apply_composure:
 	SpellFx.burst(scene, tip, Color(0.7, 0.15, 0.12), 14, Vector2(1.5, 3.5), 0.35, Vector2(0.05, 0.1), 60.0, -6.0)
 	_puncture_spike(start, tip)
 
+## Rake: a slash across the arc ahead. Each enemy struck has its Bleed torn
+## out and takes RAKE_BLEED_SHARE of that Bleed's whole damage at once, as
+## Kinetic damage that ignores Armour (as Bleed does).
+const RAKE_HALF_ANGLE := 60.0
+const RAKE_BLEED_SHARE := 1.2
+const RAKE_COLOR := Color(0.85, 0.06, 0.05)
+## Web: Deep Rake adds this share per point; Spatter throws part of each torn
+## Bleed onto enemies nearby; Open Wounds makes an unbleeding enemy Bleed.
+const RAKE_DEEP_PER_POINT := 0.15
+const RAKE_SPATTER_SHARE := 0.4
+const RAKE_SPATTER_RADIUS := 3.0
+
+static func rake_bleed_share(ability: Ability) -> float:
+	return RAKE_BLEED_SHARE + RAKE_DEEP_PER_POINT * SkillWeb.points_in(ability, "deep_rake")
+
+func _cast_rake(ability: Ability, damage_multiplier: float, apply_composure: bool) -> void:
+	var sheet := _player.stat_sheet
+	var origin := _player.global_position
+	var forward := -_player.camera.global_transform.basis.z
+	forward.y = 0.0
+	forward = forward.normalized() if forward.length() > 0.01 else -_player.global_transform.basis.z
+	forward = forward.rotated(Vector3.UP, deg_to_rad(_aim_yaw_offset))
+	var reach := ability.get_radius(sheet)
+	var share := rake_bleed_share(ability)
+	var scene := _player.get_tree().current_scene
+	for enemy in _enemies_near(origin, reach):
+		var to_enemy := enemy.global_position - origin
+		to_enemy.y = 0.0
+		if to_enemy.length() > 0.5 and rad_to_deg(forward.angle_to(to_enemy.normalized())) > RAKE_HALF_ANGLE:
+			continue
+		var torn := enemy.status_effects.tear_bleed()
+		_hit_enemy(ability, enemy, damage_multiplier, apply_composure, Callable())
+		var at := _body_centre(enemy)
+		if torn > 0.0:
+			_rake_burst(enemy, torn * share * damage_multiplier, apply_composure)
+			BloodFx.hit(enemy, forward, 2.2, not enemy.health.is_alive())
+			SpellFx.burst(scene, at, Color(0.55, 0.02, 0.03), 26, Vector2(2.5, 5.5), 0.45, Vector2(0.06, 0.13), 70.0, -9.0)
+			if ability.has_twist("spatter"):
+				for other in _enemies_near(enemy.global_position, RAKE_SPATTER_RADIUS):
+					if other != enemy:
+						_rake_burst(other, torn * share * RAKE_SPATTER_SHARE * damage_multiplier, apply_composure)
+		elif ability.has_twist("open_wounds") and enemy.health.is_alive():
+			enemy.status_effects.apply_effect("bleed", _player, ability.predict_damage(sheet) * damage_multiplier)
+	SpellFx.sweep(scene, origin, forward, reach, RAKE_HALF_ANGLE, RAKE_COLOR, 0.2, 1.0, 1.1)
+	SpellFx.sweep(scene, origin + Vector3.UP * 0.25, forward, reach * 0.92, RAKE_HALF_ANGLE, Color(0.45, 0.0, 0.02), 0.26, 1.0, 1.0)
+	SpellFx.light_pop(scene, origin + forward * reach * 0.6 + Vector3.UP, RAKE_COLOR, 1.6, reach * 1.2, 0.25)
+
+func _rake_burst(enemy: Enemy, damage: float, apply_composure: bool) -> void:
+	if damage <= 0.0 or not is_instance_valid(enemy) or not enemy.health.is_alive():
+		return
+	if not enemy.take_damage(damage, Constants.DamageType.KINETIC, false, false, false, true):
+		return
+	if apply_composure and enemy.stance:
+		enemy.stance.apply_attack_stance_damage(damage, Constants.DamageType.KINETIC)
+	DamageMeter.label = "Rake"
+	EventBus.damage_dealt.emit(_player, enemy, damage, Constants.DamageType.KINETIC, false, false)
+
+## Corpse Burst: the corpse nearest your crosshair (within CORPSE_AIM_DEG of
+## it, up to CORPSE_RANGE away) explodes: the spell's hit plus
+## CORPSE_LIFE_SHARE of the dead enemy's maximum Life, to everything around it.
+const CORPSE_RANGE := 28.0
+const CORPSE_AIM_DEG := 14.0
+const CORPSE_LIFE_SHARE := 0.06
+const CORPSE_FIRE := Color(1.0, 0.45, 0.12)
+const CORPSE_FAT_PER_POINT := 0.03
+const CHAIN_REACTION_DELAY := 0.3
+
+func _aimed_corpse() -> Enemy:
+	var eye := _player.camera.global_position
+	var look := -_player.camera.global_transform.basis.z
+	var best: Enemy = null
+	var best_angle := CORPSE_AIM_DEG
+	for corpse in Corpses.near(_player.global_position, CORPSE_RANGE):
+		var to := corpse.global_position + Vector3.UP * 0.4 - eye
+		var angle := rad_to_deg(look.angle_to(to))
+		if angle < best_angle:
+			best_angle = angle
+			best = corpse
+	return best
+
+func _cast_corpse_burst(ability: Ability, damage_multiplier: float, apply_composure: bool) -> void:
+	var corpse := _aimed_corpse()
+	if corpse == null:
+		return
+	var centre := corpse.global_position
+	var share := CORPSE_LIFE_SHARE + CORPSE_FAT_PER_POINT * SkillWeb.points_in(ability, "fat_of_the_dead")
+	var bonus := corpse.health.max_health * share
+	corpse.consume_corpse()
+	_corpse_blast(ability, centre, bonus, damage_multiplier, apply_composure, true)
+
+## One corpse explosion at centre. Chain Reaction: each kill bursts again at half damage.
+func _corpse_blast(ability: Ability, centre: Vector3, bonus: float, damage_multiplier: float, apply_composure: bool, can_chain: bool) -> void:
+	var radius := ability.get_radius(_player.stat_sheet)
+	for enemy in _enemies_near(centre, radius):
+		_hit_enemy(ability, enemy, damage_multiplier, apply_composure, Callable())
+		if is_instance_valid(enemy) and enemy.health.is_alive() and enemy.take_damage(bonus * damage_multiplier, ability.damage_type, true):
+			DamageMeter.label = ability.display_name
+			EventBus.damage_dealt.emit(_player, enemy, bonus * damage_multiplier, ability.damage_type, false, false)
+		if can_chain and ability.has_twist("chain_reaction") and is_instance_valid(enemy) and not enemy.health.is_alive():
+			var spot := enemy.global_position
+			var life := enemy.health.max_health * CORPSE_LIFE_SHARE
+			get_tree().create_timer(CHAIN_REACTION_DELAY, false).timeout.connect(func() -> void:
+				if is_instance_valid(_player):
+					_corpse_blast(ability, spot, life, damage_multiplier * 0.5, apply_composure, false))
+	var scene := _player.get_tree().current_scene
+	SpellFx.flash(scene, centre + Vector3.UP * 0.8, Color(CORPSE_FIRE * 2.0, 0.9), radius * 0.9, 0.25)
+	SpellFx.burst(scene, centre + Vector3.UP * 0.5, CORPSE_FIRE, 50, Vector2(4.0, 9.0), 0.55, Vector2(0.1, 0.26), 180.0, -3.0)
+	SpellFx.light_pop(scene, centre + Vector3.UP, CORPSE_FIRE, 4.0, radius * 1.6, 0.4)
+	SpellFx.shockwave(scene, centre + Vector3.UP * 0.05, radius, CORPSE_FIRE, 0.3)
+	SpellFx.ground_mark(scene, centre, radius * 0.8, SpellFx.Mark.SCORCH, Color(0.05, 0.03, 0.02, 0.8), CORPSE_FIRE, 3.5, 1.2)
+
+## Mage Armor (toggle): a share of every hit you take (not damage over time)
+## is paid from Mana instead, Mana per point of damage set by the web.
+## The share grows with the spell's level; nothing drains while you aren't hit.
+const MAGE_ARMOR_SHARE_MIN := 0.15
+const MAGE_ARMOR_SHARE_MAX := 0.35
+const MAGE_ARMOR_SHARE_CAP := 0.5
+## Web: Attunement - less Mana per point of damage; Deep Weave - a bigger share.
+const MAGE_ARMOR_ATTUNEMENT := 0.08
+const MAGE_ARMOR_WEAVE := 0.03
+const MAGE_ARMOR_BULWARK := 0.1
+
+static func mage_armor_share(ability: Ability, stat_sheet: StatSheet) -> float:
+	var share := MAGE_ARMOR_SHARE_MIN + (MAGE_ARMOR_SHARE_MAX - MAGE_ARMOR_SHARE_MIN) * clampf((ability.get_effective_level(stat_sheet) - 1) / 19.0, 0.0, 1.5)
+	return minf(share + MAGE_ARMOR_WEAVE * SkillWeb.points_in(ability, "deep_weave"), MAGE_ARMOR_SHARE_CAP)
+
+static func mage_armor_mana_per_damage(ability: Ability) -> float:
+	return maxf(1.0 - MAGE_ARMOR_ATTUNEMENT * SkillWeb.points_in(ability, "attunement"), 0.3)
+
+## Player._take_damage_single(): what's left of a hit after Mage Armor pays its share.
+func mage_armor_absorb(amount: float) -> float:
+	if amount <= 0.0 or not GameState.toggled_spells.has("mage_armor"):
+		return amount
+	var ability := _resolve_ability_by_id("mage_armor")
+	if ability == null:
+		return amount
+	var per := mage_armor_mana_per_damage(ability)
+	var share := mage_armor_share(ability, _player.stat_sheet)
+	if ability.has_twist("mana_bulwark") and _player.mana.current_mana > _player.mana.max_mana * 0.5:
+		share += MAGE_ARMOR_BULWARK
+	var taken := minf(amount * share, _player.mana.current_mana / per)
+	if taken <= 0.0:
+		return amount
+	_player.mana.spend(taken * per)
+	return amount - taken
+
 ## A pale spike lancing from the hand to the point struck, gone in a blink.
 func _puncture_spike(from: Vector3, to: Vector3) -> void:
 	var length := from.distance_to(to)
@@ -2567,6 +2771,8 @@ func _begin_skill_swing(ability: Ability) -> void:
 		_player.arm_rig.play_slash(total * SKILL_WINDUP_SHARE, total * SKILL_STRIKE_SHARE, recovery, false, manasaber_trail_color())
 	elif ability.ability_id == "puncture":
 		_player.arm_rig.play_thrust(total * SKILL_WINDUP_SHARE, total * SKILL_STRIKE_SHARE, recovery)
+	elif ability.ability_id == "rake":
+		_player.arm_rig.play_slash(total * SKILL_WINDUP_SHARE, total * SKILL_STRIKE_SHARE, recovery, false, RAKE_COLOR)
 	else:
 		_player.arm_rig.play_attack(PlayerArmRig.Attack.LIGHT, total * SKILL_WINDUP_SHARE, total * SKILL_STRIKE_SHARE, recovery)
 

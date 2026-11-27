@@ -185,6 +185,17 @@ const AFFIX_POOL := [
 	{"stat_key": "mana_on_ailment", "tier1_min": 4.0, "tier1_max": 6.0, "desc": "Gain %d Mana when you inflict an Ailment", "applies_to": ["armor", "item"], "slots": [2, 11], "brand_tags": ["resource"]},
 	{"stat_key": "ward_percent_on_ailment", "tier1_min": 1.0, "tier1_max": 2.0, "desc": "%.1f%% of maximum Ward restored when you inflict an Ailment", "applies_to": ["armor", "item"], "slots": [2, 11], "brand_tags": ["ward"]},
 	{"stat_key": "ailment_ignore_chance", "tier1_min": 14.0, "tier1_max": 18.0, "desc": "+%d%% chance to ignore Ailments", "applies_to": ["armor", "shield", "item"], "slots": [1, 6, 10], "brand_tags": []},
+	# Ailment defence: threshold, per-category effect, and Unaffected lines.
+	{"stat_key": "ailment_threshold", "tier1_min": 180.0, "tier1_max": 220.0, "desc": "+%d to Ailment Threshold", "applies_to": ["armor", "shield", "item"], "slots": [0, 1, 3, 6, 10], "brand_tags": []},
+	{"stat_key": "ailment_threshold_increased", "tier1_min": 20.0, "tier1_max": 26.0, "desc": "+%d%% increased Ailment Threshold", "applies_to": ["armor", "shield", "item"], "slots": [1, 6, 9], "brand_tags": []},
+	{"stat_key": "reduced_physical_ailment_effect", "tier1_min": 20.0, "tier1_max": 26.0, "desc": "%d%% reduced effect of Physical Ailments on you", "applies_to": ["armor", "shield", "item"], "slots": [1, 3, 6, 10], "brand_tags": []},
+	{"stat_key": "reduced_elemental_ailment_effect", "tier1_min": 20.0, "tier1_max": 26.0, "desc": "%d%% reduced effect of Elemental Ailments on you", "applies_to": ["armor", "shield", "item"], "slots": [1, 3, 6, 10], "brand_tags": []},
+	{"stat_key": "reduced_esoteric_ailment_effect", "tier1_min": 20.0, "tier1_max": 26.0, "desc": "%d%% reduced effect of Esoteric Ailments on you", "applies_to": ["armor", "shield", "item"], "slots": [1, 3, 6, 10], "brand_tags": []},
+	{"stat_key": "unaffected_ignite", "tier1_min": 1.0, "tier1_max": 1.0, "desc": "Unaffected by Ignite", "applies_to": ["armor", "shield"], "slots": [1, 3, 6], "brand_tags": []},
+	{"stat_key": "unaffected_chill", "tier1_min": 1.0, "tier1_max": 1.0, "desc": "Unaffected by Chill and Freeze", "applies_to": ["armor", "shield"], "slots": [1, 3, 6], "brand_tags": []},
+	{"stat_key": "unaffected_shock", "tier1_min": 1.0, "tier1_max": 1.0, "desc": "Unaffected by Shock", "applies_to": ["armor", "shield"], "slots": [1, 3, 6], "brand_tags": []},
+	{"stat_key": "unaffected_electrocute", "tier1_min": 1.0, "tier1_max": 1.0, "desc": "Unaffected by Electrocute", "applies_to": ["armor", "shield"], "slots": [1, 3, 6], "brand_tags": []},
+	{"stat_key": "unaffected_bleed", "tier1_min": 1.0, "tier1_max": 1.0, "desc": "Unaffected by Bleed", "applies_to": ["armor", "shield"], "slots": [1, 3, 6], "brand_tags": []},
 
 	# Physical Hit Build Mod Pool (increased_kinetic/piercing/explosive_damage
 	# live in the weapon-specific .tres pool)

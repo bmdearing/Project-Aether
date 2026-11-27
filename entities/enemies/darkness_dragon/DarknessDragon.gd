@@ -251,10 +251,7 @@ func _umbral_rain(a: BossAbility) -> void:
 
 ## Fades a telegraph's discs to `factor` of their usual opacity.
 static func _dim(t: BossTelegraph, factor: float) -> void:
-	for child in t.get_children():
-		var mi := child as MeshInstance3D
-		if mi and mi.material_override is StandardMaterial3D:
-			(mi.material_override as StandardMaterial3D).albedo_color.a *= factor
+	t.dim(factor)
 
 ## ---- Devouring Dark --------------------------------------------------------
 

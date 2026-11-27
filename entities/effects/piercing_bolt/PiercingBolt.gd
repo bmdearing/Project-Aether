@@ -68,6 +68,7 @@ func _physics_process(delta: float) -> void:
 	global_position = from + step
 	if follow_ground:
 		_snap_to_ground(space)
+	_crackle(delta, from)
 	_travelled += step.length()
 	if drop_every > 0.0 and on_drop.is_valid():
 		_since_drop += step.length()
@@ -100,6 +101,10 @@ func _hit(enemy: Enemy) -> void:
 	EventBus.damage_dealt.emit(source, enemy, damage_amount, damage_type, false, is_critical)
 	if ability:
 		ability.apply_statuses(enemy, source, damage_amount)
+	if damage_type == Constants.DamageType.LIGHTNING and is_inside_tree():
+		var at := enemy.global_position + Vector3.UP * enemy.body_height * 0.6
+		LightningArc.spawn(get_tree().current_scene, global_position, at, _glow, 0.5, true, 1)
+		SpellFx.flash(get_tree().current_scene, at, Color(_glow, 0.8), 1.0, 0.12)
 	if pierce_growth > 0.0:
 		damage_amount *= 1.0 + pierce_growth
 		scale *= 1.0 + pierce_growth * 0.6
@@ -187,3 +192,24 @@ func _impact(at: Vector3) -> void:
 	if scene:
 		SpellFx.burst(scene, at, _glow, 14, Vector2(2.0, 5.0), 0.35, Vector2(0.04, 0.1), 90.0, -6.0)
 		SpellFx.flash(scene, at, Color(_glow, 0.8), 1.2, 0.15)
+		if damage_type == Constants.DamageType.LIGHTNING:
+			SpellFx.light_pop(scene, at, _glow, 3.0, 5.0, 0.25)
+			SpellFx.ground_mark(scene, at, 1.2, SpellFx.Mark.SHOCK, Color(0.04, 0.04, 0.05, 0.5), _glow, 2.0, 0.4)
+			for i in 3:
+				var out := Vector3(randf_range(-1, 1), randf_range(0.0, 0.8), randf_range(-1, 1)).normalized() * randf_range(0.8, 1.6)
+				LightningArc.spawn(scene, at, at + out, _glow, 0.35, false, 0)
+
+## Lightning bolts throw short crackling arcs off their path as they fly;
+## left in the world, they trail behind like a lightning wake.
+const CRACKLE_GAP := Vector2(0.03, 0.07)
+var _crackle_timer := 0.0
+
+func _crackle(delta: float, from: Vector3) -> void:
+	if damage_type != Constants.DamageType.LIGHTNING or not is_inside_tree():
+		return
+	_crackle_timer -= delta
+	if _crackle_timer > 0.0:
+		return
+	_crackle_timer = randf_range(CRACKLE_GAP.x, CRACKLE_GAP.y)
+	var side := global_transform.basis.x * randf_range(-0.5, 0.5) + global_transform.basis.y * randf_range(-0.4, 0.4)
+	LightningArc.spawn(get_tree().current_scene, from, from + side + global_transform.basis.z * randf_range(0.4, 1.2), _glow, 0.25, false, 0, true)

@@ -179,6 +179,12 @@ func play_stagger() -> void:
 	if animation_set and not (animation_set.stagger.is_empty() and animation_set.hit_reaction.is_empty()):
 		_pulse("stagger_triggered")
 
+## Stops the tree advancing, so the model holds the pose it has now
+## (a corpse at the end of its clip, a Cold kill frozen mid-fall).
+func hold_pose() -> void:
+	if _tree:
+		_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+
 func play_death() -> void:
 	if _tree == null or _dead:
 		return

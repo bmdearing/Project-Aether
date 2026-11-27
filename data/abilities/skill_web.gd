@@ -143,11 +143,6 @@ const TWISTS := {
 		{"id": "hellfire_call", "name": "Hellfire Call", "description": "The strike is Fire instead of Lightning and Ignites.", "ring": 2},
 		{"id": "thunderhead", "name": "Thunderhead", "description": "The strike repeats twice more at the same spot, 0.5 seconds apart, at 60% damage.", "ring": 2},
 	],
-	"static_discharge": [
-		{"id": "capacitor", "name": "Capacitor", "description": "Charge builds between casts: up to double damage once 4 seconds have passed since the last.", "ring": 2},
-		{"id": "grounded", "name": "Grounded", "description": "Half the radius, double the damage, and every hit Shocks.", "ring": 2, "exclusive_with": "chain_lightning"},
-		{"id": "chain_lightning", "name": "Chain Lightning", "description": "Each arc jumps on to up to 3 enemies instead of 1.", "ring": 2, "exclusive_with": "grounded"},
-	],
 	"thunder_sweep": [
 		{"id": "static_field", "name": "Static Field", "description": "Everything the sweep passes through is Shocked.", "ring": 2},
 		{"id": "focused_sweep", "name": "Focused Sweep", "description": "Twice the bolts, all fired across the front half.", "ring": 2},
@@ -169,6 +164,8 @@ const TWISTS := {
 		{"id": "cold_comfort", "name": "Cold Comfort", "description": "Each enemy that dies in the shroud restores 2% of your maximum Ward.", "ring": 2},
 		{"id": "grave_chill", "name": "Grave Chill", "description": "Enemies inside the shroud are also Slowed (35% slower).", "ring": 2},
 		{"id": "pale_pyre", "name": "Pale Pyre", "description": "Enemies inside the shroud take Pale damage per second equal to 70% of your maximum Life and Ward, scaled by your spell damage. You burn for the same 70% yourself (reduced by Esoteric Resistance and Resilience).", "ring": 2},
+		{"id": "kindling", "name": "Kindling", "description": "Pale Pyre deals 15% more damage to enemies per point.", "ring": 3, "max_points": 3, "requires": ["pale_pyre"]},
+		{"id": "pyre_fuel", "name": "Pyre Fuel", "description": "Pale Pyre burns enemies for 10% more of your maximum Life and Ward per point. Your own burn is unchanged.", "ring": 3, "max_points": 3, "requires": ["pale_pyre"]},
 	],
 	"entropic_decay": [
 		{"id": "rot_spreads", "name": "Rot Spreads", "description": "An enemy that dies within 4 seconds of the decay passes it to the nearest enemy for 50% damage.", "ring": 2},
@@ -247,6 +244,23 @@ const TWISTS := {
 	"nova": [
 		{"id": "implosion", "name": "Implosion", "description": "The nova drags enemies toward its centre.", "ring": 3, "requires": ["double_nova"]},
 		{"id": "double_nova", "name": "Double Nova", "description": "A second nova bursts 0.5 seconds later for 50% damage.", "ring": 2},
+		{"id": "capacitor", "name": "Capacitor", "description": "Charge builds between casts: up to double damage once 4 seconds have passed since the last.", "ring": 2},
+		{"id": "grounded", "name": "Grounded", "description": "Half the radius, double the damage, and every hit Shocks.", "ring": 2, "exclusive_with": "chain_lightning"},
+		{"id": "chain_lightning", "name": "Chain Lightning", "description": "Each arc jumps on to up to 3 enemies instead of 1.", "ring": 3, "requires": ["capacitor"], "exclusive_with": "grounded"},
+	],
+	"corpse_burst": [
+		{"id": "chain_reaction", "name": "Chain Reaction", "description": "An enemy killed by the burst bursts in turn at half damage.", "ring": 2},
+		{"id": "fat_of_the_dead", "name": "Fat of the Dead", "description": "+3% of the corpse's maximum Life as damage per point.", "ring": 2, "max_points": 3},
+	],
+	"rake": [
+		{"id": "open_wounds", "name": "Open Wounds", "description": "An enemy Rake finds not Bleeding is left Bleeding.", "ring": 2},
+		{"id": "spatter", "name": "Spatter", "description": "Each torn Bleed also hits enemies within 3m for 40% of the burst.", "ring": 2},
+		{"id": "deep_rake", "name": "Deep Rake", "description": "+15% of the torn Bleed's damage per point.", "ring": 3, "max_points": 3, "requires": ["open_wounds", "spatter"]},
+	],
+	"mage_armor": [
+		{"id": "attunement", "name": "Attunement", "description": "8% less Mana per point of damage the armour takes, per point.", "ring": 2, "max_points": 3},
+		{"id": "deep_weave", "name": "Deep Weave", "description": "The armour takes 3% more of each hit per point.", "ring": 3, "max_points": 3, "requires": ["attunement"]},
+		{"id": "mana_bulwark", "name": "Mana Bulwark", "description": "While you are above half Mana, the armour takes 10% more of each hit.", "ring": 3, "requires": ["attunement"]},
 	],
 	"puncture": [
 		{"id": "riposte_point", "name": "Riposte Point", "description": "Puncture deals double damage to Staggered enemies.", "ring": 3, "requires": ["hemorrhage"]},

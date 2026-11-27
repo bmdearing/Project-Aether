@@ -1766,24 +1766,53 @@ const PACK_CENTER_JITTER := 2.5
 
 const SECRET_HOST_PACK_SHIFT := 4.0
 
-## One pack per room except the start and the Vault: the Vault holds only
-## its boss (FigmentBoss; the elites that used to guard it are now bosses).
+## Every layout fills to the same mob count: pack spots are gathered per
+## layout (rooms, open cells, streets), shuffled, and packs go onto them
+## round after round until MAP_MOB_TARGET mobs stand (Pack Size mods add on
+## top). The start room and the Vault (its boss only) get none.
+const MAP_MOB_TARGET := 55
+## At most this many rounds over the spots, so a map with very few spots
+## doesn't pile everything into one room.
+const MAP_SPOT_ROUNDS := 4
+
 func _spawn_enemies() -> void:
+	var spots := _pack_spots()
+	spots.shuffle()
+	var spawned := 0
+	var round_index := 0
+	while not spots.is_empty() and spawned < MAP_MOB_TARGET and round_index < MAP_SPOT_ROUNDS:
+		for spot: Array in spots:
+			if spawned >= MAP_MOB_TARGET:
+				break
+			var home: Vector3 = spot[0]
+			var at := home
+			if round_index > 0:
+				# Later rounds stand off from the spot, inside its own room or cell.
+				var reach: Vector2 = spot[1]
+				at += Vector3(randf_range(-reach.x, reach.x), 0, randf_range(-reach.y, reach.y))
+				if organic and (absf(_tier_at(Vector2(at.x, at.z)) - home.y) > 0.01 or not in_field(at, PACK_RING_RADIUS + 1.0)):
+					at = home
+			spawned += _spawn_pack(EnemyRoster.roll_pack(_pack_table()), at)
+		round_index += 1
+
+## [position, Vector2 reach for later rounds] for each first-round pack.
+func _pack_spots() -> Array:
+	var spots: Array = []
 	if layout.kind == MapLayout.Kind.STREETS:
 		for p in streets.spawn_points:
 			if secret and secret.blocks(p):
 				continue
-			_spawn_pack(EnemyRoster.roll_pack(_pack_table()), p)
-		return
+			spots.append([p, Vector2(2.5, 2.5)])
+		return spots
 	if layout.kind != MapLayout.Kind.ROOMS:
-		_spawn_enemies_open()
-		return
+		return _pack_spots_open()
 	for cell in graph.rooms:
 		var room: MapGraph.RoomData = graph.rooms[cell]
 		if room.is_start or room.is_vault:
 			continue
 		var half: Vector2 = room_half[cell]
 		var packs := 2 if half.x * half.y * 4.0 >= BIG_ROOM_AREA else 1
+		var reach := Vector2(maxf(half.x - PACK_RING_RADIUS - 1.5, 0.5), maxf(half.y - PACK_RING_RADIUS - 1.5, 0.5)) * 0.6
 		for i in packs:
 			# A second pack stands off to one side of the room, not on the first.
 			var side := Vector3(half.x * 0.35, 0, 0) if half.x >= half.y else Vector3(0, 0, half.y * 0.35)
@@ -1792,7 +1821,8 @@ func _spawn_enemies() -> void:
 			if secret and secret.host_cell == cell:
 				base -= Vector3(secret.host_dir.x, 0, secret.host_dir.y) * SECRET_HOST_PACK_SHIFT
 			var center := base + Vector3(randf_range(-PACK_CENTER_JITTER, PACK_CENTER_JITTER), 0, randf_range(-PACK_CENTER_JITTER, PACK_CENTER_JITTER))
-			_spawn_pack(EnemyRoster.roll_pack(_pack_table()), center)
+			spots.append([center, reach])
+	return spots
 
 ## Treasure chests: CHEST_COUNT of them in random rooms other than the start
 ## and the Vault, in a free corner (rooms) or off-centre (open layouts).
@@ -1876,7 +1906,8 @@ func _opened_chest_indices() -> Array:
 ## holds only its boss.
 const OPEN_PACK_SPREAD := 0.2
 
-func _spawn_enemies_open() -> void:
+func _pack_spots_open() -> Array:
+	var spots: Array = []
 	for cell in graph.rooms:
 		var room: MapGraph.RoomData = graph.rooms[cell]
 		if room.is_start or room.is_vault:
@@ -1884,6 +1915,9 @@ func _spawn_enemies_open() -> void:
 		var center := _cell_to_world(cell)
 		if secret and secret.blocks(center):
 			continue
+		# Terraces have no room to spare: later rounds reuse the spot itself.
+		var terrace := layout.kind == MapLayout.Kind.OPEN_FIELD and room_floor.has(cell)
+		var reach := Vector2.ZERO if terrace else Vector2.ONE * cell_size * OPEN_PACK_SPREAD
 		for i in randi_range(layout.packs_per_cell.x, layout.packs_per_cell.y):
 			var offset := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * cell_size * OPEN_PACK_SPREAD
 			var at := center + offset
@@ -1896,7 +1930,8 @@ func _spawn_enemies_open() -> void:
 				var r := terrace_rect(cell).grow(-PACK_RING_RADIUS - 1.0)
 				at.x = clampf(at.x, r.position.x, r.end.x)
 				at.z = clampf(at.z, r.position.y, r.end.y)
-			_spawn_pack(EnemyRoster.roll_pack(_pack_table()), at)
+			spots.append([at, reach])
+	return spots
 
 ## ENEMY_PACKS_NORMAL with each pack's weight scaled by the Figment Tree's
 ## faction weight for its first unit's faction.
@@ -1932,7 +1967,7 @@ func _extra_chests() -> int:
 ## Rarity is rolled per pack (EnemyRarityComponent): an Elite pack shares one
 ## pack affix; a Champion leads an otherwise Normal pack; an Ascendant pack
 ## is one of Constants.ASCENDANT_UNITS with up to ASCENDANT_ESCORTS escorts.
-func _spawn_pack(unit_ids: Array[String], center: Vector3, forced_rarity: int = -1) -> void:
+func _spawn_pack(unit_ids: Array[String], center: Vector3, forced_rarity: int = -1) -> int:
 	var rarity: Constants.EnemyRarity = EnemyRarityComponent.roll_pack_rarity() if forced_rarity < 0 else forced_rarity as Constants.EnemyRarity
 	unit_ids = _grow_pack(unit_ids)
 	if rarity == Constants.EnemyRarity.ASCENDANT:
@@ -1971,6 +2006,7 @@ func _spawn_pack(unit_ids: Array[String], center: Vector3, forced_rarity: int = 
 			members.append(twin)
 			twin.pack = members
 			_spawn_enemy(twin, center + offset + Vector3(PACK_RING_RADIUS, 0, 0))
+	return members.size()
 
 ## Anything spawned without a rarity (the boss, summons) is Normal, so it can
 ## still receive Champion auras.

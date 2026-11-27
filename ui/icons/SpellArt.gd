@@ -69,7 +69,6 @@ static func draw(ci: CanvasItem, ability: Ability, rect: Rect2) -> void:
 		"meteor": _meteor(pen, c)
 		"purge": _purge(pen, c)
 		"spark": _spark(pen, c)
-		"static_discharge": _static_discharge(pen, c)
 		"stormcall": _stormcall(pen, c)
 		"thunder_javelin": _thunder_javelin(pen, c)
 		"thunder_sweep": _thunder_sweep(pen, c)
@@ -85,6 +84,9 @@ static func draw(ci: CanvasItem, ability: Ability, rect: Rect2) -> void:
 		"thunderstorm": _thunderstorm(pen, c)
 		"nova": _nova(pen, c)
 		"puncture": _puncture(pen, c)
+		"rake": _rake(pen, c)
+		"corpse_burst": _corpse_burst(pen, c)
+		"mage_armor": _mage_armor(pen, c)
 		"invocation_of_arach": _arach(pen, c)
 		"inner_power": _inner_power(pen, c)
 		"manasaber": _manasaber(pen, c)
@@ -520,3 +522,25 @@ static func _innervate(pen: IconArt.Pen, c: Color) -> void:
 		var from := Vector2(0.5, 0.5) + Vector2(cos(a), sin(a)) * 0.44
 		_streak(pen, from, Vector2(0.5, 0.5) + Vector2(cos(a), sin(a)) * 0.16, 0.035, Color(c, 0.85))
 	IconArt.glyph(pen, "drop", pen.v(0.5, 0.52), 0.34, c.lightened(0.35))
+
+static func _rake(pen: IconArt.Pen, c: Color) -> void:
+	for i in 3:
+		var dx := (i - 1) * 0.16
+		_streak(pen, Vector2(0.72 + dx, 0.2), Vector2(0.3 + dx, 0.8), 0.05, Color(0.92, 0.15, 0.12))
+	for q in [Vector2(0.34, 0.7), Vector2(0.5, 0.78), Vector2(0.66, 0.66)]:
+		IconArt.glyph(pen, "drop", pen.v(q.x, q.y), 0.1, Color(0.6, 0.04, 0.05))
+
+static func _mage_armor(pen: IconArt.Pen, c: Color) -> void:
+	_glow(pen, 0.5, 0.5, 0.34, c, 0.3)
+	for i in 3:
+		pen.ci.draw_arc(pen.v(0.5, 0.52), (0.36 - i * 0.08) * pen.unit(), PI * 1.1, PI * 1.9, 24, pen.col(Color(c, 0.45 + i * 0.2)), _width(pen, 0.03), true)
+	pen.line([0.5, 0.2, 0.5, 0.82], Color(c.lightened(0.4), 0.8), 0.025)
+
+static func _corpse_burst(pen: IconArt.Pen, c: Color) -> void:
+	_glow(pen, 0.5, 0.55, 0.36, c, 0.35)
+	pen.circle(0.5, 0.62, 0.1, Color(0.85, 0.8, 0.7))
+	pen.circle(0.46, 0.6, 0.025, Color(0.1, 0.05, 0.05))
+	pen.circle(0.54, 0.6, 0.025, Color(0.1, 0.05, 0.05))
+	for i in 8:
+		var a := TAU * i / 8.0
+		_streak(pen, Vector2(0.5, 0.58) + Vector2(cos(a), sin(a)) * 0.38, Vector2(0.5, 0.58) + Vector2(cos(a), sin(a)) * 0.16, 0.035, Color(c, 0.9))

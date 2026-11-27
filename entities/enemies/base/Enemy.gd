@@ -74,6 +74,10 @@ var _gap_jumping: bool = false
 ## Set by _apply_model() when the definition supplies a real model.
 var _anim_controller: EnemyAnimationController
 var _model_root: Node3D
+## Ailments drawn on the body and the corpse's look (AilmentVisuals).
+var ailment_visuals: AilmentVisuals
+## The type of the last hit that got through to Life: the killing blow's, at death.
+var last_damage_type: int = Constants.DamageType.KINETIC
 var _last_hit_react_msec: int = 0
 const HIT_REACT_MIN_INTERVAL_MSEC := 600   # a flinch on every hit would keep a fast attacker locked in HitReact
 const MODEL_TURN_SPEED := 8.0
@@ -137,6 +141,7 @@ func _ready() -> void:
 	status_effects.effect_applied.connect(_on_status_effect_changed)
 	status_effects.effect_expired.connect(_on_status_effect_changed)
 	_apply_model()
+	ailment_visuals = AilmentVisuals.attach(self)
 	# Deferred so archetype subclasses' own health.max_health (set after
 	# super._ready()) isn't overwritten by this.
 	call_deferred("_apply_map_modifiers")
@@ -748,7 +753,7 @@ func flash_hit() -> void:
 	get_tree().create_timer(HIT_FLASH_SEC, true, false, true).timeout.connect(func():
 		for mesh in meshes:
 			if is_instance_valid(mesh) and mesh.material_overlay == _hit_flash_material:
-				mesh.material_overlay = null)
+				mesh.material_overlay = ailment_visuals.overlay() if is_instance_valid(ailment_visuals) else null)
 
 func _physics_process(delta: float) -> void:
 	if _hit_hold > 0.0:
@@ -1212,14 +1217,20 @@ func _on_died() -> void:
 	_drop_gold()
 	_maybe_drop_loot()
 	_kill_burst()
+	if is_instance_valid(ailment_visuals):
+		ailment_visuals.on_death(last_damage_type)
 	if _anim_controller:
 		_play_death_then_free()
 		return
 	_dissolve_then_free()
 
+## A Cold kill stands frozen this far into its death clip.
+const FROZEN_POSE_AT := 0.22
+
 ## Definition-driven enemies with a death clip linger on it instead of
 ## vanishing. Leaves the "enemy" group and drops collision immediately so
-## the corpse can't be targeted, hit, or counted as alive meanwhile.
+## the corpse can't be targeted, hit, or counted as alive meanwhile. Normal
+## kills then lie as corpses (Corpses) for corpse spells; bosses fade.
 func _play_death_then_free() -> void:
 	remove_from_group("enemy")
 	collision_layer = 0
@@ -1228,8 +1239,42 @@ func _play_death_then_free() -> void:
 	if head_zone:
 		head_zone.set_deferred("monitorable", false)
 	_anim_controller.play_death()
-	await get_tree().create_timer(_anim_controller.get_death_duration() + DEATH_LINGER_SEC).timeout
+	var statue := is_instance_valid(ailment_visuals) and ailment_visuals.freezes_pose(last_damage_type)
+	if statue:
+		await get_tree().create_timer(FROZEN_POSE_AT).timeout
+		if not is_instance_valid(_anim_controller):
+			return
+		_anim_controller.hold_pose()
+		await get_tree().create_timer(DEATH_LINGER_SEC).timeout
+	else:
+		await get_tree().create_timer(_anim_controller.get_death_duration()).timeout
+	if rank != Constants.EnemyRank.BOSS and Corpses.accepts(self):
+		_anim_controller.hold_pose()
+		set_physics_process(false)
+		Corpses.register(self)
+		return
+	await get_tree().create_timer(DEATH_LINGER_SEC).timeout
 	_dissolve_then_free()
+
+## Corpses: this corpse's time is up (or it was the oldest past the cap).
+func release_corpse() -> void:
+	Corpses.forget(self)
+	_dissolve_then_free()
+
+## Corpses: a corpse spell used this body. It bursts apart and is gone.
+func consume_corpse() -> void:
+	Corpses.forget(self)
+	var at := global_position + Vector3.UP * body_height * 0.5
+	if bleeds():
+		BloodFx.visceral(self, Vector3.UP)
+		SpellFx.burst(get_parent(), at, Color(0.4, 0.02, 0.03), 40, Vector2(3.0, 7.0), 0.6, Vector2(0.06, 0.16), 160.0, -10.0)
+	SpellFx.shards(get_parent(), at, Color(0.82, 0.78, 0.7), 16, Vector2(3.0, 6.0), Vector2(0.05, 0.12), 0.8, 140.0, false)
+	# Hidden now, freed once the blood that reads this body has landed.
+	var root: Node3D = _model_root if _model_root else self
+	root.visible = false
+	if is_instance_valid(ailment_visuals):
+		ailment_visuals.visible = false
+	get_tree().create_timer(1.0, false).timeout.connect(queue_free)
 
 ## Rarer kills pop in their rarity colour; Normal mobs just fall.
 func _kill_burst() -> void:
@@ -1473,6 +1518,7 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 			_spawn_damage_number(absorbed, damage_type, DamageNumber.WARD_ALPHA, WARD_NUMBER_EXTRA_HEIGHT, is_dot)
 		if mitigated <= 0.0:
 			return true
+	last_damage_type = damage_type
 	health.apply_damage(mitigated)
 	if show_number:
 		_spawn_damage_number(mitigated, damage_type, 1.0, 0.0, is_dot)

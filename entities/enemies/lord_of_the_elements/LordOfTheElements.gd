@@ -461,8 +461,7 @@ func _combo_strike(a: BossAbility, windup: float) -> void:
 		player.take_damage(amount, current_element, self, Player.HitKind.ATTACK, true)
 		if player.status_effects:
 			if a.id == "cold_strike":
-				for i in StatusEffectComponent.CHILL_STACKS_TO_FREEZE:
-					player.status_effects.apply_effect("chill", self, amount)
+				player.status_effects.apply_forced("freeze", self, amount)
 			elif a.status != "":
 				player.status_effects.apply_effect(a.status, self, amount)
 	EventBus.enemy_attack_resolved.emit(self, player, true, parried)

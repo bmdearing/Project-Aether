@@ -6,14 +6,14 @@
 script = ExtResource("1")
 ability_id = "nova"
 display_name = "Nova"
-description = "Lightning bursts out from you in a ring."
+description = "Lightning bursts out from you in a ring, arcing into everything it touches."
 damage_type = 5
 motion_value = 1.0
 cooldown_seconds = 0.0
 resource_cost = 22.0
 can_trigger_riposte = false
 is_auto_cast_eligible = true
-applies_status_effects = Array[String](["shock"])
+applies_status_effects = Array[String](["shock", "electrocute"])
 status_chance = 0.25
 radius = 6.0
 base_crit_chance = 0.07

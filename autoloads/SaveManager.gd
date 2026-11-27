@@ -148,22 +148,23 @@ func save_game() -> void:
 	_write_atomic(JSON.stringify(data), _path())
 	_write_atomic(JSON.stringify(GameState.stash.to_dict()), stash_path())
 
-## Meteor became Comet's Molten Core twist (v4.67): a save that had it gets
-## Comet in its place, at Meteor's level if that was higher.
-func _migrate_meteor() -> void:
-	const METEOR := "res://data/abilities/instances/meteor.tres"
-	const COMET := "res://data/abilities/instances/comet.tres"
+## A spell folded into another (Meteor into Comet v4.67, SkillTome.MERGED):
+## a save that had it gets the new one in its place, at the old one's level
+## if that was higher. The old web is dropped.
+func _migrate_merged(old_id: String, new_id: String) -> void:
+	var old_path := "res://data/abilities/instances/%s.tres" % old_id
+	var new_path := "res://data/abilities/instances/%s.tres" % new_id
 	for i in GameState.ability_loadout_paths.size():
-		if GameState.ability_loadout_paths[i] == METEOR:
-			GameState.ability_loadout_paths[i] = "" if GameState.ability_loadout_paths.has(COMET) else COMET
-	if GameState.owned_ability_ids.has("meteor"):
-		GameState.owned_ability_ids.erase("meteor")
-		if not GameState.owned_ability_ids.has("comet"):
-			GameState.owned_ability_ids.append("comet")
-	if GameState.ability_levels.has("meteor"):
-		GameState.ability_levels["comet"] = maxi(int(GameState.ability_levels.get("comet", 1)), int(GameState.ability_levels["meteor"]))
-		GameState.ability_levels.erase("meteor")
-	GameState.skill_webs.erase("meteor")
+		if GameState.ability_loadout_paths[i] == old_path:
+			GameState.ability_loadout_paths[i] = "" if GameState.ability_loadout_paths.has(new_path) else new_path
+	if GameState.owned_ability_ids.has(old_id):
+		GameState.owned_ability_ids.erase(old_id)
+		if not GameState.owned_ability_ids.has(new_id):
+			GameState.owned_ability_ids.append(new_id)
+	if GameState.ability_levels.has(old_id):
+		GameState.ability_levels[new_id] = maxi(int(GameState.ability_levels.get(new_id, 1)), int(GameState.ability_levels[old_id]))
+		GameState.ability_levels.erase(old_id)
+	GameState.skill_webs.erase(old_id)
 
 ## Writes to a temp file, then swaps it in; the previous save becomes the
 ## backup, so a crash mid-save never leaves only a truncated file.
@@ -261,7 +262,9 @@ func load_game() -> void:
 	GameState.player_name = str(parsed.get("player_name", ""))
 	var webs: Variant = parsed.get("skill_webs", {})
 	GameState.skill_webs = webs if webs is Dictionary else {}
-	_migrate_meteor()
+	_migrate_merged("meteor", "comet")
+	for old_id: String in SkillTome.MERGED:
+		_migrate_merged(old_id, SkillTome.MERGED[old_id])
 	GameState.game_mode = int(parsed.get("game_mode", GameState.GameMode.FRAGMENTED_REALITY)) as GameState.GameMode
 	GameState.deaths = int(parsed.get("deaths", 0))
 	GameState.kills = int(parsed.get("kills", 0))

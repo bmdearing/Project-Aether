@@ -80,6 +80,9 @@ static func hit(target: Enemy, dir: Vector3, weight: float = 1.0, killed: bool =
 	var speed := _exit_speed(weight)
 	# Out of the far side along the blow, in a tight cone.
 	_spray(parent, at, dir, int(12 * weight), speed, SPRAY_CONE, EXIT_LIFT)
+	# Heavy blows also throw a few thick gouts, slower and lower than the spray.
+	if weight >= 1.2 or killed:
+		_gouts(parent, at, dir, weight)
 	_mist(parent, at, dir, weight)
 	if weight >= 1.4 or killed:
 		# A short spurt back out of the wound toward the attacker.
@@ -313,3 +316,45 @@ static func _splat(parent: Node, pos: Vector3, normal: Vector3, dir: Vector3, si
 		var oldest: Variant = _splats.pop_front()
 		if is_instance_valid(oldest):
 			oldest.queue_free()
+
+## A few big, slow drops that arc out and fall short of the fine spray.
+static func _gouts(parent: Node, at: Vector3, dir: Vector3, weight: float) -> void:
+	var p := SpellFx.emitter(parent, clampi(int(3 * weight), 2, 7), 0.9)
+	p.global_position = at
+	p.one_shot = true
+	p.explosiveness = 0.8
+	p.direction = (dir.normalized() + Vector3.UP * 0.35).normalized()
+	p.spread = SPRAY_CONE * 1.6
+	p.gravity = Vector3(0, -GRAVITY, 0)
+	p.initial_velocity_min = 1.2
+	p.initial_velocity_max = 2.6
+	p.scale_amount_min = 0.05
+	p.scale_amount_max = 0.09
+	p.scale_amount_curve = SpellFx.curve(1.0, 0.7)
+	p.particle_flag_align_y = true
+	p.mesh = _drop()
+	p.emitting = true
+	SpellFx.free_after(p, 1.2)
+
+## Bleeding: a drop runs off the wound and lands under the enemy as a small
+## spot (AilmentVisuals, every DRIP_GAP while the Bleed lasts).
+const DRIP_GAP := Vector2(0.3, 0.65)
+const DRIP_SIZE := Vector2(0.1, 0.2)
+static func drip(target: Enemy) -> void:
+	if not is_instance_valid(target) or not target.is_inside_tree() or not target.bleeds():
+		return
+	var parent := target.get_parent()
+	var r := target.body_radius * 0.6
+	var at := target.global_position + Vector3(randf_range(-r, r), target.body_height * randf_range(0.35, 0.75), randf_range(-r, r))
+	_spray(parent, at, Vector3.DOWN, 2, Vector2(0.1, 0.4), 12.0, 0.0)
+	if not GroundFx.supported:
+		return
+	var spot := _floor(target, at)
+	if spot.size() == 0:
+		return
+	var pos: Vector3 = spot[0]
+	var normal: Vector3 = spot[1]
+	var fall := sqrt(2.0 * maxf(at.y - pos.y, 0.05) / GRAVITY)
+	target.get_tree().create_timer(fall, false).timeout.connect(func() -> void:
+		if is_instance_valid(parent):
+			_splat(parent, pos, normal, Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU), randf_range(DRIP_SIZE.x, DRIP_SIZE.y), randi_range(0, 1), SPLAT_SECONDS * 0.6))

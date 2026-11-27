@@ -19,6 +19,7 @@ var _color := Color(0.6, 0.85, 1.0)
 ## Called with the enemy an icicle lands on.
 var _hit: Callable
 var _snow: CPUParticles3D
+var _snow_parts: Array[CPUParticles3D] = []
 
 func play(radius: float, duration: float, color: Color, hit: Callable) -> void:
 	_radius = radius
@@ -32,7 +33,9 @@ func _physics_process(delta: float) -> void:
 	if _elapsed >= _duration:
 		if _snow:
 			_snow.emitting = false
-		SpellFx.free_after(self, 1.0)
+		for part in _snow_parts:
+			part.emitting = false
+		SpellFx.free_after(self, 3.3)
 		set_physics_process(false)
 		return
 	_timer -= delta
@@ -72,7 +75,9 @@ func _drop_icicle(landing: Vector3, target: Enemy) -> void:
 	tween.tween_property(icicle, "global_position", end, FALL_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tween.tween_callback(func():
 		var scene := icicle.get_parent()
-		SpellFx.shards(scene, end, color, 8, Vector2(2, 4), Vector2(0.04, 0.1), 0.5)
+		SpellFx.shards(scene, end, color, 12, Vector2(2, 4.5), Vector2(0.04, 0.11), 0.55)
+		SpellFx.burst(scene, end - Vector3.UP * 0.3, Color(0.92, 0.97, 1.0, 0.7), 10, Vector2(0.8, 1.8), 0.5, Vector2(0.12, 0.26), 80.0, -1.0)
+		SpellFx.flash(scene, end, Color(color.lightened(0.4), 0.7), 0.9, 0.12)
 		var struck: Enemy = target_ref.get_ref() as Enemy if target_ref else null
 		if struck and hit.is_valid():
 			hit.call(struck)
@@ -85,8 +90,11 @@ func _build() -> void:
 	_snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	_snow.emission_sphere_radius = _radius
 	_snow.scale = Vector3(1.0, 0.1, 1.0)
-	_snow.direction = Vector3.DOWN
-	_snow.spread = 12.0
+	# Wind-driven: slanted, swirling round the eye.
+	_snow.direction = Vector3(0.3, -1.0, 0.1).normalized()
+	_snow.spread = 14.0
+	_snow.tangential_accel_min = 1.5
+	_snow.tangential_accel_max = 3.0
 	_snow.gravity = Vector3(0, -3.0, 0)
 	_snow.initial_velocity_min = 3.0
 	_snow.initial_velocity_max = 5.0
@@ -95,3 +103,50 @@ func _build() -> void:
 	_snow.color_ramp = SpellFx.ramp(Color(_color, 0.0), Color(_color.lightened(0.5), 0.8))
 	_snow.mesh = SpellFx.glow_quad()
 	_snow.emitting = true
+	_build_cloud()
+	_build_mist()
+
+## A low, slowly turning cloud deck over the storm.
+func _build_cloud() -> void:
+	var cloud := SpellFx.emitter(self, 26, 3.2)
+	cloud.position.y = CLOUD_HEIGHT + 0.6
+	cloud.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	cloud.emission_sphere_radius = _radius * 0.95
+	cloud.scale = Vector3(1.0, 0.12, 1.0)
+	cloud.direction = Vector3.UP
+	cloud.spread = 180.0
+	cloud.gravity = Vector3.ZERO
+	cloud.initial_velocity_min = 0.05
+	cloud.initial_velocity_max = 0.2
+	cloud.tangential_accel_min = 0.4
+	cloud.tangential_accel_max = 0.8
+	cloud.scale_amount_min = 2.2
+	cloud.scale_amount_max = 3.6
+	cloud.color_ramp = SpellFx.ramp(Color(0.5, 0.56, 0.66, 0.0), Color(0.62, 0.68, 0.78, 0.35), 0.3)
+	cloud.mesh = SpellFx.glow_quad(false)
+	cloud.preprocess = 1.6
+	cloud.emitting = true
+	_snow_parts.append(cloud)
+
+## Spindrift: snow mist curling round the ground inside the storm.
+func _build_mist() -> void:
+	var mist := SpellFx.emitter(self, 40, 1.8)
+	mist.position.y = 0.25
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	mist.emission_ring_axis = Vector3.UP
+	mist.emission_ring_radius = _radius * 0.9
+	mist.emission_ring_inner_radius = _radius * 0.3
+	mist.emission_ring_height = 0.1
+	mist.direction = Vector3.UP
+	mist.spread = 10.0
+	mist.gravity = Vector3.ZERO
+	mist.initial_velocity_min = 0.1
+	mist.initial_velocity_max = 0.35
+	mist.tangential_accel_min = 2.0
+	mist.tangential_accel_max = 3.5
+	mist.scale_amount_min = 0.6
+	mist.scale_amount_max = 1.2
+	mist.color_ramp = SpellFx.ramp(Color(0.9, 0.95, 1.0, 0.0), Color(0.9, 0.95, 1.0, 0.18), 0.3)
+	mist.mesh = SpellFx.glow_quad(false)
+	mist.emitting = true
+	_snow_parts.append(mist)
