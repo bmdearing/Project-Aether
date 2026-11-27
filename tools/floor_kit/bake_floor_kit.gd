@@ -42,6 +42,52 @@ const KITS := {
 		"grass_density": 0.85, "dry_amount": 0.5, "litter": 900,
 		"grass_metres": 4.0, "dirt_metres": 4.0, "rock_metres": 6.0,
 	},
+	# Desert kits: "floor"/"patch" pick sand, hardpan, gravel or grass; rock
+	# uses the strata generator with dust ("moss") settling on the ledges.
+	"dunes": {
+		"type": "desert", "seed": 61, "floor": "sand", "patch": "sand",
+		"floor_p": {"sand": Color(0.25, 0.135, 0.055), "dark": Color(0.17, 0.085, 0.035),
+			"grain_dark": Color(0.05, 0.03, 0.02), "grain_light": Color(0.42, 0.3, 0.16)},
+		"patch_p": {"sand": Color(0.17, 0.085, 0.035), "dark": Color(0.12, 0.06, 0.025),
+			"grain_dark": Color(0.04, 0.025, 0.015), "grain_light": Color(0.32, 0.2, 0.1),
+			"grains": 0.14, "ripples": 0.6, "waves_a": Vector2(23, 9), "waves_b": Vector2(19, -13)},
+		"rock": Color(0.17, 0.09, 0.04), "rock_warm": Color(0.22, 0.1, 0.035),
+		"lichen": Color(0.2, 0.12, 0.06), "moss": Color(0.25, 0.14, 0.06),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"badlands": {
+		"type": "desert", "seed": 62, "floor": "hardpan", "patch": "gravel",
+		"floor_p": {"clay": Color(0.1, 0.06, 0.035), "clay_light": Color(0.17, 0.11, 0.065),
+			"sand": Color(0.17, 0.105, 0.06), "crack": Color(0.02, 0.012, 0.008)},
+		"patch_p": {"sand": Color(0.14, 0.08, 0.045), "stone": Color(0.12, 0.07, 0.045),
+			"varnish": Color(0.04, 0.025, 0.018), "depth": 0.015},
+		"rock": Color(0.11, 0.07, 0.045), "rock_warm": Color(0.15, 0.08, 0.04),
+		"lichen": Color(0.14, 0.1, 0.06), "moss": Color(0.17, 0.1, 0.05),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"mesa": {
+		"type": "desert", "seed": 63, "floor": "sand", "patch": "hardpan",
+		"floor_p": {"sand": Color(0.21, 0.075, 0.03), "dark": Color(0.14, 0.045, 0.02),
+			"grain_dark": Color(0.04, 0.015, 0.01), "grain_light": Color(0.35, 0.2, 0.1), "ripples": 0.7},
+		"patch_p": {"clay": Color(0.12, 0.04, 0.02), "clay_light": Color(0.2, 0.08, 0.04),
+			"sand": Color(0.21, 0.075, 0.03), "crack": Color(0.02, 0.008, 0.005), "plate_px": 120.0},
+		"rock": Color(0.15, 0.045, 0.018), "rock_warm": Color(0.3, 0.17, 0.08),
+		"lichen": Color(0.2, 0.1, 0.05), "moss": Color(0.21, 0.075, 0.03),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"plateau": {
+		"type": "desert", "seed": 64, "floor": "grass", "patch": "hardpan",
+		"soil": Color(0.07, 0.045, 0.025), "grass_dark": Color(0.05, 0.04, 0.012),
+		"grass": Color(0.13, 0.1, 0.03), "grass_tip": Color(0.3, 0.24, 0.09), "dry": Color(0.25, 0.18, 0.08),
+		"leaf": [Color(0.1, 0.07, 0.03), Color(0.14, 0.1, 0.05)],
+		"grass_density": 0.7, "dry_amount": 0.6, "litter": 60, "grass_metres": 4.0,
+		"floor_p": {},
+		"patch_p": {"clay": Color(0.1, 0.065, 0.035), "clay_light": Color(0.16, 0.11, 0.06),
+			"sand": Color(0.17, 0.11, 0.055), "crack": Color(0.02, 0.012, 0.008), "plate_px": 180.0},
+		"rock": Color(0.13, 0.08, 0.045), "rock_warm": Color(0.18, 0.1, 0.05),
+		"lichen": Color(0.16, 0.13, 0.07), "moss": Color(0.13, 0.1, 0.035),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
 }
 
 var S := 2048
@@ -56,8 +102,10 @@ func _init() -> void:
 	kit = KITS[kit_id]
 	var dir := OUT + kit_id + "/"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
-	if kit.get("type", "dungeon") == "forest":
-		preload("res://tools/floor_kit/forest_gen.gd").new(self).bake(dir)
+	var kind: String = kit.get("type", "dungeon")
+	if kind != "dungeon":
+		var gen: Script = load("res://tools/floor_kit/%s_gen.gd" % kind)
+		gen.new(self).bake(dir)
 		print("BAKE_DONE")
 		quit()
 		return
