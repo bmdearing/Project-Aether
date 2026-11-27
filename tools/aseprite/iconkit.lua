@@ -281,6 +281,64 @@ function K.flame(cx, base, w, h, lean)
   end
 end
 
+-- Hooded, cloaked figure (the Freeblood) standing `h` tall from `top`.
+function K.hooded(cx, top, h)
+  return K.union(
+    K.ellipse(cx, top + 0.2 * h, 0.15 * h, 0.19 * h),
+    K.poly({ cx - 0.12 * h, top + 0.16 * h, cx + 0.01 * h, top - 0.02 * h, cx + 0.12 * h, top + 0.16 * h }),
+    K.poly({
+      cx - 0.15 * h, top + 0.3 * h, cx + 0.15 * h, top + 0.3 * h,
+      cx + 0.3 * h, top + 0.42 * h, cx + 0.36 * h, top + h,
+      cx - 0.36 * h, top + h, cx - 0.3 * h, top + 0.42 * h,
+    })
+  )
+end
+
+-- Paints the pixels of `shape` whose neighbour (dx, dy) pixels away lies
+-- outside it: a rim light (or shadow) on that side.
+function Buf:rim(shape, c, dx, dy, a)
+  local s = K.S
+  for y = 0, K.N - 1 do
+    for x = 0, K.N - 1 do
+      if shape((x + 0.5) / s, (y + 0.5) / s) and not shape((x + dx + 0.5) / s, (y + dy + 0.5) / s) then
+        self:put(x, y, c, a)
+      end
+    end
+  end
+end
+
+-- Faceted solid: `facets` is a list of polygons; each is lit by how much its
+-- centre faces light direction (lx, ly) away from the solid's centre.
+function Buf:facets(facets, cx, cy, ramp, lx, ly)
+  for _, pts in ipairs(facets) do
+    local mx, my = 0, 0
+    for i = 1, #pts, 2 do mx = mx + pts[i]; my = my + pts[i + 1] end
+    mx, my = mx / (#pts / 2), my / (#pts / 2)
+    local nx, ny = mx - cx, my - cy
+    local l = math.sqrt(nx * nx + ny * ny)
+    local t = l > 0 and (nx * lx + ny * ly) / l * 0.5 + 0.5 or 0.5
+    self:fill(K.poly(pts), K.at(ramp, t))
+  end
+end
+
+-- Jagged closed ellipse as a point list (for lightning rings and cracks).
+function K.jagged_ellipse(cx, cy, rx, ry, steps, jitter, seed)
+  local pts = {}
+  for i = 0, steps do
+    local a = i / steps * math.pi * 2
+    local j = (i % steps == 0) and 0 or (K.noise(i * 1.7 + (seed or 0), 3.1) - 0.5) * 2 * jitter
+    pts[#pts + 1] = cx + math.cos(a) * (rx + j)
+    pts[#pts + 1] = cy + math.sin(a) * (ry + j * ry / rx)
+  end
+  return pts
+end
+
+-- Ordered-dither fade: true where a 4x4 Bayer threshold is under `amount`.
+local BAYER = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }
+function K.bayer(ix, iy, amount)
+  return (BAYER[(iy % 4) * 4 + (ix % 4) + 1] + 0.5) / 16 < amount
+end
+
 -- --- paints ------------------------------------------------------------------
 
 -- Lit sphere: light from (lx, ly) on screen (default upper-left).
