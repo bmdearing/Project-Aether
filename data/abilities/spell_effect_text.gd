@@ -9,7 +9,7 @@ static func lines(ability: Ability, sheet: StatSheet, player: Player = null) -> 
 	var out: Array[String] = []
 	var duration := ability.get_duration_multiplier(sheet)
 	match ability.ability_id:
-		"meager", "fracturing", "decompose", "elemental_fragility":
+		"meager", "fracturing", "decompose", "elemental_fragility", "vendetta":
 			var effect: String = PlayerAbilityCast.CURSE_EFFECTS[ability.ability_id]
 			var s := PlayerAbilityCast.curse_strength(ability, sheet) * _effectiveness(sheet, effect)
 			out.append("Curses every enemy in the area for %ss" % _num(PlayerAbilityCast.curse_duration(ability, sheet)))
@@ -24,6 +24,8 @@ static func lines(ability: Ability, sheet: StatSheet, player: Player = null) -> 
 					out.append(_resistance_line("Entropic", StatusEffectComponent.DECOMPOSE_RESISTANCE * s))
 				"elemental_fragility":
 					out.append(_resistance_line("Fire, Cold and Lightning", StatusEffectComponent.ELEMENTAL_FRAGILITY_RESISTANCE * s))
+				"vendetta":
+					out.append("A cursed enemy that dies explodes for %s of its maximum Life as Explosive damage within %sm" % [_pct(PlayerAbilityCast.VENDETTA_LIFE_SHARE * s), _num(PlayerAbilityCast.VENDETTA_BLAST_RADIUS)])
 			out.append(_strength_line(ability, sheet, effect))
 			if ability.has_twist("hex_aura"):
 				out.append("Hex Aura: cast to switch on; enemies within %sm stay cursed at %s strength (+%s)" % [_num(ability.get_radius(sheet)), _pct(s * PlayerAbilityCast.HEX_AURA_STRENGTH), _pct(PlayerAbilityCast.HEX_AURA_STRENGTH - 1.0)])
@@ -114,9 +116,28 @@ static func lines(ability: Ability, sheet: StatSheet, player: Player = null) -> 
 		"rake":
 			out.append("Slashes every enemy in a %s° arc within %sm, as Kinetic damage" % [_num(PlayerAbilityCast.RAKE_HALF_ANGLE * 2.0), _num(ability.get_radius(sheet))])
 			out.append("Tears out each enemy's Bleed: it takes %s of that Bleed's whole damage at once, ignoring Armour" % _pct(PlayerAbilityCast.rake_bleed_share(ability)))
-		"corpse_burst":
-			out.append("Explodes the corpse nearest your crosshair, up to %sm away" % _num(PlayerAbilityCast.CORPSE_RANGE))
-			out.append("Everything within %sm also takes %s of the dead enemy's maximum Life as Fire damage" % [_num(ability.get_radius(sheet)), _pct(PlayerAbilityCast.CORPSE_LIFE_SHARE)])
+		"corpse_explosion":
+			var bodies := PlayerAbilityCast.corpse_explosion_count(ability)
+			if bodies > 1:
+				out.append("Explodes the corpse nearest your crosshair, up to %sm away, and the %d nearest other corpses within %sm of it" % [_num(PlayerAbilityCast.CORPSE_RANGE), bodies - 1, _num(PlayerAbilityCast.CORPSE_EXTRA_REACH)])
+			else:
+				out.append("Explodes the corpse nearest your crosshair, up to %sm away" % _num(PlayerAbilityCast.CORPSE_RANGE))
+			out.append("Everything within %sm also takes %s of the dead enemy's maximum Life as Explosive damage" % [_num(ability.get_radius(sheet)), _pct(PlayerAbilityCast.corpse_life_share(ability))])
+		"dredge":
+			out.append("Drags %d corpses up from the ground within %sm of the target point" % [PlayerAbilityCast.dredge_count(ability), _num(ability.get_radius(sheet))])
+			out.append("They are monsters of the kinds that live in this area, at monster level %d (%d per spell level, never above the area's level)" % [PlayerAbilityCast.dredge_level(ability, sheet), PlayerAbilityCast.DREDGE_LEVELS_PER_SPELL_LEVEL])
+			out.append("The corpses lie for %ss like any other" % _num(Corpses.LINGER_SECONDS))
+		"reanimate", "restless_dead":
+			var zombie := ability.ability_id == "restless_dead"
+			if zombie:
+				out.append("Raises the corpse nearest your crosshair as a zombie of its kind, at its level")
+				out.append("Zombies are slow: %s Life and %s damage of a reanimated ally, %s movement speed" % [_pct(UndeadAlly.ZOMBIE_LIFE / UndeadAlly.RAISED_LIFE), _pct(UndeadAlly.ZOMBIE_DAMAGE), _pct(UndeadAlly.ZOMBIE_SPEED)])
+			else:
+				out.append("Raises the corpse nearest your crosshair as an ally of its kind, at its level (not Ascendants)")
+				out.append("Allies hit hard enough to kill a monster of their own kind in about %d blows" % roundi(UndeadAlly.RAISED_HITS_TO_KILL))
+			out.append("Up to %d at a time; another replaces the oldest" % PlayerAbilityCast.ally_limit(ability))
+			out.append("They stay until killed and follow you between areas")
+			out.append("+%s damage per spell level above 1; Minion damage and attack speed apply" % _pct(UndeadAlly.SPELL_LEVEL_MORE))
 		"mage_armor":
 			var share := PlayerAbilityCast.mage_armor_share(ability, sheet)
 			out.append("Toggle: cast to switch on, cast again to switch off")

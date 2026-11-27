@@ -11,4 +11,4 @@ class_name SkillTome
 
 ## Spells folded into another: old id -> the spell that replaced it.
 ## SaveManager and ItemSerializer move saves and tomes over.
-const MERGED := {"static_discharge": "nova"}
+const MERGED := {"static_discharge": "nova", "corpse_burst": "corpse_explosion"}

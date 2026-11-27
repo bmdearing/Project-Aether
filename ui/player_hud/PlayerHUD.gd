@@ -107,7 +107,9 @@ var _enemy_counter_label: Label
 
 ## User request (2026-08-31): floating enemy health bars on hover/in-
 ## combat, plus a special top-of-screen bar for boss-rank enemies.
-const ENEMY_HEALTH_BAR_HEIGHT_OFFSET := 0.3  # metres above the top of the enemy's body
+const ENEMY_HEALTH_BAR_HEIGHT_OFFSET := 0.55  # metres above the top of the enemy's body
+## Plates show over every creature in view this close.
+const ENEMY_BAR_RANGE := 30.0
 const ENEMY_HOVER_MAX_RANGE := 30.0
 var _enemy_bars: Dictionary = {}  # Enemy instance id (int) -> EnemyHealthBar
 var _boss_bar: BossHealthBar
@@ -441,8 +443,9 @@ func _process(_delta: float) -> void:
 	_update_enemy_health_bars()
 	_update_vignette(_delta)
 
-## Floating bars for enemies under the crosshair or in combat. Bosses use
-## BossHealthBar instead.
+## Floating plates over every creature in view within ENEMY_BAR_RANGE (and
+## any in combat or under the crosshair further out), plus the player's
+## undead allies in green. Bosses use BossHealthBar instead.
 func _update_enemy_health_bars() -> void:
 	if not is_instance_valid(_player) or _player.camera == null:
 		return
@@ -458,45 +461,89 @@ func _update_enemy_health_bars() -> void:
 		if e and e.rank == Constants.EnemyRank.BOSS and e.health.is_alive() and e.is_in_combat():
 			boss_fighting = true
 			break
+	var eye := camera.global_position
+	var range_sq := ENEMY_BAR_RANGE * ENEMY_BAR_RANGE
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var enemy := node as Enemy
 		if enemy == null or not enemy.health.is_alive():
 			continue
 		var id := enemy.get_instance_id()
-		if not (id == hovered_id or enemy.is_in_combat()):
+		var engaged := id == hovered_id or enemy.is_in_combat()
+		if not (engaged or enemy.global_position.distance_squared_to(eye) <= range_sq):
 			continue
 		var rarity_component := enemy.rarity_component
 		var ascendant := rarity_component != null and rarity_component.rarity == Constants.EnemyRarity.ASCENDANT
 		if enemy.rank == Constants.EnemyRank.BOSS or (ascendant and not boss_fighting and active_boss == null):
-			if active_boss == null:
+			# Bosses (and a lone Ascendant) only show, on the big bar, once engaged.
+			if engaged and active_boss == null:
 				active_boss = enemy
 			continue
+		var world_pos := enemy.global_position + Vector3(0, enemy.body_height + ENEMY_HEALTH_BAR_HEIGHT_OFFSET, 0)
+		if camera.is_position_behind(world_pos) or not _cached_line_of_sight(camera, enemy, id):
+			continue
 		seen_ids[id] = true
-		var bar: EnemyHealthBar = _enemy_bars.get(id)
-		if bar == null:
-			bar = EnemyHealthBar.new()
-			add_child(bar)
-			_enemy_bars[id] = bar
+		var bar := _bar_for(id)
 		bar.set_enemy_name(enemy.get_display_name())
+		bar.set_level(enemy.level)
 		bar.set_name_color(rarity_component.get_name_color() if rarity_component else Color.WHITE)
 		bar.set_affix_text(rarity_component.get_affix_names() if rarity_component else "")
 		bar.set_health(enemy.health.current_health, enemy.health.max_health)
 		bar.set_ward(enemy.get_ward(), enemy.get_ward_max())
 		bar.set_status_source(enemy.status_effects)
 		bar.set_riposte_ready(enemy.composure != null and enemy.composure.is_broken)
-		var world_pos := enemy.global_position + Vector3(0, enemy.body_height + ENEMY_HEALTH_BAR_HEIGHT_OFFSET, 0)
-		if camera.is_position_behind(world_pos) or not _has_line_of_sight(camera, enemy):
-			bar.visible = false
-		else:
-			bar.visible = true
-			bar.position = camera.unproject_position(world_pos) - bar.size / 2.0
+		bar.position = _plate_position(camera, world_pos)
+
+	for node in get_tree().get_nodes_in_group("undead_ally"):
+		var ally := node as UndeadAlly
+		if ally == null or not ally.is_alive() or ally.global_position.distance_squared_to(eye) > range_sq:
+			continue
+		var world_pos := ally.global_position + Vector3(0, ally.body_height + ENEMY_HEALTH_BAR_HEIGHT_OFFSET, 0)
+		if camera.is_position_behind(world_pos):
+			continue
+		var id := ally.get_instance_id()
+		seen_ids[id] = true
+		var bar := _bar_for(id)
+		bar.fill_color = EnemyHealthBar.ALLY_FILL
+		bar.set_enemy_name(ally.display_name)
+		bar.set_level(ally.level)
+		bar.set_name_color(UndeadAlly.NAME_COLOR)
+		bar.set_health(ally.life, ally.max_life)
+		bar.position = _plate_position(camera, world_pos)
 
 	for id in _enemy_bars.keys():
 		if not seen_ids.has(id):
 			_enemy_bars[id].queue_free()
 			_enemy_bars.erase(id)
+			_sight_cache.erase(id)
 
 	_update_boss_bar(active_boss)
+
+## The bar's bottom edge sits on the point above the head.
+func _plate_position(camera: Camera3D, world_pos: Vector3) -> Vector2:
+	return (camera.unproject_position(world_pos) - Vector2(EnemyHealthBar.WIDTH / 2.0, EnemyHealthBar.BAR_TOP + EnemyHealthBar.HEIGHT)).round()
+
+func _bar_for(id: int) -> EnemyHealthBar:
+	var bar: EnemyHealthBar = _enemy_bars.get(id)
+	if bar == null:
+		bar = EnemyHealthBar.new()
+		add_child(bar)
+		_enemy_bars[id] = bar
+	return bar
+
+## Line-of-sight results are reused briefly so a crowd of plates doesn't
+## cost a burst of raycasts every frame.
+const SIGHT_RECHECK_MSEC := 150
+var _sight_cache: Dictionary = {}  # instance id -> [visible, msec]
+
+func _cached_line_of_sight(camera: Camera3D, enemy: Enemy, id: int) -> bool:
+	var now := Time.get_ticks_msec()
+	var entry: Array = _sight_cache.get(id, [])
+	if not entry.is_empty() and now - int(entry[1]) < SIGHT_RECHECK_MSEC:
+		return entry[0]
+	var seen := _has_line_of_sight(camera, enemy)
+	# Staggered so plates don't all recheck on the same frame.
+	_sight_cache[id] = [seen, now - randi_range(0, 60)]
+	return seen
 
 func _update_boss_bar(boss: Enemy) -> void:
 	if boss == null:

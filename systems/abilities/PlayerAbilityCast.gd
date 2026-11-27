@@ -241,8 +241,9 @@ func _try_cast(slot_index: int, cast_position: Vector3, from_page: bool = false)
 		if weapon_error != "":
 			EventBus.ability_cast_failed.emit(_player, ability, weapon_error)
 			return
-	if ability.ability_id == "corpse_burst" and _aimed_corpse() == null:
-		EventBus.ability_cast_failed.emit(_player, ability, "No corpse")
+	var corpse_error := corpse_cast_error(ability)
+	if corpse_error != "":
+		EventBus.ability_cast_failed.emit(_player, ability, corpse_error)
 		return
 	if TARGETED_ABILITY_IDS.has(ability.ability_id) and _crosshair_enemy() == null:
 		EventBus.ability_cast_failed.emit(_player, ability, "No target")
@@ -442,8 +443,16 @@ func _cast_resolved(ability: Ability, cast_position: Vector3, damage_multiplier:
 		_cast_rake(ability, damage_multiplier, apply_composure)
 		EventBus.ability_cast.emit(_player, ability)
 		return
-	if ability.ability_id == "corpse_burst":
-		_cast_corpse_burst(ability, damage_multiplier, apply_composure)
+	if ability.ability_id == "corpse_explosion":
+		_cast_corpse_explosion(ability, damage_multiplier, apply_composure)
+		EventBus.ability_cast.emit(_player, ability)
+		return
+	if ability.ability_id == "dredge":
+		_cast_dredge(ability, cast_position)
+		EventBus.ability_cast.emit(_player, ability)
+		return
+	if ability.ability_id == "reanimate" or ability.ability_id == "restless_dead":
+		_cast_raise(ability)
 		EventBus.ability_cast.emit(_player, ability)
 		return
 	if ability.ability_id == "invocation_of_arach":
@@ -1561,7 +1570,7 @@ static func booming_blade_bolt_count(ability: Ability, stat_sheet: StatSheet) ->
 ## ---- Curses and Pale spells ------------------------------------------------
 
 ## Area curses: ability_id -> the status they leave (StatusEffectComponent.apply_curse()).
-const CURSE_EFFECTS := {"meager": "meager", "fracturing": "fracturing", "decompose": "decompose", "elemental_fragility": "elemental_fragility"}
+const CURSE_EFFECTS := {"meager": "meager", "fracturing": "fracturing", "decompose": "decompose", "elemental_fragility": "elemental_fragility", "vendetta": "vendetta"}
 const CURSE_DURATION := 6.0
 ## Curse strength per spell level above 1 (x1.57 at level 20).
 const CURSE_STRENGTH_PER_LEVEL := 0.03
@@ -1663,6 +1672,8 @@ func _on_enemy_died(node: Node) -> void:
 			_summon_spider(dead.global_position + Vector3(i * 0.6, 0.0, 0.0))
 	if dead and dead.status_effects and is_instance_valid(_player):
 		_on_death_twists(dead)
+		if dead.status_effects.has_effect("vendetta"):
+			_vendetta_blast(dead)
 	if dead == null or dead.status_effects == null or not dead.status_effects.has_effect("linger") or not is_instance_valid(_player):
 		return
 	# Web: Haunting - the Lingering dead burst with Pale.
@@ -2471,15 +2482,186 @@ func _rake_burst(enemy: Enemy, damage: float, apply_composure: bool) -> void:
 	DamageMeter.label = "Rake"
 	EventBus.damage_dealt.emit(_player, enemy, damage, Constants.DamageType.KINETIC, false, false)
 
-## Corpse Burst: the corpse nearest your crosshair (within CORPSE_AIM_DEG of
-## it, up to CORPSE_RANGE away) explodes: the spell's hit plus
-## CORPSE_LIFE_SHARE of the dead enemy's maximum Life, to everything around it.
+## Corpse Explosion: the corpse nearest your crosshair (within CORPSE_AIM_DEG
+## of it, up to CORPSE_RANGE away) explodes: the spell's hit plus
+## CORPSE_LIFE_SHARE of the dead enemy's maximum Life as Explosive damage, to
+## everything around it. Web: Mass Detonation blows up the nearest other
+## corpses within CORPSE_EXTRA_REACH of it too, one per point.
 const CORPSE_RANGE := 28.0
 const CORPSE_AIM_DEG := 14.0
-const CORPSE_LIFE_SHARE := 0.06
-const CORPSE_FIRE := Color(1.0, 0.45, 0.12)
+const CORPSE_LIFE_SHARE := 0.1
+const CORPSE_FIRE := Color(1.0, 0.55, 0.15)
 const CORPSE_FAT_PER_POINT := 0.03
 const CHAIN_REACTION_DELAY := 0.3
+const CORPSE_EXTRA_REACH := 10.0
+const CORPSE_EXTRA_DELAY := 0.12
+
+## Corpse spells that need a corpse under the crosshair.
+const CORPSE_TARGET_IDS := ["corpse_explosion", "reanimate", "restless_dead"]
+
+static func corpse_explosion_count(ability: Ability) -> int:
+	return 1 + SkillWeb.points_in(ability, "mass_detonation")
+
+static func corpse_life_share(ability: Ability) -> float:
+	return CORPSE_LIFE_SHARE + CORPSE_FAT_PER_POINT * SkillWeb.points_in(ability, "fat_of_the_dead")
+
+## Why a corpse spell can't go off now, or "" when it can.
+func corpse_cast_error(ability: Ability) -> String:
+	if ability.ability_id == "dredge" or not CORPSE_TARGET_IDS.has(ability.ability_id):
+		return ""
+	var corpse := _aimed_corpse()
+	if corpse == null:
+		return "No corpse"
+	if ability.ability_id == "corpse_explosion":
+		return ""
+	if corpse.definition == null or corpse.definition.model_scene == null:
+		return "Can't be raised"
+	if ability.ability_id == "reanimate" and corpse.rarity_component and corpse.rarity_component.rarity == Constants.EnemyRarity.ASCENDANT:
+		return "Can't raise an Ascendant"
+	return ""
+
+func _cast_corpse_explosion(ability: Ability, damage_multiplier: float, apply_composure: bool) -> void:
+	var corpse := _aimed_corpse()
+	if corpse == null:
+		return
+	var targets: Array[Enemy] = [corpse]
+	for other in Corpses.near(corpse.global_position, CORPSE_EXTRA_REACH):
+		if targets.size() >= corpse_explosion_count(ability):
+			break
+		if other != corpse:
+			targets.append(other)
+	var share := corpse_life_share(ability)
+	for i in targets.size():
+		var body := targets[i]
+		var centre := body.global_position
+		var bonus := body.health.max_health * share
+		body.consume_corpse()
+		if i == 0:
+			_corpse_blast(ability, centre, bonus, damage_multiplier, apply_composure, true)
+		else:
+			get_tree().create_timer(CORPSE_EXTRA_DELAY * i, false).timeout.connect(func() -> void:
+				if is_instance_valid(_player):
+					_corpse_blast(ability, centre, bonus, damage_multiplier, apply_composure, true))
+
+## ---- Vendetta ----------------------------------------------------------------
+## A curse: an enemy that dies under it explodes for VENDETTA_LIFE_SHARE of its
+## maximum Life (times curse strength) as Explosive damage to enemies within
+## the curse's radius. The blast can kill other cursed enemies, which go off in turn.
+const VENDETTA_LIFE_SHARE := 0.1
+const VENDETTA_BLAST_RADIUS := 3.5
+const VENDETTA_COLOR := Color(0.95, 0.35, 0.2)
+
+func _vendetta_blast(dead: Enemy) -> void:
+	var ability := _resolve_ability_by_id("vendetta")
+	var strength := dead.status_effects.get_magnitude("vendetta")
+	var damage := dead.health.max_health * VENDETTA_LIFE_SHARE * strength
+	var centre := dead.global_position
+	var radius := VENDETTA_BLAST_RADIUS * (ability.get_radius(_player.stat_sheet) / ability.radius if ability and ability.radius > 0.0 else 1.0)
+	for near in _enemies_near(centre, radius):
+		if near != dead and near.take_damage(damage, Constants.DamageType.EXPLOSIVE, true):
+			DamageMeter.label = "Vendetta"
+			EventBus.damage_dealt.emit(_player, near, damage, Constants.DamageType.EXPLOSIVE, false, false)
+	var scene := _player.get_tree().current_scene
+	SpellFx.flash(scene, centre + Vector3.UP * 0.8, Color(VENDETTA_COLOR * 2.0, 0.9), radius * 0.8, 0.22)
+	SpellFx.burst(scene, centre + Vector3.UP * 0.6, VENDETTA_COLOR, 36, Vector2(4.0, 8.0), 0.5, Vector2(0.08, 0.2), 180.0, -3.0)
+	SpellFx.shockwave(scene, centre + Vector3.UP * 0.05, radius, VENDETTA_COLOR, 0.3)
+
+## ---- Dredge ------------------------------------------------------------------
+## Drags DREDGE_CORPSES corpses (+1 per Mass Grave point) up round the target
+## point: monsters of the kinds living in this area (or Hollowed dead where
+## nothing lives), at DREDGE_LEVELS_PER_SPELL_LEVEL monster levels per spell
+## level, but never above the area's own level (the player's level outside
+## a Figment). Web: Old Bones adds DREDGE_OLD_BONES levels per point, under the same cap.
+const DREDGE_CORPSES := 5
+const DREDGE_LEVELS_PER_SPELL_LEVEL := 4
+const DREDGE_OLD_BONES := 3
+const DREDGE_FALLBACK := ["hollowed_shambler", "hollowed_ghoul"]
+const DREDGE_COLOR := Color(0.45, 0.38, 0.3)
+
+static func dredge_count(ability: Ability) -> int:
+	return DREDGE_CORPSES + SkillWeb.points_in(ability, "mass_grave")
+
+static func dredge_level(ability: Ability, stat_sheet: StatSheet) -> int:
+	var wanted := ability.get_effective_level(stat_sheet) * DREDGE_LEVELS_PER_SPELL_LEVEL + DREDGE_OLD_BONES * SkillWeb.points_in(ability, "old_bones")
+	var cap := AreaLevel.current() if AreaLevel.current() > 0 else GameState.player_level
+	return clampi(wanted, 1, maxi(cap, 1))
+
+## Unit ids of the rank-and-file monsters in this area, alive or dead.
+func _area_unit_ids() -> Array[String]:
+	var ids: Array[String] = []
+	var bodies: Array = get_tree().get_nodes_in_group("enemy")
+	bodies.append_array(Corpses.all())
+	for node in bodies:
+		var enemy := node as Enemy
+		if enemy == null or enemy.definition == null or enemy.rank == Constants.EnemyRank.BOSS or enemy.definition.model_scene == null:
+			continue
+		var id := enemy.definition.resource_path.get_file().get_basename()
+		if not ids.has(id) and ResourceLoader.exists(EnemyRoster.DEFINITION_DIR + id + ".tres"):
+			ids.append(id)
+	if ids.is_empty():
+		ids.assign(DREDGE_FALLBACK)
+	return ids
+
+func _cast_dredge(ability: Ability, centre: Vector3) -> void:
+	var ids := _area_unit_ids()
+	var count := dredge_count(ability)
+	var mob_level := dredge_level(ability, _player.stat_sheet)
+	var radius := ability.get_radius(_player.stat_sheet)
+	var scene := _player.get_tree().current_scene
+	for i in count:
+		var angle := TAU * i / count + randf_range(-0.3, 0.3)
+		var at := centre + Vector3(cos(angle), 0.0, sin(angle)) * radius * randf_range(0.35, 0.85)
+		var body := EnemyRoster.create_unit(ids.pick_random())
+		body.level_override = mob_level
+		body.spawn_as_corpse = true
+		scene.add_child(body)
+		body.global_position = _ground_at(at) + Vector3.UP * 0.05
+		body.rotation.y = randf() * TAU
+		SpellFx.burst(scene, body.global_position + Vector3.UP * 0.2, DREDGE_COLOR, 18, Vector2(2.0, 4.5), 0.6, Vector2(0.06, 0.14), 70.0, -8.0)
+	SpellFx.ground_mark(scene, centre, radius, SpellFx.Mark.SCORCH, Color(0.08, 0.06, 0.04, 0.7), DREDGE_COLOR, 4.0, 1.0)
+
+## The floor under a point, or the point itself where there's none.
+func _ground_at(point: Vector3) -> Vector3:
+	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 3.0, point + Vector3.DOWN * 6.0, 1)
+	var hit := _player.get_world_3d().direct_space_state.intersect_ray(query)
+	return hit["position"] if not hit.is_empty() and not hit["collider"] is CharacterBody3D else point
+
+## ---- Reanimate and Restless Dead -------------------------------------------
+## Reanimate raises the corpse under the crosshair as a faithful ally (its own
+## kind and level; never an Ascendant, and bosses leave no corpse). Restless
+## Dead raises any corpse as a slow, tough zombie. Both last until killed;
+## past the limit a new one replaces the oldest of that spell's allies.
+const REANIMATE_LIMIT := 2
+const RESTLESS_DEAD_LIMIT := 4
+## Web: Grave Vigor / Ravenous, more ally Life / damage per point.
+const ALLY_VIGOR_PER_POINT := 0.2
+const ALLY_RAVENOUS_PER_POINT := 0.15
+
+static func ally_limit(ability: Ability) -> int:
+	if ability.ability_id == "reanimate":
+		return REANIMATE_LIMIT + SkillWeb.points_in(ability, "legion")
+	return RESTLESS_DEAD_LIMIT + SkillWeb.points_in(ability, "horde")
+
+func _cast_raise(ability: Ability) -> void:
+	var corpse := _aimed_corpse()
+	if corpse == null or corpse_cast_error(ability) != "":
+		return
+	var kind := UndeadAlly.Kind.REANIMATED if ability.ability_id == "reanimate" else UndeadAlly.Kind.ZOMBIE
+	while UndeadAlly.count(get_tree(), kind) >= ally_limit(ability):
+		var old := UndeadAlly.oldest(get_tree(), kind)
+		if old == null:
+			break
+		old.take_hit(INF)
+	var at := corpse.global_position
+	var bonuses := {
+		"life_mult": 1.0 + ALLY_VIGOR_PER_POINT * SkillWeb.points_in(ability, "grave_vigor"),
+		"damage_mult": 1.0 + ALLY_RAVENOUS_PER_POINT * SkillWeb.points_in(ability, "ravenous"),
+	}
+	UndeadAlly.raise(_player.get_tree().current_scene, corpse.definition, at, corpse.level, kind, ability.get_effective_level(_player.stat_sheet), bonuses)
+	corpse.release_corpse()
+	var scene := _player.get_tree().current_scene
+	SpellFx.burst(scene, at + Vector3.UP * 0.3, UndeadAlly.NAME_COLOR, 30, Vector2(1.5, 4.0), 0.8, Vector2(0.05, 0.14), 60.0, 2.0)
+	SpellFx.light_pop(scene, at + Vector3.UP, UndeadAlly.NAME_COLOR, 2.5, 5.0, 0.4)
 
 func _aimed_corpse() -> Enemy:
 	var eye := _player.camera.global_position
@@ -2493,16 +2675,6 @@ func _aimed_corpse() -> Enemy:
 			best_angle = angle
 			best = corpse
 	return best
-
-func _cast_corpse_burst(ability: Ability, damage_multiplier: float, apply_composure: bool) -> void:
-	var corpse := _aimed_corpse()
-	if corpse == null:
-		return
-	var centre := corpse.global_position
-	var share := CORPSE_LIFE_SHARE + CORPSE_FAT_PER_POINT * SkillWeb.points_in(ability, "fat_of_the_dead")
-	var bonus := corpse.health.max_health * share
-	corpse.consume_corpse()
-	_corpse_blast(ability, centre, bonus, damage_multiplier, apply_composure, true)
 
 ## One corpse explosion at centre. Chain Reaction: each kill bursts again at half damage.
 func _corpse_blast(ability: Ability, centre: Vector3, bonus: float, damage_multiplier: float, apply_composure: bool, can_chain: bool) -> void:

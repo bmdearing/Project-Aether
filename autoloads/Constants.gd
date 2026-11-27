@@ -165,6 +165,7 @@ const STATUS_EFFECT_NAME := {
 	"fracturing": "Fracturing",
 	"decompose": "Decompose",
 	"elemental_fragility": "Elemental Fragility",
+	"vendetta": "Vendetta",
 	"linger": "Linger",
 	"forbidden_fire": "Forbidden Fire",
 	"steadfast": "Steadfast",

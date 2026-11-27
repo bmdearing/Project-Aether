@@ -27,6 +27,7 @@ const DEFS := {
 	"fracturing": ["impact", Color(0.86, 0.7, 0.5), Kind.CURSE],
 	"decompose": ["void", Color(0.7, 0.4, 1.0), Kind.CURSE],
 	"elemental_fragility": ["burst", Color(0.95, 0.72, 0.4), Kind.CURSE],
+	"vendetta": ["impact", Color(0.95, 0.4, 0.25), Kind.CURSE],
 	"linger": ["spiral", Color(0.92, 0.9, 0.8), Kind.DEBUFF],
 	"slow": ["chevrons_right", Color(0.78, 0.8, 0.86), Kind.DEBUFF],
 	"suppressed": ["minus", Color(0.75, 0.75, 0.8), Kind.DEBUFF],

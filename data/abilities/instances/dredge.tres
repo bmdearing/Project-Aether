@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/abilities/ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = "dredge"
+display_name = "Dredge"
+description = "The ground here is full of the dead. Drag a handful of them up into the light."
+damage_type = 7
+motion_value = 0.0
+cooldown_seconds = 6.0
+resource_cost = 24.0
+can_trigger_riposte = false
+is_auto_cast_eligible = false
+is_ground_targeted = true
+radius = 4.0
+base_crit_chance = 0.0
+cast_type = 1
+base_cast_time = 0.6
+tags = Array[StringName]([&"area", &"utility"])

@@ -483,7 +483,7 @@ func apply_timed_effect(effect_id: String, duration: float) -> void:
 ## Curses: an enemy holds CURSE_LIMIT of them (+ the source's "additional
 ## Curses"); a new one pushes out the oldest. evict = false (aura pulses)
 ## only lands when there's room or it's already on.
-const CURSE_IDS := ["meager", "fracturing", "decompose", "elemental_fragility"]
+const CURSE_IDS := ["meager", "fracturing", "decompose", "elemental_fragility", "vendetta"]
 const CURSE_LIMIT := 1
 var _curse_order: Array[String] = []
 
@@ -792,7 +792,7 @@ func _emit_expired(effect_id: String) -> void:
 ## Debuffs whose strength scales with "debuff effectiveness"; every ailment
 ## also scales with "ailment effectiveness".
 const DEBUFF_IDS := ["chill", "shock", "unraveling", "pallid", "electrocute", "slow", "suppressed", "intimidated",
-	"meager", "fracturing", "decompose", "elemental_fragility", "linger"]
+	"meager", "fracturing", "decompose", "elemental_fragility", "linger", "vendetta"]
 
 ## How strong an effect the source applies: 1 + its "<id>_effect" gear
 ## (Chill/Shock/Unraveling/Pallid effectiveness), plus ailment and debuff

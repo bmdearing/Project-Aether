@@ -131,6 +131,9 @@ var death_shroud_on: bool = false
 var hex_auras: Array[String] = []
 ## Thunderstorm, Inner Power and Charged Reflexes: on until cast again.
 var toggled_spells: Array[String] = []
+## Reanimate and Restless Dead allies still standing, so they follow the player
+## between areas (UndeadAlly). Each: {"definition", "level", "kind", "spell_level", "life"}.
+var undead_allies: Array[Dictionary] = []
 
 ## First clears, "style_id:tier" -> times completed (FigmentProgress). Each
 ## key is one Figment Tree point.
@@ -216,6 +219,7 @@ func reset_to_defaults() -> void:
 	death_shroud_on = false
 	hex_auras = []
 	toggled_spells = []
+	undead_allies = []
 	_reset_all_ability_levels()
 	player_level = 1
 	player_xp = 0.0

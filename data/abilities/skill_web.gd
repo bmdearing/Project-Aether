@@ -248,9 +248,25 @@ const TWISTS := {
 		{"id": "grounded", "name": "Grounded", "description": "Half the radius, double the damage, and every hit Shocks.", "ring": 2, "exclusive_with": "chain_lightning"},
 		{"id": "chain_lightning", "name": "Chain Lightning", "description": "Each arc jumps on to up to 3 enemies instead of 1.", "ring": 3, "requires": ["capacitor"], "exclusive_with": "grounded"},
 	],
-	"corpse_burst": [
-		{"id": "chain_reaction", "name": "Chain Reaction", "description": "An enemy killed by the burst bursts in turn at half damage.", "ring": 2},
+	"corpse_explosion": [
+		{"id": "chain_reaction", "name": "Chain Reaction", "description": "An enemy killed by the blast blows apart in turn at half damage.", "ring": 2},
 		{"id": "fat_of_the_dead", "name": "Fat of the Dead", "description": "+3% of the corpse's maximum Life as damage per point.", "ring": 2, "max_points": 3},
+		{"id": "mass_detonation", "name": "Mass Detonation", "description": "One more corpse near the first explodes with it, per point.", "ring": 3, "max_points": 2, "requires": ["fat_of_the_dead"]},
+	],
+	"vendetta": CURSE_TWISTS,
+	"dredge": [
+		{"id": "mass_grave", "name": "Mass Grave", "description": "One more corpse per point.", "ring": 2, "max_points": 3},
+		{"id": "old_bones", "name": "Old Bones", "description": "The corpses are 3 monster levels higher per point (never above the area's level).", "ring": 2, "max_points": 3},
+	],
+	"reanimate": [
+		{"id": "legion", "name": "Legion", "description": "One more reanimated ally at a time, per point.", "ring": 2, "max_points": 2},
+		{"id": "grave_vigor", "name": "Grave Vigor", "description": "Reanimated allies have 20% more Life per point.", "ring": 2, "max_points": 3},
+		{"id": "ravenous", "name": "Ravenous", "description": "Reanimated allies deal 15% more damage per point.", "ring": 3, "max_points": 3, "requires": ["grave_vigor"]},
+	],
+	"restless_dead": [
+		{"id": "horde", "name": "Horde", "description": "One more zombie at a time, per point.", "ring": 2, "max_points": 3},
+		{"id": "grave_vigor", "name": "Grave Vigor", "description": "Zombies have 20% more Life per point.", "ring": 2, "max_points": 3},
+		{"id": "ravenous", "name": "Ravenous", "description": "Zombies deal 15% more damage per point.", "ring": 3, "max_points": 3, "requires": ["horde"]},
 	],
 	"rake": [
 		{"id": "open_wounds", "name": "Open Wounds", "description": "An enemy Rake finds not Bleeding is left Bleeding.", "ring": 2},

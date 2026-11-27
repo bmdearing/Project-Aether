@@ -270,6 +270,9 @@ func _ready() -> void:
 	# Gear only raises the cap, so start each scene at the full geared Life.
 	health.current_health = health.max_health
 	health.health_changed.emit(health.current_health, health.max_health)
+	# Undead allies follow the player into each new area.
+	if not GameState.undead_allies.is_empty():
+		UndeadAlly.restore_all.call_deferred(self)
 
 ## Fires on every equip()/unequip(), not just at spawn - also covers a
 ## shield/weapon equipped into a previously-empty slot.

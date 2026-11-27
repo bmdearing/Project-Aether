@@ -233,6 +233,7 @@ static func status_effects() -> Array:
 		"fracturing": "Curse: %s less Armour and %s more Physical damage taken (at base curse strength)." % [pct.call(StatusEffectComponent.FRACTURING_ARMOR), pct.call(StatusEffectComponent.FRACTURING_PHYSICAL_TAKEN)],
 		"decompose": "Curse: %d%% Entropic Resistance (at base curse strength)." % -roundi(StatusEffectComponent.DECOMPOSE_RESISTANCE),
 		"elemental_fragility": "Curse: %d%% Fire, Cold and Lightning Resistance (at base curse strength)." % -roundi(StatusEffectComponent.ELEMENTAL_FRAGILITY_RESISTANCE),
+		"vendetta": "Curse: if it dies while cursed it explodes for %s of its maximum Life as Explosive damage to enemies around it (at base curse strength)." % pct.call(PlayerAbilityCast.VENDETTA_LIFE_SHARE),
 		"drenched": "Soaked by Elemental Water (Arkanus) for %.0fs, or standing in your Thunderstorm: it Freezes one Chill sooner, and Elemental Lightning deals 10%% more damage to it." % PlayerAbilityCast.DRENCH_SECONDS,
 		"punctured": "Wounded by Puncture for %.0fs: Bleeding deals %s more damage to it." % [PlayerAbilityCast.PUNCTURE_DURATION, pct.call(StatusEffectComponent.PUNCTURED_BLEED_TAKEN)],
 		"arach_mark": "Marked by Invocation of Arach for %.0fs: if it dies, a spider rises to fight for you, and your hits on it can bring spiders too." % PlayerAbilityCast.ARACH_MARK_DURATION,

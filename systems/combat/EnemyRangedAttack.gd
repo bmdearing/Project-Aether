@@ -51,8 +51,9 @@ func _physics_process(delta: float) -> void:
 
 	match _state:
 		State.IDLE:
-			var dist := _enemy.global_position.distance_to(_player.global_position)
-			if dist <= fire_range and dist >= min_range and not _sibling_attacking() and _enemy.has_clear_shot():
+			var ally := _enemy.ally_target()
+			var dist := _enemy.global_position.distance_to(ally.global_position if ally else _player.global_position)
+			if dist <= fire_range and dist >= min_range and not _sibling_attacking() and (ally != null or _enemy.has_clear_shot()):
 				_enter_windup()
 		State.WINDUP:
 			_timer -= delta
@@ -88,6 +89,16 @@ func _fire() -> void:
 
 	var origin: Vector3 = _enemy.get_cast_origin()
 	var target_pos: Vector3 = _player.global_position + Vector3(0, 0.9, 0)
+	# Shooting an undead ally: the bolt flies at it and the hit lands on
+	# arrival (allies have no collision for the projectile to strike).
+	var ally := _enemy.ally_target()
+	if ally:
+		target_pos = ally.global_position + Vector3(0, ally.body_height * 0.5, 0)
+		var damage := _enemy.roll_crit(damage_amount * _enemy.get_outgoing_damage_multiplier())
+		var flight := origin.distance_to(target_pos) / maxf(projectile_speed * _enemy.get_projectile_speed_multiplier(), 1.0)
+		_enemy.get_tree().create_timer(flight, false).timeout.connect(func() -> void:
+			if is_instance_valid(ally):
+				ally.take_hit(damage, damage_type))
 	var aim := (target_pos - origin).normalized()
 	# Extra projectiles (Figment mod) fan out EXTRA_PROJECTILE_SPREAD apart.
 	var count := 1 + _enemy.get_extra_projectiles()

@@ -7,6 +7,19 @@ there. Most recent first.
 
 ---
 
+## 2026-11-27 — Mob plates, corpse spells, undead allies (user)
+
+- **Mob plates** (`EnemyHealthBar`): a thin dark bar with the Life and percent written inside ("10 (14.1%)"), the monster level in gold above its right end, and the name in its rarity colour underneath (Rare affixes and status icons below that). Ward is a cyan line along the bar's top. Plates now show over **every** creature in view within 30m (`PlayerHUD.ENEMY_BAR_RANGE`), not only hovered or in-combat ones. Line-of-sight checks are cached for 150ms. Bosses and lone Ascendants still use the big bar once engaged.
+- **Corpse Explosion** (new Explosive spell, replaces Corpse Burst via `SkillTome.MERGED`). Explodes the corpse at your crosshair: the spell's hit plus 10% of the dead enemy's max Life (was 6% Fire), in 3.5m. Web: Chain Reaction, Fat of the Dead (+3%/point), **Mass Detonation** (+1 nearby corpse per point, up to 3 total).
+- **Vendetta** (new curse): an enemy that dies cursed explodes for 10% of its max Life x curse strength as Explosive damage in 3.5m. Cursed neighbours it kills go off too. Standard curse web (Hex Potency, Lingering Hex, Hex Aura, Contagious Hex).
+- **Dredge** (new, ground-targeted): drags 5 corpses up around the target. They're kinds that live in the area (any non-boss monster alive or dead here; Hollowed ghouls/shamblers where nothing lives). Monster level is 4 x spell level, **capped at the Area Level** (player level outside a Figment). Web: Mass Grave (+1 corpse/point), Old Bones (+3 levels/point). Dredged bodies never join the fight and give no rewards (`Enemy.spawn_as_corpse`, `level_override`).
+- **Reanimate** (new minion spell): raises the corpse at your crosshair as a faithful ally of its kind and level. Not Ascendants (bosses leave no corpse). 2 at a time (+1/point Legion), oldest replaced. Ranged kinds stay ranged.
+- **Restless Dead** (new minion spell): raises any corpse as a zombie: 1.6x Life, 0.6x damage and 0.75x speed of a reanimated ally. 4 at a time (+1/point Horde).
+- **Undead allies** (`UndeadAlly`): wear the monster's own model and clips with a green tint (rot-green for zombies), hunt enemies within 24m of you, and follow you between areas until killed (`GameState.undead_allies`, not saved to disk). Life and hits both scale with monster Life growth, so an ally kills a same-level monster of its kind in about 6 hits; Minion damage, Minion attack speed and +3% per spell level apply. Green plates show their Life.
+- **Enemies fight allies** (`Enemy._pick_ally_target()`): a rank-and-file enemy turns on the nearest ally that's closer to it than you are. Melee swings and ranged shots resolve against the ally. Bosses ignore allies.
+- `Corpses.register()` held the corpse in its expiry lambda, which errored once the body was freed early; it holds the instance id now.
+- New test `tests/undead/test_corpse_spells` (21 checks). `tests/mod_pool/dump_mod_pool` prints each slot's craftable pool, tier odds and family sizes.
+
 ## 2026-11-27 — Item Rarity unification, chaff culling, jewel and Tome drops (user)
 
 - **Item Quantity only comes from Figment mods** (`Loot.multipliers()`). Gear, the Figment Tree and enemy affixes give Item Rarity instead. The gear `item_quantity` line is `no_roll` and can't be crafted. Items that already have it, and old Magic Find, count as Item Rarity: 1 Quantity = 3% Rarity, 1 Magic Find = 2%. Belts can roll Item Rarity now.

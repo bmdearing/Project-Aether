@@ -16,6 +16,10 @@ const ACCENTS := {
 	"caltrops": Color(0.78, 0.8, 0.86),
 	"fracturing": Color(0.86, 0.7, 0.5),
 	"elemental_fragility": Color(0.95, 0.72, 0.4),
+	"vendetta": Color(0.95, 0.4, 0.25),
+	"dredge": Color(0.62, 0.52, 0.4),
+	"reanimate": Color(0.55, 0.95, 0.6),
+	"restless_dead": Color(0.55, 0.7, 0.35),
 }
 const FIRE_CORE := Color(1.0, 0.85, 0.35)
 const ICE := Color(0.75, 0.93, 1.0)
@@ -85,7 +89,11 @@ static func draw(ci: CanvasItem, ability: Ability, rect: Rect2) -> void:
 		"nova": _nova(pen, c)
 		"puncture": _puncture(pen, c)
 		"rake": _rake(pen, c)
-		"corpse_burst": _corpse_burst(pen, c)
+		"corpse_explosion": _corpse_burst(pen, c)
+		"vendetta": _curse(pen, c, "impact")
+		"dredge": _dredge(pen, c)
+		"reanimate": _raise_dead(pen, c, false)
+		"restless_dead": _raise_dead(pen, c, true)
 		"mage_armor": _mage_armor(pen, c)
 		"invocation_of_arach": _arach(pen, c)
 		"inner_power": _inner_power(pen, c)
@@ -535,6 +543,33 @@ static func _mage_armor(pen: IconArt.Pen, c: Color) -> void:
 	for i in 3:
 		pen.ci.draw_arc(pen.v(0.5, 0.52), (0.36 - i * 0.08) * pen.unit(), PI * 1.1, PI * 1.9, 24, pen.col(Color(c, 0.45 + i * 0.2)), _width(pen, 0.03), true)
 	pen.line([0.5, 0.2, 0.5, 0.82], Color(c.lightened(0.4), 0.8), 0.025)
+
+## Bones and a skull breaking up through the ground line.
+static func _dredge(pen: IconArt.Pen, c: Color) -> void:
+	_glow(pen, 0.5, 0.7, 0.34, c, 0.3)
+	pen.line([0.12, 0.72, 0.88, 0.72], Color(c.darkened(0.3), 0.9), 0.03)
+	for x in [0.28, 0.72]:
+		pen.line([x, 0.72, x + (0.08 if x < 0.5 else -0.08), 0.36], Color(0.85, 0.8, 0.7), 0.035)
+	pen.circle(0.5, 0.5, 0.11, Color(0.88, 0.84, 0.74))
+	pen.circle(0.46, 0.49, 0.025, Color(0.1, 0.06, 0.05))
+	pen.circle(0.54, 0.49, 0.025, Color(0.1, 0.06, 0.05))
+	for i in 5:
+		var x := 0.2 + i * 0.15
+		pen.line([x, 0.72, x + 0.03, 0.82], Color(c, 0.7), 0.025)
+
+## A hand reaching up out of the grave, with a green soul-glow (or rot, for zombies).
+static func _raise_dead(pen: IconArt.Pen, c: Color, zombie: bool) -> void:
+	_glow(pen, 0.5, 0.45, 0.36, c, 0.4 if not zombie else 0.25)
+	pen.line([0.14, 0.8, 0.86, 0.8], Color(0.35, 0.28, 0.22), 0.04)
+	var skin := Color(0.62, 0.72, 0.5) if zombie else Color(0.86, 0.82, 0.72)
+	pen.line([0.5, 0.8, 0.5, 0.5], skin, 0.07)
+	for f in [-0.09, -0.03, 0.03, 0.09]:
+		pen.line([0.5 + f * 0.6, 0.5, 0.5 + f, 0.26 + absf(f) * 0.8], skin, 0.03)
+	pen.line([0.46, 0.56, 0.36, 0.44], skin, 0.03)
+	if not zombie:
+		for i in 6:
+			var a := TAU * i / 6.0
+			pen.circle(0.5 + cos(a) * 0.3, 0.42 + sin(a) * 0.22, 0.018, Color(c.lightened(0.3), 0.9))
 
 static func _corpse_burst(pen: IconArt.Pen, c: Color) -> void:
 	_glow(pen, 0.5, 0.55, 0.36, c, 0.35)

@@ -46,14 +46,14 @@ func _physics_process(delta: float) -> void:
 
 	match _state:
 		State.IDLE:
-			if _enemy.global_position.distance_to(_player.global_position) <= attack_range and not _sibling_attacking():
+			if _enemy.global_position.distance_to(_foe_position()) <= attack_range and not _sibling_attacking():
 				_enter_telegraph()
 		State.TELEGRAPH:
 			_timer -= delta
 			if not _told and _timer <= TELL_LEAD:
 				_told = true
 				_enemy.show_attack_tell()
-				_enemy.lunge_at(_player.global_position, _timer)
+				_enemy.lunge_at(_foe_position(), _timer)
 			if _timer <= 0.0:
 				_enter_strike()
 		State.STRIKE:
@@ -98,8 +98,20 @@ func _enter_recovery() -> void:
 	_state = State.RECOVERY
 	_timer = recovery_duration / _enemy.get_attack_speed_multiplier()
 
+## The player, or the undead ally this enemy has turned on.
+func _foe_position() -> Vector3:
+	var ally := _enemy.ally_target()
+	return ally.global_position if ally else _player.global_position
+
 func _poll_hitbox() -> void:
 	if _resolved_this_strike or not _hitbox:
+		return
+	var ally := _enemy.ally_target()
+	if ally:
+		_resolved_this_strike = true
+		_hitbox.monitoring = false
+		if _enemy.global_position.distance_to(ally.global_position) <= attack_range + ally.body_radius + 0.5:
+			ally.take_hit(_enemy.roll_crit(damage_amount * _enemy.get_outgoing_damage_multiplier()), damage_type)
 		return
 	for body in _hitbox.get_overlapping_bodies():
 		var player := body as Player

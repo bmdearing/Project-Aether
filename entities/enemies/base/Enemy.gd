@@ -23,6 +23,11 @@ class_name Enemy
 @export var gold_reward: int = 5
 ## Monster level: the Area Level, or the definition's own outside one.
 var level: int = 1
+## Set before add_child(): a level that beats the Area Level (Dredge's corpses).
+var level_override: int = 0
+## Set before add_child(): never joins the fight, lies down dead at once as
+## a corpse for corpse spells (Dredge). No rewards, no death events.
+var spawn_as_corpse := false
 
 ## Name on the hover health bar; falls back to the node's own name.
 @export var display_name: String = ""
@@ -130,7 +135,8 @@ func _ready() -> void:
 	# subclass override (FigmentBoss) awaits a death animation before super.
 	health.died.connect(func(): EventBus.enemy_died.emit(self))
 	EventBus.damage_dealt.connect(_on_damage_dealt_mark_crit)
-	add_to_group("enemy")
+	if not spawn_as_corpse:
+		add_to_group("enemy")
 	collision_mask |= 1 << (WaterBuilder.BANK_WALL_LAYER - 1)  # river banks
 	var head_zone := get_node_or_null("HeadZone")
 	if head_zone:
@@ -145,6 +151,26 @@ func _ready() -> void:
 	# Deferred so archetype subclasses' own health.max_health (set after
 	# super._ready()) isn't overwritten by this.
 	call_deferred("_apply_map_modifiers")
+	if spawn_as_corpse:
+		_lie_as_corpse()
+
+## Dredge: falls straight into its death pose and lies as a corpse.
+func _lie_as_corpse() -> void:
+	collision_layer = 0
+	velocity = Vector3.ZERO
+	set_physics_process(false)
+	for child in get_children():
+		child.set_physics_process(false)
+	var head_zone := get_node_or_null("HeadZone") as Area3D
+	if head_zone:
+		head_zone.set_deferred("monitorable", false)
+	if _anim_controller:
+		_anim_controller.play_death()
+		await get_tree().create_timer(_anim_controller.get_death_duration(), false).timeout
+		if not is_instance_valid(_anim_controller):
+			return
+		_anim_controller.hold_pose()
+	Corpses.register(self)
 
 ## Copies an EnemyDefinition's stats onto this enemy and its attack
 ## component (if any). Runs first in _ready(), so anything a subclass sets
@@ -165,6 +191,8 @@ func _apply_definition() -> void:
 	# Area Level (AreaLevel.current()) sets every monster's level; outside
 	# a Figment or Pinnacle the definition's own level stands.
 	level = AreaLevel.current() if AreaLevel.current() > 0 else definition.mob_level
+	if level_override > 0:
+		level = level_override
 	evasion_value = DamageCalculator.enemy_evasion_at_level(definition.evasion_value, level)
 	var scaled_health := _level_scaled_health(level)
 	var scaled_damage := _level_scaled_damage(level)
@@ -806,6 +834,7 @@ func _update_chase() -> void:
 		else:
 			return
 
+	_pick_ally_target()
 	var heading_for_target := is_instance_valid(move_target)
 	var goal: Vector3 = move_target.global_position if heading_for_target else _player.global_position
 	var to_player: Vector3 = goal - global_position
@@ -858,6 +887,43 @@ func _update_chase() -> void:
 
 	if not _climb_link():
 		_check_gap_jump()
+
+## Undead allies (UndeadAlly): a rank-and-file enemy turns on the nearest
+## ally standing closer to it than the player, walking to it as move_target;
+## its MeleeAttack/RangedAttack then strike the ally. Bosses ignore them.
+const ALLY_RETARGET_MSEC := 500
+var _ally_check_msec := 0
+
+func _pick_ally_target() -> void:
+	if rank == Constants.EnemyRank.BOSS:
+		return
+	var current := move_target as UndeadAlly
+	if is_instance_valid(move_target) and current == null:
+		return  # a boss channel or other scripted goal
+	if current and not current.is_alive():
+		move_target = null
+	var now := Time.get_ticks_msec()
+	if now < _ally_check_msec:
+		return
+	_ally_check_msec = now + ALLY_RETARGET_MSEC + randi_range(0, 120)
+	var best: UndeadAlly = null
+	var best_d := minf(global_position.distance_to(_player.global_position), chase_range)
+	for node in get_tree().get_nodes_in_group(UndeadAlly.GROUP):
+		var ally := node as UndeadAlly
+		if ally == null or not ally.is_alive():
+			continue
+		var d := global_position.distance_to(ally.global_position)
+		if d < best_d:
+			best_d = d
+			best = ally
+	move_target = best
+	if best:
+		_last_combat_msec = now
+
+## The ally this enemy is fighting, if it is fighting one.
+func ally_target() -> UndeadAlly:
+	var ally := move_target as UndeadAlly
+	return ally if ally and ally.is_alive() else null
 
 ## ---- Navigation ----------------------------------------------------------
 ## Paths come from the map's navigation mesh (GeneratedMap bakes one at

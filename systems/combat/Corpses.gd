@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Corpses
 ## Enemy corpses left lying after their death clip, for corpse spells
-## (Corpse Burst). A corpse lasts LINGER_SECONDS; past MAX_CORPSES the oldest
+## (Corpse Explosion, Dredge, Reanimate, Restless Dead). A corpse lasts LINGER_SECONDS; past MAX_CORPSES the oldest
 ## goes first. Each is the dead Enemy itself, out of the "enemy" group and
 ## without collision (Enemy._play_death_then_free()).
 
@@ -21,9 +21,12 @@ static func register(enemy: Enemy) -> void:
 		var oldest: Enemy = _list.pop_front()
 		if is_instance_valid(oldest):
 			oldest.release_corpse()
+	# By id: a lambda holding the body itself errors once it has been freed.
+	var id := enemy.get_instance_id()
 	enemy.get_tree().create_timer(LINGER_SECONDS, false).timeout.connect(func() -> void:
-		if is_instance_valid(enemy) and _list.has(enemy):
-			enemy.release_corpse())
+		var body := instance_from_id(id) as Enemy
+		if is_instance_valid(body) and _list.has(body):
+			body.release_corpse())
 
 static func forget(enemy: Enemy) -> void:
 	_list.erase(enemy)
