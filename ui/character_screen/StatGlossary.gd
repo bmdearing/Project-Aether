@@ -39,7 +39,7 @@ const EXPLAIN := {
 	"life_regen_increased": "Multiplies all Life Regeneration: the base share of maximum Life plus any flat regeneration.",
 	"flat_mana": "Added to maximum Mana (with Intellect's Mana) before % increased Mana multiplies it.",
 	"mana_increased": "Multiplies maximum Mana.",
-	"mana_regen": "Mana recovered every second, added to your base regeneration. % increased Mana Regeneration multiplies the total.",
+	"mana_regen": "Mana recovered every second, added to your base regeneration (5% of maximum Mana per second). % increased Mana Regeneration multiplies the total.",
 	"mana_regen_increased": "Multiplies all Mana Regeneration.",
 	"mana_cost_reduction": "Your skills and spells cost this much less Mana. Also lowers the drain of auras.",
 	"damage_from_mana": "This share of damage you take is paid from Mana before Life. Once Mana runs out, Life takes it all.",

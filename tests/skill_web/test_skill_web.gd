@@ -204,7 +204,7 @@ func _test_save_and_migration() -> void:
 	GameState.ability_loadout_paths = ["res://data/abilities/instances/meteor.tres", "", "", ""]
 	GameState.owned_ability_ids = ["meteor"]
 	GameState.ability_levels["meteor"] = 7
-	SaveManager._migrate_meteor()
+	SaveManager._migrate_merged("meteor", "comet")
 	_check(GameState.ability_loadout_paths[0] == "res://data/abilities/instances/comet.tres" and GameState.owned_ability_ids == ["comet"] and int(GameState.ability_levels["comet"]) == 7, "a save with Meteor gets Comet at its level")
 	a.web_points = {}
 	a.level = 1

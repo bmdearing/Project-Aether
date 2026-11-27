@@ -79,7 +79,6 @@ func use_throwable() -> void:
 
 var _last_active_weapon: Weapon = null
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity") * GRAVITY_MULTIPLIER
-var _base_mana_regen: float = 0.0
 
 ## Crouch/slide: fully invented, no doc-sourced design. Capsule shrinks
 ## from STANDING to CROUCH height anchored at the feet (not centered),
@@ -230,8 +229,6 @@ func _ready() -> void:
 	collision_mask |= 1 << (GeneratedMap.CEILING_LAYER - 1)  # indoor ceilings
 	health.died.connect(_on_died)
 	EventBus.enemy_crit_rolled.connect(_on_enemy_crit_rolled)
-	# Captured before any gear bonus applies.
-	_base_mana_regen = mana.regen_per_second
 	if collision_shape.shape:
 		collision_shape.shape = collision_shape.shape.duplicate()
 	unique_effects = UniqueEffects.new()
@@ -336,6 +333,8 @@ var resilience: float = 0.0
 ## Ward comes from armour (flat_ward) and its % increased Ward only, so no
 ## armour means no Ward. Intellect doesn't scale it.
 const BASE_REGEN_PERCENT := 0.5
+## Base Mana regeneration: this share of maximum Mana per second (no flat part).
+const BASE_MANA_REGEN_PERCENT := 5.0
 
 ## Every character starts with BASE_LIFE / BASE_MANA and gains a fixed amount
 ## per level; attributes and gear add on top.
@@ -363,7 +362,7 @@ func _apply_derived_stats() -> void:
 	# Mana: Intellect's +3/point + flat Mana, times increased Mana; regen likewise.
 	var flat_mana := stat_sheet.get_misc_bonus("max_mana") + stat_sheet.get_misc_bonus("flat_mana")
 	mana.set_max_mana((base_mana() + stat_sheet.get_mana_from_stats() + flat_mana) * (1.0 + stat_sheet.get_misc_bonus("mana_increased") / 100.0))
-	mana.regen_per_second = (_base_mana_regen + mana.max_mana * BASE_REGEN_PERCENT / 100.0 + stat_sheet.get_misc_bonus("mana_regen")) * (1.0 + stat_sheet.get_misc_bonus("mana_regen_increased") / 100.0)
+	mana.regen_per_second = (mana.max_mana * BASE_MANA_REGEN_PERCENT / 100.0 + stat_sheet.get_misc_bonus("mana_regen")) * (1.0 + stat_sheet.get_misc_bonus("mana_regen_increased") / 100.0)
 	mana.regen_per_second *= ability_cast.innervate_regen_multiplier() if ability_cast else 1.0
 	if unique_effects and unique_effects.has(UniqueEffects.ARKANUS):
 		# Arkanus fixes the Mana pool and its regeneration; nothing scales them.
