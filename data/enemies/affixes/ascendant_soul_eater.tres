@@ -9,6 +9,6 @@ display_name = "Soul Eater"
 category = 2
 description = "Each enemy that dies nearby makes it deal 10% more damage and move 10% faster (up to 10 times)."
 item_rarity_bonus = 50
-item_quantity_bonus = 30
+item_quantity_bonus = 0.0
 mechanic = &"soul_eater"
 mechanic_value = 10

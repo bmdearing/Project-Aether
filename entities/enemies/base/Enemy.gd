@@ -1182,7 +1182,8 @@ func _floor_height_at(space_state: PhysicsDirectSpaceState3D, pos: Vector3):
 
 ## Invented drop rates - no doc-sourced table exists.
 const BASE_LOOT_DROP_CHANCE := 0.35
-const TOME_DROP_CHANCE := 0.08  # flat, independent of the gear roll below
+## Skill Tomes are a rare find; the Gear Shop sells the basic ones (GearShop.TOME_ABILITY_IDS).
+const TOME_DROP_CHANCE := 0.03  # flat, independent of the gear roll below
 ## Spell upgrade material: its own roll, on top of whatever else drops.
 const AETHER_DROP_CHANCE := 0.18
 const AETHER_DROP_COUNT := Vector2i(1, 3)
@@ -1390,12 +1391,12 @@ func _roll_drop(rarity_mult: float) -> void:
 	if randf() > BASE_LOOT_DROP_CHANCE * _reward_mult("gear"):
 		return
 	var item := ItemRoller.roll(_compute_item_level(), rarity_mult)
-	if item == null:
+	if item == null or Loot.is_culled(item, drop_area_level()):
 		return
 	_spawn_pickup(item)
 
 ## Socketable jewels (JewelRoller).
-const JEWEL_DROP_CHANCE := 0.04
+const JEWEL_DROP_CHANCE := 0.02
 ## Lenses (LensRoller), for Slate sockets; rolled just after jewels.
 const LENS_DROP_CHANCE := 0.025
 

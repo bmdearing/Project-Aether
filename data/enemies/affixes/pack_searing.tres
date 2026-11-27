@@ -9,6 +9,6 @@ display_name = "Searing"
 category = 0
 description = "The pack's hits Ignite."
 item_rarity_bonus = 15
-item_quantity_bonus = 10
+item_quantity_bonus = 0.0
 on_hit_status = "ignite"
 on_hit_chance = 0.4

@@ -9,5 +9,5 @@ display_name = "Bulwark"
 category = 1
 description = "50% more Life."
 item_rarity_bonus = 20
-item_quantity_bonus = 10
+item_quantity_bonus = 0.0
 more_life = 50

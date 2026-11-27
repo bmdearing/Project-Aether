@@ -45,7 +45,16 @@ static func roll_for_unowned(owned_ability_ids: Array) -> SkillTome:
 	if candidates.is_empty():
 		return null
 
-	var path: String = candidates[randi() % candidates.size()]
+	return make(candidates[randi() % candidates.size()])
+
+## A Tome for the ability with this id (the Gear Shop's stock), or null.
+static func make_for(ability_id: String) -> SkillTome:
+	for pair: Array in _abilities():
+		if pair[0] == ability_id:
+			return make(pair[1])
+	return null
+
+static func make(path: String) -> SkillTome:
 	var ability: Ability = load(path)
 	var tome := SkillTome.new()
 	tome.item_id = "tome_%s_%d" % [ability.ability_id, randi()]

@@ -12,10 +12,10 @@ class_name FigmentTree
 ## chance, tier, mods). Every effect applies only inside a Figment.
 ##
 ## Effect keys (value units in brackets):
-##   style_weight:<family> [% weight]   family_quantity:<family> [% IIQ]
+##   style_weight:<family> [% weight]   family_rarity:<family> [% IIR]
 ##   faction_weight:<faction> [% weight] faction_rarity:<faction> [% IIR]
 ##   pack_size [%]  rarity_weight:<elite|champion|ascendant> [% weight]
-##   ascendant_extra_rolls [drop rolls]  map_quantity / map_rarity [%]
+##   ascendant_extra_rolls [drop rolls]  map_rarity [%]
 ##   reward:<currency|slates|jewels|uniques|gear> [% chance]
 ##   extra_chest [% chance of one more]  chest_quantity [%]
 ##   boss_reward [% Gold/XP]  boss_extra_rolls [drop rolls]
@@ -115,7 +115,7 @@ static func _build() -> void:
 	root.position = Vector2.ZERO
 	_sector("Terrain", -90.0, [
 		["terrain_trunk_1", "Cartography", "+8% chance for monsters to drop a Figment", {"figment_drop": 8.0}],
-		["terrain_trunk_2", "Wandering Memory", "+3% Item Quantity in Figments", {"map_quantity": 3.0}],
+		["terrain_trunk_2", "Wandering Memory", "+8% Item Rarity in Figments", {"map_rarity": 8.0}],
 	], [
 		_family_fork("dungeon", "Dungeon", "Stone Remembers"),
 		_family_fork("deep", "Deep", "Echoing Dark"),
@@ -206,8 +206,8 @@ static func _family_fork(family: String, label: String, notable: String) -> Arra
 	var chain := []
 	for i in 3:
 		chain.append(["%s_%d" % [family, i + 1], "%s Memories" % label, "+20%% chance for %s Figments to drop" % label, {"style_weight:" + family: 20.0}])
-	chain.append(["%s_notable" % family, notable, "+60%% chance for %s Figments to drop\n+6%% Item Quantity in %s Figments" % [label, label],
-		{"style_weight:" + family: 60.0, "family_quantity:" + family: 6.0}, 2])
+	chain.append(["%s_notable" % family, notable, "+60%% chance for %s Figments to drop\n+15%% Item Rarity in %s Figments" % [label, label],
+		{"style_weight:" + family: 60.0, "family_rarity:" + family: 15.0}, 2])
 	return chain
 
 static func _faction_fork(faction: String, label: String, notable: String) -> Array:

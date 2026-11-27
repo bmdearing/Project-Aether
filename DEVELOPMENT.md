@@ -1001,11 +1001,12 @@ above); `flat_ward` and the 4 `*_resistance_pct`
 affixes are real too as of Patch v3.2 (Ward pool size, Resistance
 mitigation - see the Combat formula section above); the damage/armor
 increased-% affixes are still descriptive-only (see flagged gap).
-**Skill Tomes**: a separate, flat invented `8%` chance (not scaled by
-loot_quantity) rolls a `SkillTome` for a random ability the player
-doesn't already own (`TomeRoller.gd`) — per Patch v3.1's Skill System,
-abilities are no longer freely available, they have to be found this way
-(or granted by the SpellTestShop). Gear/Tomes both spawn as a
+**Skill Tomes**: a flat invented `3%` chance per drop roll gives a `SkillTome`
+for a random ability the player doesn't already own (`TomeRoller.gd`); the
+Gear Shop also sells Tomes of the basic skills in `GearShop.TOME_ABILITY_IDS`
+(bought Tomes are learned at once). Item Quantity comes only from Figment
+mods; everything else gives Item Rarity, which also raises modifier tiers and
+drop quality (`Loot.gd`, 2026-11-27). Gear/Tomes both spawn as a
 `LootPickup` — a floating/bobbing placeholder sphere colored by rarity,
 auto-picked-up on touch (a judgment call, see gap below). Gear lands in
 the footprint grid (`GameState.inventory`, persisted in full) and is

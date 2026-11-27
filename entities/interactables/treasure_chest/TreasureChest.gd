@@ -12,7 +12,7 @@ signal opened_chest
 ## chance each roll picks a category (in order; gear otherwise).
 const BASE_ROLLS := 3.0
 const CURRENCY_CHANCE := 0.4
-const JEWEL_CHANCE := 0.06
+const JEWEL_CHANCE := 0.03
 const SLATE_CHANCE := 0.05
 const FIGMENT_CHANCE := 0.04
 const GOLD_RANGE := Vector2i(20, 60)
@@ -163,6 +163,8 @@ func _roll_drop(rarity_mult: float) -> void:
 		pickup.item = FigmentRoller.roll_for_drop(item_level)
 	else:
 		pickup.item = ItemRoller.roll(item_level, rarity_mult)
+		if pickup.item and Loot.is_culled(pickup.item, item_level):
+			pickup.item = null
 	if pickup.currency_id == &"" and pickup.item == null and pickup.slate == null:
 		pickup.free()
 		return

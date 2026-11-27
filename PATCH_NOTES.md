@@ -7,6 +7,18 @@ there. Most recent first.
 
 ---
 
+## 2026-11-27 — Item Rarity unification, chaff culling, jewel and Tome drops (user)
+
+- **Item Quantity only comes from Figment mods** (`Loot.multipliers()`). Gear, the Figment Tree and enemy affixes give Item Rarity instead. The gear `item_quantity` line is `no_roll` and can't be crafted. Items that already have it, and old Magic Find, count as Item Rarity: 1 Quantity = 3% Rarity, 1 Magic Find = 2%. Belts can roll Item Rarity now.
+- **Figment Tree**: Wandering Memory gives +8% Item Rarity (was +3% Quantity), and each family notable gives +15% Rarity in that family (was +6% Quantity). The new key is `family_rarity:<family>`.
+- **Enemy affixes**: `item_quantity_bonus` is 0 on every affix. To keep drop counts about the same, `Loot.RARITY_EXTRA_ROLLS` goes up: Elite 0.65, Champion 1.9, Ascendant 4.25 (were 0.5 / 1.5 / 3.0).
+- **Item Rarity raises modifier tiers** (`Loot.tier_weight_scale()`). Each tier's roll weight is scaled by 1 + (Rarity - 1) x closeness, where closeness is 1 for the best tier allowed and 0 for the worst. At +100% Rarity the best tier is twice as likely. This covers gear, weapon library and jewel/Lens modifiers. Crafting and vendor stock roll at x1.
+- **Item Rarity adds quality** (`Loot.roll_quality()`). 15% x Rarity of dropped weapons, armour and shields (75% at most) roll 1 to 5 x Rarity quality, capped at 20. The rest up to the cap is left for crafting.
+- **Chaff culling**: from Area Level 20, only 35% of Common gear drops land (`Loot.is_culled()`, on enemies and chests). The untiered starter bases (Worn/Crude/Battered...) stop dropping past item level 12 (`ItemRoller.STARTER_DROP_MAX_LEVEL`). Tarnished Ring (+4 Agility) no longer rolls.
+- **Jewels never drop Common**: every jewel is Uncommon with 1 modifier, and has a 50% x Rarity chance of a second one. A Common jewel had no modifiers and did nothing. Drop chance is 2% per roll from enemies (was 4%) and 3% from chests (was 6%).
+- **Skill Tomes** drop at 3% per roll (was 8%). The **Gear Shop now sells Tomes** for 3 basic skills you don't own (`GearShop.TOME_ABILITY_IDS`: Spark, Cinder Lance, Thunder Javelin, Frost Nova, Nova, Puncture, Rake, Manasaber, Booming Blade, Blink, Battle Cry, Frost Armor, Mage Armor). Each costs 60 Gold x `AreaLevel.gold_scale(player level)`, and buying one learns the skill. Auras, curses, minions, channels and limit skills only come from drops.
+- The Unique Wiki's Magic Find slider is now an Item Rarity % slider. The character sheet shows Item Rarity only.
+
 ## 2026-11-27 — Ailment Threshold, ailment visuals, corpses, Rake, Mage Armor, Frost Nova, AoE markers (user)
 
 A feedback batch from the user.

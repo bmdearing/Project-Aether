@@ -5,11 +5,21 @@ class_name GearShop
 ## saved) until the player levels up or RESTOCK_SECONDS of play pass, or
 ## rerolled on demand via "Reroll Stock" (REROLL_COST Gold).
 ##
+## Also sells Tomes of the basic skills (TOME_ABILITY_IDS) the player
+## doesn't own yet, so those don't hang on a rare drop; buying one learns it.
+##
 ## Gold is an invented currency, no doc-sourced economy exists.
 ## COST_BY_RARITY/REROLL_COST are loosely modeled after ItemRoller/
 ## FigmentRoller's own invented tuning.
 
 const STOCK_SIZE := 6
+## Basic, self-explanatory skills the shop sells. Auras, curses, minions,
+## channels and limit-based skills stay drop-only.
+const TOME_ABILITY_IDS := ["spark", "cinder_lance", "thunder_javelin", "ice_pulse", "nova",
+	"puncture", "rake", "manasaber", "booming_blade", "blink", "battle_cry", "frost_armor", "mage_armor"]
+## Tomes in stock at once, and their price before AreaLevel.gold_scale().
+const TOME_STOCK := 3
+const TOME_PRICE := 60
 const REROLL_COST := 15
 ## Four hours of play.
 const RESTOCK_SECONDS := 4.0 * 3600.0
@@ -62,6 +72,10 @@ func _refresh_stock() -> void:
 		_roll_stock()
 	else:
 		_stock = GameState.shop_stock
+		# A Tome whose skill was learned since (a drop) is dead stock.
+		for entry in _stock.get_entries().duplicate():
+			if entry.content is SkillTome and GameState.owned_ability_ids.has((entry.content as SkillTome).ability_id):
+				_stock.remove(entry)
 
 func _roll_stock() -> void:
 	_stock = GridInventory.new(STOCK_GRID.x, STOCK_GRID.y)
@@ -70,6 +84,12 @@ func _roll_stock() -> void:
 		var item := ItemRoller.roll(shop_item_level, 1.0)
 		if item:
 			_stock.add(item)
+	var tome_ids := TOME_ABILITY_IDS.filter(func(id: String) -> bool: return not GameState.owned_ability_ids.has(id))
+	tome_ids.shuffle()
+	for id: String in tome_ids.slice(0, TOME_STOCK):
+		var tome := TomeRoller.make_for(id)
+		if tome:
+			_stock.add(tome)
 	for id in (TEST_STOCK if Dev.enabled else []):
 		for def in UniqueCatalog.DEFS:
 			if def["id"] == id:
@@ -97,6 +117,7 @@ func _open_shop() -> void:
 		"title": "Gear Shop",
 		"stock": _stock,
 		"buy_price": buy_price,
+		"on_bought": _on_bought,
 		"sell_price": func(content) -> int: return sell_price(content) if content is Item else 0,
 		"action": {"label": "Reroll Stock", "cost": REROLL_COST, "on_action": _reroll_and_reopen},
 		"notice": "Sold %d Trash item%s for %d Gold." % [sold.x, "" if sold.x == 1 else "s", sold.y] if sold.x > 0 else "",
@@ -106,7 +127,22 @@ func buy_price(content) -> int:
 	var item := content as Item
 	if item == null:
 		return 0
+	if item is SkillTome:
+		return tome_price()
 	return TEST_STOCK_COST if TEST_STOCK.has(item.unique_id) or (Dev.enabled and MonsterInfrequent.is_mi(item)) else COST_BY_RARITY.get(item.rarity, 20)
+
+static func tome_price() -> int:
+	return roundi(TOME_PRICE * AreaLevel.gold_scale(GameState.player_level))
+
+## A bought Tome is read on the spot, like picking one up.
+func _on_bought(content) -> void:
+	var tome := content as SkillTome
+	if tome == null:
+		return
+	GameState.remove_from_inventory(tome)
+	if not GameState.owned_ability_ids.has(tome.ability_id):
+		GameState.owned_ability_ids.append(tome.ability_id)
+	EventBus.tome_picked_up.emit(tome)
 
 ## Sells every carried item marked Trash. Returns (items sold, Gold gained).
 static func sell_trash() -> Vector2i:

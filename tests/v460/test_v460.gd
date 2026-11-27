@@ -162,6 +162,18 @@ func _test_marks_and_trash() -> void:
 	var sold := GearShop.sell_trash()
 	_check(sold.x == 1 and GameState.gold == GearShop.sell_price(trash), "only the Trash item auto-sold (%d)" % sold.x)
 	_check(not GameState.inventory.has_content(trash) and GameState.inventory.has_content(kept) and GameState.inventory.has_content(favored), "the rest stays")
+	# The shop stocks Tomes of basic skills the player lacks; buying one learns it.
+	GameState.owned_ability_ids = ["spark"]
+	GameState.shop_stock = null
+	var shop := (load("res://entities/interactables/gear_shop/GearShop.tscn") as PackedScene).instantiate()
+	add_child(shop)
+	var tomes := GameState.shop_stock.get_entries().filter(func(e): return e.content is SkillTome).map(func(e): return e.content)
+	_check(tomes.size() == GearShop.TOME_STOCK and not tomes.any(func(t): return t.ability_id == "spark" or not GearShop.TOME_ABILITY_IDS.has(t.ability_id)), "the shop stocks %d unowned basic Tomes" % tomes.size())
+	GameState.inventory.add(tomes[0])
+	shop._on_bought(tomes[0])
+	_check(GameState.owned_ability_ids.has(tomes[0].ability_id) and not GameState.inventory.has_content(tomes[0]), "a bought Tome is learned, not carried")
+	shop.queue_free()
+	GameState.shop_stock = null
 	_finished += 1
 
 func _slate(cells: Array[Vector2i]) -> Slate:

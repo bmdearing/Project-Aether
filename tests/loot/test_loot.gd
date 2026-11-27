@@ -54,10 +54,18 @@ func _run() -> void:
 	get_tree().quit(1 if _failures > 0 else 0)
 
 func _test_magic_find() -> void:
-	_check(is_equal_approx(Loot.quantity_percent({"magic_find": 10.0}), 5.0), "10 Magic Find = 5% Item Quantity")
 	_check(is_equal_approx(Loot.rarity_percent({"magic_find": 10.0}), 20.0), "10 Magic Find = 20% Item Rarity")
 	var both := {"magic_find": 10.0, "item_quantity": 4.0, "item_rarity": 15.0}
-	_check(is_equal_approx(Loot.quantity_percent(both), 9.0) and is_equal_approx(Loot.rarity_percent(both), 35.0), "Magic Find adds to Item Quantity/Rarity from other mods")
+	_check(is_equal_approx(Loot.rarity_percent(both), 47.0), "old Magic Find and gear Quantity count as Item Rarity")
+	_check(is_equal_approx(Loot.tier_weight_scale(2.0, 1.0), 2.0) and is_equal_approx(Loot.tier_weight_scale(2.0, 0.0), 1.0), "+100% Rarity doubles the best tier's weight, leaves the worst")
+	var jewel_rarities := {}
+	for i in 200:
+		jewel_rarities[JewelRoller.roll(50, 1.0).rarity] = true
+	_check(not jewel_rarities.has(Constants.ItemRarity.COMMON), "jewels never drop Common")
+	var white := Item.new()
+	var blue := Item.new()
+	blue.rarity = Constants.ItemRarity.UNCOMMON
+	_check(not Loot.is_culled(white, Loot.COMMON_CULL_LEVEL - 1) and not Loot.is_culled(blue, 80), "only Common gear past the cull level is culled")
 	_finished += 1
 
 func _test_multipliers() -> void:
@@ -69,8 +77,8 @@ func _test_multipliers() -> void:
 	enemy_rarity.rarity = Constants.EnemyRarity.ELITE
 	enemy_rarity.affixes.append(load("res://data/enemies/affixes/pack_aggressive.tres") as EnemyAffix)
 	var mods := Loot.multipliers(enemy_rarity, {"magic_find": 10.0})
-	# Quantity: 20 Figment + 10 affix + 5 Magic Find. Rarity: 30 + 15 + 20.
-	_check(is_equal_approx(mods["quantity"], 1.35), "gear, Figment and enemy Item Quantity add up (%.2f)" % mods["quantity"])
+	# Quantity: the Figment's 20 alone. Rarity: 30 Figment + 15 affix + 20 Magic Find.
+	_check(is_equal_approx(mods["quantity"], 1.2), "only the Figment gives Item Quantity (%.2f)" % mods["quantity"])
 	_check(is_equal_approx(mods["rarity"], 1.65), "gear, Figment and enemy Item Rarity add up (%.2f)" % mods["rarity"])
 	GameState.active_map = null
 	mods = Loot.multipliers(null, {})
@@ -126,7 +134,7 @@ func _test_roll_counts() -> void:
 	ascendant.rarity = Constants.EnemyRarity.ASCENDANT
 	_check(is_equal_approx(Loot.base_drop_rolls(Constants.EnemyRank.NORMAL), 1.15), "a normal enemy averages 1.15 rolls")
 	_check(is_equal_approx(Loot.base_drop_rolls(Constants.EnemyRank.BOSS), 5.0), "a boss gets five")
-	_check(is_equal_approx(Loot.base_drop_rolls(Constants.EnemyRank.NORMAL, ascendant), 4.15), "an Ascendant gets extra rolls")
+	_check(is_equal_approx(Loot.base_drop_rolls(Constants.EnemyRank.NORMAL, ascendant), 5.4), "an Ascendant gets extra rolls")
 	ascendant.free()
 	_finished += 1
 
@@ -168,7 +176,7 @@ func _test_gear_modifiers() -> void:
 	_check(shield_keys.has("block_chance_bonus") and shield_keys.has("parry_window_duration") and shield_keys.has("reduced_physical_taken") and shield_keys.has("flat_life") and shield_keys.has("life_increased") and shield_keys.has("ward_on_parry"), "shields roll block, parry and major defences")
 	_check(not shield_keys.has("crit_chance_increased") and not shield_keys.has("cast_speed"), "shields roll no offence")
 	_check(_pool_keys(boots).has("item_rarity") and not glove_keys.has("item_rarity") and not _pool_keys(boots).has("item_quantity"), "helmets and boots roll Item Rarity, not Quantity; gloves neither")
-	_check(amulet_keys.has("item_quantity") and amulet_keys.has("item_rarity") and not amulet_keys.has("magic_find"), "accessories roll Rarity and Quantity; Magic Find no longer rolls")
+	_check(not amulet_keys.has("item_quantity") and amulet_keys.has("item_rarity") and not amulet_keys.has("magic_find"), "accessories roll Rarity; Quantity and Magic Find no longer roll")
 	var sword := load("res://data/weapons/instances/crude_greatsword.tres") as Weapon
 	if sword:
 		var weapon_keys := []
@@ -205,7 +213,7 @@ func _test_character_sheet() -> void:
 	var text := ""
 	for child in lists[2].find_children("*", "Label", true, false):
 		text += (child as Label).text + "\n"
-	_check(text.contains("Item Quantity") and text.contains("Item Rarity") and text.contains("Magic Find"), "the character sheet lists Item Quantity, Item Rarity and Magic Find")
+	_check(text.contains("Item Rarity") and not text.contains("Item Quantity") and not text.contains("Magic Find"), "the character sheet lists Item Rarity only (Quantity is a Figment mod)")
 	for l in lists:
 		l.queue_free()
 	_finished += 1

@@ -41,7 +41,7 @@ static func roll(item_level: int = 1, loot_rarity_multiplier: float = 1.0, rng: 
 		lens.radius_tag = SlateRoller.REAL_DAMAGE_TYPES[rng.randi() % SlateRoller.REAL_DAMAGE_TYPES.size()]
 	lens.display_name = "%s %s" % [Lens.SIZE_NAMES.get(lens.radius, ""), Lens.LENS_NAME]
 	lens.rarity = mini(Loot.roll_rarity(loot_rarity_multiplier, rng), Constants.ItemRarity.RARE)
-	JewelRoller.add_random_modifiers(lens, JEWEL_MODS_BY_RARITY.get(lens.rarity, 0), rng)
+	JewelRoller.add_random_modifiers(lens, JEWEL_MODS_BY_RARITY.get(lens.rarity, 0), rng, loot_rarity_multiplier)
 	return lens
 
 ## Omnipotent: Centre Star only, +1-3 levels to one rolled ability. Drops

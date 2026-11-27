@@ -1,9 +1,8 @@
 extends VBoxContainer
 class_name UniqueWiki
 ## Main menu Wiki: every Unique and Mythic in UniqueCatalog, where it comes
-## from and how likely it is to drop (UniqueOdds). The odds follow a Magic
-## Find slider that starts at the character's own Magic Find; their gear's
-## flat Item Quantity / Item Rarity are added on top.
+## from and how likely it is to drop (UniqueOdds). The odds follow an Item
+## Rarity slider (extra % on top of the Item Rarity the character's gear gives).
 
 const WIDTH := 980.0
 const LIST_HEIGHT := 560.0
@@ -36,10 +35,10 @@ func _ready() -> void:
 	refresh_character()
 
 ## Re-reads the character's gear (the save, on the main menu) and resets the
-## slider to their Magic Find.
+## slider to 0.
 func refresh_character() -> void:
 	_gear = UniqueOdds.character_bonuses()
-	set_magic_find(_gear.get(Loot.MAGIC_FIND_KEY, 0.0))
+	set_magic_find(0.0)
 	_rebuild_list()
 
 func set_magic_find(value: float) -> void:
@@ -48,13 +47,13 @@ func set_magic_find(value: float) -> void:
 		_slider.set_value_no_signal(magic_find)
 	_update_odds()
 
-## Item Quantity / Item Rarity multipliers the odds use: the gear's flat
-## bonuses plus the slider's Magic Find.
+## Item Quantity / Item Rarity multipliers the odds use: the gear's Item
+## Rarity plus the slider's. Quantity only comes from Figment mods.
 func multipliers() -> Dictionary:
 	var bonuses := _gear.duplicate()
-	bonuses[Loot.MAGIC_FIND_KEY] = magic_find
+	bonuses[Loot.RARITY_KEY] = float(bonuses.get(Loot.RARITY_KEY, 0.0)) + magic_find
 	return {
-		"quantity": maxf(1.0 + Loot.quantity_percent(bonuses) / 100.0, 0.0),
+		"quantity": 1.0,
 		"rarity": maxf(1.0 + Loot.rarity_percent(bonuses) / 100.0, 0.0),
 	}
 
@@ -62,7 +61,7 @@ func _build() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	add_child(row)
-	row.add_child(_text("Magic Find", 16, AetherStyle.TEXT))
+	row.add_child(_text("Item Rarity %", 16, AetherStyle.TEXT))
 	_slider = HSlider.new()
 	_slider.min_value = 0.0
 	_slider.max_value = MAGIC_FIND_MAX
@@ -236,9 +235,8 @@ func _update_odds() -> void:
 	_mf_label.text = "%d" % roundi(magic_find)
 	for id in _slate_odds:
 		_slate_odds[id].text = "Per Slate drop:  %s" % UniqueOdds.format_chance(slate_chance(id, mults["rarity"]))
-	_summary.text = "Item Rarity +%.0f%%  ·  Item Quantity +%.0f%%   (%d Magic Find, plus Item Rarity +%.0f%% / Item Quantity +%.0f%% from your gear). Figment and monster bonuses add on top of these." % [
-		(mults["rarity"] - 1.0) * 100.0, (mults["quantity"] - 1.0) * 100.0, roundi(magic_find),
-		_gear.get(Loot.RARITY_KEY, 0.0), _gear.get(Loot.QUANTITY_KEY, 0.0)]
+	_summary.text = "Item Rarity +%.0f%%   (+%d%% from the slider, +%.0f%% from your gear). Figment, Figment Tree and monster bonuses add on top; Item Quantity only comes from Figment mods." % [
+		(mults["rarity"] - 1.0) * 100.0, roundi(magic_find), Loot.rarity_percent(_gear)]
 	for id in _odds_labels:
 		var def := UniqueCatalog.get_def(id)
 		var labels: Dictionary = _odds_labels[id]

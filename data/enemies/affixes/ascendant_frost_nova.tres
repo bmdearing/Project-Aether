@@ -9,6 +9,6 @@ display_name = "Frost Nova"
 category = 2
 description = "Unleashes a Chilling nova around itself when you're close."
 item_rarity_bonus = 50
-item_quantity_bonus = 30
+item_quantity_bonus = 0.0
 mechanic = &"nova"
 mechanic_value = 6

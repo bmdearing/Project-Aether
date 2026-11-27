@@ -9,6 +9,6 @@ display_name = "Empowered"
 category = 2
 description = "40% more damage and 20% faster attacks."
 item_rarity_bonus = 50
-item_quantity_bonus = 30
+item_quantity_bonus = 0.0
 more_damage = 40
 attack_speed = 20

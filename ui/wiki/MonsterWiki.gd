@@ -48,8 +48,8 @@ func _affix_row(affix: EnemyAffix, color: Color) -> PanelContainer:
 	head.add_child(ModifierWiki._text(affix.display_name, 16, color.lightened(0.25)))
 	if affix.has_aura:
 		head.add_child(ModifierWiki._text("   Aura, %dm" % roundi(affix.aura_radius), 13, AetherStyle.GOLD))
-	if affix.item_rarity_bonus > 0.0 or affix.item_quantity_bonus > 0.0:
-		head.add_child(ModifierWiki._text("   +%d%% Item Rarity, +%d%% Item Quantity" % [roundi(affix.item_rarity_bonus), roundi(affix.item_quantity_bonus)], 12, ModifierWiki.MUTED))
+	if affix.item_rarity_bonus > 0.0:
+		head.add_child(ModifierWiki._text("   +%d%% Item Rarity" % roundi(affix.item_rarity_bonus), 12, ModifierWiki.MUTED))
 	var text := ModifierWiki._text(affix.description, 13, AetherStyle.TEXT)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(WIDTH - 40.0, 0)

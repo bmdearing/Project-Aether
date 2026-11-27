@@ -19,7 +19,8 @@ class_name ItemRoller
 ## EquipmentComponent.compute_stat_bonuses().
 ##
 ## loot_rarity_multiplier is the kill's total Item Rarity (Loot.multipliers():
-## gear, Figment and enemy affixes). Item Quantity sets how many drop rolls
+## gear, Figment and enemy affixes): rarity, modifier tiers and quality. Item
+## Quantity (Figment mods only) sets how many drop rolls
 ## a kill gets instead (Enemy._maybe_drop_loot()).
 
 const BASE_ITEM_DIRS := [
@@ -33,7 +34,11 @@ const BASE_ITEM_DIRS := [
 ## Infusion Grenades are retired: their bases stay so old saves load, but they never roll or show in the Wiki.
 const EXCLUDED_ITEM_TYPES := ["infusion_grenade"]
 ## Retired single bases (no base line), matched on item_id. Kept so old saves and Unique bases load.
-const EXCLUDED_BASE_IDS := ["iron_ring", "swift_ring", "ward_ring"]
+## tarnished_ring (+4 Agility) was the weakest accessory by far: pure vendor fodder.
+const EXCLUDED_BASE_IDS := ["iron_ring", "swift_ring", "ward_ring", "tarnished_ring"]
+## The untiered starter weapons and armour (Worn Dagger, Battered Helm...)
+## stop dropping past this item level; their tiered lines replace them.
+const STARTER_DROP_MAX_LEVEL := 12
 
 static func _is_excluded_line(base_line_id: String) -> bool:
 	for excluded in EXCLUDED_ITEM_TYPES:
@@ -138,10 +143,10 @@ const AFFIX_POOL := [
 	{"stat_key": "debuff_effectiveness", "tier1_min": 8.0, "tier1_max": 12.0, "desc": "+%d%% Debuff Effectiveness", "applies_to": ["armor", "item"], "slots": [0, 9], "brand_tags": ["skills"], "no_roll": true},
 	# Stamina no longer rolls; kept so items that already have it still read.
 	{"stat_key": "stamina", "tier1_min": 20.0, "tier1_max": 25.0, "desc": "+%d Stamina", "applies_to": ["armor", "item"], "slots": [1, 3, 10], "brand_tags": [], "no_roll": true},
-	# Loot: Item Rarity on helmets, boots and jewellery, Quantity on accessories.
-	# Magic Find (0.5% Quantity + 2% Rarity per point, Loot.gd) no longer rolls.
-	{"stat_key": "item_rarity", "tier1_min": 14.0, "tier1_max": 20.0, "desc": "%d%% increased Item Rarity", "applies_to": ["armor", "item"], "slots": [0, 3, 9, 11], "brand_tags": []},
-	{"stat_key": "item_quantity", "tier1_min": 4.0, "tier1_max": 6.0, "desc": "%d%% increased Item Quantity", "applies_to": ["item"], "slots": [9, 10, 11], "brand_tags": []},
+	# Loot: Item Rarity on helmets, boots and jewellery. Item Quantity only comes
+	# from Figment mods; old gear Quantity and Magic Find count as Rarity (Loot.gd).
+	{"stat_key": "item_rarity", "tier1_min": 14.0, "tier1_max": 20.0, "desc": "%d%% increased Item Rarity", "applies_to": ["armor", "item"], "slots": [0, 3, 9, 10, 11], "brand_tags": []},
+	{"stat_key": "item_quantity", "tier1_min": 4.0, "tier1_max": 6.0, "desc": "%d%% increased Item Quantity", "applies_to": ["item"], "slots": [9, 10, 11], "brand_tags": [], "no_roll": true},
 	{"stat_key": "magic_find", "tier1_min": 8.0, "tier1_max": 12.0, "desc": "+%d Magic Find", "applies_to": ["armor", "item"], "slots": [0, 1, 2, 3, 9, 10, 11], "brand_tags": [], "no_roll": true},
 
 	# Ailment Build Mod Pool. Chance and duration roll by family (below); the
@@ -406,7 +411,7 @@ static func roll(power_level: int = 1, loot_rarity_multiplier: float = 1.0, base
 	# Explicits are rolled fresh; the base's implicits stay.
 	item.affixes = item.affixes.filter(func(a: ItemAffix): return a.is_implicit)
 	if item is Weapon:
-		_roll_weapon_affixes(item as Weapon, affix_count, power_level)
+		_roll_weapon_affixes(item as Weapon, affix_count, power_level, loot_rarity_multiplier)
 	else:
 		# Prefix/suffix by stat, as Orbs classify it, within the rarity's limits.
 		var pool := _pool_for(item)
@@ -425,7 +430,7 @@ static func roll(power_level: int = 1, loot_rarity_multiplier: float = 1.0, base
 				entries.append(entry)
 		for i in entries.size():
 			var entry: Dictionary = entries[i]
-			var rolled := roll_tier_range(entry["stat_key"], entry_tiers(entry, item.equip_slot).x, entry_tiers(entry, item.equip_slot).y, power_level)
+			var rolled := roll_tier_range(entry["stat_key"], entry_tiers(entry, item.equip_slot).x, entry_tiers(entry, item.equip_slot).y, power_level, TOP_TIER_LEVEL, loot_rarity_multiplier)
 			var rolled_tier: int = rolled["tier"]
 			var value_range := Vector2(rolled["min"], rolled["max"])
 			var value := roll_value(entry["stat_key"], value_range)
@@ -438,6 +443,10 @@ static func roll(power_level: int = 1, loot_rarity_multiplier: float = 1.0, base
 			affix.description = "%s (Tier %d)" % [describe_value(entry["desc"], entry["stat_key"], value), rolled_tier]
 			affix.is_prefix = not GearModifierPool._is_suffix(entry["stat_key"])
 			item.affixes.append(affix)
+
+	# Item Rarity also rolls drop quality on weapons, armour and shields.
+	if item is Weapon or item is Armor or item is Shield:
+		item.quality = maxi(item.quality, Loot.roll_quality(loot_rarity_multiplier))
 
 	# An empty eligible pool (low power_level, narrow base) can still leave
 	# nothing rolled - such an item is Common, not a mod-less Uncommon/Rare.
@@ -524,15 +533,20 @@ static func top_level_of(source: ItemAffix) -> int:
 	return source.min_item_level if source.min_item_level > 1 else TOP_TIER_LEVEL
 
 ## A tier the level allows, weighted by GEAR_TIER_WEIGHTS (better tiers rarer).
-static func _roll_tier(power_level: int, top_level: int = TOP_TIER_LEVEL) -> int:
+## rarity: Item Rarity, which tilts the weights toward the better tiers
+## (Loot.tier_weight_scale()).
+static func _roll_tier(power_level: int, top_level: int = TOP_TIER_LEVEL, rarity: float = 1.0) -> int:
 	var best := best_tier_for_level(power_level, TIER_COUNT, top_level)
-	var total := 0
+	var weights := {}
+	var total := 0.0
 	for t in range(best, TIER_COUNT + 1):
-		total += Constants.GEAR_TIER_WEIGHTS[t - 1]
-	var pick := randi() % maxi(total, 1)
-	for t in range(best, TIER_COUNT + 1):
-		pick -= Constants.GEAR_TIER_WEIGHTS[t - 1]
-		if pick < 0:
+		var closeness := float(TIER_COUNT - t) / float(maxi(TIER_COUNT - best, 1))
+		weights[t] = Constants.GEAR_TIER_WEIGHTS[t - 1] * Loot.tier_weight_scale(rarity, closeness)
+		total += weights[t]
+	var pick := randf() * total
+	for t: int in weights:
+		pick -= weights[t]
+		if pick < 0.0:
 			return t
 	return TIER_COUNT
 
@@ -608,29 +622,36 @@ static func levelled_tiers_for(stat_key: String, level: int) -> Array:
 	return levelled_table(stat_key).filter(func(row): return row[0] <= level)
 
 ## {"tier", "min", "max"} rolled from the table; the best allowed tier is the
-## rarest (weights 1, 2, 3... down the allowed rows).
-static func roll_levelled_tier(stat_key: String, level: int) -> Dictionary:
+## rarest (weights 1, 2, 3... down the allowed rows), tilted toward the best
+## by Item Rarity (Loot.tier_weight_scale()).
+static func roll_levelled_tier(stat_key: String, level: int, rarity: float = 1.0) -> Dictionary:
 	var table := levelled_table(stat_key)
 	var rows := levelled_tiers_for(stat_key, level)
 	if rows.is_empty():
 		rows = [table[-1]]
-	var total := rows.size() * (rows.size() + 1) / 2
-	var pick := randi() % total
+	var weights: Array[float] = []
+	var total := 0.0
 	for i in rows.size():
-		pick -= i + 1
-		if pick < 0:
+		var closeness := float(rows.size() - 1 - i) / float(maxi(rows.size() - 1, 1))
+		weights.append((i + 1) * Loot.tier_weight_scale(rarity, closeness))
+		total += weights[i]
+	var pick := randf() * total
+	for i in rows.size():
+		pick -= weights[i]
+		if pick < 0.0:
 			return {"tier": table.find(rows[i]) + 1, "min": rows[i][1], "max": rows[i][2]}
 	var last: Array = rows[-1]
 	return {"tier": table.find(last) + 1, "min": last[1], "max": last[2]}
 
 ## {"tier", "min", "max"} for one roll of a modifier at power_level: its own
 ## tier table if it has one, else a gated tier of Tier 1 x TIER_DECAY.
-static func roll_tier_range(stat_key: String, tier1_min: float, tier1_max: float, power_level: int, top_level: int = TOP_TIER_LEVEL) -> Dictionary:
+## rarity: the drop's Item Rarity (1.0 for crafts and vendors).
+static func roll_tier_range(stat_key: String, tier1_min: float, tier1_max: float, power_level: int, top_level: int = TOP_TIER_LEVEL, rarity: float = 1.0) -> Dictionary:
 	if has_levelled_tiers(stat_key):
-		var rolled := roll_levelled_tier(stat_key, power_level)
+		var rolled := roll_levelled_tier(stat_key, power_level, rarity)
 		var lr := _scaled(stat_key, Vector2(rolled["min"], rolled["max"]))
 		return {"tier": rolled["tier"], "min": lr.x, "max": lr.y}
-	var tier := _roll_tier(power_level, top_level)
+	var tier := _roll_tier(power_level, top_level, rarity)
 	var r := _scaled(stat_key, _tier_range(tier1_min, tier1_max, tier))
 	return {"tier": tier, "min": r.x, "max": r.y}
 
@@ -804,7 +825,7 @@ static func _eligible_weapon_affixes(weapon: Weapon, power_level: int, want_pref
 ## prefixes, 0-3 suffixes" per the brief) - alternating so an uneven count
 ## favors prefixes first, then falls back to whichever pool still has
 ## eligible, unused entries if the other runs dry.
-static func _roll_weapon_affixes(weapon: Weapon, affix_count: int, power_level: int) -> void:
+static func _roll_weapon_affixes(weapon: Weapon, affix_count: int, power_level: int, rarity: float = 1.0) -> void:
 	var is_offered := func(a: ItemAffix) -> bool: return randf() < RARE_WEAPON_MODIFIERS.get(a.stat_key, 1.0)
 	var prefix_pool := _eligible_weapon_affixes(weapon, power_level, true).filter(is_offered)
 	var suffix_pool := _eligible_weapon_affixes(weapon, power_level, false).filter(is_offered)
@@ -826,7 +847,7 @@ static func _roll_weapon_affixes(weapon: Weapon, affix_count: int, power_level: 
 		picked.append_array(_take_distinct(suffix_pool, mini(Item.MAX_SUFFIXES - suffixes.size(), affix_count - picked.size()), used))
 
 	for source in picked:
-		var rolled := roll_tier_range(source.stat_key, source.value_min, source.value_max, power_level, top_level_of(source))
+		var rolled := roll_tier_range(source.stat_key, source.value_min, source.value_max, power_level, top_level_of(source), rarity)
 		var rolled_tier: int = rolled["tier"]
 		var value_range := Vector2(rolled["min"], rolled["max"])
 		var value := roll_value(source.stat_key, value_range)
@@ -875,7 +896,8 @@ static func _pick_base_item(target_item_level: int, base_filter: Callable = Call
 			continue
 		var line_id: String = meta["base_line_id"]
 		if line_id == "":
-			pool.append(path)
+			if not (meta["starter"] and target_item_level > STARTER_DROP_MAX_LEVEL):
+				pool.append(path)
 			continue
 		var current: Dictionary = best_per_line.get(line_id, {})
 		if current.is_empty() or item_level > int(current["item_level"]):
@@ -900,7 +922,8 @@ static func _build_candidate_meta_cache() -> void:
 				var path: String = dir_path + file_name
 				var item := load(path) as Item
 				if item and not _is_excluded_line(item.base_line_id) and not EXCLUDED_BASE_IDS.has(item.item_id):
-					_candidate_meta_cache[path] = {"item_level": item.item_level, "base_line_id": item.base_line_id, "item_type": String(item.get_item_type()), "equip_slot": item.equip_slot}
+					_candidate_meta_cache[path] = {"item_level": item.item_level, "base_line_id": item.base_line_id, "item_type": String(item.get_item_type()), "equip_slot": item.equip_slot,
+						"starter": item.base_line_id == "" and dir_path != "res://data/items/instances/"}
 			file_name = dir.get_next().trim_suffix(".remap")
 		dir.list_dir_end()
 
