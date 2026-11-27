@@ -3,7 +3,8 @@ extends SceneTree
 ## flagstone sheet (floor_*), an ashlar wall sheet (wall_*), a plain
 ## dressed-stone sheet for curbs (trim_*), a close-up grit normal (detail_*),
 ## and floor decals (grime, cracks, a rune inlay). The floor and wall sheets
-## also get a height map for the shader's parallax. Run from the project root:
+## also get a height map for the shader's parallax. Kits of type "forest"
+## bake grass, dirt and rock instead (forest_gen.gd). Run from the project root:
 ##   Godot --headless --path . --script res://tools/floor_kit/bake_floor_kit.gd [kit] [size]
 ## then `Godot --headless --path . --import`.
 
@@ -20,6 +21,27 @@ const KITS := {
 		"wall_metres": 4.0, "courses": [0.5, 0.6, 0.7], "block_length": Vector2(0.75, 1.7),
 		"moss": Color(0.07, 0.085, 0.07),
 	},
+	# Forest kits (forest_gen.gd): grass floor, dirt patches, ridge rock.
+	"meadow": {
+		"type": "forest", "seed": 51,
+		"soil": Color(0.045, 0.032, 0.018), "grass_dark": Color(0.012, 0.045, 0.008),
+		"grass": Color(0.03, 0.12, 0.014), "grass_tip": Color(0.1, 0.2, 0.03), "dry": Color(0.2, 0.17, 0.06),
+		"leaf": [Color(0.12, 0.1, 0.03), Color(0.16, 0.09, 0.03), Color(0.06, 0.08, 0.02)],
+		"pebble": Color(0.13, 0.12, 0.105), "rock": Color(0.12, 0.11, 0.1), "rock_warm": Color(0.16, 0.13, 0.095),
+		"lichen": Color(0.2, 0.21, 0.14), "moss": Color(0.035, 0.07, 0.015),
+		"grass_density": 1.0, "dry_amount": 0.25, "litter": 120,
+		"grass_metres": 4.0, "dirt_metres": 4.0, "rock_metres": 6.0,
+	},
+	"autumn": {
+		"type": "forest", "seed": 52,
+		"soil": Color(0.05, 0.032, 0.016), "grass_dark": Color(0.03, 0.04, 0.008),
+		"grass": Color(0.075, 0.1, 0.02), "grass_tip": Color(0.24, 0.2, 0.05), "dry": Color(0.3, 0.19, 0.06),
+		"leaf": [Color(0.42, 0.16, 0.03), Color(0.5, 0.3, 0.04), Color(0.25, 0.07, 0.02), Color(0.3, 0.22, 0.05)],
+		"pebble": Color(0.13, 0.12, 0.105), "rock": Color(0.12, 0.11, 0.1), "rock_warm": Color(0.17, 0.13, 0.09),
+		"lichen": Color(0.24, 0.22, 0.13), "moss": Color(0.06, 0.07, 0.015),
+		"grass_density": 0.85, "dry_amount": 0.5, "litter": 900,
+		"grass_metres": 4.0, "dirt_metres": 4.0, "rock_metres": 6.0,
+	},
 }
 
 var S := 2048
@@ -34,6 +56,11 @@ func _init() -> void:
 	kit = KITS[kit_id]
 	var dir := OUT + kit_id + "/"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	if kit.get("type", "dungeon") == "forest":
+		preload("res://tools/floor_kit/forest_gen.gd").new(self).bake(dir)
+		print("BAKE_DONE")
+		quit()
+		return
 	var t := Time.get_ticks_msec()
 	_flagstones(dir)
 	print("floor %d ms" % (Time.get_ticks_msec() - t))
@@ -103,6 +130,17 @@ func _height_image(h: PackedFloat32Array, size: int) -> Image:
 	for i in h.size():
 		bytes[i] = int((h[i] - lo) * k)
 	return Image.create_from_data(size, size, false, Image.FORMAT_L8, bytes)
+
+## Linear colours as an sRGB 8-bit image.
+func _rgb_image(cols: PackedColorArray, size: int) -> Image:
+	var bytes := PackedByteArray()
+	bytes.resize(cols.size() * 3)
+	for i in cols.size():
+		var c := cols[i].linear_to_srgb()
+		bytes[i * 3] = int(clampf(c.r, 0.0, 1.0) * 255.0)
+		bytes[i * 3 + 1] = int(clampf(c.g, 0.0, 1.0) * 255.0)
+		bytes[i * 3 + 2] = int(clampf(c.b, 0.0, 1.0) * 255.0)
+	return Image.create_from_data(size, size, false, Image.FORMAT_RGB8, bytes)
 
 func _save(img: Image, path: String) -> void:
 	img.save_png(ProjectSettings.globalize_path(path))

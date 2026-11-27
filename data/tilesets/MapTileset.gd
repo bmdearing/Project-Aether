@@ -121,6 +121,10 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var patch_normal: Texture2D
 @export var patch_orm: Texture2D
 @export var patch_wide: bool = true
+## A baked kit patch sheet (seamless, patch_sheet_metres square); its edges
+## follow the floor's height map.
+@export var patch_seamless: bool = false
+@export var patch_sheet_metres: float = 4.0
 @export_range(0.0, 1.0) var patch_amount: float = 0.0
 @export var floor_tint: Color = Color.WHITE
 
@@ -304,6 +308,9 @@ func make_floor_material() -> ShaderMaterial:
 		mat.set_shader_parameter("orm_b", patch_orm)
 		mat.set_shader_parameter("wide_b", patch_wide)
 		mat.set_shader_parameter("b_amount", patch_amount)
+		if patch_seamless:
+			mat.set_shader_parameter("seamless_b", true)
+			mat.set_shader_parameter("sheet_metres_b", patch_sheet_metres)
 	_apply_pits(mat, floor_pit_amount)
 	return mat
 
@@ -319,7 +326,7 @@ func make_wall_material() -> ShaderMaterial:
 func _set_seamless(mat: ShaderMaterial, metres: float, height: Texture2D) -> void:
 	mat.set_shader_parameter("seamless_a", true)
 	mat.set_shader_parameter("sheet_metres", metres)
-	if height and parallax_depth > 0.0:
+	if height:
 		mat.set_shader_parameter("height_a", height)
 		mat.set_shader_parameter("parallax_depth", parallax_depth)
 

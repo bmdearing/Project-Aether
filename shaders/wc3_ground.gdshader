@@ -32,6 +32,10 @@ uniform sampler2D orm_b : hint_default_white, filter_linear_mipmap_anisotropic, 
 uniform bool wide_b = true;
 uniform float b_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float b_patch_size = 9.0;
+// Seamless patch sheet (a baked kit) covering sheet_metres_b. Its edges follow
+// layer A's height map, so tall grass pokes into the dirt instead of fading.
+uniform bool seamless_b = false;
+uniform float sheet_metres_b = 4.0;
 
 uniform float tile_size = 2.3;   // metres per WC3 terrain cell (128 units at the units' 0.018 scale)
 uniform bool wall_mode = false;
@@ -113,7 +117,8 @@ void fragment() {
 	vec3 axis_b = vec3(0.0, 0.0, -1.0);
 	if (wall_mode) {
 		vec3 n = abs(world_normal);
-		if (n.y > 0.5) {
+		// Baked sheets have strata, so only near-flat tops take the top-down projection.
+		if (n.y > (seamless_a ? 0.85 : 0.5)) {
 			uv = world_pos.xz;  // wall tops
 		} else if (n.x > n.z) {
 			uv = world_pos.zy * vec2(1.0, -1.0);
@@ -156,10 +161,21 @@ void fragment() {
 
 	if (b_amount > 0.0) {
 		vec2 patch_p = (wall_mode ? uv * tile_size : world_pos.xz) / b_patch_size;
-		float mask = smoothstep(1.0 - b_amount - 0.08, 1.0 - b_amount + 0.08, value_noise(patch_p));
+		float edge = seamless_b ? 0.2 : 0.08;
+		float mask = smoothstep(1.0 - b_amount - edge, 1.0 - b_amount + edge, value_noise(patch_p) + (seamless_b ? value_noise(patch_p * 5.3) * 0.12 - 0.06 : 0.0));
+		if (seamless_b && mask > 0.0 && mask < 1.0) {
+			float ha = textureGrad(height_a, ua, dx * size_a, dy * size_a).r;
+			mask = smoothstep(0.35, 0.65, mask * 1.6 - ha * 0.6);
+		}
 		if (mask > 0.0) {
 			vec2 size_b;
-			vec2 ub = atlas_uv(uv, wide_b, 17.0, size_b);
+			vec2 ub;
+			if (seamless_b) {
+				ub = fract(uv * tile_size / sheet_metres_b);
+				size_b = vec2(tile_size / sheet_metres_b);
+			} else {
+				ub = atlas_uv(uv, wide_b, 17.0, size_b);
+			}
 			col = mix(col, textureGrad(albedo_b, ub, dx * size_b, dy * size_b).rgb, mask);
 			nrm = mix(nrm, textureGrad(normal_b, ub, dx * size_b, dy * size_b).rgb, mask);
 			orm = mix(orm, textureGrad(orm_b, ub, dx * size_b, dy * size_b).rgb, mask);
