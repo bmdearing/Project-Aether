@@ -109,12 +109,32 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var floor_normal: Texture2D
 @export var floor_orm: Texture2D
 @export var floor_wide: bool = true          # 2048 sheet with 16 variants; false = 1024 transition sheet
+## A baked floor kit sheet (tools/floor_kit): one seamless texture covering
+## floor_sheet_metres, instead of a WC3 atlas. floor_wide is ignored then.
+@export var floor_seamless: bool = false
+@export var floor_sheet_metres: float = 8.0
+## Broad light/dark drifts across the ground, hiding where a sheet repeats.
+@export_range(0.0, 1.0) var ground_drift: float = 0.0
 @export var patch_albedo: Texture2D          # optional second ground blended in as patches
 @export var patch_normal: Texture2D
 @export var patch_orm: Texture2D
 @export var patch_wide: bool = true
 @export_range(0.0, 1.0) var patch_amount: float = 0.0
 @export var floor_tint: Color = Color.WHITE
+
+@export_group("Floor kit")
+## Dressed-stone blocks along the foot of every wall and pillar, and a lip on
+## raised floors (FloorKitBuilder). 0 height = none.
+@export var skirting_height: float = 0.0
+@export var trim_albedo: Texture2D
+@export var trim_normal: Texture2D
+@export var trim_orm: Texture2D
+## Folder of baked floor decals (grime_N_albedo, crack_N_albedo/normal,
+## rune_albedo/normal/emission); "" for none.
+@export var decal_dir: String = ""
+@export var decals_per_room: Vector2i = Vector2i(5, 9)
+## Share of ordinary rooms with an engraved rune ring in the middle.
+@export_range(0.0, 1.0) var rune_chance: float = 0.0
 
 @export_group("Walls")
 @export var wall_albedo: Texture2D
@@ -261,6 +281,10 @@ static func random_id() -> String:
 
 func make_floor_material() -> ShaderMaterial:
 	var mat := _ground_material(floor_albedo, floor_normal, floor_orm, floor_wide, floor_tint)
+	if floor_seamless:
+		mat.set_shader_parameter("seamless_a", true)
+		mat.set_shader_parameter("sheet_metres", floor_sheet_metres)
+	mat.set_shader_parameter("drift_amount", ground_drift)
 	if patch_albedo and patch_amount > 0.0:
 		mat.set_shader_parameter("albedo_b", patch_albedo)
 		mat.set_shader_parameter("normal_b", patch_normal)

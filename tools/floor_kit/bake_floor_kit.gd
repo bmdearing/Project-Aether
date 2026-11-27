@@ -1,0 +1,411 @@
+extends SceneTree
+## Bakes a family floor kit into assets/textures/floor_kit/<kit>/: a seamless
+## flagstone sheet (floor_*), a plain dressed-stone sheet for curbs (trim_*),
+## and floor decals (grime, cracks, a rune inlay). Run from the project root:
+##   Godot --headless --path . --script res://tools/floor_kit/bake_floor_kit.gd [kit] [size]
+## then `Godot --headless --path . --import`.
+
+const OUT := "res://assets/textures/floor_kit/"
+
+## Per-kit palette and stone layout. sheet_metres must match the style's
+## floor_sheet_metres so stones come out the intended size.
+const KITS := {
+	"undercroft": {
+		"stone": Color(0.15, 0.158, 0.185), "warm": Color(0.19, 0.172, 0.15),
+		"grout": Color(0.03, 0.03, 0.034), "grime": Color(0.035, 0.04, 0.05),
+		"rune_glow": Color(0.45, 0.65, 1.0),
+		"stones_across": 8, "sheet_metres": 8.0, "seed": 31,
+	},
+}
+
+var S := 2048
+var kit: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
+
+func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	var kit_id: String = args[0] if args.size() > 0 else "undercroft"
+	if args.size() > 1:
+		S = int(args[1])
+	kit = KITS[kit_id]
+	var dir := OUT + kit_id + "/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var t := Time.get_ticks_msec()
+	_flagstones(dir)
+	print("floor %d ms" % (Time.get_ticks_msec() - t))
+	t = Time.get_ticks_msec()
+	_trim(dir)
+	print("trim %d ms" % (Time.get_ticks_msec() - t))
+	t = Time.get_ticks_msec()
+	for n in 2:
+		_grime(dir, n)
+		_crack(dir, n)
+	_rune(dir)
+	print("decals %d ms" % (Time.get_ticks_msec() - t))
+	print("BAKE_DONE")
+	quit()
+
+# --- helpers ---------------------------------------------------------------
+
+## Seamless noise over a `size` square, as floats 0..1.
+func _seamless(size: int, seed: int, freq: float, octaves: int, type: FastNoiseLite.NoiseType = FastNoiseLite.TYPE_SIMPLEX_SMOOTH, cell_return: FastNoiseLite.CellularReturnType = FastNoiseLite.RETURN_DISTANCE) -> PackedFloat32Array:
+	var n := FastNoiseLite.new()
+	n.seed = seed
+	n.noise_type = type
+	n.frequency = freq
+	n.fractal_type = FastNoiseLite.FRACTAL_FBM if octaves > 1 else FastNoiseLite.FRACTAL_NONE
+	n.fractal_octaves = octaves
+	n.cellular_return_type = cell_return
+	var img := n.get_seamless_image(size, size, false, false, 0.15, true)
+	img.convert(Image.FORMAT_RF)
+	var data := img.get_data().to_float32_array()
+	return data
+
+## Tangent-space normal map (OpenGL convention) from a wrapping height field.
+## `depth` is metres per height unit, `texel` metres per pixel.
+func _normals(h: PackedFloat32Array, size: int, depth: float, texel: float, wrap: bool) -> Image:
+	var bytes := PackedByteArray()
+	bytes.resize(size * size * 3)
+	var k := depth / (2.0 * texel)
+	for y in size:
+		var yu := (y - 1 + size) % size if wrap else maxi(y - 1, 0)
+		var yd := (y + 1) % size if wrap else mini(y + 1, size - 1)
+		for x in size:
+			var xl := (x - 1 + size) % size if wrap else maxi(x - 1, 0)
+			var xr := (x + 1) % size if wrap else mini(x + 1, size - 1)
+			var dx := (h[y * size + xr] - h[y * size + xl]) * k
+			var dy := (h[yd * size + x] - h[yu * size + x]) * k
+			var n := Vector3(-dx, dy, 1.0).normalized()
+			var i := (y * size + x) * 3
+			bytes[i] = int(clampf(n.x * 0.5 + 0.5, 0.0, 1.0) * 255.0)
+			bytes[i + 1] = int(clampf(n.y * 0.5 + 0.5, 0.0, 1.0) * 255.0)
+			bytes[i + 2] = int(clampf(n.z * 0.5 + 0.5, 0.0, 1.0) * 255.0)
+	return Image.create_from_data(size, size, false, Image.FORMAT_RGB8, bytes)
+
+func _save(img: Image, path: String) -> void:
+	img.save_png(ProjectSettings.globalize_path(path))
+
+# --- flagstones ------------------------------------------------------------
+
+## Irregular flagstones from a wrapping power diagram: one jittered site per
+## grid cell with a random weight, so stone sizes vary and the sheet tiles.
+func _flagstones(dir: String) -> void:
+	_rng.seed = int(kit.seed)
+	var g: int = kit.stones_across
+	var metres: float = kit.sheet_metres
+	var sites := PackedVector2Array()
+	var weights := PackedFloat32Array()
+	var r1 := PackedFloat32Array()
+	var r2 := PackedFloat32Array()
+	var r3 := PackedFloat32Array()
+	var tilt := PackedVector2Array()
+	for cy in g:
+		for cx in g:
+			sites.append(Vector2(cx + 0.5 + _rng.randf_range(-0.32, 0.32), cy + 0.5 + _rng.randf_range(-0.32, 0.32)))
+			weights.append(_rng.randf_range(0.0, 0.16))
+			r1.append(_rng.randf())
+			r2.append(_rng.randf())
+			r3.append(_rng.randf())
+			tilt.append(Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)) * 0.07)
+
+	var count := S * S
+	var ids := PackedInt32Array()
+	ids.resize(count)
+	var edge := PackedFloat32Array()
+	edge.resize(count)
+	var rel := PackedVector2Array()
+	rel.resize(count)
+	var warp_x := _seamless(S, 1, 0.0025, 2)
+	var warp_y := _seamless(S, 2, 0.0025, 2)
+	var rag_x := _seamless(S, 3, 0.018, 2)
+	var rag_y := _seamless(S, 4, 0.018, 2)
+	var cell_m := metres / g
+	var cand_pos := PackedVector2Array()
+	cand_pos.resize(9)
+	var cand_id := PackedInt32Array()
+	cand_id.resize(9)
+	for y in S:
+		for x in S:
+			var wi := y * S + x
+			# Warped lookup: stone edges wander instead of running dead straight.
+			var p := Vector2((x + 0.5) / S * g + (warp_x[wi] - 0.5) * 0.3 + (rag_x[wi] - 0.5) * 0.03, (y + 0.5) / S * g + (warp_y[wi] - 0.5) * 0.3 + (rag_y[wi] - 0.5) * 0.03)
+			var cx := int(floorf(p.x))
+			var cy := int(floorf(p.y))
+			var best := 0
+			var best_d := INF
+			var c := 0
+			for dy in range(-1, 2):
+				var ny := cy + dy
+				var wy := posmod(ny, g)
+				for dx in range(-1, 2):
+					var nx := cx + dx
+					var wx := posmod(nx, g)
+					var idx := wy * g + wx
+					var s := sites[idx] + Vector2(nx - wx, ny - wy)
+					cand_pos[c] = s
+					cand_id[c] = idx
+					var d := p.distance_squared_to(s) - weights[idx]
+					if d < best_d:
+						best_d = d
+						best = c
+					c += 1
+			var sa := cand_pos[best]
+			var e := INF
+			for k in 9:
+				if k == best:
+					continue
+				var sb := cand_pos[k]
+				var span := sa.distance_to(sb)
+				var pb := p.distance_squared_to(sb) - weights[cand_id[k]]
+				e = minf(e, (pb - best_d) / (2.0 * span))
+			var i := y * S + x
+			ids[i] = cand_id[best]
+			edge[i] = e * cell_m
+			rel[i] = (p - sa) * cell_m
+
+	var fine := _seamless(S, 11, 0.045, 5)
+	var mid := _seamless(S, 12, 0.008, 4)
+	var large := _seamless(S, 13, 0.0016, 3)
+	var crack_line := _seamless(S, 14, 0.0022, 2)
+	var crack_break := _seamless(S, 15, 0.006, 2)
+	var grout_w := _seamless(S, 16, 0.01, 2)
+	var pits := _seamless(S, 17, 0.06, 1, FastNoiseLite.TYPE_CELLULAR, FastNoiseLite.RETURN_DISTANCE)
+
+	var stone: Color = kit.stone
+	var warm: Color = kit.warm
+	var grout_col: Color = kit.grout
+	var height := PackedFloat32Array()
+	height.resize(count)
+	var albedo := PackedByteArray()
+	albedo.resize(count * 3)
+	var orm := PackedByteArray()
+	orm.resize(count * 3)
+	for i in count:
+		var id := ids[i]
+		var e := edge[i]
+		var f := fine[i]
+		var m := mid[i]
+		# Joints open and close along their length; some are packed with dirt.
+		var gw := 0.004 + 0.02 * grout_w[i] * grout_w[i]
+		var t := clampf((e - gw) / (0.03 + 0.03 * m), 0.0, 1.0)
+		var shoulder := t * (2.0 - t)
+		# Chipped arrises: rough noise bites into the bevel.
+		if t < 1.0 and f > 0.6:
+			shoulder *= 1.0 - minf((f - 0.6) * 2.2, 1.0) * (1.0 - t)
+		# Hairline cracks: a contour of warped noise, broken up, on some stones.
+		var crack := 0.0
+		if r3[id] < 0.4 and e > gw + 0.05:
+			var c := absf(crack_line[i] - 0.5)
+			crack = (1.0 - smoothstep(0.002, 0.007, c)) * smoothstep(0.45, 0.6, crack_break[i])
+		var pit := 1.0 - smoothstep(0.0, 0.06, pits[i])
+		var h := shoulder * (0.8 + 0.2 * r1[id] + rel[i].dot(tilt[id])) + (f - 0.5) * 0.14 * shoulder + (m - 0.5) * 0.08 - crack * 0.4 - pit * 0.12 * shoulder
+		h += (1.0 - shoulder) * f * 0.08
+		height[i] = h
+
+		var col := stone.lerp(warm, r2[id] * 0.5) * (0.75 + 0.5 * r1[id])
+		col *= 0.8 + 0.4 * m
+		col *= 0.9 + 0.2 * f
+		col *= 1.0 - pit * 0.35
+		col *= lerpf(0.55, 1.0, smoothstep(0.0, 0.1 + 0.08 * f, e - gw))  # grime gathers at the edges
+		var damp := smoothstep(0.62, 0.74, large[i])
+		col *= 1.0 - damp * 0.3
+		# Worn paths: broad lighter areas where feet polish the tops.
+		col *= 1.0 + smoothstep(0.55, 0.3, large[i]) * 0.12 * shoulder
+		var dirt := grout_col.lerp(warm * 0.5, f * 0.6)
+		col = col.lerp(dirt, 1.0 - shoulder)
+		col *= 1.0 - crack * 0.7
+		col = col.linear_to_srgb()
+		var o := i * 3
+		albedo[o] = int(clampf(col.r, 0.0, 1.0) * 255.0)
+		albedo[o + 1] = int(clampf(col.g, 0.0, 1.0) * 255.0)
+		albedo[o + 2] = int(clampf(col.b, 0.0, 1.0) * 255.0)
+		var ao := lerpf(0.3, 1.0, shoulder) * (1.0 - crack * 0.5) * (1.0 - pit * 0.3)
+		var rough := 0.88 - damp * 0.3 + (1.0 - shoulder) * 0.07 - smoothstep(0.55, 0.3, large[i]) * 0.12
+		orm[o] = int(clampf(ao, 0.0, 1.0) * 255.0)
+		orm[o + 1] = int(clampf(rough, 0.0, 1.0) * 255.0)
+		orm[o + 2] = 0
+
+	var alb := Image.create_from_data(S, S, false, Image.FORMAT_RGB8, albedo)
+	_save(alb, dir + "floor_albedo.png")
+	_save(_normals(height, S, 0.018, metres / S, true), dir + "floor_normal.png")
+	_save(Image.create_from_data(S, S, false, Image.FORMAT_RGB8, orm), dir + "floor_orm.png")
+
+func _to_srgb(img: Image) -> void:
+	var data := img.get_data()
+	var lut := PackedByteArray()
+	lut.resize(256)
+	for v in 256:
+		lut[v] = int(clampf(Color(v / 255.0, 0, 0).linear_to_srgb().r, 0.0, 1.0) * 255.0)
+	for i in data.size():
+		data[i] = lut[data[i]]
+	img.set_data(img.get_width(), img.get_height(), false, img.get_format(), data)
+
+# --- curb stone ------------------------------------------------------------
+
+## Dressed stone with no joints (the curb blocks are separate meshes), tiling.
+func _trim(dir: String) -> void:
+	var size := S / 2
+	var fine := _seamless(size, 21, 0.09, 5)
+	var mid := _seamless(size, 22, 0.012, 4)
+	var pits := _seamless(size, 23, 0.05, 1, FastNoiseLite.TYPE_CELLULAR, FastNoiseLite.RETURN_DISTANCE)
+	var stone: Color = kit.stone
+	var warm: Color = kit.warm
+	var count := size * size
+	var height := PackedFloat32Array()
+	height.resize(count)
+	var albedo := PackedByteArray()
+	albedo.resize(count * 3)
+	var orm := PackedByteArray()
+	orm.resize(count * 3)
+	for i in count:
+		var pit := 1.0 - smoothstep(0.0, 0.09, pits[i])
+		height[i] = fine[i] * 0.5 + mid[i] * 0.3 - pit * 0.5
+		var col := stone.lerp(warm, mid[i] * 0.3) * (0.95 + 0.25 * mid[i]) * (0.9 + 0.2 * fine[i]) * (1.0 - pit * 0.45)
+		col = col.linear_to_srgb()
+		var o := i * 3
+		albedo[o] = int(clampf(col.r, 0.0, 1.0) * 255.0)
+		albedo[o + 1] = int(clampf(col.g, 0.0, 1.0) * 255.0)
+		albedo[o + 2] = int(clampf(col.b, 0.0, 1.0) * 255.0)
+		orm[o] = int((1.0 - pit * 0.5) * 255.0)
+		orm[o + 1] = int(0.85 * 255.0)
+		orm[o + 2] = 0
+	_save(Image.create_from_data(size, size, false, Image.FORMAT_RGB8, albedo), dir + "trim_albedo.png")
+	_save(_normals(height, size, 0.004, 2.0 / size, true), dir + "trim_normal.png")
+	_save(Image.create_from_data(size, size, false, Image.FORMAT_RGB8, orm), dir + "trim_orm.png")
+
+# --- decals ----------------------------------------------------------------
+
+const D := 512
+
+## A soft dark stain with a ragged edge.
+func _grime(dir: String, n: int) -> void:
+	var noise := _seamless(D, 40 + n, 0.012, 5)
+	var speck := _seamless(D, 50 + n, 0.08, 3)
+	var grime: Color = kit.grime
+	var bytes := PackedByteArray()
+	bytes.resize(D * D * 4)
+	for y in D:
+		for x in D:
+			var i := y * D + x
+			var u := (x + 0.5) / D * 2.0 - 1.0
+			var v := (y + 0.5) / D * 2.0 - 1.0
+			var r := sqrt(u * u + v * v)
+			var a := (1.0 - smoothstep(0.35, 0.95, r + (noise[i] - 0.5) * 0.7)) * (0.55 + 0.45 * speck[i])
+			var o := i * 4
+			bytes[o] = int(grime.r * 255.0)
+			bytes[o + 1] = int(grime.g * 255.0)
+			bytes[o + 2] = int(grime.b * 255.0)
+			bytes[o + 3] = int(clampf(a * 1.15, 0.0, 1.0) * 255.0)
+	_save(Image.create_from_data(D, D, false, Image.FORMAT_RGBA8, bytes), dir + "grime_%d_albedo.png" % n)
+
+## A branching crack across the stones, fading out toward the decal edge.
+func _crack(dir: String, n: int) -> void:
+	var cells := _seamless(D, 60 + n, 0.012, 1, FastNoiseLite.TYPE_CELLULAR, FastNoiseLite.RETURN_DISTANCE2_SUB)
+	var keep := _seamless(D, 70 + n, 0.01, 3)
+	var height := PackedFloat32Array()
+	height.resize(D * D)
+	var bytes := PackedByteArray()
+	bytes.resize(D * D * 4)
+	for y in D:
+		for x in D:
+			var i := y * D + x
+			var u := (x + 0.5) / D * 2.0 - 1.0
+			var v := (y + 0.5) / D * 2.0 - 1.0
+			var fade := 1.0 - smoothstep(0.45, 0.95, sqrt(u * u + v * v))
+			var line := (1.0 - smoothstep(0.006, 0.03, cells[i])) * smoothstep(0.4, 0.52, keep[i]) * fade
+			height[i] = -line
+			var o := i * 4
+			bytes[o] = 8
+			bytes[o + 1] = 8
+			bytes[o + 2] = 10
+			bytes[o + 3] = int(clampf(line * 0.95, 0.0, 1.0) * 255.0)
+	_save(Image.create_from_data(D, D, false, Image.FORMAT_RGBA8, bytes), dir + "crack_%d_albedo.png" % n)
+	_save(_normals(height, D, 0.01, 1.5 / D, false), dir + "crack_%d_normal.png" % n)
+
+## An engraved ring of glyphs around a sigil; the glyphs glow faintly.
+func _rune(dir: String) -> void:
+	var size := 1024
+	_rng.seed = int(kit.seed) + 99
+	var segs: Array[PackedVector2Array] = []  # [a, b] in -1..1 decal space
+	var glow_segs: Array[PackedVector2Array] = []
+	var slots := 18
+	for s in slots:
+		var ang := TAU * s / slots
+		var tang := Vector2(-sin(ang), cos(ang))
+		var rad := Vector2(cos(ang), sin(ang))
+		var centre := rad * 0.705
+		var strokes := _rng.randi_range(2, 3)
+		for k in strokes:
+			var kind := _rng.randi_range(0, 3)
+			var a := Vector2.ZERO
+			var b := Vector2.ZERO
+			match kind:
+				0:  # radial bar
+					var off := _rng.randf_range(-0.035, 0.035)
+					a = centre + tang * off - rad * 0.055
+					b = centre + tang * off + rad * 0.055
+				1:  # cross bar
+					var off2 := _rng.randf_range(-0.045, 0.045)
+					a = centre + rad * off2 - tang * 0.035
+					b = centre + rad * off2 + tang * 0.035
+				2:  # diagonal
+					a = centre - rad * 0.05 - tang * 0.03
+					b = centre + rad * 0.05 + tang * 0.03
+				_:
+					a = centre - rad * 0.05 + tang * 0.03
+					b = centre + rad * 0.05 - tang * 0.03
+			glow_segs.append(PackedVector2Array([a, b]))
+	# Inner sigil: a triangle inside a ring, with a bar through it.
+	var tri: Array[Vector2] = []
+	for k in 3:
+		var ang2 := TAU * k / 3.0 - PI / 2.0
+		tri.append(Vector2(cos(ang2), sin(ang2)) * 0.36)
+	for k in 3:
+		glow_segs.append(PackedVector2Array([tri[k], tri[(k + 1) % 3]]))
+	glow_segs.append(PackedVector2Array([Vector2(0, -0.36), Vector2(0, 0.18)]))
+	segs.append_array(glow_segs)
+
+	var height := PackedFloat32Array()
+	height.resize(size * size)
+	var bytes := PackedByteArray()
+	bytes.resize(size * size * 4)
+	var emit := PackedByteArray()
+	emit.resize(size * size * 3)
+	var glow: Color = kit.rune_glow
+	var wear := _seamless(size, 80, 0.01, 4)
+	var w := 0.011
+	for y in size:
+		for x in size:
+			var i := y * size + x
+			var p := Vector2((x + 0.5) / size * 2.0 - 1.0, (y + 0.5) / size * 2.0 - 1.0)
+			var r := p.length()
+			var d_ring := minf(absf(r - 0.9), minf(absf(r - 0.86), minf(absf(r - 0.55), absf(r - 0.48))))
+			var d_glow := INF
+			if r > 0.58 and r < 0.84 or r < 0.47:
+				for sg in glow_segs:
+					d_glow = minf(d_glow, _seg_dist(p, sg[0], sg[1]))
+			var groove := 1.0 - smoothstep(w * 0.5, w, d_ring)
+			var glyph := 1.0 - smoothstep(w * 0.5, w * 1.1, d_glow)
+			var worn := smoothstep(0.25, 0.5, wear[i])
+			var depth := maxf(groove, glyph) * (0.6 + 0.4 * worn)
+			height[i] = -depth
+			var inlay := (1.0 - smoothstep(0.9, 0.92, r)) * 0.12
+			var a := maxf(depth * 0.9, inlay)
+			var o := i * 4
+			bytes[o] = int(lerpf(0.30, 0.02, depth) * 255.0)
+			bytes[o + 1] = int(lerpf(0.31, 0.025, depth) * 255.0)
+			bytes[o + 2] = int(lerpf(0.34, 0.04, depth) * 255.0)
+			bytes[o + 3] = int(clampf(a, 0.0, 1.0) * 255.0)
+			var e := glyph * (0.4 + 0.6 * worn)
+			var q := i * 3
+			emit[q] = int(glow.r * e * 255.0)
+			emit[q + 1] = int(glow.g * e * 255.0)
+			emit[q + 2] = int(glow.b * e * 255.0)
+	_save(Image.create_from_data(size, size, false, Image.FORMAT_RGBA8, bytes), dir + "rune_albedo.png")
+	_save(_normals(height, size, 0.012, 4.0 / size, false), dir + "rune_normal.png")
+	_save(Image.create_from_data(size, size, false, Image.FORMAT_RGB8, emit), dir + "rune_emission.png")
+
+func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return p.distance_to(a + ab * t)

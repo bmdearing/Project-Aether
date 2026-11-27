@@ -97,6 +97,8 @@ var tileset: MapTileset
 var _floor_mat: Material
 var _wall_mat: Material
 var _dresser: RoomDresser
+## Skirting, raised-floor lips and floor decals (styles with a floor kit), or null.
+var _floor_kit: FloorKitBuilder
 
 var map_seed: int
 var tileset_id: String = ""
@@ -175,6 +177,8 @@ func _build_layout() -> void:
 			for cell in graph.rooms:
 				_build_room(graph.rooms[cell])
 			_build_corridors()
+			if _floor_kit:
+				_floor_kit.finish()
 			if water:
 				water.build([], null)
 		MapLayout.Kind.OPEN_FIELD:
@@ -643,6 +647,8 @@ func _apply_tileset(style: MapTileset) -> void:
 	else:
 		AudioManager.play_ambience(style.ambience_id)
 	_dresser = RoomDresser.new(style, self, WALL_THICKNESS, DOORWAY_WIDTH)
+	if FloorKitBuilder.wanted(style):
+		_floor_kit = FloorKitBuilder.new(style, self, map_seed)
 
 func _on_enemy_died(enemy: Node) -> void:
 	if enemy.has_meta(&"spawn_index"):
@@ -699,6 +705,11 @@ func _build_corridor(a: Vector2i, b: Vector2i) -> void:
 	var side := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
 	for s in [-1.0, 1.0]:
 		_add_wall_segment(mid + side * s * (layout.corridor_width + WALL_THICKNESS) / 2.0, length, along_x, top)
+	if _floor_kit:
+		for s: float in [-1.0, 1.0]:
+			var off := side * s * layout.corridor_width / 2.0
+			_floor_kit.add_run(from + d * WALL_THICKNESS + off, to - d * WALL_THICKNESS + off, -side * s)
+		_floor_kit.dress_corridor(from, to)
 	# A doorway taller or shorter than the corridor gets a lintel over the
 	# difference, so neither side looks into the void above the other's ceiling.
 	for end in [[a, d, reach_a], [b, -d, reach_b]]:
@@ -715,6 +726,9 @@ func _build_corridor(a: Vector2i, b: Vector2i) -> void:
 		var centre := _cell_to_world(high)
 		var step := centre + out * (reach_high + WALL_THICKNESS)
 		var foot := Vector3(step.x, low, step.z)
+		if _floor_kit:
+			var lip := Vector3(step.x, centre.y, step.z)
+			_floor_kit.add_lip(lip - side * layout.corridor_width / 2.0, lip + side * layout.corridor_width / 2.0, out)
 		var room_for_stairs := length - WALL_THICKNESS * 2.0 + STAIR_SPILL
 		if not (_stairs.has(_pair_key(a, b)) and _build_stairs(foot, out, absf(floor_a - floor_b), room_for_stairs)):
 			_add_climb_link(foot + out * 1.0, centre + out * (reach_high - 1.0))
@@ -1477,6 +1491,8 @@ func _build_room(room: MapGraph.RoomData) -> void:
 		if secret and secret.host_cell == room.cell and secret.host_dir == dir:
 			opening = secret.opening
 		_build_wall_side(origin, half, dir, connected, wall_h, opening)
+		if _floor_kit:
+			_skirt_room_side(origin, half, dir, DOORWAY_WIDTH if connected else (opening.x if opening.y < 0.1 else 0.0))
 		if connected:
 			open_sides.append(dir)
 	if secret and secret.host_cell == room.cell:
@@ -1495,6 +1511,8 @@ func _build_room(room: MapGraph.RoomData) -> void:
 		_dresser.dress(origin, half, open_sides, room.is_vault)
 	if _flooded_rooms.has(room.cell):
 		_dress_flooded_room(origin, half)
+	if _floor_kit and not _flooded_rooms.has(room.cell):
+		_floor_kit.dress_room(origin, half, room.is_vault)
 	if tileset and tileset.room_light_energy > 0.0:
 		var fill := OmniLight3D.new()
 		fill.light_color = tileset.light_color
@@ -1590,6 +1608,8 @@ func _add_pillar(pos: Vector3) -> void:
 	body.add_child(collision)
 	if _dresser:
 		_dresser.reserve(Rect2(Vector2(pos.x, pos.z) - Vector2.ONE * PILLAR_SIZE, Vector2.ONE * PILLAR_SIZE * 2.0))
+	if _floor_kit:
+		_floor_kit.add_pillar_base(pos, PILLAR_SIZE / 2.0)
 
 ## A glowing rune circle flush with the floor - no collision, so nothing can
 ## catch on it.
@@ -2038,3 +2058,17 @@ func _line_boundary_with_buildings() -> void:
 		segments.append({"from": from, "to": to, "normal": Vector3(along.z, 0, -along.x) * -1.0, "grand": false, "water": false})
 	streets = StreetBuilder.new(self, tileset, _dresser, _wall_mat)
 	streets.line_edges(segments)
+
+## Skirting along one side of a room's floor, broken by a `gap` wide opening
+## in the middle (a doorway, a secret room's hole).
+func _skirt_room_side(origin: Vector3, half: Vector2, dir: Vector2i, gap: float) -> void:
+	var horizontal := dir == Vector2i.UP or dir == Vector2i.DOWN
+	var edge := Vector3(origin.x + dir.x * half.x, origin.y, origin.z + dir.y * half.y)
+	var along := Vector3(1, 0, 0) if horizontal else Vector3(0, 0, 1)
+	var reach: float = half.x if horizontal else half.y
+	var inward := -Vector3(dir.x, 0, dir.y)
+	if gap <= 0.0:
+		_floor_kit.add_run(edge - along * reach, edge + along * reach, inward)
+		return
+	_floor_kit.add_run(edge - along * reach, edge - along * gap / 2.0, inward)
+	_floor_kit.add_run(edge + along * gap / 2.0, edge + along * reach, inward)

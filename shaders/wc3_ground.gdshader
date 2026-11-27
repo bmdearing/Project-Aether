@@ -10,6 +10,11 @@ uniform sampler2D albedo_a : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D normal_a : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D orm_a : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool wide_a = true;
+// One seamless sheet covering sheet_metres (a baked floor kit) instead of an
+// atlas of WC3 cells; broad light/dark drifts hide where it repeats.
+uniform bool seamless_a = false;
+uniform float sheet_metres = 8.0;
+uniform float drift_amount : hint_range(0.0, 1.0) = 0.0;
 
 uniform sampler2D albedo_b : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D normal_b : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -87,7 +92,14 @@ void fragment() {
 	vec2 dy = dFdy(uv);
 
 	vec2 size_a;
-	vec2 ua = atlas_uv(uv, wide_a, 0.0, size_a);
+	vec2 ua;
+	if (seamless_a) {
+		vec2 sheet_uv = uv * tile_size / sheet_metres;
+		ua = fract(sheet_uv);
+		size_a = vec2(tile_size / sheet_metres);
+	} else {
+		ua = atlas_uv(uv, wide_a, 0.0, size_a);
+	}
 	vec3 col = textureGrad(albedo_a, ua, dx * size_a, dy * size_a).rgb;
 	vec3 nrm = textureGrad(normal_a, ua, dx * size_a, dy * size_a).rgb;
 	vec3 orm = textureGrad(orm_a, ua, dx * size_a, dy * size_a).rgb;
@@ -104,6 +116,10 @@ void fragment() {
 		}
 	}
 
+	if (drift_amount > 0.0) {
+		vec2 q = (wall_mode ? uv * tile_size : world_pos.xz) / 11.0;
+		col *= 1.0 + (value_noise(q) + value_noise(q * 2.7 + 5.1) * 0.5 - 0.75) * drift_amount;
+	}
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), desaturate);
 	col *= tint.rgb;
 	if (pit_amount > 0.0) {
