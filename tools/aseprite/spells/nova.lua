@@ -3,7 +3,6 @@ return function(K, L)
   local Y = K.RAMPS.lightning
   K.backdrop(L.bg, K.RAMPS.night)
   K.glow(L.bg, 16, 16, 14, Y[4], 0.5)
-  L.bg:fill(K.ring(16, 16, 12.3, 13.4), Y[4], 0.55)
   for i = 0, 7 do
     local a = i * math.pi / 4 + 0.2
     local dx, dy = math.cos(a), math.sin(a)

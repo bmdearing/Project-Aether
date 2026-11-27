@@ -1,6 +1,7 @@
 -- iconkit: pixel-art icon toolkit for Aseprite's Lua API.
--- Icons are drawn into RGBA buffers on a 32x32 grid (pixel centres at
--- x + 0.5), then written as a layered .aseprite file:
+-- Icons are drawn into RGBA buffers of K.N x K.N pixels. Scripts work in a
+-- 32x32 design space (K.U) whatever K.N is: shapes are tested at pixel centres
+-- mapped back to design units, and line/dot coordinates are scaled up, then written as a layered .aseprite file:
 --   backdrop  dark disc + glows (alpha blending allowed)
 --   outline   generated 1px outline around `art`
 --   art       the opaque subject
@@ -9,8 +10,13 @@
 -- function(px, py, x, y) -> colour.
 
 local K = {}
-K.N = 32
-K.C = 16  -- canvas centre
+K.U = 32           -- design units across
+K.N = 48           -- pixels across
+K.S = K.N / K.U    -- pixels per design unit
+K.C = 16           -- canvas centre, design units
+K.SAT = 0.72       -- global saturation (moodier than the raw ramps)
+K.VAL = 0.9        -- global brightness
+K.GLOW = 0.65      -- scales every glow
 
 -- --- colour ------------------------------------------------------------------
 
@@ -18,7 +24,10 @@ function K.hex(h)
   if type(h) == "table" then return h end
   h = h:gsub("#", "")
   local a = #h >= 8 and tonumber(h:sub(7, 8), 16) or 255
-  return { tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16), a }
+  local r, g, b = tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16)
+  local lum = 0.3 * r + 0.59 * g + 0.11 * b
+  local function mood(v) return math.floor(math.max(0, math.min(255, (lum + (v - lum) * K.SAT) * K.VAL)) + 0.5) end
+  return { mood(r), mood(g), mood(b), a }
 end
 
 -- Hue-shifted ramps, darkest first: shadows lean cool, highlights warm.
@@ -91,7 +100,7 @@ function Buf:erase(x, y) self.px[y * K.N + x] = nil end
 function Buf:fill(shape, paint, a)
   for y = 0, K.N - 1 do
     for x = 0, K.N - 1 do
-      local px, py = x + 0.5, y + 0.5
+      local px, py = (x + 0.5) / K.S, (y + 0.5) / K.S
       if shape(px, py) then
         local c = paint
         if type(paint) == "function" then c = paint(px, py, x, y) end
@@ -105,14 +114,15 @@ end
 function Buf:cut(shape)
   for y = 0, K.N - 1 do
     for x = 0, K.N - 1 do
-      if shape(x + 0.5, y + 0.5) then self:erase(x, y) end
+      if shape((x + 0.5) / K.S, (y + 0.5) / K.S) then self:erase(x, y) end
     end
   end
 end
 
--- Crisp 1px line between integer pixel coords (Bresenham).
+-- Crisp 1px line between design-unit points (Bresenham).
 function Buf:line(x0, y0, x1, y1, c, a)
-  x0, y0, x1, y1 = math.floor(x0 + 0.5), math.floor(y0 + 0.5), math.floor(x1 + 0.5), math.floor(y1 + 0.5)
+  local s = K.S
+  x0, y0, x1, y1 = math.floor(x0 * s), math.floor(y0 * s), math.floor(x1 * s), math.floor(y1 * s)
   local dx, dy = math.abs(x1 - x0), -math.abs(y1 - y0)
   local sx, sy = x0 < x1 and 1 or -1, y0 < y1 and 1 or -1
   local err = dx + dy
@@ -130,14 +140,17 @@ function Buf:path(pts, c, a)
   for i = 1, #pts - 3, 2 do self:line(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], c, a) end
 end
 
-function Buf:dot(x, y, c, a) self:put(math.floor(x), math.floor(y), c, a) end
+-- One pixel at a design-unit point.
+function Buf:dot(x, y, c, a) self:put(math.floor((x + 0.5) * K.S), math.floor((y + 0.5) * K.S), c, a) end
 
--- 4-point sparkle: centre pixel plus arms of `len`.
+-- 4-point sparkle at a design-unit point, arms `len` design units long.
 function Buf:sparkle(x, y, len, c, arm)
-  self:dot(x, y, c)
-  for i = 1, len do
-    local col = (i == len and arm) or c
-    self:dot(x + i, y, col); self:dot(x - i, y, col); self:dot(x, y + i, col); self:dot(x, y - i, col)
+  local px, py = math.floor((x + 0.5) * K.S), math.floor((y + 0.5) * K.S)
+  local n = math.max(1, math.floor(len * K.S + 0.5))
+  self:put(px, py, c)
+  for i = 1, n do
+    local col = (i == n and arm) or c
+    self:put(px + i, py, col); self:put(px - i, py, col); self:put(px, py + i, col); self:put(px, py - i, col)
   end
 end
 
@@ -300,7 +313,7 @@ end
 
 -- Soft round glow composited onto `buf` (backdrop only).
 function K.glow(buf, cx, cy, r, c, strength)
-  strength = strength or 0.5
+  strength = (strength or 0.5) * K.GLOW
   buf:fill(K.disc(cx, cy, r), function(x, y)
     local t = 1 - math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2) / r
     local c2 = K.hex(c)
@@ -310,17 +323,40 @@ end
 
 -- --- standard parts ----------------------------------------------------------
 
--- Dark disc in the spell's colour: near-black rim, centre lifted a step.
-function K.backdrop(buf, ramp)
-  local c = K.C
-  buf:fill(K.disc(c, c, 15.6), "#07070b")
-  buf:fill(K.disc(c, c, 14.6), function(x, y, ix, iy)
-    local d = math.sqrt((x - c) ^ 2 + (y - c) ^ 2) / 14.6
-    local t = 1 - d
-    if t > 0.55 then return ramp[2] end
-    if t > 0.3 and (ix + iy) % 2 == 0 then return ramp[2] end
-    return ramp[1]
+-- Smooth value noise in [0, 1].
+local function hash(ix, iy)
+  local h = (ix * 374761393 + iy * 668265263) % 2147483647
+  h = (h ~ (h >> 13)) * 1274126177 % 2147483647
+  return (h % 10007) / 10006
+end
+
+function K.noise(x, y)
+  local ix, iy = math.floor(x), math.floor(y)
+  local fx, fy = x - ix, y - iy
+  fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+  local a = hash(ix, iy) + (hash(ix + 1, iy) - hash(ix, iy)) * fx
+  local b = hash(ix, iy + 1) + (hash(ix + 1, iy + 1) - hash(ix, iy + 1)) * fx
+  return a + (b - a) * fy
+end
+
+-- Full-bleed square backdrop: a murky cloud of the spell's colour lit from
+-- (cx, cy), vignetted to near-black corners, inside a bevelled frame.
+function K.backdrop(buf, ramp, cx, cy)
+  cx, cy = cx or 16, cy or 14
+  local bg = { "#040406", ramp[1], ramp[2], ramp[3] }
+  buf:fill(function() return true end, function(x, y, ix, iy)
+    local d = math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2) / 21
+    local n = K.noise(x * 0.3, y * 0.3) * 0.65 + K.noise(x * 0.8 + 9, y * 0.8 + 4) * 0.35
+    return K.at(bg, (1 - d) * 0.8 + (n - 0.5) * 0.45, ix, iy, true)
   end)
+  local last = K.N - 1
+  for i = 0, last do
+    buf:put(i, 0, "#020203"); buf:put(i, last, "#020203"); buf:put(0, i, "#020203"); buf:put(last, i, "#020203")
+    if i > 0 and i < last then
+      buf:put(i, 1, ramp[3], 0.55); buf:put(1, i, ramp[3], 0.4)
+      buf:put(i, last - 1, "#000000", 0.6); buf:put(last - 1, i, "#000000", 0.6)
+    end
+  end
 end
 
 function K.layers()

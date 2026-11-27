@@ -50,7 +50,7 @@ local sheet = app.params["sheet"]
 if sheet and #flats > 0 then
   local cols = math.min(#flats, 6)
   local rows = math.ceil(#flats / cols)
-  local cw, ch = 140, 212
+  local cw, ch = K.N * 4 + 12, K.N * 6 + 24
   local img = Image(cols * cw, rows * ch, ColorMode.RGB)
   img:clear(app.pixelColor.rgba(27, 34, 48, 255))
   for i, flat in ipairs(flats) do
@@ -69,8 +69,8 @@ if sheet and #flats > 0 then
       end
     end
     blit(4, ox, oy)
-    blit(2, ox, oy + 136)
-    blit(1, ox + 72, oy + 152)
+    blit(2, ox, oy + K.N * 4 + 8)
+    blit(1, ox + K.N * 2 + 8, oy + K.N * 4 + 8 + K.N / 2)
   end
   img:saveAs(sheet)
   print("sheet " .. sheet)
