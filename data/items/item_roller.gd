@@ -503,16 +503,38 @@ static func best_tier_for_level(level: int, tier_count: int = TIER_COUNT, top_le
 static func top_level_of(source: ItemAffix) -> int:
 	return source.min_item_level if source.min_item_level > 1 else TOP_TIER_LEVEL
 
-## A tier the level allows, weighted by GEAR_TIER_WEIGHTS (better tiers rarer).
+## Dropped modifiers aren't locked out by item level: a tier above the
+## level's best still rolls, its weight halved for every OVER_LEVEL_HALVING
+## levels it needs beyond the item's. Top tier on an item level 5 drop is
+## about one roll in a million. Crafting keeps the hard level gate.
+const OVER_LEVEL_HALVING := 5.0
+## Tier-table rows above the level start at this share of the allowed rows
+## (a regular Tier 1 is 2 of the 36 a level 1 item rolls with).
+const OVER_LEVEL_SHARE := 0.05
+
+## Weight multiplier for a tier needing `needed` on an item of `level`.
+static func over_level_weight(needed: int, level: int) -> float:
+	return 1.0 if needed <= level else pow(0.5, float(needed - level) / OVER_LEVEL_HALVING)
+
+## The level a continuous roll (flat damage) uses: usually `level`, past it
+## with the same odds as a tier that far above (P(+g) = 0.5^(g / halving)).
+static func stretched_level(level: int, top: int, rng: RandomNumberGenerator = null) -> int:
+	var u := maxf(rng.randf() if rng else randf(), 1e-12)
+	var extra := floori(-OVER_LEVEL_HALVING * log(u) / log(2.0))
+	return mini(level + extra, maxi(top, level))
+
+## A tier weighted by GEAR_TIER_WEIGHTS (better tiers rarer); tiers above the
+## level's best are far rarer still (over_level_weight()).
 ## rarity: Item Rarity, which tilts the weights toward the better tiers
 ## (Loot.tier_weight_scale()).
 static func _roll_tier(power_level: int, top_level: int = TOP_TIER_LEVEL, rarity: float = 1.0) -> int:
 	var best := best_tier_for_level(power_level, TIER_COUNT, top_level)
 	var weights := {}
 	var total := 0.0
-	for t in range(best, TIER_COUNT + 1):
-		var closeness := float(TIER_COUNT - t) / float(maxi(TIER_COUNT - best, 1))
-		weights[t] = Constants.GEAR_TIER_WEIGHTS[t - 1] * Loot.tier_weight_scale(rarity, closeness)
+	for t in range(1, TIER_COUNT + 1):
+		var closeness := 1.0 if t < best else float(TIER_COUNT - t) / float(maxi(TIER_COUNT - best, 1))
+		var over := over_level_weight(tier_min_level(t, TIER_COUNT, top_level), power_level)
+		weights[t] = Constants.GEAR_TIER_WEIGHTS[t - 1] * over * Loot.tier_weight_scale(rarity, closeness)
 		total += weights[t]
 	var pick := randf() * total
 	for t: int in weights:
@@ -594,18 +616,29 @@ static func levelled_tiers_for(stat_key: String, level: int) -> Array:
 
 ## {"tier", "min", "max"} rolled from the table; the best allowed tier is the
 ## rarest (weights 1, 2, 3... down the allowed rows), tilted toward the best
-## by Item Rarity (Loot.tier_weight_scale()).
+## by Item Rarity (Loot.tier_weight_scale()). Rows above the level weigh
+## OVER_LEVEL_SHARE of the allowed rows x over_level_weight(), about the
+## same odds as a regular modifier tier the same distance above.
 static func roll_levelled_tier(stat_key: String, level: int, rarity: float = 1.0) -> Dictionary:
 	var table := levelled_table(stat_key)
-	var rows := levelled_tiers_for(stat_key, level)
-	if rows.is_empty():
-		rows = [table[-1]]
+	var allowed := levelled_tiers_for(stat_key, level)
+	if allowed.is_empty():
+		allowed = [table[-1]]
+	var rows: Array = table.slice(0, table.find(allowed[0])) + allowed
+	var above := rows.size() - allowed.size()
+	var allowed_total := allowed.size() * (allowed.size() + 1) / 2.0
 	var weights: Array[float] = []
 	var total := 0.0
 	for i in rows.size():
-		var closeness := float(rows.size() - 1 - i) / float(maxi(rows.size() - 1, 1))
-		weights.append((i + 1) * Loot.tier_weight_scale(rarity, closeness))
-		total += weights[i]
+		var w := 0.0
+		if i < above:
+			w = allowed_total * OVER_LEVEL_SHARE * over_level_weight(int(rows[i][0]), level) * Loot.tier_weight_scale(rarity, 1.0)
+		else:
+			var j := i - above
+			var closeness := float(allowed.size() - 1 - j) / float(maxi(allowed.size() - 1, 1))
+			w = (j + 1) * Loot.tier_weight_scale(rarity, closeness)
+		weights.append(w)
+		total += w
 	var pick := randf() * total
 	for i in rows.size():
 		pick -= weights[i]
@@ -649,6 +682,8 @@ static func describe_value(template: String, stat_key: String, value: float) -> 
 	if value < 0.0:
 		template = negated_template(template)
 		value = -value
+	if FlatDamage.is_flat_key(stat_key):
+		return template % [roundi(value), roundi(value * FLAT_DAMAGE_SPREAD)]
 	match StatKeys.canonical(stat_key):
 		"local_flat_weapon_damage", "added_attack_damage":
 			return template % [roundi(value), roundi(value * FLAT_DAMAGE_SPREAD)]
@@ -820,7 +855,7 @@ static func _roll_weapon_affixes(weapon: Weapon, affix_count: int, power_level: 
 
 	for source in picked:
 		if FlatDamage.is_flat_key(source.stat_key):
-			weapon.affixes.append(FlatDamage.roll(source.damage_type, weapon.item_level, true, weapon.is_two_handed, rarity))
+			weapon.affixes.append(FlatDamage.roll(source.damage_type, stretched_level(weapon.item_level, FlatDamage.TOP_LEVEL), true, weapon.is_two_handed, rarity))
 			continue
 		var rolled := roll_tier_range(source.stat_key, source.value_min, source.value_max, power_level, top_level_of(source), rarity)
 		var rolled_tier: int = rolled["tier"]
@@ -1062,7 +1097,7 @@ static func roll_explicits(item: Item, affix_count: int, power_level: int, loot_
 		for i in entries.size():
 			var entry: Dictionary = entries[i]
 			if entry.has("flat_damage"):
-				item.affixes.append(FlatDamage.roll(int(entry["flat_damage"]), item.item_level, false, false, loot_rarity_multiplier))
+				item.affixes.append(FlatDamage.roll(int(entry["flat_damage"]), stretched_level(item.item_level, FlatDamage.TOP_LEVEL), false, false, loot_rarity_multiplier))
 				continue
 			var rolled := roll_tier_range(entry["stat_key"], entry_tiers(entry, item.equip_slot).x, entry_tiers(entry, item.equip_slot).y, power_level, TOP_TIER_LEVEL, loot_rarity_multiplier)
 			var rolled_tier: int = rolled["tier"]

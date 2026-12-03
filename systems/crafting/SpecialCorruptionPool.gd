@@ -34,5 +34,9 @@ static func get_random_for(item: Item) -> ItemAffix:
 	affix.is_prefix = def.affix_type == ModifierDef.AffixType.PREFIX
 	affix.is_local = def.is_local
 	affix.damage_type = def.damage_type
+	if FlatDamage.is_flat_key(def.stat_key):
+		affix.value_high = roundf(affix.value * ItemRoller.FLAT_DAMAGE_SPREAD)
+		affix.value_high_min = affix.value_high
+		affix.value_high_max = affix.value_high
 	affix.description = "%s (Corrupted)" % ItemRoller.describe_value(def.text, def.stat_key, affix.value)
 	return affix

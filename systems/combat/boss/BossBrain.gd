@@ -436,7 +436,7 @@ func _volley(a: BossAbility) -> void:
 	for i in a.count:
 		var t := 0.0 if a.count == 1 else float(i) / (a.count - 1) - 0.5
 		var dir := aim.rotated(Vector3.UP, deg_to_rad(a.spread_degrees) * t)
-		var projectile: Projectile = EnemyRangedAttack.PROJECTILE_SCENE.instantiate()
+		var projectile: Projectile = EnemyRangedAttack.projectile_scene().instantiate()
 		projectile.damage_amount = _damage(a)
 		projectile.damage_type = _type(a)
 		projectile.source = _boss

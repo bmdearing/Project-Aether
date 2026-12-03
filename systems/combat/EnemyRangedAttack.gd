@@ -8,7 +8,13 @@ class_name EnemyRangedAttack
 ## Chasing/kiting distance is Enemy's job; this component only decides
 ## *when to fire* once the player is within fire_range.
 
-const PROJECTILE_SCENE := preload("res://entities/projectile/Projectile.tscn")
+## Loaded on first use: a preload here joins a cyclic load and yields an empty scene.
+static var _projectile_scene: PackedScene
+
+static func projectile_scene() -> PackedScene:
+	if _projectile_scene == null:
+		_projectile_scene = load("res://entities/projectile/Projectile.tscn")
+	return _projectile_scene
 
 enum State { IDLE, WINDUP, COOLDOWN }
 
@@ -109,7 +115,7 @@ func _fire() -> void:
 		# Muzzle offset forward of the enemy's capsule - spawning at `origin`
 		# would land inside the shooter's own collision shape.
 		var spawn_pos := origin + dir * maxf(0.7, _enemy.body_radius + 0.35)
-		var projectile: Projectile = PROJECTILE_SCENE.instantiate()
+		var projectile: Projectile = projectile_scene().instantiate()
 		projectile.damage_amount = _enemy.roll_crit(damage_amount * _enemy.get_outgoing_damage_multiplier())
 		projectile.damage_type = _enemy.convert_attack_type(damage_type)
 		projectile.source = _enemy

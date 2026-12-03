@@ -113,9 +113,8 @@ var _slide_timer: float = 0.0
 var _slide_direction: Vector3 = Vector3.ZERO
 var _slide_speed_current: float = 0.0
 
-## Dash: a tap of "sprint" (Shift released within DASH_TAP_WINDOW) fires a
-## decaying burst on release; holding past the window sprints with no dash.
-## Works in the air and from standing.
+## Dash: a tap of "sprint" (Shift) fires a decaying burst; holding it then
+## sprints as normal. Works in the air and from standing.
 ## A short, hard burst: full speed for DASH_HOLD of DASH_DURATION, then
 ## easing to DASH_END_SPEED of it (~3m), with an FOV kick so it
 ## reads as a dash rather than a stumble.
@@ -127,7 +126,6 @@ const DASH_FOV_KICK := 9.0
 const DASH_COOLDOWN := 1.0
 ## Hits (not damage over time) pass through you for this long after a dash starts.
 const DASH_IFRAMES := 0.15
-const DASH_TAP_WINDOW := 0.2
 
 ## Visceral attacks (ripostes, backstabs): both locked for VISCERAL_LOCK,
 ## the player invulnerable throughout; the blow lands at VISCERAL_RIP_AT.
@@ -142,7 +140,6 @@ var _dash_direction: Vector3 = Vector3.ZERO
 var _dash_speed_current: float = 0.0
 var _dash_cooldown_remaining: float = 0.0
 var _iframes_remaining: float = 0.0
-var _sprint_held_for := -1.0  # seconds Shift has been held; -1 while up
 
 ## Ground/air acceleration instead of instant velocity: quick to start,
 ## a short skid to stop, and air momentum that's steerable but not reversible.
@@ -934,19 +931,14 @@ func _physics_process(delta: float) -> void:
 	var crouch_held := Input.is_action_pressed("crouch")
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	# Sprint only forward or forward-diagonal (-y is forward); strafing and backpedalling walk.
-	var dash_tapped := false
-	if Input.is_action_pressed("sprint"):
-		_sprint_held_for = 0.0 if _sprint_held_for < 0.0 else _sprint_held_for + delta
-	elif _sprint_held_for >= 0.0:
-		dash_tapped = _sprint_held_for <= DASH_TAP_WINDOW
-		_sprint_held_for = -1.0
-	var sprinting := is_sprint_held() and input_dir.y < -SPRINT_MIN_FORWARD
+	var sprinting := Input.is_action_pressed("sprint") and input_dir.y < -SPRINT_MIN_FORWARD
 	var move_dir := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 
 	if _dash_cooldown_remaining > 0.0:
 		_dash_cooldown_remaining -= delta
 	_iframes_remaining = maxf(_iframes_remaining - delta, 0.0)
-	if dash_tapped and not stunned and not rooted and not _is_dashing and not _is_sliding \
+	# A press dashes once; holding on afterwards sprints as normal.
+	if Input.is_action_just_pressed("sprint") and not stunned and not rooted and not _is_dashing and not _is_sliding \
 			and _dash_cooldown_remaining <= 0.0 and move_dir.length() > 0.1:
 		_start_dash(move_dir)
 
@@ -1163,10 +1155,6 @@ func start_visceral(target: Enemy, on_rip: Callable) -> void:
 	fov.tween_property(camera, "fov", GameState.field_of_view - VISCERAL_FOV_PUSH, VISCERAL_RIP_AT).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	fov.tween_property(camera, "fov", GameState.field_of_view, VISCERAL_LOCK - VISCERAL_RIP_AT).set_ease(Tween.EASE_IN_OUT)
 	get_tree().create_timer(VISCERAL_RIP_AT).timeout.connect(on_rip)
-
-## Shift held past the dash tap window (a sprint, not a dash).
-func is_sprint_held() -> bool:
-	return _sprint_held_for > DASH_TAP_WINDOW
 
 func has_dash_iframes() -> bool:
 	return _iframes_remaining > 0.0

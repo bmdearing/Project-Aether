@@ -206,7 +206,7 @@ func _test_boss_fx() -> void:
 	BossFx.summon_gate(stage, Vector3.ZERO, Constants.DamageType.ENTROPIC)
 	BossFx.vortex(stage, Vector3.ZERO, 8.0, Constants.DamageType.ENTROPIC, 0.3)
 	BossFx.phase_roar(caster, Constants.DamageType.FIRE, lib.boss_deep_roar)
-	var bolt: Projectile = EnemyRangedAttack.PROJECTILE_SCENE.instantiate()
+	var bolt: Projectile = EnemyRangedAttack.projectile_scene().instantiate()
 	bolt.speed = 0.0
 	stage.add_child(bolt)
 	BossFx.dress_bolt(bolt, Constants.DamageType.COLD)
