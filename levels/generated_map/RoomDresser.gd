@@ -155,7 +155,8 @@ func place_loose(position: Vector3, scene: PackedScene) -> bool:
 	node.rotation.y = randf() * TAU
 	var bounds := _local_bounds(node)
 	var tree := _is_tree(node)
-	var rect := Rect2(Vector2(position.x, position.z) - Vector2.ONE * TRUNK_FOOTPRINT / 2.0, Vector2.ONE * TRUNK_FOOTPRINT) if tree \
+	var trunk_room := TRUNK_FOOTPRINT + 2.0 * (_trunk_radius(node) - TRUNK_RADIUS)
+	var rect := Rect2(Vector2(position.x, position.z) - Vector2.ONE * trunk_room / 2.0, Vector2.ONE * trunk_room) if tree \
 			else _footprint(position, node.rotation.y, bounds, node.scale.x)
 	if _overlaps(rect):
 		node.queue_free()
@@ -279,11 +280,15 @@ func _add_collision(node: Node3D, bounds: AABB) -> void:
 func _is_tree(node: Node3D) -> bool:
 	return node.scene_file_path.get_file().to_lower().contains("tree")
 
+## Scaled-up tree wrappers carry a thicker trunk as metadata.
+func _trunk_radius(node: Node3D) -> float:
+	return float(node.get_meta(&"trunk_radius", TRUNK_RADIUS))
+
 func _add_trunk_collision(node: Node3D, bounds: AABB) -> void:
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
-	cylinder.radius = TRUNK_RADIUS / maxf(node.scale.x, 0.01)
+	cylinder.radius = _trunk_radius(node) / maxf(node.scale.x, 0.01)
 	cylinder.height = bounds.size.y
 	shape.shape = cylinder
 	shape.position = Vector3(0, bounds.position.y + bounds.size.y / 2.0, 0)

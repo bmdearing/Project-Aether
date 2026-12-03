@@ -190,7 +190,7 @@ func _render_item(item: Item) -> void:
 		badge_row.add_child(_make_badge("FUSED", Constants.MONSTER_INFREQUENT_COLOR.lightened(0.3)))
 	if item.is_corrupted:
 		badge_row.add_child(_make_badge("CORRUPTED", CORRUPTED_BADGE_COLOR))
-	elif not item.is_craftable:
+	elif not item.is_craftable and not item is Gem:
 		badge_row.add_child(_make_badge("UNCRAFTABLE", CORRUPTED_BADGE_COLOR))
 	var equipment := GameState.player_equipment as EquipmentComponent
 	if equipment and equipment.get_all_equipped_items().has(item):
@@ -1083,11 +1083,13 @@ class SocketRow extends Control:
 			draw_circle(centre, SOCKET_RADIUS + 1.0, Color(0, 0, 0, 0.5))
 			draw_arc(centre, SOCKET_RADIUS, 0.0, TAU, 24, AetherStyle.GOLD_DIM, 1.5, true)
 			if i < jewels.size():
-				var colour: Color = Constants.ITEM_RARITY_COLOR.get(jewels[i].rarity, Color.WHITE)
+				var colour: Color = jewels[i].socket_color()
 				AetherStyle.diamond(self, centre, SOCKET_RADIUS * 0.8, colour.darkened(0.25), colour.lightened(0.3))
 
 ## "UNIQUE" / "MYTHIC" for those rarities, else "ITEM".
 func _item_badge(item: Item) -> String:
+	if item is Gem:
+		return "CURRENCY"
 	if not item.perks.is_empty():
 		return "MONSTER INFREQUENT"
 	if item.rarity == Constants.ItemRarity.MYTHIC:

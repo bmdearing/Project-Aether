@@ -30,6 +30,8 @@ const RESOCKET_OTHER := 4
 static func corrupt(item: Item, power_level: int = 1) -> CorruptionOutcome:
 	if item == null:
 		return CorruptionOutcome.new(false, "Nothing to corrupt.")
+	if item is Gem:
+		return CorruptionOutcome.new(false, "Gems can't be corrupted.")
 	if item.is_corrupted:
 		return CorruptionOutcome.new(false, "Item is already corrupted")
 	if not item.is_craftable and item.rarity < Constants.ItemRarity.UNIQUE:

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=39 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/meadow/floor_albedo.png" id="2"]
@@ -21,9 +21,9 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/LordaeronTreeTall3.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/LordaeronTreeTall6.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/LordaeronTreeTall8.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashentree0.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashentree2.tscn" id="20"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashentree4.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/AshenTreeGrand0.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/AshenTreeGrand2.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/AshenTreeGrand4.tscn" id="21"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenlogstraight.tscn" id="22"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenlogangled.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenshrooms0.tscn" id="24"]
@@ -38,6 +38,9 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashencattail.tscn" id="33"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Lilypad0.tscn" id="34"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenvalelilypad1.tscn" id="35"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/AshenCanopyTreeGrand0.tscn" id="tree_AshenCanopyTreeGrand0"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/AshenCanopyTreeGrand1.tscn" id="tree_AshenCanopyTreeGrand1"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/AshenCanopyTreeGrand2.tscn" id="tree_AshenCanopyTreeGrand2"]
 
 [resource]
 script = ExtResource("1")
@@ -75,7 +78,7 @@ detail_strength = 0.5
 wall_tint = Color(1, 1, 1, 1)
 archways = Array[PackedScene]([ExtResource("11")])
 wall_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14")])
-floor_props = Array[PackedScene]([ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27")])
+floor_props = Array[PackedScene]([ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27"), ExtResource("tree_AshenCanopyTreeGrand0"), ExtResource("tree_AshenCanopyTreeGrand1"), ExtResource("tree_AshenCanopyTreeGrand2")])
 clusters = Array[PackedScene]([ExtResource("28"), ExtResource("29"), ExtResource("30"), ExtResource("31"), ExtResource("27")])
 water_props = Array[PackedScene]([ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35")])
 wall_lights = Array[PackedScene]([])

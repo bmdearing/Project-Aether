@@ -1055,11 +1055,24 @@ func _add_ellipsoid(pos: Vector3, radius: float, height: float, material: Materi
 		mesh.mesh = rock[0]
 		mesh.scale = Vector3(radius, height / 2.0, radius) * s
 		mesh.rotation = Vector3(randf_range(-0.08, 0.08), randf() * TAU, randf_range(-0.08, 0.08))
+		# A sphere cap here stood well outside the carved rock (invisible
+		# walls); a hull of the rock's coarse point set (~50 points) follows it.
+		var points := PackedVector3Array()
+		for p: Vector3 in rock[2]:
+			points.append(p * mesh.scale)
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = points
+		var rock_collision := CollisionShape3D.new()
+		rock_collision.shape = hull
+		rock_collision.rotation = mesh.rotation
+		body.add_child(rock_collision)
 	if material:
 		mesh.material_override = material
 	body.add_child(mesh)
-	# Collide against a sphere cap fitted to the part above the ground
-	# (y = ground): a capsule sliding over a convex hull of the mesh cost
+	if no_climb:
+		return
+	# Mounds collide against a sphere cap fitted to the part above the ground
+	# (y = ground): a capsule sliding over a full-resolution hull cost
 	# 0.5-2.5ms per move_and_slide, so packs standing on mounds dragged the
 	# Dunes to single-digit fps. Sphere collisions are close to free.
 	var half := height / 2.0

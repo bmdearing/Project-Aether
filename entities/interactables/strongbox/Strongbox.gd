@@ -32,6 +32,11 @@ const KIND_WEIGHTS := {Kind.ARMOURER: 24.0, Kind.ARCANIST: 22.0, Kind.JEWELLER: 
 const PACKS_PER_WAVE := Vector2i(1, 2)
 const WAVE_GAP := 3.5
 const SUMMON_RADIUS := Vector2(3.5, 6.0)
+## Directions tried for a clear spot, the gap kept around the pack ring, and
+## the most a spot may sit above or below the box.
+const SUMMON_TRIES := 16
+const SUMMON_CLEARANCE := 0.6
+const SUMMON_MAX_STEP := 1.5
 ## The smoke's reach across the floor, and how long it lingers once loot spills.
 const SMOKE_RADIUS := 6.5
 const SMOKE_LINGER := 4.0
@@ -133,8 +138,7 @@ func _summon_wave() -> void:
 	if map == null:
 		return
 	for i in randi_range(PACKS_PER_WAVE.x, PACKS_PER_WAVE.y):
-		var angle := randf() * TAU
-		var at := global_position + Vector3(cos(angle), 0.0, sin(angle)) * randf_range(SUMMON_RADIUS.x, SUMMON_RADIUS.y)
+		var at := _summon_spot()
 		var first := map._next_spawn_index
 		map._spawn_pack(EnemyRoster.roll_pack(map._pack_table()), at)
 		for node in get_tree().get_nodes_in_group("enemy"):
@@ -143,6 +147,49 @@ func _summon_wave() -> void:
 				_guardians.append(e)
 				e.mark_in_combat()
 				SpellFx.burst(get_parent(), e.global_position + Vector3.UP * 0.5, Color(0.25, 0.25, 0.28), 16, Vector2(1.0, 2.5), 0.8, Vector2(0.4, 0.8), 180.0, 0.5)
+
+## Where a guardian pack rises: a random direction with a clear line from the
+## box and room for the whole pack ring (walls, rocks and props in the way
+## are skipped). Falls back to a line-of-sight-only spot, then the box itself.
+func _summon_spot() -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var exclude: Array[RID] = []
+	for child in find_children("*", "CollisionObject3D", true, false):
+		exclude.append((child as CollisionObject3D).get_rid())
+	var player := get_tree().get_first_node_in_group("player") as CollisionObject3D
+	if player:
+		exclude.append(player.get_rid())
+	var origin := global_position + Vector3.UP * 1.0
+	var room := GeneratedMap.PACK_RING_RADIUS + SUMMON_CLEARANCE
+	var sphere := SphereShape3D.new()
+	sphere.radius = room
+	var shape_query := PhysicsShapeQueryParameters3D.new()
+	shape_query.shape = sphere
+	shape_query.collision_mask = 1
+	shape_query.exclude = exclude
+	var sight_only := Vector3.INF
+	var start := randf() * TAU
+	for i in SUMMON_TRIES:
+		var angle := start + TAU * i / SUMMON_TRIES
+		var dist := randf_range(SUMMON_RADIUS.x, SUMMON_RADIUS.y) if i * 2 < SUMMON_TRIES else SUMMON_RADIUS.x
+		var dir := Vector3(cos(angle), 0.0, sin(angle))
+		var ray := PhysicsRayQueryParameters3D.create(origin, origin + dir * (dist + room), 1)
+		ray.exclude = exclude
+		if not space.intersect_ray(ray).is_empty():
+			continue
+		var at := global_position + dir * dist
+		var down := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 3.0, at + Vector3.DOWN * 4.0, 1)
+		down.exclude = exclude
+		var floor_hit := space.intersect_ray(down)
+		if floor_hit.is_empty() or absf(floor_hit["position"].y - global_position.y) > SUMMON_MAX_STEP:
+			continue
+		at.y = floor_hit["position"].y
+		if sight_only == Vector3.INF:
+			sight_only = at
+		shape_query.transform = Transform3D(Basis(), at + Vector3.UP * (room + 0.35))
+		if space.intersect_shape(shape_query, 1).is_empty():
+			return at
+	return sight_only if sight_only != Vector3.INF else global_position
 
 func _find_map() -> GeneratedMap:
 	var node := get_parent()

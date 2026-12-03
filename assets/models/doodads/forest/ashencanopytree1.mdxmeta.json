@@ -1,0 +1,515 @@
+{
+  "source": "ashencanopytree1.mdx",
+  "version": 1800,
+  "scale": 0.018,
+  "idle_sequence": "Stand 1",
+  "bounds": {
+    "min": [
+      -2.2279320373535154,
+      -2.4893459472656247,
+      -3.3695639648437496
+    ],
+    "max": [
+      3.3179578857421874,
+      7.229303833007812,
+      3.789594085693359
+    ],
+    "height": 9.718649780273436
+  },
+  "sequences": [
+    {
+      "name": "Birth",
+      "start": 0,
+      "end": 60000,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Death 1",
+      "start": 60033,
+      "end": 61533,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Stand 1",
+      "start": 61567,
+      "end": 66333,
+      "move_speed": 0,
+      "duplicate_of": null
+    },
+    {
+      "name": "Stand Hit 1",
+      "start": 66367,
+      "end": 66667,
+      "move_speed": 0,
+      "duplicate_of": null
+    }
+  ],
+  "geosets": [
+    {
+      "index": 0,
+      "name": "icecrownCanopyTree_rig:act1_main_geo",
+      "lod": 0,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 1,
+      "name": "icecrownCanopyTree_rig:act1_leaves_geo",
+      "lod": 0,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": true,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 2,
+      "name": "icecrownCanopyTree_rig:act1_death_main_geo",
+      "lod": 0,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 3,
+      "name": "icecrownCanopyTree_rig:act1_death_stump_geo",
+      "lod": 0,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 4,
+      "name": "icecrownCanopyTree_rigact1_main_geo_LOD1",
+      "lod": 1,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 5,
+      "name": "icecrownCanopyTree_rigact1_main_geo_LOD2",
+      "lod": 2,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 6,
+      "name": "icecrownCanopyTree_rigact1_main_geo_LOD3",
+      "lod": 3,
+      "material_id": 0,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": false,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 7,
+      "name": "icecrownCanopyTree_rigact1_leaves_geo_LOD1",
+      "lod": 1,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": true,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 8,
+      "name": "icecrownCanopyTree_rigact1_leaves_geo_LOD2",
+      "lod": 2,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": true,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 9,
+      "name": "icecrownCanopyTree_rigact1_leaves_geo_LOD3",
+      "lod": 3,
+      "material_id": 1,
+      "filter_mode": 1,
+      "two_sided": true,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": true,
+        "Death 1": true,
+        "Stand 1": true,
+        "Stand Hit 1": true
+      }
+    },
+    {
+      "index": 10,
+      "name": "icecrownCanopyTree_rigact1_death_main_geo_LOD1",
+      "lod": 1,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 11,
+      "name": "icecrownCanopyTree_rigact1_death_main_geo_LOD2",
+      "lod": 2,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 12,
+      "name": "icecrownCanopyTree_rigact1_death_main_geo_LOD3",
+      "lod": 3,
+      "material_id": 2,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 13,
+      "name": "icecrownCanopyTree_rigact1_death_stump_geo_LOD1",
+      "lod": 1,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 14,
+      "name": "icecrownCanopyTree_rigact1_death_stump_geo_LOD2",
+      "lod": 2,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    },
+    {
+      "index": 15,
+      "name": "icecrownCanopyTree_rigact1_death_stump_geo_LOD3",
+      "lod": 3,
+      "material_id": 3,
+      "filter_mode": 1,
+      "two_sided": false,
+      "unshaded": false,
+      "textures": {
+        "diffuse": "ashencanopytree_diffuse.dds",
+        "normal": "ashencanopytree_normal.dds",
+        "orm": "ashencanopytree_orm.dds",
+        "emissive": null
+      },
+      "sources": {
+        "diffuse": null,
+        "normal": null,
+        "orm": null,
+        "emissive": "Textures/Black32.blp"
+      },
+      "missing": [],
+      "overlays": [],
+      "visibility": {
+        "Birth": false,
+        "Death 1": true,
+        "Stand 1": false,
+        "Stand Hit 1": false
+      }
+    }
+  ]
+}

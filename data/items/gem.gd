@@ -3,8 +3,8 @@ class_name Gem
 ## A socketable gem. Unlike a Jewel it rolls nothing: its kind and grade fix
 ## its bonus, and that bonus depends on what it's set in - gear (weapons,
 ## armour, shields) or jewellery (rings, amulets, belts). Five grades, from
-## Cracked to Perfect; the middle grade is just the gem's name. Gems can't
-## be crafted.
+## Cracked to Perfect; the middle grade is just the gem's name. Gems are
+## currency: nothing can craft, corrupt, siphon or recombine them.
 
 enum Kind { SAPPHIRE, RUBY, EMERALD, OPAL, TOPAZ, DIAMOND, IOLITE, TOURMALINE, JASPER, ONYX, AGATE, LAPIS }
 
@@ -62,6 +62,10 @@ func gem_name() -> String:
 
 func socket_color() -> Color:
 	return DATA[kind]["color"]
+
+## Gems are currency: shown in their own colour, not a rarity colour.
+func display_color() -> Color:
+	return socket_color()
 
 func get_total_limit() -> int:
 	return 0

@@ -134,6 +134,7 @@ func _ready() -> void:
 	# Separate from _on_died() so it fires at the moment of death even when a
 	# subclass override (FigmentBoss) awaits a death animation before super.
 	health.died.connect(func(): EventBus.enemy_died.emit(self))
+	health.died.connect(_clear_corpse_dots, CONNECT_DEFERRED)
 	EventBus.damage_dealt.connect(_on_damage_dealt_mark_crit)
 	if not spawn_as_corpse:
 		add_to_group("enemy")
@@ -1270,6 +1271,11 @@ func residue_damage_type() -> int:
 
 func earned_xp(player_level: int) -> float:
 	return xp_reward * AreaLevel.xp_scale(player_level) * AreaLevel.xp_multiplier(level, player_level)
+
+## Deferred past enemy_died, so proliferation can still read the ailments.
+func _clear_corpse_dots() -> void:
+	if status_effects:
+		status_effects.clear_damage_over_time()
 
 func _on_died() -> void:
 	AudioManager.play_at(SoundLib.pick_random(SoundLib.library.enemy_death), global_position)

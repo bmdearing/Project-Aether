@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=36 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=39 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/meadow/floor_albedo.png" id="2"]
@@ -35,6 +35,9 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashencattail.tscn" id="30"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Lilypad0.tscn" id="31"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenvalelilypad1.tscn" id="32"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/AshenTreeGrand0.tscn" id="tree_AshenTreeGrand0"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/AshenTreeGrand2.tscn" id="tree_AshenTreeGrand2"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/AshenCanopyTreeGrand2.tscn" id="tree_AshenCanopyTreeGrand2"]
 
 [resource]
 script = ExtResource("1")
@@ -72,7 +75,7 @@ detail_strength = 0.5
 wall_tint = Color(1, 1, 1, 1)
 archways = Array[PackedScene]([ExtResource("11")])
 wall_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14")])
-floor_props = Array[PackedScene]([ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24")])
+floor_props = Array[PackedScene]([ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("tree_AshenTreeGrand0"), ExtResource("tree_AshenTreeGrand2"), ExtResource("tree_AshenCanopyTreeGrand2")])
 clusters = Array[PackedScene]([ExtResource("25"), ExtResource("26"), ExtResource("27"), ExtResource("28"), ExtResource("25"), ExtResource("26"), ExtResource("27"), ExtResource("28")])
 water_props = Array[PackedScene]([ExtResource("29"), ExtResource("30"), ExtResource("31"), ExtResource("32")])
 wall_lights = Array[PackedScene]([])

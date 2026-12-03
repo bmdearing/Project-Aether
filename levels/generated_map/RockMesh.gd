@@ -28,7 +28,7 @@ const TYPES := {
 	Type.STACK: {"planes": 11, "cut": Vector2(0.63, 0.89), "noise": 0.13, "freq": 2.6, "aspect": Vector3(1.0, 1.0, 1.0), "size": Vector2(0.9, 1.0), "shelf": 0.28},
 }
 
-static var _cache := {}
+static var _cache := {}  # key -> [mesh, hull points]
 
 ## A random rock: its mesh and the visual scale to give it. A low, wide
 ## footprint (height / width under 0.35) skips the flat-topped types, which
@@ -40,15 +40,24 @@ static func pick(flatness: float = 1.0) -> Array:
 	var variant := randi() % VARIANTS
 	var data: Dictionary = TYPES[type]
 	var size: Vector2 = data["size"]
-	return [mesh(type, variant), randf_range(size.x, size.y)]
+	return [mesh(type, variant), randf_range(size.x, size.y), hull(type, variant)]
 
 static func mesh(type: int, variant: int) -> ArrayMesh:
+	return _built(type, variant)[0]
+
+## A coarse point set (every other ring and segment) of the same rock, in the
+## same unit space, for a convex-hull collider that follows its shape while
+## staying cheap to collide with.
+static func hull(type: int, variant: int) -> PackedVector3Array:
+	return _built(type, variant)[1]
+
+static func _built(type: int, variant: int) -> Array:
 	var key := type * 100 + variant
 	if not _cache.has(key):
 		_cache[key] = _build(type, 7919 * (type + 1) + 131 * variant)
 	return _cache[key]
 
-static func _build(type: int, rock_seed: int) -> ArrayMesh:
+static func _build(type: int, rock_seed: int) -> Array:
 	var data: Dictionary = TYPES[type]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rock_seed
@@ -115,7 +124,13 @@ static func _build(type: int, rock_seed: int) -> ArrayMesh:
 				st.add_vertex(c)
 				st.add_vertex(e)
 	st.generate_normals()
-	return st.commit()
+	var points := PackedVector3Array()
+	for ring in range(0, RINGS + 1, 2):
+		for s in range(0, SEGMENTS, 2):
+			points.append(grid[ring][s])
+			if ring == 0 or ring == RINGS:
+				break  # a pole is one point
+	return [st.commit(), points]
 
 static func _plane(n: Vector3, offset: float) -> Vector4:
 	var u := n.normalized()

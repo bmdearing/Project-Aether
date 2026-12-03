@@ -206,7 +206,10 @@
           "doodads/terrain/lordaerontree/lordaerontree8.mdx",
           "doodads/terrain/ashentree/ashentree0.mdx",
           "doodads/terrain/ashentree/ashentree2.mdx",
-          "doodads/terrain/ashentree/ashentree4.mdx"
+          "doodads/terrain/ashentree/ashentree4.mdx",
+          "doodads/ashenvale/plants/ashencanopytree/ashencanopytree0.mdx",
+          "doodads/ashenvale/plants/ashencanopytree/ashencanopytree1.mdx",
+          "doodads/ashenvale/plants/ashencanopytree/ashencanopytree2.mdx"
         ]
       },
       "replaceable": {
@@ -216,7 +219,10 @@
         "lordaerontree8.mdx": "replaceabletextures/lordaerontree/lordaeronsummertree",
         "ashentree0.mdx": "replaceabletextures/ashenvaletree/ashentree",
         "ashentree2.mdx": "replaceabletextures/ashenvaletree/ashentree",
-        "ashentree4.mdx": "replaceabletextures/ashenvaletree/ashentree"
+        "ashentree4.mdx": "replaceabletextures/ashenvaletree/ashentree",
+        "ashencanopytree0.mdx": "replaceabletextures/ashenvaletree/ashencanopytree",
+        "ashencanopytree1.mdx": "replaceabletextures/ashenvaletree/ashencanopytree",
+        "ashencanopytree2.mdx": "replaceabletextures/ashenvaletree/ashencanopytree"
       }
     },
     "forest_fall": {

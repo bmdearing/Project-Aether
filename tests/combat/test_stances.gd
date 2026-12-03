@@ -297,9 +297,10 @@ func _test_fortify() -> void:
 	var fortified := _hit_player(50.0, enemy, Player.HitKind.SPELL)
 	Input.action_press("move_forward")
 	Input.action_press("sprint")
-	await _seconds(0.4)
+	await _seconds(0.08)
+	Input.action_release("sprint")  # a tap: the dash
+	await _seconds(0.3)
 	var moved := _travel()
-	Input.action_release("sprint")
 	Input.action_release("move_forward")
 	await _leave_stance()
 	var open := _hit_player(50.0, enemy, Player.HitKind.SPELL)

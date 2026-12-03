@@ -196,6 +196,8 @@ func apply(item: Resource, craft_id: StringName, family: StringName = &"", choic
 func _check(t: CraftTarget, craft_id: StringName, family: StringName, choice: int) -> int:
 	if not CRAFT_IDS.has(craft_id):
 		return E.INVALID_TARGET
+	if t.resource is Gem:
+		return E.INVALID_TARGET
 	if t.resource is FigmentItem:
 		return _check_figment(t.resource as FigmentItem, craft_id)
 	var rarity := t.get_rarity()

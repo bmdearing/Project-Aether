@@ -226,6 +226,8 @@ func _unaffected(effect_id: String) -> bool:
 
 ## This frame's share of every damaging effect, up to the end of its duration.
 func _burn(delta: float) -> void:
+	if _owner is Enemy and not _owner.health.is_alive():
+		return
 	if has_effect("ignite"):
 		_deal_dot("ignite", _ignite_dps, minf(delta, _timers["ignite"]), Constants.DamageType.FIRE, _ignite_source, true)
 	if has_effect("bleed"):
@@ -316,6 +318,8 @@ static var emitting_dot := false
 const AILMENT_IDS := ["ignite", "bleed", "chill", "shock", "electrocute", "unraveling", "pallid", "scorch", "aetherburn"]
 ## Ailments that deal damage over time.
 const DAMAGING_AILMENT_IDS := ["ignite", "bleed", "aetherburn"]
+## Everything _burn() ticks.
+const DOT_EFFECT_IDS := ["ignite", "bleed", "aetherburn", "linger", "forbidden_fire"]
 ## Ailments with no gear chance stat of their own borrow another's.
 const CHANCE_STAT_ALIAS := {"scorch": "ignite"}
 ## Ailments a plain hit can cause from "+% chance to cause X" gear alone.
@@ -639,6 +643,13 @@ func shatter_ailments() -> Array:
 		broken.append([effect_id, weight, value[1]])
 		_expire(effect_id)
 	return broken
+
+## Damage over time on a corpse is wasted work: drops it once on-death
+## effects (Linger spreading, Haunting bursts) have read it.
+func clear_damage_over_time() -> void:
+	for effect_id in DOT_EFFECT_IDS:
+		if has_effect(effect_id):
+			_expire(effect_id)
 
 ## Purge: expires every effect (firing the normal expiry signals).
 func clear_all_effects() -> void:
