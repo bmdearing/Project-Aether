@@ -47,18 +47,10 @@ func _ready() -> void:
 	shape.shape = box
 	shape.position.y = SIZE.y / 2.0
 	body.add_child(shape)
-	body.add_child(_box(Vector3(SIZE.x, SIZE.y * 0.62, SIZE.z), Vector3(0, SIZE.y * 0.31, 0), WOOD))
-	var trim := GILT if roll_scale > 1.0 else BRASS
-	body.add_child(_box(Vector3(SIZE.x + 0.04, 0.08, SIZE.z + 0.04), Vector3(0, SIZE.y * 0.55, 0), trim))
-	# The lid hinges along the back edge.
-	_lid = Node3D.new()
-	_lid.position = Vector3(0, SIZE.y * 0.62, -SIZE.z / 2.0)
-	body.add_child(_lid)
-	_lid.add_child(_box(Vector3(SIZE.x, SIZE.y * 0.38, SIZE.z), Vector3(0, SIZE.y * 0.19, SIZE.z / 2.0), WOOD.lightened(0.08)))
-	_lid.add_child(_box(Vector3(0.14, 0.16, 0.06), Vector3(0, 0.08, SIZE.z + 0.02), BRASS))
+	_build_body(body)
 
 	_glow = OmniLight3D.new()
-	_glow.light_color = BRASS
+	_glow.light_color = _glow_color()
 	_glow.light_energy = 1.2
 	_glow.omni_range = 3.0
 	_glow.position.y = 1.0
@@ -84,6 +76,21 @@ func _ready() -> void:
 	add_child(area)
 	area.body_entered.connect(_on_body_entered)
 	area.body_exited.connect(_on_body_exited)
+
+## The chest itself: a wooden box with a brass band and a lid hinged at
+## the back (_lid). Strongbox builds its own.
+func _build_body(body: StaticBody3D) -> void:
+	body.add_child(_box(Vector3(SIZE.x, SIZE.y * 0.62, SIZE.z), Vector3(0, SIZE.y * 0.31, 0), WOOD))
+	var trim := GILT if roll_scale > 1.0 else BRASS
+	body.add_child(_box(Vector3(SIZE.x + 0.04, 0.08, SIZE.z + 0.04), Vector3(0, SIZE.y * 0.55, 0), trim))
+	_lid = Node3D.new()
+	_lid.position = Vector3(0, SIZE.y * 0.62, -SIZE.z / 2.0)
+	body.add_child(_lid)
+	_lid.add_child(_box(Vector3(SIZE.x, SIZE.y * 0.38, SIZE.z), Vector3(0, SIZE.y * 0.19, SIZE.z / 2.0), WOOD.lightened(0.08)))
+	_lid.add_child(_box(Vector3(0.14, 0.16, 0.06), Vector3(0, 0.08, SIZE.z + 0.02), BRASS))
+
+func _glow_color() -> Color:
+	return BRASS
 
 func _box(size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()

@@ -8,6 +8,7 @@
 script = ExtResource("1")
 display_name = "Synod Ember Golem"
 faction = "synod"
+creature_type = "aetherial"
 lore_description = "A Warden Golem whose core was stabilized with fire. It runs hot enough to scorch whatever it strikes."
 model_scene = ExtResource("2")
 animation_set = ExtResource("3")

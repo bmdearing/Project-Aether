@@ -30,7 +30,6 @@ func _run() -> void:
 	seed(4242)
 	var counts := {1: 0, 2: 0, 3: 0, 4: 0}
 	var unchanged := 0
-	var stacked := 0
 	for i in ROLLS:
 		var item := _rare()
 		var before := ItemSerializer.to_dict(item)
@@ -40,8 +39,6 @@ func _run() -> void:
 		item.is_craftable = before["is_craftable"]
 		if outcome.tier != CorruptionSystem.OutcomeTier.NOTHING and ItemSerializer.to_dict(item) == before:
 			unchanged += 1
-		if outcome.tier >= CorruptionSystem.OutcomeTier.BLESSED and item.get_implicit_count() > 1:
-			stacked += 1
 	for tier in counts:
 		_check(absf(counts[tier] / float(ROLLS) - 0.25) < 0.04, "%s is about 25%% (%d of %d)" % [CorruptionSystem.TIER_NAMES[tier], counts[tier], ROLLS])
 	_check(unchanged == 0, "every result but No Change changes the item (%d didn't)" % unchanged)

@@ -76,10 +76,14 @@ static func to_dict(item: Item) -> Dictionary:
 		"item_level": item.item_level,
 		"base_level": item.base_level,
 		"tier_ladder": ItemRoller.TIER_LADDER_VERSION,
+		"mod_range": 1,
 		"armour_scale": ARMOUR_SCALE_VERSION,
 	}
 	if not item.socketed.is_empty():
 		d["socketed"] = item.socketed.map(func(j: Item): return to_dict(j))
+	if item is Gem:
+		d["gem_kind"] = item.kind
+		d["gem_grade"] = item.grade
 	if item is Lens:
 		d["radius"] = item.radius
 		d["radius_mod"] = item.radius_mod
@@ -198,6 +202,11 @@ static func from_dict(d: Dictionary) -> Item:
 				a.description = "%s (Tier %d)" % [ItemRoller.describe_value(CraftingResolver._template_for(a), a.stat_key, a.value), a.tier]
 	if defence_version < 5:
 		_migrate_v55_modifiers(item, base)
+	# Tierless ranges (ModRange): older rolls move onto their band's stretch.
+	if int(d.get("mod_range", 0)) < 1 and not item is Jewel and item.rarity < Constants.ItemRarity.UNIQUE:
+		for a in item.affixes:
+			if not a.is_implicit and a.tier > 0:
+				ModRange.spread(a, item.item_level, item.equip_slot)
 	item.sockets = d.get("sockets", 0)
 	item.sockets_rolled = d.get("sockets_rolled", false)
 	var jewels: Array[Item] = []
@@ -210,6 +219,9 @@ static func from_dict(d: Dictionary) -> Item:
 	item.quality_cap_bonus = d.get("quality_cap_bonus", 0)
 	read_craft_state(item, d)
 
+	if item is Gem:
+		item.kind = int(d.get("gem_kind", 0))
+		item.grade = int(d.get("gem_grade", 1))
 	if item is Lens:
 		item.radius = int(d.get("radius", 2))
 		item.radius_mod = d.get("radius_mod", "")
@@ -286,11 +298,14 @@ static func _new_of_class(tag: String) -> Item:
 		"FigmentItem": return FigmentItem.new()
 		"SkillTome": return SkillTome.new()
 		"AmmoPack": return AmmoPack.new()
+		"Gem": return Gem.new()
 		"Lens": return Lens.new()
 		"Jewel": return Jewel.new()
 	return Item.new()
 
 static func _class_tag(item: Item) -> String:
+	if item is Gem:
+		return "Gem"
 	if item is Lens:
 		return "Lens"
 	if item is Jewel:
@@ -395,6 +410,9 @@ static func affix_to_dict(affix: ItemAffix) -> Dictionary:
 		"is_generic": affix.is_generic,
 		"is_local": affix.is_local,
 		"is_implicit": affix.is_implicit,
+		"value_high": affix.value_high,
+		"value_high_min": affix.value_high_min,
+		"value_high_max": affix.value_high_max,
 	}
 
 static func affix_from_dict(a: Dictionary) -> ItemAffix:
@@ -414,6 +432,9 @@ static func affix_from_dict(a: Dictionary) -> ItemAffix:
 	affix.is_generic = a.get("is_generic", false)
 	affix.is_local = a.get("is_local", false)
 	affix.is_implicit = a.get("is_implicit", false)
+	affix.value_high = float(a.get("value_high", 0.0))
+	affix.value_high_min = float(a.get("value_high_min", 0.0))
+	affix.value_high_max = float(a.get("value_high_max", 0.0))
 	affix.def = CraftingResolver.find_def(affix.modifier_id)
 	return affix
 

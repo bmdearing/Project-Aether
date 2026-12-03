@@ -2,17 +2,20 @@ extends Control
 class_name SocketOverlay
 ## Sockets drawn on the item itself, Diablo II style: recessed holes laid out
 ## over the item's body (a column on narrow items; on wide ones 2x2, 2-1-2,
-## 2x3), and a socketed jewel shows as a gem in its rarity's colour. Shown
-## always with Always Show Item Sockets (the default), else while the parent
-## is hovered; never with Hide Item Sockets.
+## 2x3), all the same size, and whatever is set in one shows in its own
+## colour (Item.socket_color()). Shown always with Always Show Item Sockets
+## (the default), else while the parent is hovered; never with Hide Item Sockets.
 
 const HOLE := Color(0.03, 0.025, 0.03, 0.88)
 const RIM := Color(0.42, 0.33, 0.2)
 const RIM_LIGHT := Color(0.78, 0.64, 0.4, 0.9)
 const RIM_SHADOW := Color(0.0, 0.0, 0.0, 0.75)
-const RADIUS := Vector2(7.0, 19.0)
-## Holes never spread further apart than this many radii.
-const MAX_SPACING := 2.9
+## Every socket is this size whatever the item's footprint; it only shrinks
+## when the item is too small to hold its sockets at this size.
+const RADIUS := 10.0
+const MIN_RADIUS := 6.0
+## Centre-to-centre distance between neighbouring holes, in radii.
+const SPACING := 2.6
 
 var item: Item:
 	set(value):
@@ -63,8 +66,8 @@ func _draw() -> void:
 	var cols: int = plan[0]
 	var rows: int = plan[1]
 	var cell := Vector2(size.x / cols, size.y / rows)
-	var radius := clampf(minf(cell.x, cell.y) * 0.3, RADIUS.x, RADIUS.y)
-	var step := Vector2(minf(cell.x, radius * MAX_SPACING), minf(cell.y, radius * MAX_SPACING))
+	var radius := clampf(minf(cell.x, cell.y) / SPACING, MIN_RADIUS, RADIUS)
+	var step := Vector2.ONE * radius * SPACING
 	var origin := size / 2.0 - Vector2(cols - 1, rows - 1) * step / 2.0
 	var jewels := item.get_socketed_jewels()
 	var cells: Array = plan[2]
@@ -72,7 +75,7 @@ func _draw() -> void:
 		var centre: Vector2 = origin + (cells[i] as Vector2) * step
 		_hole(centre, radius)
 		if i < jewels.size():
-			_gem(centre, radius * 0.78, Constants.ITEM_RARITY_COLOR.get(jewels[i].rarity, Color.WHITE))
+			_gem(centre, radius * 0.78, jewels[i].socket_color())
 
 ## A recessed hole: bronze rim, shadow on the upper-left inner edge, light
 ## catching the lower-right one.

@@ -42,6 +42,10 @@ uniform bool wall_mode = false;
 uniform vec4 tint : source_color = vec4(1.0);
 // Pulls the sheets toward grey before tinting (the Pale family's bone white).
 uniform float desaturate : hint_range(0.0, 1.0) = 0.0;
+// Walls: grime darkening toward the base, top and ends of each wall box
+// (BoxMesh 3x2 UV layout), edge_band metres wide.
+uniform float edge_darken : hint_range(0.0, 1.0) = 0.0;
+uniform float edge_band = 1.3;
 
 #include "res://shaders/pale_pits.gdshaderinc"
 
@@ -187,6 +191,19 @@ void fragment() {
 		col *= 1.0 + (value_noise(q) + value_noise(q * 2.7 + 5.1) * 0.5 - 0.75) * drift_amount;
 	}
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), desaturate);
+	if (wall_mode && edge_darken > 0.0 && abs(world_normal.y) < 0.5) {
+		vec2 fuv = fract(UV * vec2(3.0, 2.0));
+		vec3 side_u = abs(world_normal.x) > abs(world_normal.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+		float wu = dot(world_pos, side_u);
+		float per_u = length(vec2(dFdx(wu), dFdy(wu))) / max(length(vec2(dFdx(fuv.x), dFdy(fuv.x))), 1e-5);
+		float per_v = length(vec2(dFdx(world_pos.y), dFdy(world_pos.y))) / max(length(vec2(dFdx(fuv.y), dFdy(fuv.y))), 1e-5);
+		float ends = min(fuv.x, 1.0 - fuv.x) * per_u;
+		float top = min(fuv.y, 1.0 - fuv.y) * per_v;
+		float base = world_pos.y * 0.75;  // grime pools at the floor
+		float d = min(min(ends, top), base);
+		d += (value_noise(vec2(wu, world_pos.y) * 1.7) - 0.5) * edge_band * 0.6;
+		col *= mix(1.0 - edge_darken, 1.0, smoothstep(0.0, edge_band, d));
+	}
 	col *= tint.rgb;
 	if (pit_amount > 0.0) {
 		float hole;

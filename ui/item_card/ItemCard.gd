@@ -243,6 +243,8 @@ func _render_item(item: Item) -> void:
 	_add_perk_lines(item)
 	if item is Weapon:
 		_add_stance_lines(item as Weapon, true)
+	if item is Gem:
+		_add_gem_lines(item as Gem)
 	if item is Jewel:
 		_add_separator()
 		_add_mod_line(LENS_HINT if item is Lens else JEWEL_HINT, HINT_COLOR)
@@ -592,10 +594,21 @@ func _affix_text(affix: ItemAffix, show_tier: bool) -> String:
 	var tier_at := text.rfind(TIER_SUFFIX)
 	if tier_at != -1 and text.ends_with(")"):
 		text = text.substr(0, tier_at)
+	if affix.value_high > 0.0:
+		return _flat_text(affix, show_tier)
 	# Tiers show in their own column (_add_affix_row), not in the text.
 	if show_tier and not affix.is_implicit and affix.value_max > affix.value_min:
 		text = _with_range(text, affix)
 	return text
+
+## "Adds 12 to 140 Lightning Damage"; Alt adds each end's range.
+func _flat_text(affix: ItemAffix, show_range: bool) -> String:
+	var type := FlatDamage.type_of_key(affix.stat_key)
+	var local := FlatDamage.is_local_key(affix.stat_key)
+	if not show_range or type == -1:
+		return affix.description if type == -1 else FlatDamage.text(type, affix.value, affix.value_high, local)
+	return "Adds %d(%d-%d) to %d(%d-%d) %s Damage%s" % [roundi(affix.value), roundi(affix.value_min), roundi(affix.value_max),
+		roundi(affix.value_high), roundi(affix.value_high_min), roundi(affix.value_high_max), FlatDamage.type_name(type), "" if local else " to Attacks"]
 
 static var _number_regex: RegEx
 
@@ -645,6 +658,14 @@ func _add_stance_lines(w: Weapon, compact: bool = false) -> void:
 		if not compact and effect != info["desc"]:
 			_add_flavor_line(info["desc"])
 
+## A gem's two bonuses: set in gear and set in jewellery.
+func _add_gem_lines(gem: Gem) -> void:
+	_add_separator()
+	_add_section_heading("In Gear (weapons, armour, shields)")
+	_add_mod_line(_affix_text(gem.bonus(false), false), AFFIX_COLOR)
+	_add_section_heading("In Jewellery (rings, amulets, belts)")
+	_add_mod_line(_affix_text(gem.bonus(true), false), AFFIX_COLOR)
+
 ## A small dim centred line (stance effects).
 func _add_flavor_line(text: String) -> void:
 	var label := Label.new()
@@ -673,7 +694,9 @@ func _add_alt_affix_tiers(item: Item) -> void:
 	_add_alt_socket_section(item)
 
 func _add_alt_affix_row(affix: ItemAffix, owner: Item, color: Color, font_size: int = MOD_FONT) -> void:
-	var tier := "T%d" % affix.tier if affix.tier > 0 else ""
+	# Tierless (ModRange): how high in its item-level range the roll landed.
+	var pct := ModRange.roll_percent(affix) if not affix.is_implicit else -1
+	var tier := "%d%%" % pct if pct >= 0 else ""
 	_add_affix_row(_slot_tag(affix, owner), _affix_text(affix, true), tier, color, font_size)
 
 ## "Prefix"/"Suffix"; Uniques have no prefix/suffix split.
@@ -1074,6 +1097,8 @@ func _item_badge(item: Item) -> String:
 	return "ITEM"
 
 func _item_type_line(item: Item) -> String:
+	if item is Gem:
+		return "Gem  ·  Grade %d/%d" % [(item as Gem).grade, Gem.GRADE_COUNT]
 	if item is Lens:
 		return "Lens  ·  Radius %d" % (item as Lens).radius
 	if item is Jewel:

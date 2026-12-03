@@ -971,6 +971,9 @@ func _plan_outcrop() -> void:
 	# Dunes hide a cave under a mesa instead.
 	if layout.kind == MapLayout.Kind.OPEN_FIELD and tileset and tileset.family == "desert":
 		secret.access = SecretRoomBuilder.Access.SINKHOLE
+	# Elsewhere, half hide in a cave in a rock hill.
+	elif randf() < 0.5:
+		secret.access = SecretRoomBuilder.Access.CAVE
 
 ## ---- Boundary --------------------------------------------------------------
 
@@ -1848,7 +1851,7 @@ func _pack_spots() -> Array:
 			spots.append([center, reach])
 	return spots
 
-## Treasure chests: CHEST_COUNT of them in random rooms other than the start
+## Strongboxes (league content, replacing treasure chests): CHEST_COUNT of them in random rooms other than the start
 ## and the Vault, in a free corner (rooms) or off-centre (open layouts).
 ## Seeded with the map, so a portal return rebuilds the same ones.
 const CHEST_COUNT := Vector2i(2, 3)
@@ -1875,7 +1878,8 @@ func _spawn_chests() -> void:
 		if not spot.is_finite():
 			continue
 		placed += 1
-		var chest := TreasureChest.new()
+		var chest := Strongbox.new()
+		chest.kind = Strongbox.roll_kind()
 		chest.rotation.y = randf() * TAU
 		add_child(chest)
 		chest.global_position = spot

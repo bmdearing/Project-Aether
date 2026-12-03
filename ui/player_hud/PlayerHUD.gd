@@ -443,7 +443,8 @@ func _process(_delta: float) -> void:
 	_update_enemy_health_bars()
 	_update_vignette(_delta)
 
-## Floating plates over every creature in view within ENEMY_BAR_RANGE (and
+## Floating plates within ENEMY_BAR_RANGE: Ascendants always; anything
+## lesser only while in combat or near the crosshair (and
 ## any in combat or under the crosshair further out), plus the player's
 ## undead allies in green. Bosses use BossHealthBar instead.
 func _update_enemy_health_bars() -> void:
@@ -473,6 +474,10 @@ func _update_enemy_health_bars() -> void:
 			continue
 		var rarity_component := enemy.rarity_component
 		var ascendant := rarity_component != null and rarity_component.rarity == Constants.EnemyRarity.ASCENDANT
+		# Rank-and-file plates (anything below Ascendant) only while it fights you
+		# or sits near the crosshair.
+		if not ascendant and enemy.rank != Constants.EnemyRank.BOSS and not engaged and not _looked_near(camera, enemy):
+			continue
 		if enemy.rank == Constants.EnemyRank.BOSS or (ascendant and not boss_fighting and active_boss == null):
 			# Bosses (and a lone Ascendant) only show, on the big bar, once engaged.
 			if engaged and active_boss == null:
@@ -517,6 +522,14 @@ func _update_enemy_health_bars() -> void:
 			_sight_cache.erase(id)
 
 	_update_boss_bar(active_boss)
+
+## Within PLATE_LOOK_DEG of the view centre (aimed at its chest).
+const PLATE_LOOK_DEG := 7.0
+func _looked_near(camera: Camera3D, enemy: Enemy) -> bool:
+	var to := enemy.global_position + Vector3.UP * enemy.body_height * 0.6 - camera.global_position
+	if to.length_squared() < 0.01:
+		return true
+	return (-camera.global_basis.z).dot(to.normalized()) >= cos(deg_to_rad(PLATE_LOOK_DEG))
 
 ## The bar's bottom edge sits on the point above the head.
 func _plate_position(camera: Camera3D, world_pos: Vector3) -> Vector2:

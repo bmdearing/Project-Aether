@@ -185,3 +185,62 @@ class Transcendent extends CorruptionOutcome:
 		item.unique_id = new_unique.unique_id
 		item.flavor_text = new_unique.flavor_text
 		EventBus.item_transcended.emit(item)
+
+## ---- Corruption overhaul outcomes (CorruptionSystem) -------------------------
+
+## Rerolls every explicit. A Unique or Mythic loses its unique modifiers and
+## name and becomes a Rare of its base.
+class Shuffle extends CorruptionOutcome:
+	func apply(item: Item, power_level: int) -> void:
+		if item is Jewel:
+			return
+		if item.rarity >= Constants.ItemRarity.UNIQUE:
+			var base := ItemSerializer._base_for(item.item_id)
+			item.unique_id = ""
+			item.flavor_text = ""
+			item.display_name = base.display_name if base else item.display_name
+			item.affixes = item.affixes.filter(func(a: ItemAffix): return a.is_implicit and not a.stat_key.begins_with("unique_"))
+			item.rarity = Constants.ItemRarity.RARE
+		if item.rarity == Constants.ItemRarity.COMMON:
+			item.rarity = Constants.ItemRarity.UNCOMMON
+		var count := 0
+		match item.rarity:
+			Constants.ItemRarity.UNCOMMON: count = randi_range(1, 2)
+			_: count = randi_range(ItemRoller.RARE_AFFIX_COUNT.x, ItemRoller.RARE_AFFIX_COUNT.y)
+		ItemRoller.roll_explicits(item, count, maxi(item.item_level, power_level))
+
+## One more explicit, past the 4-modifier limit (and past prefix/suffix caps).
+class Overflow extends CorruptionOutcome:
+	func apply(item: Item, power_level: int) -> void:
+		if item is Jewel:
+			return
+		var keep := item.affixes.duplicate()
+		var held := keep.filter(func(a: ItemAffix): return not a.is_implicit).map(func(a: ItemAffix): return a.get_group())
+		var rarity := item.rarity
+		# Roll one line on a scratch copy at Rare limits, then keep it if it's new.
+		var scratch := item.duplicate(true) as Item
+		scratch.rarity = Constants.ItemRarity.RARE
+		for attempt in 8:
+			ItemRoller.roll_explicits(scratch, 1, maxi(item.item_level, power_level))
+			var fresh := scratch.affixes.filter(func(a: ItemAffix): return not a.is_implicit)
+			if not fresh.is_empty() and not held.has((fresh[0] as ItemAffix).get_group()):
+				keep.append(fresh[0])
+				item.affixes.assign(keep)
+				item.rarity = maxi(rarity, Constants.ItemRarity.UNCOMMON) as Constants.ItemRarity
+				return
+
+## Rerolls the socket count, 1 up to CorruptionSystem.resocket_cap() (past the
+## usual ceiling). Socketed jewels past the new count stay set but inactive,
+## as with any socket loss.
+class Resocket extends CorruptionOutcome:
+	func apply(item: Item, _power_level: int) -> void:
+		var cap := CorruptionSystem.resocket_cap(item)
+		if cap <= 0:
+			return
+		var count := randi_range(1, cap)
+		if count == item.sockets and cap > 1:
+			count = (count % cap) + 1
+		item.max_sockets = maxi(item.max_sockets, count)
+		item.sockets = count
+		item.sockets_rolled = true
+		EventBus.item_sockets_changed.emit(item)

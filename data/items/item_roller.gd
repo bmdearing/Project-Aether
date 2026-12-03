@@ -409,40 +409,7 @@ static func roll(power_level: int = 1, loot_rarity_multiplier: float = 1.0, base
 			affix_count = randi_range(RARE_AFFIX_COUNT.x, RARE_AFFIX_COUNT.y)
 
 	# Explicits are rolled fresh; the base's implicits stay.
-	item.affixes = item.affixes.filter(func(a: ItemAffix): return a.is_implicit)
-	if item is Weapon:
-		_roll_weapon_affixes(item as Weapon, affix_count, power_level, loot_rarity_multiplier)
-	else:
-		# Prefix/suffix by stat, as Orbs classify it, within the rarity's limits.
-		var pool := _pool_for(item)
-		pool = pool.filter(func(e: Dictionary) -> bool: return randf() < RARE_GEAR_MODIFIERS.get(e["stat_key"], 1.0))
-		pool.shuffle()
-		var used := {}
-		var entries: Array = []
-		var limits: Vector2i = Constants.AFFIX_LIMITS_GEAR.get(item.rarity, Vector2i.ZERO)
-		var side_counts := {true: 0, false: 0}
-		for entry in pool:
-			var stat := StatKeys.canonical(entry["stat_key"])
-			var is_prefix := not GearModifierPool._is_suffix(entry["stat_key"])
-			if entries.size() < affix_count and not used.has(stat) and side_counts[is_prefix] < (limits.x if is_prefix else limits.y):
-				used[stat] = true
-				side_counts[is_prefix] += 1
-				entries.append(entry)
-		for i in entries.size():
-			var entry: Dictionary = entries[i]
-			var rolled := roll_tier_range(entry["stat_key"], entry_tiers(entry, item.equip_slot).x, entry_tiers(entry, item.equip_slot).y, power_level, TOP_TIER_LEVEL, loot_rarity_multiplier)
-			var rolled_tier: int = rolled["tier"]
-			var value_range := Vector2(rolled["min"], rolled["max"])
-			var value := roll_value(entry["stat_key"], value_range)
-			var affix := ItemAffix.new()
-			affix.stat_key = entry["stat_key"]
-			affix.value = value
-			affix.value_min = value_range.x
-			affix.value_max = value_range.y
-			affix.tier = rolled_tier
-			affix.description = "%s (Tier %d)" % [describe_value(entry["desc"], entry["stat_key"], value), rolled_tier]
-			affix.is_prefix = not GearModifierPool._is_suffix(entry["stat_key"])
-			item.affixes.append(affix)
+	roll_explicits(item, affix_count, power_level, loot_rarity_multiplier)
 
 	# Item Rarity also rolls drop quality on weapons, armour and shields.
 	if item is Weapon or item is Armor or item is Shield:
@@ -491,15 +458,19 @@ static func _spread_level(tier: int, tier_count: int, top_level: int) -> int:
 static func affix_tier_level(affix: ItemAffix) -> int:
 	if affix.tier <= 0 or affix.is_implicit:
 		return 0
+	return tier_level_of(affix, affix.tier)
+
+## Item level band `tier` of a rolled modifier needs.
+static func tier_level_of(affix: ItemAffix, tier: int) -> int:
 	var table := levelled_table(affix.stat_key)
 	if not table.is_empty():
-		return int(table[clampi(affix.tier, 1, table.size()) - 1][0])
+		return int(table[clampi(tier, 1, table.size()) - 1][0])
 	if _weapon_affix_cache.is_empty():
 		_build_weapon_affix_cache()
 	for source in _weapon_affix_cache:
 		if source.affix_id != "" and source.affix_id == affix.affix_id:
-			return tier_min_level(affix.tier, TIER_COUNT, top_level_of(source))
-	return tier_min_level(affix.tier)
+			return tier_min_level(tier, TIER_COUNT, top_level_of(source))
+	return tier_min_level(tier)
 
 ## Item level `tier` of a gear pool ModifierDef needs (GearModifierPool).
 static func def_tier_level(def: ModifierDef, tier: int) -> int:
@@ -767,6 +738,7 @@ static func _build_weapon_affix_cache() -> void:
 				dir.list_dir_end()
 		subdir = root.get_next()
 	root.list_dir_end()
+	_weapon_affix_cache.append_array(FlatDamage.weapon_library_entries())
 
 static func weapon_kind(weapon: Weapon) -> String:
 	if weapon.is_conduit:
@@ -826,7 +798,7 @@ static func _eligible_weapon_affixes(weapon: Weapon, power_level: int, want_pref
 ## favors prefixes first, then falls back to whichever pool still has
 ## eligible, unused entries if the other runs dry.
 static func _roll_weapon_affixes(weapon: Weapon, affix_count: int, power_level: int, rarity: float = 1.0) -> void:
-	var is_offered := func(a: ItemAffix) -> bool: return randf() < RARE_WEAPON_MODIFIERS.get(a.stat_key, 1.0)
+	var is_offered := func(a: ItemAffix) -> bool: return randf() < (FlatDamage.OFFER_CHANCE if FlatDamage.is_flat_key(a.stat_key) else RARE_WEAPON_MODIFIERS.get(a.stat_key, 1.0))
 	var prefix_pool := _eligible_weapon_affixes(weapon, power_level, true).filter(is_offered)
 	var suffix_pool := _eligible_weapon_affixes(weapon, power_level, false).filter(is_offered)
 	prefix_pool.shuffle()
@@ -847,6 +819,9 @@ static func _roll_weapon_affixes(weapon: Weapon, affix_count: int, power_level: 
 		picked.append_array(_take_distinct(suffix_pool, mini(Item.MAX_SUFFIXES - suffixes.size(), affix_count - picked.size()), used))
 
 	for source in picked:
+		if FlatDamage.is_flat_key(source.stat_key):
+			weapon.affixes.append(FlatDamage.roll(source.damage_type, weapon.item_level, true, weapon.is_two_handed, rarity))
+			continue
 		var rolled := roll_tier_range(source.stat_key, source.value_min, source.value_max, power_level, top_level_of(source), rarity)
 		var rolled_tier: int = rolled["tier"]
 		var value_range := Vector2(rolled["min"], rolled["max"])
@@ -863,8 +838,8 @@ static func _roll_weapon_affixes(weapon: Weapon, affix_count: int, power_level: 
 		affix.damage_type = source.damage_type
 		affix.is_generic = source.is_generic
 		affix.is_local = source.is_local
-		var formatted := describe_value(source.description, source.stat_key, value)
-		affix.description = "%s (Tier %d)" % [formatted, rolled_tier]
+		affix.description = describe_value(source.description, source.stat_key, value)
+		ModRange.spread(affix, weapon.item_level, weapon.equip_slot)
 		weapon.affixes.append(affix)
 
 ## path -> {"item_level": int, "base_line_id": String} for every base item
@@ -960,6 +935,8 @@ static func _pool_for(item: Item) -> Array:
 			if not kind_ok:
 				continue
 		result.append(entry)
+	if item.equip_slot == Constants.EquipmentSlot.RING and not item is Weapon:
+		result.append_array(FlatDamage.ring_pool_entries())
 	return result
 
 ## Quivers and pouches roll from their own short list of attack modifiers
@@ -1035,18 +1012,69 @@ static func tier_range_for(affix: ItemAffix, tier: int, slot: int = -1) -> Vecto
 
 ## Moves a rolled modifier to `tier`, keeping its value's place in the range,
 ## and rewrites its text. False when the modifier has no tier data.
-static func retier(affix: ItemAffix, tier: int, slot: int = -1) -> bool:
+## The value's place is read from its band's continuous stretch (ModRange),
+## then spread over the new band's. level: the item's level (the range shown).
+static func retier(affix: ItemAffix, tier: int, slot: int = -1, level: int = 0) -> bool:
 	var new_range := tier_range_for(affix, tier, slot)
 	if new_range.x < 0.0:
 		return false
-	var at := inverse_lerp(affix.value_min, affix.value_max, affix.value) if affix.value_max > affix.value_min else 1.0
+	var at := 1.0
+	var b := ModRange.bands(affix, slot)
+	if not b.is_empty():
+		var seg := ModRange.segment(b, clampi(affix.tier, 1, b.size()))
+		at = inverse_lerp(seg.x, seg.y, affix.value) if seg.y > seg.x else 1.0
+	elif affix.value_max > affix.value_min:
+		at = inverse_lerp(affix.value_min, affix.value_max, affix.value)
 	affix.tier = tier
-	affix.value_min = new_range.x
-	affix.value_max = new_range.y
 	affix.value = lerpf(new_range.x, new_range.y, clampf(at, 0.0, 1.0))
 	if has_levelled_tiers(affix.stat_key):
 		affix.value = roundf(affix.value)
+	ModRange.spread(affix, level, slot)
 	var template := CraftingResolver._template_for(affix)
-	if template != "":
-		affix.description = "%s (Tier %d)" % [describe_value(template, affix.stat_key, affix.value), tier]
+	if template != "" and b.is_empty():
+		affix.value_min = new_range.x
+		affix.value_max = new_range.y
+		affix.description = describe_value(template, affix.stat_key, affix.value)
 	return true
+
+## Replaces an item's explicit modifiers with `affix_count` fresh ones for
+## its rarity (drops, and the Shuffle corruption). Implicits stay.
+static func roll_explicits(item: Item, affix_count: int, power_level: int, loot_rarity_multiplier: float = 1.0) -> void:
+	item.affixes = item.affixes.filter(func(a: ItemAffix): return a.is_implicit)
+	if item is Weapon:
+		_roll_weapon_affixes(item as Weapon, affix_count, power_level, loot_rarity_multiplier)
+	else:
+		# Prefix/suffix by stat, as Orbs classify it, within the rarity's limits.
+		var pool := _pool_for(item)
+		pool = pool.filter(func(e: Dictionary) -> bool: return randf() < (FlatDamage.OFFER_CHANCE if e.has("flat_damage") else RARE_GEAR_MODIFIERS.get(e["stat_key"], 1.0)))
+		pool.shuffle()
+		var used := {}
+		var entries: Array = []
+		var limits: Vector2i = Constants.AFFIX_LIMITS_GEAR.get(item.rarity, Vector2i.ZERO)
+		var side_counts := {true: 0, false: 0}
+		for entry in pool:
+			var stat := StatKeys.canonical(entry["stat_key"])
+			var is_prefix := not GearModifierPool._is_suffix(entry["stat_key"])
+			if entries.size() < affix_count and not used.has(stat) and side_counts[is_prefix] < (limits.x if is_prefix else limits.y):
+				used[stat] = true
+				side_counts[is_prefix] += 1
+				entries.append(entry)
+		for i in entries.size():
+			var entry: Dictionary = entries[i]
+			if entry.has("flat_damage"):
+				item.affixes.append(FlatDamage.roll(int(entry["flat_damage"]), item.item_level, false, false, loot_rarity_multiplier))
+				continue
+			var rolled := roll_tier_range(entry["stat_key"], entry_tiers(entry, item.equip_slot).x, entry_tiers(entry, item.equip_slot).y, power_level, TOP_TIER_LEVEL, loot_rarity_multiplier)
+			var rolled_tier: int = rolled["tier"]
+			var value_range := Vector2(rolled["min"], rolled["max"])
+			var value := roll_value(entry["stat_key"], value_range)
+			var affix := ItemAffix.new()
+			affix.stat_key = entry["stat_key"]
+			affix.value = value
+			affix.value_min = value_range.x
+			affix.value_max = value_range.y
+			affix.tier = rolled_tier
+			affix.description = "%s (Tier %d)" % [describe_value(entry["desc"], entry["stat_key"], value), rolled_tier]
+			affix.is_prefix = not GearModifierPool._is_suffix(entry["stat_key"])
+			ModRange.spread(affix, item.item_level, item.equip_slot)
+			item.affixes.append(affix)

@@ -553,6 +553,20 @@ func play_slash(windup: float, strike: float, recovery: float, backswing: bool =
 func play_thrust(windup: float, strike: float, recovery: float) -> void:
 	_start(_main_track, STAB, windup, strike, recovery, _main_rest())
 
+## A node riding at the held weapon's point, its +Y along the blade, for
+## effects that should leave from the weapon itself (Puncture's spike). Null
+## when nothing is held.
+func weapon_tip_node() -> Node3D:
+	if not is_instance_valid(_weapon_model):
+		return null
+	var tip := _weapon_model.get_node_or_null("TipAnchor") as Node3D
+	if tip == null:
+		tip = Node3D.new()
+		tip.name = "TipAnchor"
+		_weapon_model.add_child(tip)
+	tip.position = Vector3(0, _weapon_length(), 0)
+	return tip
+
 ## The held weapon's point in world space (the grip when nothing is held).
 func weapon_tip_position() -> Vector3:
 	if not is_instance_valid(_weapon_model):

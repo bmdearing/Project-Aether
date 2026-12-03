@@ -346,6 +346,8 @@ func compute_misc_bonuses() -> Dictionary:
 			if not is_misc_key(key):
 				continue
 			totals[key] = totals.get(key, 0.0) + affix.value
+			if affix.value_high > 0.0:
+				totals[key + "_high"] = totals.get(key + "_high", 0.0) + affix.value_high
 			if key == "hybrid_defense_life":
 				_add_hybrid_defense(totals, item, affix.value)
 	return totals

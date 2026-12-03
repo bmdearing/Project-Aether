@@ -71,3 +71,4 @@ corridor_width = 3.5
 wall_height = 5.0
 pillar_chance = 0.85
 grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(5, 6)])
+wall_edge_darken = 0.35

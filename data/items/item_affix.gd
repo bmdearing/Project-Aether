@@ -10,6 +10,11 @@ class_name ItemAffix
 @export var value_min: float = 0.0
 @export var value_max: float = 0.0
 @export var tier: int = 0       # 1 = best; 0 = not tiered (hand-authored)
+## Two-number lines ("Adds X to Y Fire Damage", FlatDamage): the high end and
+## its range; value/value_min/value_max are the low end. 0 on everything else.
+@export var value_high: float = 0.0
+@export var value_high_min: float = 0.0
+@export var value_high_max: float = 0.0
 @export var is_prefix: bool = true
 @export var is_implicit: bool = false
 

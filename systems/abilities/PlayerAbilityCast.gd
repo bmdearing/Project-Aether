@@ -2423,7 +2423,11 @@ func _cast_puncture(ability: Ability, damage_multiplier: float, apply_composure:
 	var start := _player.arm_rig.weapon_tip_position() if _player.arm_rig else _player.camera.global_transform * Vector3(0.2, -0.3, -0.5)
 	SpellFx.flash(scene, tip, Color(1.3, 1.2, 1.1), 0.6, 0.15)
 	SpellFx.burst(scene, tip, Color(0.7, 0.15, 0.12), 14, Vector2(1.5, 3.5), 0.35, Vector2(0.05, 0.1), 60.0, -6.0)
-	_puncture_spike(start, tip)
+	var anchor := _player.arm_rig.weapon_tip_node() if _player.arm_rig else null
+	if anchor:
+		_puncture_lance(anchor, start.distance_to(tip))
+	else:
+		_puncture_spike(start, tip)
 
 ## Rake: a slash across the arc ahead. Each enemy struck has its Bleed torn
 ## out and takes RAKE_BLEED_SHARE of that Bleed's whole damage at once, as
@@ -2731,6 +2735,28 @@ func mage_armor_absorb(amount: float) -> float:
 		return amount
 	_player.mana.spend(taken * per)
 	return amount - taken
+
+## The spike as a lance of light out of the weapon's point, along the blade:
+## parented to the weapon, so it leaves from the blade wherever the thrust
+## carries it and reads as the weapon reaching the target.
+func _puncture_lance(anchor: Node3D, length: float) -> void:
+	length = clampf(length, 0.6, 8.0)
+	var spike := MeshInstance3D.new()
+	var prism := CylinderMesh.new()
+	prism.top_radius = 0.0
+	prism.bottom_radius = 0.045
+	prism.height = length
+	prism.radial_segments = 6
+	spike.mesh = prism
+	spike.material_override = SpellFx.energy_material(Color(0.95, 0.9, 0.85), 1.2, 0.2, true)
+	spike.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	anchor.add_child(spike)
+	var axis := anchor.global_basis.orthonormalized()
+	spike.global_transform = Transform3D(axis, anchor.global_position + axis.y * length * 0.5)
+	var rest := spike.scale
+	var tween := spike.create_tween()
+	tween.tween_property(spike, "scale", Vector3(rest.x * 0.1, rest.y, rest.z * 0.1), 0.18).set_delay(0.06)
+	tween.tween_callback(spike.queue_free)
 
 ## A pale spike lancing from the hand to the point struck, gone in a blink.
 func _puncture_spike(from: Vector3, to: Vector3) -> void:

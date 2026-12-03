@@ -16,19 +16,19 @@ class_name SecretRoomBuilder
 ## Everything is rolled from the map's seeded RNG, so a portal return builds
 ## the same secret; capture()/restore() carry what was done in it.
 
-enum Access { CRACKED, OUTCROP, SINKHOLE }
+enum Access { CRACKED, OUTCROP, SINKHOLE, CAVE }
 
 ## Rooms: the chamber's inner footprint (along the wall, away from it) and height.
-const CHAMBER_WIDTH := 7.0
-const CHAMBER_DEPTH := 7.0
-const CHAMBER_HEIGHT := 3.4
+const CHAMBER_WIDTH := 9.0
+const CHAMBER_DEPTH := 9.0
+const CHAMBER_HEIGHT := 3.8
 ## The cracked patch: width along the wall, height.
 const HOLE_SIZE := Vector2(2.2, 2.6)
 ## OUTCROP: the hollow's floor (square, half size) and headroom, the rock
 ## skin around it, and the crack in its rim.
-const OUTCROP_HALF := 4.5
+const OUTCROP_HALF := 5.5
 const OUTCROP_FLOOR := 4.4
-const OUTCROP_ROOM := 2.8
+const OUTCROP_ROOM := 3.2
 const OUTCROP_SKIN := 1.4
 const CRACK_SIZE := Vector2(1.4, 2.2)
 ## The two boulders up to the crack: heights, rough size.
@@ -39,13 +39,13 @@ const DECOY_COUNT := 6
 ## way through.
 const OUTCROP_SHIFT := 4.0
 ## How far packs and props keep from an outcrop's centre.
-const OUTCROP_CLEARANCE := 9.5
+const OUTCROP_CLEARANCE := 11.0
 ## Chamber lights stay inside their walls.
 const LIGHT_RANGE := 4.5
 ## SINKHOLE: the mesa's outer half size and height (its top is the outcrop's
 ## ledge height, so the same boulders reach it), wall and roof thickness, and
 ## the hole in the roof.
-const MESA_HALF := 5.5
+const MESA_HALF := 6.5
 const MESA_SKIN := 1.2
 const MESA_ROOF := 1.0
 const SINKHOLE_SIZE := 2.0
@@ -194,6 +194,9 @@ func build_outcrop() -> void:
 	if access == Access.SINKHOLE:
 		build_sinkhole()
 		return
+	if access == Access.CAVE:
+		build_cave()
+		return
 	var walls_before := _map.interior_wall_count
 	var n := Vector3(crack_dir.x, 0, crack_dir.y)
 	var top := centre + Vector3.UP * OUTCROP_FLOOR
@@ -324,6 +327,81 @@ func build_sinkhole() -> void:
 			continue
 		_boulder(foot, randf_range(1.0, 3.0), i % 2 == 0)
 	chamber_centre = centre - n * 1.2
+	_spawn_encounter(n)
+
+## ---- Open layouts: the cave ----------------------------------------------------
+## A rock hill with an open cave mouth at ground level. The cave itself is no
+## secret: it's somewhere to explore, dim, with a few boulders inside. The
+## secret is behind a cracked patch in its back wall, in a small chamber.
+
+## Outer half size, rock skin, headroom, the mouth (width, height), the
+## hidden chamber's depth behind the back wall, and that wall's thickness.
+const CAVE_HALF := 7.0
+const CAVE_SKIN := 1.4
+const CAVE_HEIGHT := 4.2
+const CAVE_ROOF := 1.4
+const CAVE_MOUTH := Vector2(3.2, 3.0)
+const ALCOVE_DEPTH := 3.6
+const ALCOVE_WALL := 0.9
+
+func build_cave() -> void:
+	var walls_before := _map.interior_wall_count
+	if _map._dresser:
+		var r := CAVE_HALF + 1.5
+		_map._dresser.reserve(Rect2(Vector2(centre.x, centre.z) - Vector2.ONE * r, Vector2.ONE * r * 2.0))
+	var n := Vector3(crack_dir.x, 0, crack_dir.y)
+	var inner := CAVE_HALF - CAVE_SKIN
+	var height := CAVE_HEIGHT + CAVE_ROOF
+	_map._build_floor(centre + Vector3(0, 0.01, 0), inner * 2.0, inner * 2.0, 0.0, GeneratedMap.VAULT_FLOOR_COLOR)
+	for dir in DIRS:
+		var side_n := Vector3(dir.x, 0, dir.y)
+		var along := Vector3(absf(side_n.z), 0, absf(side_n.x))
+		var yaw := atan2(side_n.x, side_n.z)
+		var mid := centre + side_n * (CAVE_HALF - CAVE_SKIN / 2.0) - Vector3.UP * 0.5
+		var span := CAVE_HALF * 2.0
+		if dir != crack_dir:
+			for k in [-1.0, 0.0, 1.0]:
+				_rock(mid + along * k * span / 3.0 + side_n * randf_range(-0.1, 0.3), Vector3(span / 3.0 + 0.8, height + 0.5 + randf_range(0.2, 1.2), CAVE_SKIN), yaw + deg_to_rad(randf_range(-6.0, 6.0)), false)
+			continue
+		# The mouth: two shoulders and a lintel.
+		var piece := (span - CAVE_MOUTH.x) / 2.0
+		for k in [-1.0, 1.0]:
+			_rock(mid + along * k * (CAVE_MOUTH.x + piece) / 2.0, Vector3(piece, height + 0.5 + randf_range(0.3, 0.9), CAVE_SKIN), yaw + deg_to_rad(randf_range(-3.0, 3.0)), false)
+		_rock(mid + Vector3.UP * (CAVE_MOUTH.y + 0.5), Vector3(CAVE_MOUTH.x + 1.2, height - CAVE_MOUTH.y + 0.4, CAVE_SKIN), yaw, false)
+	# Roof and a few humps on top, so it reads as a hill, not a box.
+	_rock(centre + Vector3.UP * CAVE_HEIGHT, Vector3(CAVE_HALF * 2.0 + 0.4, CAVE_ROOF, CAVE_HALF * 2.0 + 0.4), randf_range(-0.1, 0.1), false)
+	for i in 4:
+		var off := Vector3(randf_range(-0.5, 0.5), 0, randf_range(-0.5, 0.5)) * CAVE_HALF
+		_rock(centre + off + Vector3.UP * (height - 0.3), Vector3(randf_range(3.0, 5.5), randf_range(0.8, 2.0), randf_range(3.0, 5.5)), randf() * TAU, false)
+	for corner in [Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(-1, 0, -1)]:
+		_rock(centre + corner * (CAVE_HALF - 0.3) - Vector3.UP * 0.5, Vector3(2.4, height + randf_range(0.4, 1.4), 2.4), deg_to_rad(45.0 + randf_range(-10.0, 10.0)), false)
+	# The back wall across the cave, with the cracked patch, cuts off the alcove.
+	var back := centre - n * (inner - ALCOVE_DEPTH - ALCOVE_WALL / 2.0)
+	var across := Vector3(absf(n.z), 0, absf(n.x))
+	var wall_piece := (inner * 2.0 - HOLE_SIZE.x) / 2.0
+	var horizontal := crack_dir.y != 0
+	for k in [-1.0, 1.0]:
+		var at: Vector3 = back + across * k * (HOLE_SIZE.x + wall_piece) / 2.0 + Vector3.UP * CAVE_HEIGHT / 2.0
+		_solid(at, Vector3(wall_piece, CAVE_HEIGHT, ALCOVE_WALL) if horizontal else Vector3(ALCOVE_WALL, CAVE_HEIGHT, wall_piece), true)
+	var lintel := CAVE_HEIGHT - HOLE_SIZE.y
+	_solid(back + Vector3.UP * (HOLE_SIZE.y + lintel / 2.0), Vector3(HOLE_SIZE.x, lintel, ALCOVE_WALL) if horizontal else Vector3(ALCOVE_WALL, lintel, HOLE_SIZE.x), true)
+	cracked_wall = CrackedWall.new()
+	cracked_wall.size = Vector3(HOLE_SIZE.x + 0.02, HOLE_SIZE.y, ALCOVE_WALL)
+	cracked_wall.material = _map._wall_mat if _map._wall_mat else _map._plain_material(GeneratedMap.WALL_COLOR)
+	cracked_wall.position = back
+	cracked_wall.rotation.y = atan2(n.x, n.z)
+	_map.add_child(cracked_wall)
+	# Boulders inside, clear of the mouth and the patch.
+	for i in 3:
+		var spot := centre + across * randf_range(-0.6, 0.6) * inner + n * randf_range(-0.1, 0.45) * inner
+		_rock(spot - Vector3.UP * 0.3, Vector3(randf_range(0.9, 1.6), randf_range(0.6, 1.3), randf_range(0.9, 1.6)), randf() * TAU, false)
+	_map.interior_wall_count = walls_before
+	# Dim inside, dimmer still in the alcove until it's found.
+	_add_light(centre + n * inner * 0.4 + Vector3.UP * (CAVE_HEIGHT - 0.8), 0.8)
+	var alcove := centre - n * (inner - ALCOVE_DEPTH / 2.0)
+	_add_light(alcove + Vector3.UP * (CAVE_HEIGHT - 0.8), 1.0)
+	_add_found_area(alcove, Vector3(ALCOVE_DEPTH if not horizontal else inner * 2.0 - 1.0, CAVE_HEIGHT, inner * 2.0 - 1.0 if not horizontal else ALCOVE_DEPTH))
+	chamber_centre = alcove
 	_spawn_encounter(n)
 
 ## A rough boulder standing on the ground at `foot`, `height` tall.

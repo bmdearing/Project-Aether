@@ -140,6 +140,10 @@ var undead_allies: Array[Dictionary] = []
 var figment_completions: Dictionary = {}
 ## Deepest levelling Depth cleared (Fragmented Reality; AreaLevel.DEPTHS ends it).
 var depth_cleared: int = 0
+## Covenants state by order id (Covenants.state()).
+var covenants: Dictionary = {}
+## Open bounties (BountyBoard).
+var bounties: Array = []
 ## True while a Pinnacle arena is loaded (Area Level 90).
 var in_pinnacle: bool = false
 ## Allocated FigmentTreeNode.node_ids (the root is implicit).
@@ -150,6 +154,7 @@ func _ready() -> void:
 	add_child(BasePreloader.new())
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.enemy_died.connect(func(_enemy): kills += 1)
+	EventBus.enemy_died.connect(_on_enemy_died_bounty)
 
 func _process(delta: float) -> void:
 	if game_started:
@@ -241,6 +246,8 @@ func reset_to_defaults() -> void:
 	figment_completions = {}
 	figment_tree_unlocked_nodes = []
 	depth_cleared = 0
+	covenants = {}
+	bounties = []
 	shield_on_rmb = true
 	stance_page = 0
 	portal_map_state = {}
@@ -309,3 +316,7 @@ var pending_pinnacle: String = ""
 func _on_player_died() -> void:
 	deaths += 1
 	portal_map_state = {}
+
+func _on_enemy_died_bounty(enemy: Node) -> void:
+	if enemy is Enemy:
+		BountyBoard.record_kill((enemy as Enemy).definition)

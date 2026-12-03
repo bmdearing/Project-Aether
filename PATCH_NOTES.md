@@ -7,6 +7,107 @@ there. Most recent first.
 
 ---
 
+## 2026-12-03 — Gems, tierless mods, typed flat damage, corruption overhaul, Strongboxes, caves, jagged rocks, fog (user)
+
+**Fixes**
+- **Sockets**: one size everywhere. Radius 10 px, shrinking only on very small cells (minimum 6), instead of scaling with the item (`SocketOverlay`). Socketed gems draw in their own colour.
+- **Puncture**: the spike is now parented to the weapon tip (`PlayerArmRig.weapon_tip_node()`) and lies along the blade, instead of leaving from near the crosshair. Not visually checked: the capture harness only holds a greatsword.
+- **Evade**: when an enemy's EVADED animation plays (a sidestep and lean), its attacks wait 0.25 s (`Enemy.EVADE_ATTACK_DELAY`; melee and ranged attacks check `is_evading()`).
+- **Nameplates**: only Ascendants, Pinnacle bosses and Figment bosses always show one. Every other enemy shows a plate only when it's in combat with you, hovered, or within about 7° of where you're looking (`PlayerHUD.PLATE_LOOK_DEG`).
+
+**Gems** (`Gem`, a Jewel): 12 kinds × 5 grades: Cracked, Flawed, plain name, Flawless, Perfect.
+- Each gem gives a different bonus in gear than in jewellery (ring, amulet, belt).
+- Damage gems (Sapphire Cold, Ruby Fire, Opal Pale, Topaz Lightning, Diamond Piercing, Iolite Entropic, Tourmaline Aetheric, Jasper Explosive, Onyx Kinetic):
+  - In gear: 6/10/14/19/25% increased damage of their type.
+  - In jewellery: flat damage of their type added to attacks, at 60% of a ring's flat roll for that grade's level.
+- Emerald: crit chance in gear, crit damage in jewellery.
+- Agate: attack speed in gear, cast speed in jewellery.
+- Lapis: damage-over-time multiplier in gear, ailment tick rate in jewellery.
+- Drops: 1.5% from monsters, plus Gemcutter's and Jeweller's Strongboxes.
+
+**Tierless modifiers** (`ModRange`)
+- There are no tier labels any more. Each modifier has one continuous range, from its lowest value anywhere up to the best its item level allows, and the value can land anywhere in it.
+- The old tiers survive as hidden bands. Rolling, Item Rarity, Ascend and Settle still use them, mapped onto gapless stretches of the range.
+- Alt view shows how high in the range a roll landed (%).
+- Old saves are re-spread once on load (`mod_range` save flag).
+
+**Typed flat damage** (`FlatDamage`): weapons and rings can roll "Adds X to Y <Type> Damage" for every damage type.
+- Each type has its own shape:
+  - Lightning is wild: 1–1 to 5–9 at level 1, up to 118–150 at the top (×1.6 on two-handers).
+  - Cold is tight; Explosive is chunky; Entropic is wide.
+- Ring lines are 45% of weapon lines and add to attacks.
+- Each hit is split by the typed damage's share of the average hit, and each part is mitigated as its own type.
+
+**Corruption overhaul**: 25% each:
+- **No Change**.
+- **Shuffle**: rerolls the modifiers. A Unique or Mythic becomes a Rare.
+- **Overflow**: adds one explicit modifier past the 4-line cap.
+- **Resocket**: rerolls the socket count. Up to 6 on two-handed items and up to 4 on everything else except jewellery, which keeps its own cap.
+- Uniques can be corrupted now.
+
+**Strongboxes** (league): replace every map chest.
+- Six kinds, each leaning toward its own loot: Armourer (gear), Arcanist (currency), Jeweller (jewels and gems), Gemcutter (gems), Cartographer (Figments), Ornate (rare; everything, more Item Rarity, 3 waves).
+- Pressing E breaks the seal. Smoke rolls over the floor, and 2–3 waves of 1–2 area packs rise from it. The box opens when they're dead, or after 90 s.
+- The secret-room hoard is an Ornate box.
+
+**Caves and secrets**
+- Outcrop secrets on non-desert maps are now caves half the time: an open mouth into a rock hill, with a cracked wall at the back hiding an alcove with the encounter (`SecretRoomBuilder.build_cave`).
+- Secret rooms are larger: the chamber is 9×9 (height 3.8), outcrops and mesas are wider.
+
+**Rocks** (`RockMesh`): boulder heaps and ridges are faceted rocks instead of smooth domes.
+- They're spheres carved by random planes, roughened with noise and flat-shaded.
+- 10 types × 3 variants: boulder, block, slab, spire, shard, craggy, ledge, weathered, wedge, stack.
+- Low, wide footprints skip the flat-topped types, and island heaps are taller, so no more giant flat discs.
+- Collision is unchanged (sphere caps).
+
+**Look**
+- Rock wall sheets tile larger: forest 6 → 10 m, desert 6 → 9 m.
+- Dungeon walls darken with grime toward their base, top and ends (`wall_edge_darken`): Undercroft 0.55, Foundry 0.5, Cellblock 0.45, Frozen Crypt 0.35.
+- **Volumetric fog on every map family.**
+  - Outdoors: a light haze (0.005–0.016) with some ambient light and the sun throwing shafts through it; it doesn't cover the sky.
+  - Indoors: denser (dungeon 0.03, deep 0.035), lit by torches only.
+  - Weather thickens it by up to ×2 and tints it.
+- **Ambient motes** drift around the camera on every map: pollen (forest, wilds), dust (desert, dungeon), flakes (snow), soot (city), ash (pale), spray (coast), glowing spores (wetland, deep).
+
+**Map variety** (`MapLayout._vary`): each map now nudges its style's knobs, seeded with the map so a restored map rebuilds the same:
+- loops, branching, raised rooms and plazas ±30%;
+- mound, hill and pass sizes;
+- scatter and room counts;
+- 50% chance to swap the grid's width and depth.
+
+Cell, room and wall sizes stay as authored. A deeper pass waits on the user's notes on which maps feel off.
+
+**Groundwork** (hooks, not yet used in play)
+- **Creature types** (`CreatureType`): beast, aetherial, undead, demon, humanoid.
+  - Set by faction: hollowed → undead, Karvis Legion → demon, refined aetherial and Veilborne → aetherial, the rest → humanoid. Synod golems are overridden to aetherial.
+  - `damage_vs_<type>` (% increased) applies in `Enemy.take_damage`. No items roll it yet.
+- **Movement**:
+  - Letting go of jump while rising halves the rise, for short hops.
+  - Holding jump through the top of the arc eases gravity to 0.55 for a moment.
+  - Coyote time, jump buffering and air control were already in.
+- **Jump puzzles**:
+  - `JumpReach` works out the reachable gap from the player's own physics (2.5 m apex, about 1 s of air on a level hop).
+  - `JumpPuzzleBuilder` lays platform chains with every gap inside reach. Difficulty shrinks the platforms, widens the gaps (35% → 80% of reach), raises the climb and allows sprint-only hops.
+- **Bounties** (`BountyBoard`):
+  - Offering an item posts a hunt against one creature type: 15–80 kills, with reward Item Rarity 0.2–3.5 by the offered item's rarity. At most 3 at a time.
+  - Kills are counted. There's no UI or payout yet.
+- **Covenants** (`Covenants`, `GameState.covenants`, saved):
+  - Three placeholder orders: Ember Vigil, Tide Concord, Veiled Choir. Each has its own turn-in token (10 rep each).
+  - Rank breakpoints at 100/300/700/1500 rep unlock vendor recipe ids.
+  - Each order has 2 Ascendancies of 6 keystones. You pick one Ascendancy and hold 4 keystones, one per trial cleared; switching Ascendancy refunds your keystones.
+  - Trials 1–4:
+    - 1: jump puzzle
+    - 2: gauntlet and boss
+    - 3: jump puzzle and boss
+    - 4: hard jump puzzle, gauntlet and boss
+  - Names, keystones and recipes are placeholders. None are wired to stats or a vendor.
+
+**Tests**
+- New `tests/v1203/test_1203`: 160 checks, 0 failures.
+- Map sweep: 1511 checks, 0 failures.
+- `test_siphon` 57/0, `test_jewels` 48/0.
+- `test_shard`: dropped its old Blessed-tier implicit check. 6/0.
+
 ## 2026-11-27 — Crafting tightening, Ascend, neater plates, three boss frames (user)
 
 - **Focus-only lines**: the 15 damage conversion and Gain as Extra lines no longer appear in unfocused Siphon crafts (`CraftingResolver.FOCUS_ONLY_STAT_PREFIXES`). A family-focused craft can still roll them, and drops still roll them. Unfocused pools are now: amulet 59 lines (was 74), gloves 41 (was 54), ring 36 (was 51).

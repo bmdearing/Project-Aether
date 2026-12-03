@@ -44,6 +44,19 @@ func _run() -> void:
 	map.add_child(cam)
 	var vault := map._cell_to_world(map.graph.vault_cell)
 	match view:
+		"rocks":
+			# Nearest faceted rock heap to the vault, from a few metres off.
+			var best: MeshInstance3D = null
+			for mi in map.find_children("*", "MeshInstance3D", true, false):
+				var m := mi as MeshInstance3D
+				if m.mesh is ArrayMesh and m.scale.x > 2.0 and m.get_parent() is StaticBody3D and (best == null or m.global_position.distance_to(vault) < best.global_position.distance_to(vault)):
+					best = m
+			if best:
+				var at := best.global_position
+				cam.position = at + Vector3(best.scale.x * 2.2, best.scale.y * 1.2 + 1.5, best.scale.x * 1.2)
+				cam.look_at(at, Vector3.UP)
+				for node in get_tree().root.find_children("*", "CanvasLayer", true, false):
+					(node as CanvasLayer).visible = false
 		"top":
 			var size := map.cell_size * maxf(map.graph.dims.x, map.graph.dims.y)
 			var centre := Vector3((map.graph.dims.x - 1) * map.cell_size / 2.0, 0, (map.graph.dims.y - 1) * map.cell_size / 2.0)
@@ -115,6 +128,16 @@ func _run() -> void:
 			cam.global_transform = player.camera.global_transform
 			cam.global_position += player.global_transform.basis.z * 2.5 + Vector3.UP * 1.2
 			cam.rotation.x -= 0.25
+		"secret_in":
+			# Just inside an open-layout secret's crack or cave mouth.
+			if map.secret and map.secret.access != SecretRoomBuilder.Access.CRACKED:
+				var s := map.secret
+				var n := Vector3(s.crack_dir.x, 0, s.crack_dir.y)
+				var ground := map.terrace_top(s.centre) if not map.terraces.is_empty() or not map.hills.is_empty() else s.centre.y
+				var c := Vector3(s.centre.x, ground, s.centre.z)
+				cam.position = c + n * 3.0 + Vector3.UP * 1.7
+				cam.look_at(c - n * 6.0 + Vector3.UP * 1.4, Vector3.UP)
+				print("SECRET access=", s.access)
 		"hill":
 			# A hill from a little off its foot, at eye height.
 			if not map.hills.is_empty():

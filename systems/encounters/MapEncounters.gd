@@ -48,8 +48,10 @@ static func create(id: String, map: GeneratedMap) -> Node3D:
 			return watcher
 	return null
 
+## An Ornate Strongbox with the hoard's extra drops and Item Rarity.
 static func make_hoard_chest() -> TreasureChest:
-	var chest := TreasureChest.new()
-	chest.roll_scale = HOARD_ROLL_SCALE
-	chest.rarity_bonus = HOARD_RARITY_BONUS
-	return chest
+	var box := Strongbox.new()
+	box.kind = Strongbox.Kind.ORNATE
+	box.scale_bonus = HOARD_ROLL_SCALE / float(Strongbox.KINDS[Strongbox.Kind.ORNATE]["rolls"])
+	box.extra_rarity = HOARD_RARITY_BONUS
+	return box

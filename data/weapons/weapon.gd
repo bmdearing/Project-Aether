@@ -62,14 +62,63 @@ func damage_scale() -> float:
 func get_base_range() -> Vector2:
 	return Vector2(base_damage_min, base_damage_max) * damage_scale()
 
-## Per-hit range: the base plus flat added damage from its own modifiers.
+## Per-hit range: the base plus flat added damage from its own modifiers
+## (untyped and typed).
 func get_damage_range() -> Vector2:
-	return get_base_range() + get_flat_added_damage()
+	var r := get_base_range() + get_flat_added_damage()
+	var typed := get_local_typed_damage()
+	for t: int in typed:
+		r += typed[t]
+	return r
 
 ## The per-hit range with gear's global "Adds X to Y Damage to Attacks".
 func get_hit_range(stat_sheet: StatSheet) -> Vector2:
 	var flat := roundf(stat_sheet.get_misc_bonus("added_attack_damage")) if stat_sheet else 0.0
-	return get_damage_range() + Vector2(flat, roundf(flat * ItemRoller.FLAT_DAMAGE_SPREAD)) * damage_scale()
+	var r := get_damage_range() + Vector2(flat, roundf(flat * ItemRoller.FLAT_DAMAGE_SPREAD)) * damage_scale()
+	var global := get_global_typed_damage(stat_sheet)
+	for t: int in global:
+		r += global[t]
+	return r
+
+## "Adds X to Y <Type> Damage" on this weapon: {DamageType: Vector2(lo, hi)}.
+func get_local_typed_damage() -> Dictionary:
+	var out := {}
+	for affix in affixes:
+		if affix.value_high > 0.0 and FlatDamage.is_local_key(affix.stat_key):
+			var t := FlatDamage.type_of_key(affix.stat_key)
+			out[t] = (out.get(t, Vector2.ZERO) as Vector2) + Vector2(affix.value, affix.value_high) * damage_scale()
+	return out
+
+## Rings' "Adds X to Y <Type> Damage to Attacks": {DamageType: Vector2(lo, hi)}.
+func get_global_typed_damage(stat_sheet: StatSheet) -> Dictionary:
+	var out := {}
+	if stat_sheet == null:
+		return out
+	for t: int in FlatDamage.PROFILES:
+		var key := FlatDamage.global_key(t)
+		var lo := stat_sheet.get_misc_bonus(key)
+		if lo > 0.0:
+			out[t] = Vector2(lo, maxf(stat_sheet.get_misc_bonus(key + "_high"), lo)) * damage_scale()
+	return out
+
+## Each typed flat source's share of an average hit: {DamageType: fraction}.
+## Enemy.take_damage() splits weapon hits by it, so the typed part is
+## mitigated (and shown) as its own type.
+func typed_damage_shares(stat_sheet: StatSheet) -> Dictionary:
+	var typed := get_local_typed_damage()
+	var global := get_global_typed_damage(stat_sheet)
+	if typed.is_empty() and global.is_empty():
+		return {}
+	var total := get_hit_range(stat_sheet)
+	var avg_total := (total.x + total.y) / 2.0
+	if avg_total <= 0.0:
+		return {}
+	var shares := {}
+	for source: Dictionary in [typed, global]:
+		for t: int in source:
+			var v: Vector2 = source[t]
+			shares[t] = float(shares.get(t, 0.0)) + (v.x + v.y) / 2.0 / avg_total
+	return shares
 
 ## Average damage (the range midpoint).
 func get_base_damage() -> float:

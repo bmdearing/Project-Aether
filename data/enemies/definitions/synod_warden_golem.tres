@@ -8,6 +8,7 @@
 script = ExtResource("1")
 display_name = "Synod Warden Golem"
 faction = "synod"
+creature_type = "aetherial"
 lore_description = "A Synod construct of stone and bound Aether, set to guard the vaults where relics are stabilized."
 model_scene = ExtResource("2")
 animation_set = ExtResource("3")

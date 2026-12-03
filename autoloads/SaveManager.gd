@@ -144,6 +144,8 @@ func save_game() -> void:
 		"figment_completions": GameState.figment_completions,
 		"figment_tree_nodes": GameState.figment_tree_unlocked_nodes,
 		"depth_cleared": GameState.depth_cleared,
+		"covenants": GameState.covenants,
+		"bounties": GameState.bounties,
 	}
 	_write_atomic(JSON.stringify(data), _path())
 	_write_atomic(JSON.stringify(GameState.stash.to_dict()), stash_path())
@@ -274,6 +276,8 @@ func load_game() -> void:
 		for boss_id in clears:
 			GameState.pinnacle_clears[str(boss_id)] = int(clears[boss_id])
 	GameState.depth_cleared = int(parsed.get("depth_cleared", 0))
+	GameState.covenants = parsed.get("covenants", {})
+	GameState.bounties = parsed.get("bounties", [])
 	GameState.figment_completions = {}
 	var completions: Variant = parsed.get("figment_completions", {})
 	if completions is Dictionary:

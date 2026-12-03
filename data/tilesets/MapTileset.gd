@@ -160,6 +160,8 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var wall_sheet_metres: float = 4.0
 @export var wall_height_map: Texture2D
 @export var wall_tint: Color = Color.WHITE
+## Grime darkening toward each wall's base, top and ends (0 = none).
+@export_range(0.0, 1.0) var wall_edge_darken: float = 0.0
 
 @export_group("Pits")
 ## Clustered holes in the ground and wall shader (Pale family), and how far
@@ -317,6 +319,7 @@ func make_floor_material() -> ShaderMaterial:
 func make_wall_material() -> ShaderMaterial:
 	var mat := _ground_material(wall_albedo, wall_normal, wall_orm, wall_wide, wall_tint)
 	mat.set_shader_parameter("wall_mode", true)
+	mat.set_shader_parameter("edge_darken", wall_edge_darken)
 	if wall_seamless:
 		_set_seamless(mat, wall_sheet_metres, wall_height_map)
 		mat.set_shader_parameter("drift_amount", ground_drift)
@@ -351,17 +354,20 @@ func _ground_material(albedo: Texture2D, normal: Texture2D, orm: Texture2D, wide
 	return mat
 
 const FAMILY_RENDER := {
-	"forest": {"ssao": 1.2, "glow": 0.35, "glow_threshold": 1.6, "volumetric": 0.0},
-	"desert": {"ssao": 0.8, "glow": 0.3, "glow_threshold": 1.8, "volumetric": 0.0},
-	"snow": {"ssao": 1.0, "glow": 0.35, "glow_threshold": 1.8, "volumetric": 0.0, "exposure": 1.06},
-	"city": {"ssao": 1.6, "glow": 0.5, "glow_threshold": 1.4, "volumetric": 0.0},
-	"dungeon": {"ssao": 1.8, "glow": 0.6, "glow_threshold": 1.0, "volumetric": 0.015},
-	"pale": {"ssao": 1.2, "glow": 0.45, "glow_threshold": 1.4, "volumetric": 0.0},
-	"coast": {"ssao": 0.9, "glow": 0.35, "glow_threshold": 1.8, "volumetric": 0.0},
-	"wilds": {"ssao": 1.0, "glow": 0.3, "glow_threshold": 1.8, "volumetric": 0.0},
-	"wetland": {"ssao": 1.3, "glow": 0.4, "glow_threshold": 1.5, "volumetric": 0.0},
-	"deep": {"ssao": 1.8, "glow": 0.65, "glow_threshold": 1.0, "volumetric": 0.02},
+	"forest": {"ssao": 1.2, "glow": 0.35, "glow_threshold": 1.6, "volumetric": 0.008},
+	"desert": {"ssao": 0.8, "glow": 0.3, "glow_threshold": 1.8, "volumetric": 0.005},
+	"snow": {"ssao": 1.0, "glow": 0.35, "glow_threshold": 1.8, "volumetric": 0.01, "exposure": 1.06},
+	"city": {"ssao": 1.6, "glow": 0.5, "glow_threshold": 1.4, "volumetric": 0.007},
+	"dungeon": {"ssao": 1.8, "glow": 0.6, "glow_threshold": 1.0, "volumetric": 0.03},
+	"pale": {"ssao": 1.2, "glow": 0.45, "glow_threshold": 1.4, "volumetric": 0.01},
+	"coast": {"ssao": 0.9, "glow": 0.35, "glow_threshold": 1.8, "volumetric": 0.006},
+	"wilds": {"ssao": 1.0, "glow": 0.3, "glow_threshold": 1.8, "volumetric": 0.006},
+	"wetland": {"ssao": 1.3, "glow": 0.4, "glow_threshold": 1.5, "volumetric": 0.016},
+	"deep": {"ssao": 1.8, "glow": 0.65, "glow_threshold": 1.0, "volumetric": 0.035},
 }
+
+## Families under a roof (no sun, no sky).
+const INDOOR_FAMILIES := ["dungeon", "deep"]
 
 func _render(key: String, override: float) -> float:
 	if override >= 0.0:
@@ -403,8 +409,12 @@ func make_environment() -> Environment:
 		env.volumetric_fog_enabled = true
 		env.volumetric_fog_density = volumetric
 		env.volumetric_fog_albedo = fog_color.lerp(Color.WHITE, 0.5)
-		# Lit by the lights only, so torches get halos instead of the room greying out.
-		env.volumetric_fog_ambient_inject = 0.0
-		env.volumetric_fog_anisotropy = 0.3
-		env.volumetric_fog_length = 48.0
+		var indoor := family in INDOOR_FAMILIES
+		# Indoors it is lit by the lights only, so torches get halos instead of
+		# the room greying out; outdoors a little ambient keeps a daylight haze
+		# and the sun throws shafts through it. The sky stays clear of it.
+		env.volumetric_fog_ambient_inject = 0.0 if indoor else 0.25
+		env.volumetric_fog_anisotropy = 0.3 if indoor else 0.55
+		env.volumetric_fog_length = 48.0 if indoor else 72.0
+		env.volumetric_fog_sky_affect = 0.0
 	return env

@@ -150,6 +150,11 @@ const AIR_DECELERATION := 10.0
 ## Late jumps off ledges and early presses before landing still jump.
 const COYOTE_TIME := 0.1
 const JUMP_BUFFER_TIME := 0.12
+## Letting go of jump while rising cuts the rise (short hops), and holding it
+## through the top of the arc eases gravity for a moment (puzzle landings).
+const JUMP_CUT := 0.5
+const APEX_SPEED := 1.8
+const APEX_GRAVITY := 0.55
 const IMPULSE_FRICTION := 12.0
 
 var _move_velocity: Vector3 = Vector3.ZERO
@@ -160,6 +165,7 @@ var _lunge_timer: float = 0.0
 var _impulse: Vector3 = Vector3.ZERO
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
+var _own_jump := false  # rising from our own jump (not a knock-up or launch)
 
 ## Covers exactly `distance` along `direction` over `duration` (stance
 ## lunges). Walls and enemies stop it through move_and_slide().
@@ -891,6 +897,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if not is_on_floor():
 		var gravity_scale := FALL_GRAVITY_MULTIPLIER if velocity.y < 0.0 else 1.0
+		if _own_jump and Input.is_action_pressed("jump") and absf(velocity.y) < APEX_SPEED:
+			gravity_scale = APEX_GRAVITY
+		if _own_jump and velocity.y > 0.0 and Input.is_action_just_released("jump"):
+			velocity.y *= JUMP_CUT
+			_own_jump = false
 		velocity.y -= _gravity * gravity_scale * delta
 		_is_sliding = false
 	# Electrocute/Freeze ("disrupts target action" / "full immobilization") -
@@ -902,11 +913,14 @@ func _physics_process(delta: float) -> void:
 			_knock_up_time = -1.0
 	var stunned := status_effects.is_stunned() or is_knocked_up() or is_in_visceral()
 	var steep := _steep_slope_normal()
+	if is_on_floor() and velocity.y <= 0.0:
+		_own_jump = false
 	_coyote_timer = COYOTE_TIME if is_on_floor() or steep != Vector3.ZERO else maxf(_coyote_timer - delta, 0.0)
 	_jump_buffer_timer = JUMP_BUFFER_TIME if Input.is_action_just_pressed("jump") else maxf(_jump_buffer_timer - delta, 0.0)
 	var rooted := stance_defense.is_rooted() or status_effects.has_effect("entangle") or (stance_attack.is_charging and stance_attack.get_move_speed_multiplier() <= 0.0)
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0 and not stunned and not rooted:
 		velocity.y = jump_velocity
+		_own_jump = true
 		if not is_on_floor() and steep != Vector3.ZERO:
 			# Off a too-steep slope: push away from it so a crease can't hold you.
 			velocity += Vector3(steep.x, 0, steep.z).normalized() * STEEP_JUMP_PUSH

@@ -608,7 +608,7 @@ func _fill_island(loop: PackedVector2Array, canyon: bool) -> void:
 	r = maxf(r, 1.5)
 	if not canyon and not _ground_level_varies(c, r + 1.0):
 		var ground := _map.terrace_top(Vector3(c.x, 0.0, c.y), false, false)
-		_add_ellipsoid(Vector3(c.x, ground, c.y), r + 1.0, RIDGE_HEIGHT * randf_range(0.5, 0.8), _wall_mat if _wall_mat else _floor_mat, ground, true)
+		_add_ellipsoid(Vector3(c.x, ground, c.y), r + 1.0, RIDGE_HEIGHT * randf_range(0.8, 1.1), _wall_mat if _wall_mat else _floor_mat, ground, true)
 	else:
 		# A rock outcrop the island's own shape (a heap across a ledge would be
 		# a ramp onto it), standing well above the higher side.
@@ -1048,6 +1048,13 @@ func _add_ellipsoid(pos: Vector3, radius: float, height: float, material: Materi
 	_map.add_child(body)
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = sphere
+	if no_climb:
+		# Rock heaps and ridges: a faceted rock (RockMesh) in the same bounds.
+		var rock: Array = RockMesh.pick(height / (2.0 * radius))
+		var s: float = rock[1]
+		mesh.mesh = rock[0]
+		mesh.scale = Vector3(radius, height / 2.0, radius) * s
+		mesh.rotation = Vector3(randf_range(-0.08, 0.08), randf() * TAU, randf_range(-0.08, 0.08))
 	if material:
 		mesh.material_override = material
 	body.add_child(mesh)

@@ -7,6 +7,8 @@ class_name EnemyDefinition
 # Identity
 @export var display_name: String = ""
 @export var faction: String = ""           # "hollowed", "directorate", etc.
+## Beast / aetherial / undead / demon / humanoid (CreatureType); empty = by faction.
+@export var creature_type: String = ""
 @export_multiline var lore_description: String = ""
 
 # Visual

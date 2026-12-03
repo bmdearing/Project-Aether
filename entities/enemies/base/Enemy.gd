@@ -1453,6 +1453,10 @@ func _roll_drop(rarity_mult: float) -> void:
 		_spawn_pickup(LensRoller.roll(_compute_item_level(), rarity_mult))
 		return
 
+	if randf() <= GEM_DROP_CHANCE * _reward_mult("jewels"):
+		_spawn_pickup(Gem.roll(drop_area_level()))
+		return
+
 
 	if randf() > BASE_LOOT_DROP_CHANCE * _reward_mult("gear"):
 		return
@@ -1465,6 +1469,8 @@ func _roll_drop(rarity_mult: float) -> void:
 const JEWEL_DROP_CHANCE := 0.02
 ## Lenses (LensRoller), for Slate sockets; rolled just after jewels.
 const LENS_DROP_CHANCE := 0.025
+## Socketable gems (Gem.roll()), grade by Area Level.
+const GEM_DROP_CHANCE := 0.015
 
 ## Stub: only "figments" conversion exists so far.
 func _drop_converted(affix: EnemyAffix) -> void:
@@ -1524,6 +1530,7 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 		if randf() < DamageCalculator.enemy_evade_chance(evasion, accuracy):
 			EventBus.enemy_hit_dodged.emit(self)
 			_show_defence_callout("EVADED", EVADE_CALLOUT_COLOR, SoundLib.library.evade_swish, -7.0, 1.0)
+			_play_evade()
 			return false
 	var multiplier := composure.get_damage_multiplier(is_spell) if composure else 1.0
 	var status_multiplier := status_effects.get_damage_taken_multiplier(damage_type) if status_effects else 1.0
@@ -1537,9 +1544,15 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 		_show_defence_callout("BLOCKED", BLOCK_CALLOUT_COLOR, SoundLib.library.shield_block, -3.0, 1.0)
 	_last_damaged_msec = Time.get_ticks_msec()
 	var attacker := _player.stat_sheet if is_instance_valid(_player) else null
+	if attacker:
+		status_multiplier *= CreatureType.damage_multiplier(attacker, definition)
 	# The player's damage conversion splits a hit; each part is mitigated as
 	# its own type and the largest part labels the hit.
 	var split: Dictionary = attacker.get_damage_conversion(damage_type) if attacker and not is_dot else {}
+	# A weapon hit's typed flat damage (FlatDamage) is its own part, by its
+	# share of the weapon's average hit.
+	if attacker and not is_dot and can_evade and not is_spell:
+		split = _with_typed_flat(split, damage_type, attacker)
 	# Gained-as-extra damage is worked out from the converted hit only, then
 	# added as more parts, so it never feeds itself.
 	if attacker and not is_dot:
@@ -1593,6 +1606,55 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 		_last_hit_react_msec = Time.get_ticks_msec()
 		_anim_controller.play_hit_react()
 	return true
+
+## An evaded hit: the model sways aside and back (a quick sidestep with a
+## lean), and its attacks hold for EVADE_ATTACK_DELAY so it can't dodge and
+## strike in the same instant.
+const EVADE_ATTACK_DELAY := 0.25
+const EVADE_SWAY := 0.35
+const EVADE_LEAN_DEG := 14.0
+var _evade_until_msec := 0
+var _evade_tween: Tween
+var _evade_rest := Vector3.ZERO
+
+func is_evading() -> bool:
+	return Time.get_ticks_msec() < _evade_until_msec
+
+func _play_evade() -> void:
+	_evade_until_msec = Time.get_ticks_msec() + int(EVADE_ATTACK_DELAY * 1000.0)
+	if _model_root == null or not health.is_alive():
+		return
+	if _evade_tween and _evade_tween.is_valid():
+		_evade_tween.kill()
+		_model_root.position = _evade_rest
+	_evade_rest = _model_root.position
+	var lean_axis_sign := -1.0 if randf() < 0.5 else 1.0
+	var side := _model_root.basis.x.normalized() * EVADE_SWAY * lean_axis_sign
+	var base_z := _model_root.rotation.z
+	_evade_tween = create_tween().set_parallel(true)
+	_evade_tween.tween_property(_model_root, "position", _evade_rest + side, EVADE_ATTACK_DELAY * 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_evade_tween.tween_property(_model_root, "rotation:z", base_z + deg_to_rad(EVADE_LEAN_DEG) * lean_axis_sign, EVADE_ATTACK_DELAY * 0.4)
+	_evade_tween.chain().tween_property(_model_root, "position", _evade_rest, EVADE_ATTACK_DELAY * 0.8).set_trans(Tween.TRANS_SINE)
+	_evade_tween.parallel().tween_property(_model_root, "rotation:z", base_z, EVADE_ATTACK_DELAY * 0.8)
+
+func _with_typed_flat(split: Dictionary, damage_type: Constants.DamageType, attacker: StatSheet) -> Dictionary:
+	var weapon: Weapon = _player.get_active_weapon() if is_instance_valid(_player) else null
+	if weapon == null:
+		return split
+	var shares := weapon.typed_damage_shares(attacker)
+	if shares.is_empty():
+		return split
+	var typed_total := 0.0
+	for t: int in shares:
+		typed_total += float(shares[t])
+	var scale := 1.0 if typed_total <= 0.95 else 0.95 / typed_total
+	var native: Dictionary = split if not split.is_empty() else {damage_type: 1.0}
+	var out := {}
+	for t: int in native:
+		out[t] = float(native[t]) * (1.0 - typed_total * scale)
+	for t: int in shares:
+		out[t] = float(out.get(t, 0.0)) + float(shares[t]) * scale
+	return out
 
 ## Armour against Physical, Resistance against Elemental and Esoteric.
 func _mitigate_part(amount: float, damage_type: Constants.DamageType, is_dot: bool, ignore_armor: bool, attacker: StatSheet) -> float:

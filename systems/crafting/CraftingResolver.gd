@@ -27,6 +27,10 @@ const NO_INFUSION_KEY := "unique_no_infusion"
 
 var rng: RandomNumberGenerator
 var pools: Dictionary = {}  # pool_id -> ModifierPool (Vestige pools)
+## The item being crafted: its level and slot set rolled lines' ranges (ModRange).
+var _level := 0
+var _slot := -1
+var _two_handed := false
 
 func _init(p_rng: RandomNumberGenerator = null) -> void:
 	rng = p_rng if p_rng != null else RandomNumberGenerator.new()
@@ -292,6 +296,10 @@ func _check_figment(figment: FigmentItem, craft_id: StringName) -> int:
 
 ## The post-craft state, without touching the item.
 func _simulate(t: CraftTarget, craft_id: StringName, family: StringName, choice: int) -> Dictionary:
+	var target_item := t.resource as Item if t.resource is Item and not t.resource is Jewel else null
+	_level = target_item.item_level if target_item else 0
+	_slot = target_item.equip_slot if target_item else -1
+	_two_handed = target_item is Weapon and (target_item as Weapon).is_two_handed
 	if t.resource is FigmentItem:
 		var copy := (t.resource as FigmentItem).duplicate(true) as FigmentItem
 		CraftingSystem.figment_craft(copy, craft_id)
@@ -334,9 +342,7 @@ func _simulate(t: CraftTarget, craft_id: StringName, family: StringName, choice:
 		&"settle":
 			for affix in _settleable(t, explicits, family):
 				var copy := affix.duplicate() as ItemAffix
-				copy.value = rng.randf_range(copy.value_min, copy.value_max)
-				if ItemRoller.has_levelled_tiers(copy.stat_key):
-					copy.value = roundf(copy.value)
+				ModRange.settle(copy, rng, _slot)
 				_describe(copy)
 				explicits[explicits.find(affix)] = copy
 			var range_ := _lens_radius_range(t)
@@ -351,7 +357,7 @@ func _simulate(t: CraftTarget, craft_id: StringName, family: StringName, choice:
 			out["anchored"] = copy
 		&"ascend":
 			var copy := explicits[choice].duplicate() as ItemAffix
-			ItemRoller.retier(copy, copy.tier - 1, (t.resource as Item).equip_slot if t.resource is Item else -1)
+			ItemRoller.retier(copy, copy.tier - 1, _slot, _level)
 			explicits[choice] = copy
 			out["ascended"] = copy
 		&"sockets":
@@ -604,17 +610,26 @@ func _roll_affix(cand: Dictionary) -> ItemAffix:
 	affix.is_generic = def.is_generic
 	affix.is_local = def.is_local
 	_describe(affix)
+	if FlatDamage.is_flat_key(affix.stat_key):
+		FlatDamage.reroll(affix, _level if _level > 0 else ItemRoller.def_tier_level(def, tier.tier), _two_handed, rng)
+	elif _level > 0:
+		ModRange.spread(affix, _level, _slot)
 	return affix
 
 func _describe(affix: ItemAffix) -> void:
 	var text := _template_for(affix)
 	if text == "":
 		return
-	affix.description = "%s (Tier %d)" % [ItemRoller.describe_value(text, affix.stat_key, affix.value), affix.tier]
+	if FlatDamage.is_flat_key(affix.stat_key):
+		affix.description = FlatDamage.text(FlatDamage.type_of_key(affix.stat_key), affix.value, affix.value_high, FlatDamage.is_local_key(affix.stat_key))
+		return
+	affix.description = ItemRoller.describe_value(text, affix.stat_key, affix.value)
 
 ## The line's format string: from its ModifierDef, else from the AFFIX_POOL
 ## entry / weapon library affix it came from.
 static func _template_for(affix: ItemAffix) -> String:
+	if FlatDamage.is_flat_key(affix.stat_key):
+		return FlatDamage.template(FlatDamage.type_of_key(affix.stat_key), FlatDamage.is_local_key(affix.stat_key))
 	if affix.def != null:
 		return affix.def.text if affix.def.text != "" else String(affix.def.id)
 	for entry in ItemRoller.AFFIX_POOL:

@@ -64,6 +64,21 @@ const WEATHER_LAYER := 20
 const MAX_FOG_DENSITY := 0.045
 ## Sky, light and fog follow the clock this often (lightning flashes every frame).
 const APPLY_INTERVAL := 0.2
+## Ambient motes drifting around the camera, per family: colour, size,
+## count and whether they glow (spores in the dark).
+const MOTES := {
+	"forest": {"color": Color(1.0, 0.94, 0.68, 0.55), "size": 0.035, "count": 70, "glow": false},
+	"wilds": {"color": Color(1.0, 0.94, 0.7, 0.5), "size": 0.035, "count": 60, "glow": false},
+	"desert": {"color": Color(0.9, 0.76, 0.55, 0.45), "size": 0.04, "count": 80, "glow": false},
+	"snow": {"color": Color(0.95, 0.97, 1.0, 0.6), "size": 0.03, "count": 70, "glow": false},
+	"city": {"color": Color(0.55, 0.53, 0.5, 0.5), "size": 0.035, "count": 60, "glow": false},
+	"dungeon": {"color": Color(0.88, 0.86, 0.8, 0.4), "size": 0.03, "count": 80, "glow": false},
+	"pale": {"color": Color(0.88, 0.86, 0.84, 0.55), "size": 0.04, "count": 70, "glow": false},
+	"coast": {"color": Color(0.92, 0.96, 1.0, 0.4), "size": 0.03, "count": 50, "glow": false},
+	"wetland": {"color": Color(0.6, 1.0, 0.55, 0.8), "size": 0.03, "count": 45, "glow": true},
+	"deep": {"color": Color(0.5, 0.75, 1.0, 0.85), "size": 0.03, "count": 60, "glow": true},
+}
+const MOTE_BOX := Vector3(9.0, 3.5, 9.0)
 
 ## Setting the time or weather updates the look on the next frame.
 var time_of_day: float:
@@ -86,6 +101,8 @@ var _style: MapTileset
 var _env: Environment
 var _sun: DirectionalLight3D
 var _base_fog: float
+var _base_volumetric := 0.0
+var _motes: CPUParticles3D
 var _flash: float = 0.0
 ## Weather particle materials and their daytime colours, dimmed by night.
 var _fall_mats: Dictionary = {}
@@ -108,6 +125,7 @@ func setup(style: MapTileset, env: Environment, sun: DirectionalLight3D, map_see
 	time_of_day = roll_time(_rng) if style.fixed_time < 0.0 else style.fixed_time
 	weather = roll_weather(style.family, _rng, style.id)
 	_base_fog = maxf(style.fog_density, 0.004)
+	_base_volumetric = env.volumetric_fog_density if env.volumetric_fog_enabled else 0.0
 	_sky_mat = env.sky.sky_material as ShaderMaterial if env.sky else null
 	if _sky_mat:
 		for key in ["zenith_color", "cloud_color", "cloud_shade", "cloud_cover", "sun_energy", "sun_glow"]:
@@ -136,6 +154,7 @@ func _ready() -> void:
 	if _style == null:
 		return
 	_build_fall()
+	_build_motes()
 	_apply()
 	play_weather_sound()
 
@@ -219,6 +238,10 @@ func _apply() -> void:
 	_env.ambient_light_energy = _style.ambient_energy * lerpf(NIGHT_AMBIENT, 1.0, day) * lerpf(1.0, 0.85, tint.a) + _flash
 	_env.fog_light_color = sky
 	MapFog.apply(_env, minf(_base_fog * float(look["fog"]), MAX_FOG_DENSITY) * lerpf(NIGHT_FOG, 1.0, day))
+	if _base_volumetric > 0.0:
+		# Weather thickens the haze too (less than the distance fog), tinted by it.
+		_env.volumetric_fog_density = _base_volumetric * minf(sqrt(float(look["fog"])), 2.0)
+		_env.volumetric_fog_albedo = _style.fog_color.lerp(Color.WHITE, 0.5).lerp(Color(tint, 1.0), tint.a * 0.5)
 	var dim := lerpf(NIGHT_FALL_DIM, 1.0, day)
 	for mat: StandardMaterial3D in _fall_mats:
 		var base: Color = _fall_mats[mat]
@@ -434,8 +457,44 @@ func _fall_material(color: Color, round: bool) -> StandardMaterial3D:
 
 ## The emitter rides above the camera; what has fallen stays where it fell.
 func _follow_camera() -> void:
+	if _motes:
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			_motes.global_position = cam.global_position
 	if _fall == null:
 		return
 	var camera := get_viewport().get_camera_3d()
 	if camera:
 		_fall.global_position = camera.global_position + _fall_offset
+
+## Motes hanging in the air around the camera; they stay where they were
+## made (world space) so walking moves through them.
+func _build_motes() -> void:
+	var data: Dictionary = MOTES.get(_style.family, {})
+	if data.is_empty():
+		return
+	_motes = CPUParticles3D.new()
+	_motes.amount = int(data["count"])
+	_motes.lifetime = 9.0
+	_motes.preprocess = 9.0
+	_motes.local_coords = false
+	_motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * float(data["size"])
+	var mat := SpellFx.glow_material(Color.WHITE, bool(data["glow"]))
+	mat.vertex_color_use_as_albedo = true
+	quad.material = mat
+	_motes.mesh = quad
+	_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_motes.emission_box_extents = MOTE_BOX
+	_motes.direction = Vector3(1, 0.2, 0.3)
+	_motes.spread = 180.0
+	_motes.gravity = Vector3(0, -0.02, 0)
+	_motes.initial_velocity_min = 0.05
+	_motes.initial_velocity_max = 0.25
+	_motes.scale_amount_min = 0.6
+	_motes.scale_amount_max = 1.4
+	var colour: Color = data["color"]
+	_motes.color_ramp = SpellFx.ramp(Color(colour, 0.0), colour, 0.3)
+	add_child(_motes)
+	_motes.emitting = true

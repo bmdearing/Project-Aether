@@ -124,6 +124,7 @@ func _apply_style(t: MapTileset) -> void:
 		street_width = t.street_width
 	if t.plaza_chance >= 0.0:
 		plaza_chance = t.plaza_chance
+	_vary()
 	if kind == Kind.ROOMS:
 		# The boss room outgrows the style's biggest room; cells stay wide
 		# enough for a corridor between the two.
@@ -183,3 +184,32 @@ func generate_graph() -> MapGraph:
 	var d := grid_dims()
 	var extra := maxi(0, d.x * d.y - 25) / 5
 	return MapGraph.generate(-1, d, room_count + Vector2i(extra, extra), branch_stop_chance, loop_chance)
+
+## Per-map spread on the style's knobs (seeded with the map), so two maps of
+## one style differ in how looped, branchy, hilly and cluttered they are.
+## Sizes that geometry depends on (cells, rooms, walls) stay as authored.
+const VARY := 0.3
+
+func _vary() -> void:
+	if randf() < 0.5 and dims != Vector2i.ZERO:
+		dims = Vector2i(dims.y, dims.x)
+	loop_chance = clampf(loop_chance * _spread(), 0.0, 0.6)
+	branch_stop_chance = clampf(branch_stop_chance * _spread(), 0.1, 0.7)
+	raised_room_chance = clampf(raised_room_chance * _spread(), 0.0, 0.7)
+	plaza_chance = clampf(plaza_chance * _spread(), 0.0, 0.6)
+	pass_width_scale = clampf(pass_width_scale * lerpf(0.88, 1.12, randf()), 0.7, 1.6)
+	mound_scale *= lerpf(0.85, 1.15, randf())
+	hill_scale *= lerpf(0.85, 1.2, randf())
+	if mounds_per_cell.y > 0:
+		mounds_per_cell = Vector2i(maxi(0, mounds_per_cell.x + randi_range(-1, 1)), maxi(1, mounds_per_cell.y + randi_range(-1, 1)))
+	if hills_per_cell.y > 0:
+		hills_per_cell = Vector2i(maxi(0, hills_per_cell.x + randi_range(-1, 0)), maxi(1, hills_per_cell.y + randi_range(-1, 1)))
+	if scatter_per_cell.y > 0:
+		var k := _spread()
+		scatter_per_cell = Vector2i(roundi(scatter_per_cell.x * k), maxi(1, roundi(scatter_per_cell.y * k)))
+	if room_count.y > room_count.x:
+		var shift := randi_range(-1, 1)
+		room_count = Vector2i(maxi(4, room_count.x + shift), maxi(5, room_count.y + shift))
+
+static func _spread() -> float:
+	return lerpf(1.0 - VARY, 1.0 + VARY, randf())

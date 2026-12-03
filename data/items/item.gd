@@ -186,10 +186,12 @@ func fixed_sockets() -> int:
 ## (values and text) when the item boosts jewel effect, else the originals.
 func jewel_affixes(jewel: Item) -> Array[ItemAffix]:
 	var mult := jewel_effect_multiplier()
+	# A gem's bonus depends on what it's set in (gear or jewellery).
+	var source: Array[ItemAffix] = (jewel as Gem).affixes_for(self) if jewel is Gem else jewel.affixes
 	if is_equal_approx(mult, 1.0):
-		return jewel.affixes
+		return source
 	var scaled: Array[ItemAffix] = []
-	for affix in jewel.affixes:
+	for affix in source:
 		var copy := affix.duplicate() as ItemAffix
 		copy.value = affix.value * mult
 		copy.value_min = affix.value_min * mult
@@ -214,6 +216,15 @@ var reflect_source: Item
 
 func reflects_other_ring() -> bool:
 	return affixes.any(func(a: ItemAffix): return a.stat_key == REFLECT_RING_KEY)
+
+## The colour this item shows as when set in a socket: a jewel's rarity
+## colour, a gem's own (Gem overrides it).
+func socket_color() -> Color:
+	return Constants.ITEM_RARITY_COLOR.get(rarity, Color.WHITE)
+
+## Whether this is jewellery (rings, amulets, belts) for socketed gems.
+func is_jewellery() -> bool:
+	return equip_slot in [Constants.EquipmentSlot.RING, Constants.EquipmentSlot.AMULET, Constants.EquipmentSlot.BELT]
 
 ## Socketed jewels that still have a socket (a Corruption can take one away).
 func get_socketed_jewels() -> Array[Item]:

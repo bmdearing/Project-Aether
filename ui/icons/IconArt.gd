@@ -201,6 +201,9 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 	if content is FigmentItem:
 		_figment(pen, content.tier)
 		return
+	if content is Gem:
+		_jewel(pen, (content as Gem).socket_color())
+		return
 	if content is Lens:
 		_lens(pen, accent)
 		return

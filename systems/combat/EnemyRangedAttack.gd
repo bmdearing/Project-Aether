@@ -48,6 +48,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if _enemy.status_effects.is_stunned():
 		return  # Electrocute/Freeze pause the state machine, not reset it
+	if _enemy.is_evading():
+		return  # just sidestepped a hit: the attack holds (Enemy.EVADE_ATTACK_DELAY)
 
 	match _state:
 		State.IDLE:
