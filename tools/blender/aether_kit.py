@@ -47,6 +47,9 @@ MATERIALS.update({
     "gambeson": ((0.6, 0.53, 0.41), 0.9, 0.0),
     "boot_leather": ((0.17, 0.11, 0.07), 0.7, 0.0),
     "hair_dark": ((0.12, 0.09, 0.07), 0.8, 0.0),
+    "hair_brown": ((0.3, 0.19, 0.11), 0.8, 0.0),
+    "wool_green": ((0.17, 0.25, 0.14), 0.9, 0.0),
+    "leather_tan": ((0.45, 0.3, 0.17), 0.7, 0.0),
     "aether_crystal": ((0.35, 0.75, 0.85), 0.2, 0.0),
     "eye_glow": ((0.5, 0.9, 1.0), 0.4, 0.0),
 })
@@ -56,8 +59,8 @@ GLOWING = ("aether_crystal", "eye_glow")
 WEAR = {"metal": (0.25, 0.55, 0.22), "cloth": (0.06, 0.45, 0.3), "leather": (0.14, 0.45, 0.26),
         "organic": (0.05, 0.35, 0.2), "glow": (0.0, 0.0, 0.0)}
 METALS = {"steel", "darksteel", "brass", "gunmetal", "tarnished", "iron", "blackened", "gilt"}
-LEATHERS = {"leather", "worn_leather", "boot_leather"}
-ORGANIC = {"wood", "bone", "skin", "skin_hollowed", "hair_dark"}
+LEATHERS = {"leather", "worn_leather", "boot_leather", "leather_tan"}
+ORGANIC = {"wood", "bone", "skin", "skin_hollowed", "hair_dark", "hair_brown"}
 
 
 def _linear(c):
@@ -490,6 +493,8 @@ class Character:
         self.rig.location = (0, 0, 0)
         for ob in bpy.context.view_layer.objects:
             ob.select_set(False)
+        for c in self.rig.users_collection:  # a hidden collection makes the objects unselectable
+            c.hide_viewport = False
         for ob in [self.rig] + list(self.rig.children_recursive):
             ob.hide_set(False)
             ob.select_set(True)

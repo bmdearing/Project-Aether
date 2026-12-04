@@ -197,7 +197,7 @@ def check(info, cat_name):
         warnings.append("has %d animations (expected none)" % len(info["animations"]))
     for m in info["material_names"]:
         m = m[:-2] if m.endswith("_w") else m  # aether_kit worn variant
-        if m not in BUDGETS["palette"] and not m.startswith(tuple(BUDGETS.get("palette_prefixes", []))):
+        if m not in BUDGETS["palette"] and not m.endswith("_atlas") and not m.startswith(tuple(BUDGETS.get("palette_prefixes", []))):
             warnings.append("material '%s' is not in the shared palette" % m)
     return errors, warnings
 
