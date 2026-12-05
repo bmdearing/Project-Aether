@@ -46,8 +46,30 @@ kit = _kit
 TORSO_N = 12
 # detail=0 keeps only these loops: WC3 budgets (~600 tris body, one loop per joint).
 LOW_LOOPS = {"deltoid", "elbow", "wrist", "thigh", "knee", "ankle", "palm", "knuckles", "fingertips"}
-LOW_HEAD_COLS = [0, 14, 30, 52, 80, 120, 155, 180]
-LOW_HEAD_ROWS = {"neck", "under_chin", "chin", "mouth", "nose", "eyes", "brow", "forehead", "crown"}
+# Low-detail head (WC3 budget): rows sit on the landmarks, and the face is an explicit table of
+# per-vertex offsets rather than the smooth feature field, which blurs away on so few vertices.
+LOW_HEAD_COLS = [0, 14, 30, 52, 80, 100, 125, 155, 180]
+LOW_HEAD = (("neck", -0.17), ("under_chin", 0.0), ("chin", 0.075), ("mouth", 0.19), ("nose", 0.285),
+            ("eyes", 0.45), ("brow", 0.56), ("forehead", 0.70), ("crown", 0.88))
+LOW_HEAD_ROWS = {name for name, _h in LOW_HEAD}
+# (slider, row, column angle, offset as a fraction of H, + = out)
+LOW_FACE = (
+    ("nose", "nose", 0, 0.145), ("nose", "nose", 14, 0.05), ("nose", "eyes", 0, 0.075),
+    ("nose", "mouth", 0, -0.01),
+    ("lips", "mouth", 0, 0.035), ("lips", "mouth", 14, 0.02),
+    ("brow", "brow", 0, 0.025), ("brow", "brow", 14, 0.04), ("brow", "brow", 30, 0.04), ("brow", "brow", 52, 0.01),
+    ("brow", "eyes", 14, -0.015), ("brow", "eyes", 30, -0.03), ("brow", "eyes", 52, -0.012),
+    ("cheekbones", "nose", 30, 0.025), ("cheekbones", "nose", 52, 0.035), ("cheekbones", "eyes", 52, 0.012),
+    ("cheekbones", "mouth", 52, -0.01),
+    ("chin", "chin", 0, 0.06), ("chin", "chin", 14, 0.04), ("chin", "under_chin", 0, 0.015),
+    ("jaw", "chin", 30, 0.02), ("jaw", "chin", 52, 0.04), ("jaw", "chin", 80, 0.05), ("jaw", "mouth", 80, 0.03),
+    ("jaw", "under_chin", 30, 0.02), ("jaw", "under_chin", 52, 0.03), ("jaw", "under_chin", 80, 0.03),
+    ("head", "crown", 0, 0.04), ("head", "crown", 14, 0.04), ("head", "crown", 30, 0.04), ("head", "crown", 52, 0.04),
+    ("head", "crown", 80, 0.04), ("head", "crown", 100, 0.04), ("head", "crown", 125, 0.04), ("head", "crown", 155, 0.04),
+    ("head", "crown", 180, 0.04),
+    ("brow", "forehead", 80, -0.012),
+    ("ears", "eyes", 100, 0.075), ("ears", "nose", 100, 0.06), ("ears", "mouth", 100, 0.01),
+)
 # Torso ring directions, i=0 front centre (-Y), increasing toward the figure's left (+X).
 TORSO_DIRS = [Vector((math.sin(i * math.pi / 6), -math.cos(i * math.pi / 6), 0.0)) for i in range(TORSO_N)]
 # Head rings: 16 around, crowded toward the face. Columns: 0 nose ridge, 1/15 nose wings,
@@ -63,6 +85,16 @@ NEUTRAL = dict(chest=1.0, waist=1.0, hips=1.0, shoulders=1.0, upperarm=1.0, fore
                jaw=1.0, chin=1.0, nose=1.0, brow=1.0, cheekbones=1.0, lips=1.0, ears=1.0)
 HEROIC = dict(chest=1.12, waist=0.95, hips=1.04, shoulders=1.18, upperarm=1.12, forearm=1.18, hand=1.3,
               thigh=1.15, calf=1.15, foot=1.12, head=1.08, neck=1.2)
+
+
+_HEAD_MOD = {}
+
+
+def head_module():
+    """facet_head.py, loaded once."""
+    if not _HEAD_MOD:
+        exec(open(os.path.join(PROJECT_ROOT, "tools", "blender", "facet_head.py"), encoding="utf-8").read(), _HEAD_MOD)
+    return _HEAD_MOD
 
 
 def _lerp(a, b, t):
@@ -109,10 +141,11 @@ class FMesh:
         return len(self.co) - 1
 
     def face(self, idx, tag, ring, core):
+        """core None: the face is already wound outward (counter-clockwise seen from outside)."""
         self.faces.append(list(idx))
         self.ftag.append(tag)
         self.fring.append(ring)
-        self.fcore.append(Vector(core))
+        self.fcore.append(None if core is None else Vector(core))
 
     def bridge(self, a, b, tag, ring, core_a, core_b):
         n = len(a)
@@ -167,10 +200,15 @@ class Figure:
     """One WC3-style humanoid: build() makes the body, dress() assigns materials,
     realise() turns it into a skinned aether_kit Character."""
 
-    def __init__(self, name, style=None, detail=1):
+    def __init__(self, name, style=None, detail=1, head=None, head_look=None):
+        """head: a facet_head HEAD_PRESETS key ('male', 'female_heroic'...) for a baked base head;
+        None keeps the procedural grid head. head_look: look keys the head geometry needs at build
+        time (beard, hair_style); the Atlas look adds the colours."""
         self.name = name
         self.style = dict(NEUTRAL, **(style or {}))
         self.detail = detail
+        self.head_preset = head
+        self.head_look = dict(head_look or {})
         self.body = Body()
         self.m = FMesh()
         self.mats = None
@@ -676,6 +714,8 @@ class Figure:
         return out
 
     def _head(self):
+        if self.head_preset:
+            return self._head_base()
         m, st = self.m, self.style
         C, cC = self.trows["collar"]
         head_b = self.bone("Head")
@@ -690,9 +730,13 @@ class Figure:
         names = ["neck", "under_chin", "chin", "jaw", "mouth", "nose_base", "nose", "cheek", "eyes",
                  "brow", "brow_top", "forehead", "crown_low", "crown"]
         prev, prev_c, prev_name = C, cC, "collar"
-        for name, (h, *_r) in zip(names, self.HEAD_PROFILE):
-            if self.detail == 0 and name not in LOW_HEAD_ROWS:
-                continue
+        low = self.detail == 0
+        rows = LOW_HEAD if low else [(name, r[0]) for name, r in zip(names, self.HEAD_PROFILE)]
+        table = {}
+        if low:
+            for slider, row, col, amt in LOW_FACE:
+                table[(row, col)] = table.get((row, col), 0.0) + amt * st.get(slider, 1.0)
+        for name, h in rows:
             z = chin + h * H
             neck = name == "neck"
             c = Vector((0.0, yc + (0.035 if neck else 0.0), z))
@@ -702,7 +746,9 @@ class Figure:
                 r = self.head_radius(a_s, h)
                 if name in ("chin", "jaw", "mouth"):
                     r *= _lerp(1.0, st["jaw"], abs(math.sin(math.radians(a_s))))
-                if not neck:
+                if low:
+                    r += table.get((name, abs(round(a_s))), 0.0)
+                elif not neck:
                     r += self.face_field(a_s, h)
                 d = Vector((math.sin(math.radians(a_s)), -math.cos(math.radians(a_s)), 0.0))
                 p = c + d * r * H * (st["neck"] if neck else 1.0)
@@ -719,6 +765,55 @@ class Figure:
         m.cap(prev, "head", "crown", prev_c, apex)
         self.head_cols = cols
 
+    def _head_base(self):
+        """Baked base head (facet_head): a CC0 base head shaped by the preset and the face sliders,
+        the hand-placed ~340-tri layout cast onto it, stitched to the collar ring. The source head
+        is kept (self.head_high) for the Atlas to bake the face chart from."""
+        fh = head_module()
+        m, st = self.m, self.style
+        C, cC = self.trows["collar"]
+        head_b = self.bone("Head")
+        H = 0.225 * st["head"]
+        chin = head_b.z - 0.005
+        yc = head_b.y - 0.006
+        self.head_H, self.head_chin, self.head_yc = H, chin, yc
+        kind, sliders = fh["HEAD_PRESETS"][self.head_preset]
+        keys = ("nose", "brow", "cheekbones", "lips", "chin", "jaw", "ears", "neck")
+        spec = fh["HeadSpec"](H, chin, yc, style={k: st.get(k, 1.0) * sliders.get(k, 1.0) for k in keys},
+                              look=self.head_look)
+        high = fh["base_head"](spec, kind, name=self.name + "_HeadSrc")
+        for ob in high:
+            ob.hide_render = True
+        self.head_spec, self.head_high = spec, high
+        verts, tris = fh["low_head_geometry"](spec, high)
+        hs = [(v[2] - chin) / H for v in verts]
+        idx = []
+        for v, h in zip(verts, hs):
+            t = min(max((h + 0.17) / 0.22, 0.0), 1.0)  # neck_01 at the neck base, Head from just under the chin
+            idx.append(m.vert(Vector(v), {"neck_01": 1 - t, "Head": t}))
+        for f in tris:
+            hc = sum(hs[i] for i in f) / 3
+            m.face([idx[i] for i in f], "head" if hc >= 0.0 else "neck", "head", None)
+        # open boundary at the neck: walk it from the front centre toward +X, like the collar ring
+        count = {}
+        for f in tris:
+            for k in range(3):
+                e = tuple(sorted((f[k], f[(k + 1) % 3])))
+                count[e] = count.get(e, 0) + 1
+        bverts = sorted({i for e, n in count.items() if n == 1 for i in e})
+        nc = sum((Vector(verts[i]) for i in bverts), Vector()) / len(bverts)
+        ang = {i: math.atan2(verts[i][0], -(verts[i][1] - nc.y)) % (2 * math.pi) for i in bverts}
+        ring = sorted(bverts, key=lambda i: (ang[i] if ang[i] < 2 * math.pi - 1e-4 else 0.0))
+        ring = [idx[i] for i in ring]
+        m.zipper(C, ring, "neck", "collar", cC, nc)
+        m.loops["neck"] = ring
+        # gear fits helmets and hoods to these: a nose-height ring (unused ghost vertices) and the crown
+        m.loops["nose"] = [m.vert(Vector((0, yc, chin)) + Vector((math.sin(math.radians(a)), -math.cos(math.radians(a)), 0))
+                                  * self.head_radius(a, 0.285) * H + Vector((0, 0, 0.285 * H)), {"Head": 1.0})
+                           for a in range(0, 360, 30)]
+        m.loops["crown"] = [idx[i] for i, h in enumerate(hs) if h > 0.88]
+        self.head_cols = []
+
     # --- materials -----------------------------------------------------------
     def dress(self, rules, default="skin"):
         """rules: [(palette name, predicate(FaceInfo))...], first match wins."""
@@ -732,7 +827,7 @@ class Figure:
             c = sum(pts, Vector()) / len(pts)
             n = (pts[1] - pts[0]).cross(pts[2] - pts[0])
             n = n.normalized() if n.length > 1e-9 else Vector((0, 0, 1))
-            if n.dot(c - self.m.fcore[i]) < 0:
+            if self.m.fcore[i] is not None and n.dot(c - self.m.fcore[i]) < 0:
                 n = -n
             side = 1 if c.x > 0.02 else (-1 if c.x < -0.02 else 0)
             out.append(FaceInfo(self.m.ftag[i], self.m.fring[i], c, n, side, i))
@@ -749,6 +844,8 @@ class Figure:
             cen = sum(pts, Vector()) / len(pts)
 
             def oriented(t):
+                if core is None:
+                    return t
                 a, b, c = (m.co[v] for v in t)
                 n = (b - a).cross(c - a)
                 return t if n.dot(cen - core) >= 0 else (t[0], t[2], t[1])
@@ -829,14 +926,23 @@ class Figure:
             bm = bmesh.new()
             bm.from_mesh(me)
             sharp = [False] * len(me.edges)
+            soft = [False] * len(me.edges)  # the head is smooth-shaded: its planes come from the paint
+            tags = getattr(self, "tri_tag", None)
             for e in bm.edges:
-                if len(e.link_faces) == 2 and e.link_faces[0].material_index != e.link_faces[1].material_index:
+                if len(e.link_faces) != 2:
+                    continue
+                f0, f1 = e.link_faces
+                if f0.material_index != f1.material_index:
                     sharp[e.index] = True
+                elif tags and tags[f0.index] in ("head", "neck") and tags[f1.index] in ("head", "neck"):
+                    soft[e.index] = True
             bm.free()
             attr = me.attributes.get("sharp_edge") or me.attributes.new("sharp_edge", "BOOLEAN", "EDGE")
-            for i, s in enumerate(sharp):
+            for i, (s, so) in enumerate(zip(sharp, soft)):
                 if s:
                     attr.data[i].value = True
+                elif so:
+                    attr.data[i].value = False
         elif mode == "smooth":
             a = me.attributes.get("sharp_edge")
             if a:

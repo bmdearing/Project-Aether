@@ -38,6 +38,8 @@ Warcraft III custom models from [Hive Workshop](https://www.hiveworkshop.com), c
 | Dread Jaina (Aurelia) | Retera | [hiveworkshop.com/threads/336386](https://www.hiveworkshop.com/threads/dread-jaina.336386/) |
 | Fire Golem (Aurelia's golems) | Vulfar | [hiveworkshop.com/threads/326231](https://www.hiveworkshop.com/threads/fire-golem.326231/) |
 
+The facet characters' heads (`assets/models/characters/facet_*.glb`) are baked from the **Human Base Meshes** bundle by [Blender Studio](https://www.blender.org/download/demo/asset-bundles/human-base-meshes/) and the Blender community (CC0 1.0). Extracted heads: `tools/blender/data/heads/`.
+
 ## 3D models: environment
 
 | Model | Submitted by | Source |

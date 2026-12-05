@@ -50,6 +50,8 @@ MATERIALS.update({
     "hair_brown": ((0.3, 0.19, 0.11), 0.8, 0.0),
     "wool_green": ((0.17, 0.25, 0.14), 0.9, 0.0),
     "leather_tan": ((0.45, 0.3, 0.17), 0.7, 0.0),
+    "wool_crimson": ((0.36, 0.08, 0.09), 0.9, 0.0),
+    "hair_auburn": ((0.42, 0.17, 0.08), 0.8, 0.0),
     "aether_crystal": ((0.35, 0.75, 0.85), 0.2, 0.0),
     "eye_glow": ((0.5, 0.9, 1.0), 0.4, 0.0),
 })
@@ -60,7 +62,7 @@ WEAR = {"metal": (0.25, 0.55, 0.22), "cloth": (0.06, 0.45, 0.3), "leather": (0.1
         "organic": (0.05, 0.35, 0.2), "glow": (0.0, 0.0, 0.0)}
 METALS = {"steel", "darksteel", "brass", "gunmetal", "tarnished", "iron", "blackened", "gilt"}
 LEATHERS = {"leather", "worn_leather", "boot_leather", "leather_tan"}
-ORGANIC = {"wood", "bone", "skin", "skin_hollowed", "hair_dark", "hair_brown"}
+ORGANIC = {"wood", "bone", "skin", "skin_hollowed", "hair_dark", "hair_brown", "hair_auburn"}
 
 
 def _linear(c):

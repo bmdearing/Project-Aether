@@ -30,7 +30,8 @@ def _back_cape(fig, width, length, drop=0.03, **kw):
 
 
 def knight():
-    fig = fk["Figure"]("Knight", dict(fk["HEROIC"], chest=1.2, shoulders=1.25, thigh=1.2, calf=1.2), detail=0).build()
+    fig = fk["Figure"]("Knight", dict(fk["HEROIC"], chest=1.2, shoulders=1.25, thigh=1.2, calf=1.2), detail=0,
+                       head="male_heroic", head_look=dict(beard=True)).build()
     fig.dress([
         ("iron", lambda f: f.tag.startswith("foot") or f.tag.startswith("hand")),
         ("wool_blue", lambda f: f.tag.startswith("leg") or f.tag == "torso" or f.tag.startswith("arm")),
@@ -66,7 +67,7 @@ def knight():
 def ranger():
     fig = fk["Figure"]("Ranger", dict(fk["HEROIC"], chest=1.02, shoulders=1.06, waist=0.92, hips=1.0, upperarm=1.0,
                                       forearm=1.06, hand=1.15, thigh=1.06, calf=1.08, head=1.05, neck=1.1),
-                       detail=0).build()
+                       detail=0, head="male").build()
     fig.dress([
         ("boot_leather", lambda f: f.tag.startswith("foot")),
         ("leather_tan", lambda f: f.tag.startswith("hand")),
@@ -94,7 +95,32 @@ def ranger():
     return ch, fig
 
 
-BUILDERS = {"knight": knight, "ranger": ranger}
+def sorceress():
+    fig = fk["Figure"]("Sorceress", dict(fk["HEROIC"], chest=0.95, shoulders=0.95, waist=0.85, hips=1.08, upperarm=0.9,
+                                         forearm=0.95, hand=1.05, thigh=1.05, calf=1.0, foot=0.95, head=1.0, neck=0.95),
+                       detail=0, head="female_heroic").build()
+    fig.dress([
+        ("boot_leather", lambda f: f.tag.startswith("foot")),
+        ("linen", lambda f: f.tag.startswith("leg")),
+        ("wool_crimson", lambda f: f.tag == "torso" or f.tag.startswith("arm")),
+    ])
+    atlas = fk["Atlas"](fig, 512, look=dict(hair="hair_auburn", eyes=(0.3, 0.5, 0.35), brow_weight=0.6,
+                                            lips=(0.7, 0.36, 0.36)))
+    ch = fig.realise()
+    atlas.body(ch)
+    A, patch = fk["armour"], fk["body_patch"]
+    kw = dict(atlas=atlas, thick=0.006)
+    A(ch, fig, "Skirt", patch(fig, lambda f: f.tag == "torso" and f.ring == "hip", 0.03), "wool_crimson", "gilt", **kw)
+    A(ch, fig, "Sash", patch(fig, lambda f: f.tag == "torso" and f.ring == "pelvis", 0.034), "leather_tan", "gilt", **kw)
+    for s in ("_l", "_r"):
+        A(ch, fig, "Cuff" + s, patch(fig, lambda f, s=s: f.tag == "arm" + s and f.ring == "wrist", 0.016),
+          "wool_crimson", "gilt", **kw)
+    A(ch, fig, "Hair", fk["hair_long"](fig), "hair_auburn", None, atlas=atlas, thick=0.004, back="same")
+    atlas.paint(ch)
+    return ch, fig
+
+
+BUILDERS = {"knight": knight, "ranger": ranger, "sorceress": sorceress}
 built = {}
 for key in BUILD:
     ch, fig = BUILDERS[key]()

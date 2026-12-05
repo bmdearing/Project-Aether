@@ -39,7 +39,12 @@ CHARTS = {
 REGION_CHART = {"head": "head", "neck": "head", "torso": "torso", "arm": "arm", "hand": "arm",
                 "leg": "leg", "foot": "leg"}
 SEAM_PAD = 1.0 / 7.0  # wrapping charts leave room for the faces that cross the seam
-HEAD_S_POW = 0.7      # head chart: more texels toward the face
+HEAD_S_POW = 0.6      # head chart: more texels toward the face
+HEAD_INSET = 1.5 / 256  # head chart: keep the back seam and the top off the chart edge (filtering)
+
+
+def head_inset(s, t):
+    return HEAD_INSET + s * (1 - 2 * HEAD_INSET), HEAD_INSET + t * (1 - 2 * HEAD_INSET)
 
 
 def _srgb(name):
@@ -137,6 +142,7 @@ class Atlas:
         self.size = size
         self.look = dict(skin="skin", hair="hair_dark", hair_style="short", beard=False,
                          eyes=(0.28, 0.42, 0.62), lips=(0.62, 0.36, 0.33), brow_weight=1.0)
+        self.look.update(getattr(fig, "head_look", None) or {})
         self.look.update(look or {})
         self.cells = {}
         self.boundaries = []  # (cell rect, [(uv_a, uv_b), ...], trim palette name)
@@ -175,6 +181,8 @@ class Atlas:
         x, y, w, h = CHARTS[chart]
         if chart in ("arm", "leg"):
             s = s / (1 + SEAM_PAD)
+        if chart == "head":
+            s, t = head_inset(min(max(s, 0.0), 1.0), min(max(t, 0.0), 1.0))
         return x + w * min(max(s, 0.0), 1.0), y + h * min(max(t, 0.0), 1.0)
 
     def body(self, ch):
@@ -246,7 +254,10 @@ class Atlas:
         self._paint_materials(img, mat_id)
         self._paint_outlines(img, mat_id)
         self._paint_gear_light(img, mat_id)
-        self._paint_face(img)
+        if getattr(self.fig, "head_spec", None) is not None:
+            self._paint_head_bake(img)
+        else:
+            self._paint_face(img)
         self._paint_trim(img)
         self._dilate(img, mat_id >= 0, 4)
         x, y, w, h = CHARTS["dark"]
@@ -418,14 +429,26 @@ class Atlas:
             line = np.interp(ang, [0, 40, 70, 88, 100, 130, 180], [0.74, 0.73, 0.62, 0.46, 0.52, 0.22, 0.12])
             if L["hair_style"] == "long":
                 line = np.interp(ang, [0, 30, 50, 80, 180], [0.76, 0.74, 0.5, -0.2, -0.2])
-            m = hh > line + 0.012 * np.sin(xs * 0.9)
+            ragged = _noise(y1 - y0, x1 - x0, 3.0, 23, stretch=(0.6, 1.0)) - 0.5
+            edge = hh - (line + 0.02 * ragged)
             streak = _noise(y1 - y0, x1 - x0, 2.0, 21, stretch=(0.3, 6.0))
             k = (0.65 + 0.6 * streak)[..., None]
-            img[y0:y1, x0:x1][m] = (hair * k)[m]
+            a = np.clip(edge / 0.012 + 0.5, 0, 1)[..., None]  # soft hairline
+            reg = img[y0:y1, x0:x1]
+            reg[:] = reg * (1 - a) + hair * k * a
+            # thinner hair just under the line: a shadow band, as painted on WC3 faces
+            band = np.clip(1 - np.abs(edge + 0.02) / 0.02, 0, 1)[..., None] * 0.25
+            reg[:] = reg * (1 - band) + hair * band
             if L["beard"]:
-                mouth = ((hh - 0.183) / 0.032) ** 2 + (ang / 19) ** 2 < 1
-                bm = (hh < 0.30 - 0.12 * (ang / 80) ** 2) & (ang < 80) & ~mouth & (hh > -0.03 + 0.1 * (ang / 80) ** 2)
-                img[y0:y1, x0:x1][bm] = (hair * k)[bm]
+                # soft-edged: top edge from the sideburn down to the moustache, lips left clear
+                top = 0.265 - 0.02 * (ang / 30) ** 2 + 0.17 * np.clip((ang - 40) / 45, 0, 1)
+                bot = -0.03 + 0.1 * (ang / 80) ** 2
+                mouth = np.sqrt(((hh - 0.185) / 0.03) ** 2 + (ang / 17) ** 2)
+                a = (np.clip((top - hh) / 0.02, 0, 1) * np.clip((hh - bot) / 0.03, 0, 1)
+                     * np.clip((mouth - 1) / 0.25, 0, 1) * np.clip((92 - ang) / 8, 0, 1))
+                a = (a * (0.75 + 0.25 * streak))[..., None]
+                beard = np.minimum(hair * 1.25 + 0.03, 1.0) * k
+                reg[:] = reg * (1 - a) + beard * a
         brow_c = hair * 0.7
         W = S
 
@@ -435,38 +458,92 @@ class Atlas:
             for p0, p1 in zip(pts, pts[1:]):
                 _line(img, p0, p1, color, width, W, W, alpha)
 
-        # socket shadow, then the eye
-        ex, ey = hp(27, 0.462)
-        erx, ery = 10.0 * px_per_deg, 0.024 * px_per_h
-        self._blob(img, ex, ey, erx * 1.35, ery * 1.9, (0.88, 0.8, 0.76), 0.3, mul=True, soft=5)
-        self._blob(img, ex, ey, erx, ery, (0.88, 0.85, 0.78), 1.0, shape="almond")
-        self._blob(img, ex - 0.1 * erx, ey, ery * 0.9, ery * 0.9, L["eyes"], 1.0)
-        self._blob(img, ex - 0.1 * erx, ey, ery * 0.4, ery * 0.4, (0.04, 0.03, 0.03), 1.0)
-        self._blob(img, ex - 0.1 * erx - 1.2, ey + 1.2, 0.9, 0.9, (1, 1, 1), 0.9)
-        lid = [(27 + 10 * k, 0.462 + 0.024 * (1 - k * k) * 1.05) for k in np.linspace(-1, 1, 9)]
-        stroke(lid, (0.12, 0.07, 0.06), 1.8)
-        stroke([(27 + 9 * k, 0.462 - 0.024 * (1 - k * k) * 0.95) for k in np.linspace(-0.9, 0.9, 7)], (0.45, 0.3, 0.27), 1.0, 0.7)
-        # brow: a tapering stroke on the brow shelf
+        def shade(a, h, ra, rh, mul, alpha, soft=6):
+            self._blob(img, *hp(a, h), ra * px_per_deg, rh * px_per_h, mul, alpha, mul=True, soft=soft)
+
+        # Planes first (rows: mouth .19, nose tip .285, eyes .45, brow .56), then features.
+        shade(22, 0.505, 24, 0.045, (0.7, 0.58, 0.55), 0.65, soft=8)   # shadow under the brow shelf
+        shade(0, 0.38, 4, 0.08, (1.15, 1.12, 1.08), 0.35, soft=6)      # lit nose ridge
+        shade(13, 0.37, 5, 0.08, (0.78, 0.68, 0.65), 0.5, soft=5)      # nose side
+        shade(6, 0.25, 6, 0.022, (0.78, 0.66, 0.63), 0.3, soft=4)      # under the nose
+        shade(46, 0.33, 12, 0.045, (1.12, 1.05, 1.0), 0.45, soft=7)    # cheekbone light
+        shade(60, 0.2, 20, 0.08, (0.88, 0.8, 0.78), 0.4, soft=14)     # cheek hollow
+        shade(40, 0.02, 45, 0.06, (0.7, 0.6, 0.58), 0.6, soft=10)      # under the jaw
+        shade(0, 0.115, 10, 0.025, (0.82, 0.72, 0.7), 0.4, soft=4)     # under the lower lip
+        shade(0, 0.65, 30, 0.08, (1.08, 1.06, 1.04), 0.35, soft=10)    # forehead light
+        # eye
+        ex, ey = hp(28, 0.45)
+        erx, ery = 10.5 * px_per_deg, 0.026 * px_per_h
+        self._blob(img, ex, ey, erx, ery, (0.86, 0.83, 0.77), 1.0, shape="almond")
+        self._blob(img, ex - 0.08 * erx, ey, ery * 0.95, ery * 0.95, L["eyes"], 1.0)
+        self._blob(img, ex - 0.08 * erx, ey, ery * 0.45, ery * 0.45, (0.04, 0.03, 0.03), 1.0)
+        self._blob(img, ex - 0.08 * erx - 1.2, ey + 1.2, 1.0, 1.0, (1, 1, 1), 0.9)
+        lid = [(28 + 10.5 * k, 0.45 + 0.026 * (1 - k * k) * 1.1 + 0.004 * k) for k in np.linspace(-1, 1, 9)]
+        stroke(lid, (0.1, 0.06, 0.05), 2.2)
+        stroke([(28 + 9 * k, 0.45 + 0.05 * (1 - k * k) * 0.9) for k in np.linspace(-0.8, 0.9, 7)], (0.5, 0.36, 0.33), 1.0, 0.6)  # crease
+        stroke([(28 + 9.5 * k, 0.45 - 0.026 * (1 - k * k)) for k in np.linspace(-0.9, 0.9, 7)], (0.48, 0.32, 0.29), 1.0, 0.6)
+        # brow: a tapering stroke along the brow shelf, thick at the inner end
         bw = L["brow_weight"]
         for k in range(14):
             f0, f1 = k / 14, (k + 1) / 14
-            a0, a1 = 9 + 36 * f0, 9 + 36 * f1
-            h0 = 0.552 + 0.014 * math.sin(f0 * math.pi) - 0.012 * f0
-            h1 = 0.552 + 0.014 * math.sin(f1 * math.pi) - 0.012 * f1
-            stroke([(a0, h0), (a1, h1)], brow_c, (4.2 - 2.4 * f0) * bw * px_per_h / 200)
-        # nose: side shading and a nostril
-        self._blob(img, *hp(11, 0.37), 4 * px_per_deg, 0.08 * px_per_h, (0.84, 0.76, 0.73), 0.45, mul=True, soft=4)
-        stroke([(5, 0.29), (9, 0.282), (12, 0.29)], (0.3, 0.15, 0.12), 2.0, 0.85)
-        # mouth: lips and the line between them
+            a0, a1 = 8 + 38 * f0, 8 + 38 * f1
+            h0 = 0.535 + 0.02 * math.sin(f0 * math.pi * 0.8) - 0.012 * f0
+            h1 = 0.535 + 0.02 * math.sin(f1 * math.pi * 0.8) - 0.012 * f1
+            stroke([(a0, h0), (a1, h1)], brow_c, (5.0 - 2.8 * f0) * bw * px_per_h / 200)
+        # nostrils and the nose tip edge
+        for side_a in (6.5,):
+            self._blob(img, *hp(side_a, 0.268), 1.4 * px_per_deg, 0.006 * px_per_h, (0.32, 0.17, 0.15), 0.65, soft=1.5)
+        stroke([(13, 0.3), (15, 0.33)], (0.45, 0.28, 0.25), 1.2, 0.5)
+        # mouth: upper lip darker than the lower, the line between with down-turned corners
         lips = np.array(L["lips"], np.float32)
-        self._blob(img, *hp(0, 0.199), 15 * px_per_deg, 0.016 * px_per_h, lips * 0.85, 0.85)
-        self._blob(img, *hp(0, 0.168), 13 * px_per_deg, 0.019 * px_per_h, lips, 0.8)
-        stroke([(0, 0.186), (8, 0.185), (15, 0.19)], (0.2, 0.08, 0.07), 1.8)
-        # cheek warmth and jaw shadow
-        self._blob(img, *hp(42, 0.33), 12 * px_per_deg, 0.05 * px_per_h, (1.0, 0.86, 0.83), 0.4, mul=True, soft=6)
-        self._blob(img, *hp(60, 0.12), 22 * px_per_deg, 0.06 * px_per_h, (0.85, 0.77, 0.74), 0.5, mul=True, soft=6)
-        # ear: a soft darker rim
-        self._blob(img, *hp(98, 0.44), 6 * px_per_deg, 0.06 * px_per_h, (0.82, 0.7, 0.66), 0.45, mul=True, soft=4)
+        self._blob(img, *hp(0, 0.2), 16 * px_per_deg, 0.017 * px_per_h, lips * 0.8, 0.85, soft=2)
+        self._blob(img, *hp(0, 0.168), 13 * px_per_deg, 0.02 * px_per_h, lips, 0.75, soft=2)
+        stroke([(0, 0.188), (7, 0.188), (13, 0.186), (17, 0.18)], (0.18, 0.07, 0.06), 2.0)
+        stroke([(0, 0.158), (6, 0.16)], (1.0, 0.85, 0.8), 1.2, 0.35)   # lower lip highlight
+        # ear (column 100, between the eye and nose rows): rim, bowl and a shadow behind
+        shade(108, 0.37, 5, 0.09, (0.8, 0.68, 0.66), 0.35, soft=6)
+        ear = [(96 + 7 * math.sin(t), 0.37 + 0.085 * math.cos(t)) for t in np.linspace(-0.2, math.pi * 1.05, 10)]
+        stroke(ear, (0.42, 0.27, 0.24), 2.2, 0.8)
+        shade(97, 0.37, 3.5, 0.05, (0.75, 0.6, 0.58), 0.6, soft=3)
+
+    def _paint_head_bake(self, img):
+        """Baked base head: repaint the source head with this look, bake it onto the body's head and
+        neck faces (UVs = head chart coordinates) and paste the result over the head chart."""
+        fig = self.fig
+        fh = head_module()
+        spec = fig.head_spec
+        L = self.look
+        spec.look.update(dict(skin=tuple(_srgb(L["skin"])) if isinstance(L["skin"], str) else L["skin"],
+                              hair=tuple(_srgb(L["hair"])) if isinstance(L["hair"], str) else L["hair"],
+                              eyes=L["eyes"], lips=L["lips"], brow_weight=L["brow_weight"],
+                              hair_style=L["hair_style"], beard=L["beard"]))
+        fh["paint_base"](spec, fig.head_high)
+        src = fig.obj.data
+        polys = [p for p in src.polygons if fig.tri_tag[p.index] in ("head", "neck")]
+        me = bpy.data.meshes.new("HeadBakeLow")
+        me.from_pydata([tuple(v.co) for v in src.vertices], [], [tuple(p.vertices) for p in polys])
+        uvl = me.uv_layers.new(name="UVMap")
+        for p in me.polygons:
+            sts = [region_st(fig, "head", me.vertices[me.loops[li].vertex_index].co) for li in p.loop_indices]
+            for k, li in enumerate(p.loop_indices):
+                co = me.vertices[me.loops[li].vertex_index].co
+                if abs(co.x) < 1e-4 and abs(co.y - fig.head_yc) < 0.01:
+                    others = [sts[j][0] for j in range(len(sts)) if j != k]
+                    sts[k] = (sum(others) / len(others), sts[k][1])
+            for li, (s_, t_) in zip(p.loop_indices, sts):
+                uvl.data[li].uv = head_inset(min(max(s_, 0.0), 1.0), min(max(t_, 0.0), 1.0))
+        low = bpy.data.objects.new("HeadBakeLow", me)
+        low.matrix_world = fig.obj.matrix_world
+        bpy.context.scene.collection.objects.link(low)
+        y0, y1, x0, x1 = self._chart_px("head")
+        try:
+            chart = fh["bake_chart"](spec, fig.head_high, low, size=2 * (y1 - y0), out_px=y1 - y0)
+        finally:
+            bpy.data.objects.remove(low, do_unlink=True)
+            bpy.data.meshes.remove(me)
+            for ob in fig.head_high:
+                ob.hide_render = True
+        img[y0:y1, x0:x1] = chart
 
     # Trim ----------------------------------------------------------------------
     def _paint_trim(self, img):

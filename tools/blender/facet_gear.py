@@ -477,3 +477,39 @@ def hood(fig, size=1.0, depth=1.0, peak=0.03):
         co.z += peak * k ** 3
         co.y += peak * 0.8 * k ** 3
     return s
+
+
+def hair_long(fig, length=2.2, fringe=58.0, sides=118.0, back=143.0, n=14, rows=5, lift=0.018):
+    """Long hair as a fitted cap over the head that drapes straight down at the sides and back.
+    The cap reaches `fringe` degrees from the crown at the front (the hairline), `sides` / `back`
+    elsewhere; below the head's middle every row falls `length` times further, keeping the head's
+    width, so it hangs like hair instead of tucking under. Use with armour(..., back="same")."""
+    m = fig.m
+    head = {v for f, t in zip(m.faces, m.ftag) if t == "head" for v in f}
+    pts = [m.co[i] for i in head]
+    H, chin = fig.head_H, fig.head_chin
+    zc = chin + 0.5 * H
+    top = max(p.z for p in pts) + lift
+    upper = [p for p in pts if p.z > zc]
+    y0, y1 = min(p.y for p in upper), max(p.y for p in upper)
+    c = Vector((0.0, 0.5 * (y0 + y1), zc))
+    # width over the ears too, or they poke through the sides
+    wide = max(abs(p.x) for p in pts if p.z > chin + 0.3 * H)
+    radii = (top - zc, wide + lift, 0.5 * (y1 - y0) + lift)
+
+    def lat_max(az):  # az=90 is the -Y up axis passed to dome: the face
+        front = math.sin(math.radians(az))
+        return sides + (back - sides) * max(0.0, -front) - (sides - fringe) * max(0.0, front) ** 1.2
+
+    s = dome(c, (0, 0, 1), (0, -1, 0), radii, lat_max,
+             lambda f: {"Head": 1.0 - 0.6 * f * f, "neck_01": 0.4 * f * f, "spine_03": 0.2 * f * f}, n=n, rows=rows)
+    for co in s.co:
+        if co.z < c.z:
+            d = Vector((co.x - c.x, co.y - c.y, 0.0))
+            ang = math.atan2(d.y / radii[2], d.x / radii[1])
+            eq = Vector((radii[1] * math.cos(ang), radii[2] * math.sin(ang), 0.0))
+            if d.length < eq.length * 0.97:
+                d = d.normalized() * eq.length * 0.97 if d.length > 1e-6 else eq * 0.97
+            co.x, co.y = c.x + d.x, c.y + d.y
+            co.z = c.z - (c.z - co.z) * length
+    return s
