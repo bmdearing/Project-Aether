@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/FacetAetherialShardlingModel.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/animation_sets/facet_brawler.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Aetherial Shardling"
+faction = "refined_aetherial"
+lore_description = "A pure Aetherial: crystal and light in the rough shape of a person, held together by a burning core."
+model_scene = ExtResource("2")
+animation_set = ExtResource("3")
+scale_modifier = 1.0
+model_yaw_offset = 0.0
+body_radius_override = 0.35
+mob_level = 3
+ward_percent = 0.2
+base_health = 85.0
+base_damage = 11.0
+damage_type = 6
+move_speed = 4.6
+attack_range = 2.0
+attack_cooldown = 1.4
+xp_reward = 14.0
+gold_reward_min = 4
+gold_reward_max = 9
+pack_size_min = 1
+pack_size_max = 3
+weight_normal = 75
+weight_elite = 20
+weight_champion = 4
+weight_ascendant = 1

@@ -20,6 +20,10 @@ const BY_FACTION := {
 	"directorate": HUMANOID,
 	"synod": HUMANOID,
 	"unchartered": HUMANOID,
+	"freeholds": HUMANOID,
+	"beasts": BEAST,
+	"maw": AETHERIAL,
+	"aether_touched": AETHERIAL,
 }
 
 static func of(definition: EnemyDefinition) -> String:

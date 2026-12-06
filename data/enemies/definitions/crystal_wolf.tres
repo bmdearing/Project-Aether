@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/FacetCrystalWolfModel.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/animation_sets/facet_quadruped.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Aether-Taken Wolf"
+faction = "aether_touched"
+lore_description = "A wolf the Aether is taking over. Crystal breaks out along its spine, and its eyes have gone to light."
+model_scene = ExtResource("2")
+animation_set = ExtResource("3")
+scale_modifier = 1.0
+model_yaw_offset = 0.0
+body_radius_override = 0.45
+mob_level = 3
+ward_percent = 0.15
+base_health = 75.0
+base_damage = 10.0
+damage_type = 6
+evasion_value = 120.0
+move_speed = 6.0
+stop_distance = 1.8
+attack_range = 1.9
+attack_cooldown = 1.1
+xp_reward = 14.0
+gold_reward_min = 1
+gold_reward_max = 4
+pack_size_min = 2
+pack_size_max = 4
+weight_normal = 75
+weight_elite = 20
+weight_champion = 4
+weight_ascendant = 1

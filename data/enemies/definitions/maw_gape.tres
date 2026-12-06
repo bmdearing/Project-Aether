@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/FacetMawGapeModel.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/animation_sets/facet_caster.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Gape"
+faction = "maw"
+lore_description = "A pure form of the Maw: a mouth with no face, ringed in teeth around a void that drinks the light."
+model_scene = ExtResource("2")
+animation_set = ExtResource("3")
+scale_modifier = 1.0
+model_yaw_offset = 0.0
+body_radius_override = 0.35
+mob_level = 5
+archetype_category = "elite"
+ward_percent = 0.2
+base_health = 160.0
+base_damage = 14.0
+damage_type = 7
+move_speed = 3.6
+stop_distance = 9.0
+retreat_distance = 6.0
+is_ranged = true
+attack_range = 13.0
+attack_cooldown = 1.8
+xp_reward = 60.0
+gold_reward_min = 15
+gold_reward_max = 30
+pack_size_min = 1
+pack_size_max = 1
+weight_normal = 75
+weight_elite = 20
+weight_champion = 4
+weight_ascendant = 1
