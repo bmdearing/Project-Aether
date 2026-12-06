@@ -386,6 +386,9 @@ const ENEMY_PACKS_NORMAL := [
 	{"weight": 0.7, "units": [["freehold_guard", 2, 4]]},
 	{"weight": 0.8, "units": [["unchartered_bandit", 2, 4], ["unchartered_cutthroat", 0, 1]]},
 	{"weight": 0.7, "units": [["hollowed_unmade", 2, 4], ["hollowed_shambler", 0, 2]]},
+	{"weight": 0.5, "units": [["hollowed_remnant", 1, 2], ["hollowed_unmade", 1, 3]]},
+	{"weight": 0.5, "units": [["hollowed_lurcher", 2, 4]]},
+	{"weight": 0.35, "units": [["hollowed_hush", 1, 2], ["hollowed_unmade", 1, 2]]},
 	{"weight": 0.5, "units": [["aetherial_shardling", 2, 3]]},
 	{"weight": 0.8, "units": [["dire_wolf", 3, 5]]},
 	{"weight": 0.6, "units": [["bristleback_boar", 1, 3]]},
@@ -393,6 +396,7 @@ const ENEMY_PACKS_NORMAL := [
 	{"weight": 0.25, "units": [["maw_gape", 1, 1], ["maw_hound", 1, 2]]},
 	{"weight": 0.4, "units": [["crystal_wolf", 2, 3], ["aether_touched_bandit", 0, 2]]},
 	{"weight": 0.3, "units": [["veilborne_chorister", 1, 1], ["veil_touched_guard", 1, 2]]},
+	{"weight": 0.35, "units": [["clockwork_tripod", 1, 1], ["directorate_soldier", 1, 2]]},
 	{"weight": 0.6, "units": [["orc_runt", 3, 5], ["orc_grunt", 0, 1], ["orc_archer", 0, 1]]},
 	{"weight": 0.5, "units": [["orc_grunt", 1, 2], ["orc_blade_dancer", 1, 2], ["orc_archer", 1, 2]]},
 ]

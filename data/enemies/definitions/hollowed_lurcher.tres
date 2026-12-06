@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/FacetHollowedLurcherModel.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/animation_sets/facet_brawler.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+faction = "hollowed"
+model_scene = ExtResource("2")
+animation_set = ExtResource("3")
+scale_modifier = 1.0
+model_yaw_offset = 0.0
+body_radius_override = 0.35
+display_name = "Hollowed Lurcher"
+lore_description = "Unmade and remade wrong: starved thin, its jaw erased, its arms drawn out until the claws drag at its knees. It runs."
+mob_level = 3
+archetype_category = "light"
+base_health = 70.0
+base_damage = 8.0
+armor_value = 30.0
+damage_type = 8
+move_speed = 5.4
+stop_distance = 2.0
+attack_range = 2.3
+attack_cooldown = 1.0
+xp_reward = 12.0
+gold_reward_min = 2
+gold_reward_max = 6
+pack_size_min = 2
+pack_size_max = 4
+weight_normal = 75
+weight_elite = 20
+weight_champion = 4
+weight_ascendant = 1

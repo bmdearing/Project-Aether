@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/FacetHollowedHushModel.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/animation_sets/facet_caster.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+faction = "hollowed"
+model_scene = ExtResource("2")
+animation_set = ExtResource("3")
+scale_modifier = 1.0
+model_yaw_offset = 0.0
+body_radius_override = 0.35
+display_name = "Hollowed Hush"
+lore_description = "Its face and hands are gone to the static of the Mantle. It makes no sound, and throws that white noise at anything that does."
+mob_level = 4
+base_health = 85.0
+base_damage = 12.0
+armor_value = 40.0
+damage_type = 8
+move_speed = 3.4
+stop_distance = 9.0
+retreat_distance = 6.0
+is_ranged = true
+attack_range = 12.0
+attack_cooldown = 2.0
+xp_reward = 16.0
+gold_reward_min = 3
+gold_reward_max = 8
+pack_size_min = 1
+pack_size_max = 2
+weight_normal = 75
+weight_elite = 20
+weight_champion = 4
+weight_ascendant = 1

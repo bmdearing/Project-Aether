@@ -337,6 +337,158 @@ def hollowed_unmade():
     return ch, fig
 
 
+def static_spots(atlas, spots, rim=0.3):
+    """Erase gear in flush patches: texels within a ragged radius of a spot turn to white void
+    (add_glow(static=True) grains it), ringed by a scorched rim. Gear only: the body charts are
+    mirrored, so body wounds stay void faces (static_uvs). spots: [(centre, radius)] in rest space.
+    Returns the emission mask."""
+    S = atlas.size
+    mask = np.zeros((S, S), np.float32)
+    img = atlas.image_array
+    for obj in atlas.parts:
+        if obj is atlas.fig.obj or not len(obj.data.polygons):
+            continue
+        ys, xs, P = body_pixels(atlas, obj, range(len(obj.data.polygons)))
+        ragged = 0.65 + 0.7 * vnoise3(P * 14.0, 7)
+        d = np.full(len(P), 9.0)
+        for c, r in spots:
+            d = np.minimum(d, np.linalg.norm(P - np.array(c[:]), axis=1) / (r * ragged))
+        void, ring = d < 1.0, (d >= 1.0) & (d < 1.0 + rim)
+        img[ys[ring], xs[ring]] *= (0.25 + 0.75 * (d[ring] - 1.0) / rim)[:, None]
+        img[ys[void], xs[void]] = (0.95, 0.95, 1.0)
+        mask[ys[void], xs[void]] = 0.9
+    _push(atlas)
+    return mask
+
+
+def _bone_stretch(obj, rig, bone, k):
+    """Stretch the vertices a bone owns along the bone, from its head (wrong-length parts)."""
+    gi = obj.vertex_groups[bone].index
+    b = rig.data.bones[bone]
+    h, ax = b.head_local, (b.tail_local - b.head_local).normalized()
+    for v in obj.data.vertices:
+        w = next((g.weight for g in v.groups if g.group == gi), 0.0)
+        if w > 0.5:
+            off = v.co - h
+            along = off.dot(ax)
+            v.co = h + off + ax * along * (k - 1) * min(1.0, (w - 0.5) * 2)
+    obj.data.update()
+
+
+def hollowed_remnant():
+    """A Directorate soldier the Pale half unmade: the armour is erased in patches, white static
+    where steel and cloth were; it still holds the line."""
+    spots = [(Vector((0.1, -0.16, 1.3)), 0.12),    # left breast of the cuirass
+             (Vector((-0.11, -0.04, 1.78)), 0.09), # right side of the sallet
+             (Vector((0.02, -0.17, 0.84)), 0.1),   # tabard hem
+             (Vector((-0.06, 0.15, 1.15)), 0.1)]   # back of the cuirass
+
+    def extra(ch, fig, atlas):
+        c = ros["hm"]["head_frame"](fig)  # white light in the visor slit
+        fy = front_y(fig, c.z - 0.04, c.z + 0.06, 0.05) - 0.045
+        eyes = []
+        for s_ in (1, -1):
+            v, f = crystal(Vector((s_ * 0.05, fy, c.z + 0.035)), Vector((s_ * 0.02, fy - 0.002, c.z + 0.035)), 0.007, sides=4)
+            eyes.append((v, f, "Head"))
+        armour(ch, fig, "Eyes", shard_surface(eyes), "void_white", None, atlas=atlas, thick=0.0)
+        return glow_faces(atlas)
+
+    def after(ch, fig, atlas, gf):
+        add_glow(atlas, gf, static=True, extra=static_spots(atlas, spots))
+    return ros["directorate_soldier"](extra, after, name="Remnant")
+
+
+LURCH_ERASE = (
+    (Vector((0.0, -0.08, 1.6)), 0.06),    # the jaw: no mouth
+    (Vector((-0.12, 0.1, 1.38)), 0.08),   # right shoulder blade
+    (Vector((0.13, -0.04, 1.2)), 0.05),   # left ribs
+)
+
+
+def hollowed_lurcher():
+    """Wrong proportions: starved thin, a shrunken head, hands drawn out into long white-tipped claws."""
+    fig = fk["Figure"]("Lurcher", dict(fk["NEUTRAL"], chest=0.78, waist=0.66, hips=0.84, shoulders=1.04, upperarm=0.66,
+                                       forearm=0.7, hand=1.1, thigh=0.72, calf=0.68, foot=1.15, neck=0.7,
+                                       cheekbones=1.4, jaw=0.75, head=0.86), detail=0, head="male").build()
+
+    def void(fi):
+        return any((fi.c - c).length < r * 1.3 for c, r in LURCH_ERASE)
+
+    fig.dress([("void_white", void), ("rag", lambda f: f.tag.startswith("leg") and f.c.z > 0.7)],
+              default="skin_hollowed")
+    atlas = fk["Atlas"](fig, 512, look=dict(skin="skin_hollowed", hair="skin_hollowed", eyes=(0.95, 0.95, 1.0),
+                                            brow_weight=0.2, lips=(0.4, 0.4, 0.42)))
+    ch = fig.realise()
+    for sfx in ("_l", "_r"):  # forearms drawn out (the hands slide down with them), then the fingers
+        lo = ch.rig.data.bones["lowerarm" + sfx]
+        shift = (lo.tail_local - lo.head_local) * 0.4
+        _bone_stretch(fig.obj, ch.rig, "lowerarm" + sfx, 1.4)
+        gi = fig.obj.vertex_groups["hand" + sfx].index
+        for v in fig.obj.data.vertices:
+            if next((g.weight for g in v.groups if g.group == gi), 0.0) > 0.5:
+                v.co += shift
+        _bone_stretch(fig.obj, ch.rig, "hand" + sfx, 2.1)
+    fig.obj.data.update()
+    atlas.body(ch)
+    static_uvs(atlas, fig.obj, "void_white")
+    hz = fig.m.co[fig.trows["hip"][0][0]].z
+    loin = panel([Vector((0.14 * math.sin(a), 0.1 * -math.cos(a) + fig.mid_y, hz + 0.02)) for a in
+                  [math.radians(-150 + 30 * k) for k in range(11)]], 0.24, None, 2,
+                 lambda f, t: {"pelvis": 1 - 0.7 * f, "thigh_l": 0.35 * f * (1 + t), "thigh_r": 0.35 * f * (1 - t)},
+                 out=(0, -1, 0), flare=0.1, hem=0.08, folds=0.012)
+    armour(ch, fig, "Loin", loin, "rag", None, atlas=atlas, thick=0.005, back="same")
+    claws = []
+    for sfx, s_ in (("_l", 1), ("_r", -1)):  # white nails at the end of the drawn-out fingers
+        h = fig.bone("hand" + sfx)
+        for k, dy in enumerate((-0.03, -0.01, 0.01, 0.03)):
+            base = h + Vector((s_ * (0.27 + 0.4 * 0.27), dy, -0.012))
+            v, f = crystal(base, base + Vector((s_ * 0.13, dy * 0.4, -0.04)), 0.012, sides=3)
+            claws.append((v, f, "hand" + sfx))
+    armour(ch, fig, "Claws", shard_surface(claws), "bone", None, atlas=atlas, thick=0.0)
+    gf = glow_faces(atlas)
+    me = fig.obj.data
+    names = [me.materials[p.material_index].name for p in me.polygons]
+    skin = [i for i, n in enumerate(names) if n.startswith("skin")]
+    atlas.paint(ch)
+    cracks = paint_cracked(atlas, fig.obj, skin, scale=20.0, dark=(0.26, 0.25, 0.3), glow=0.8)
+    add_glow(atlas, gf, static=True, extra=cracks)
+    return ch, fig
+
+
+def hollowed_hush():
+    """A robed Hollowed whose face is gone to static, and whose hands are static too: it throws
+    the Mantle's white noise from them."""
+    fig = fk["Figure"]("Hush", dict(fk["NEUTRAL"], chest=0.9, waist=0.85, shoulders=0.95, upperarm=0.85, forearm=0.85,
+                                    hand=1.15, neck=0.85), detail=0, head="male").build()
+    hy = fig.bone("Head").y
+
+    def face(f):
+        return f.tag in ("head", "neck") and f.c.y < hy - 0.035 and f.c.z > fig.bone("Head").z - 0.02
+
+    fig.dress([("void_white", lambda f: face(f) or f.tag.startswith("hand")),
+               ("linen_dirty", lambda f: f.tag != "head" and f.tag != "neck")],
+              default="skin_hollowed")
+    atlas = fk["Atlas"](fig, 512, look=dict(skin="skin_hollowed", hair="skin_hollowed", eyes=(0.95, 0.95, 1.0)))
+    ch = fig.realise()
+    atlas.body(ch)
+    static_uvs(atlas, fig.obj, "void_white")
+    kw = dict(atlas=atlas, thick=0.005, back="same")
+    armour(ch, fig, "Robe", _robe(fig, top_z=1.5, r_top=0.17, r_bot=0.3, hem=0.08), "rag", None, **kw)
+    armour(ch, fig, "Hood", fk["hood"](fig, depth=1.15), "rag", None, **kw)
+    gf = glow_faces(atlas)
+    me = fig.obj.data
+    cloth = [i for i, p in enumerate(me.polygons) if me.materials[p.material_index].name.startswith("linen")]
+    atlas.paint(ch)
+    paint_cracked(atlas, fig.obj, cloth, scale=6.0, dark=(0.22, 0.2, 0.18))
+    for o in atlas.parts:
+        if o.name.startswith(("Robe", "Hood")) or "Robe" in o.name or "Hood" in o.name:
+            paint_cracked(atlas, o, range(len(o.data.polygons)), scale=5.0, dark=(0.2, 0.18, 0.16))
+    spots = static_spots(atlas, [(Vector((0.1, -0.2, 0.75)), 0.07), (Vector((-0.12, 0.2, 1.0)), 0.08),
+                                 (Vector((0.06, 0.05, 1.87)), 0.05)])
+    add_glow(atlas, gf, static=True, extra=spots)
+    return ch, fig
+
+
 # --- Aetherial: crystal and light ---------------------------------------------------
 
 def aetherial_shardling():
@@ -871,7 +1023,8 @@ def veil_touched_guard(colour="wool_ochre"):
 
 QUADS = {"beast_wolf": beast_wolf, "beast_boar": beast_boar, "maw_hound": beast_mawhound,
          "crystal_wolf": beast_crystalwolf}
-BUILDERS = {"hollowed_unmade": hollowed_unmade, "aetherial_shardling": aetherial_shardling,
+BUILDERS = {"hollowed_unmade": hollowed_unmade, "hollowed_remnant": hollowed_remnant, "hollowed_lurcher": hollowed_lurcher,
+            "hollowed_hush": hollowed_hush, "aetherial_shardling": aetherial_shardling,
             "aether_bandit": aether_touched_bandit, "maw_gape": maw_gape, "veilborne_chorister": veilborne_chorister,
             "maw_soldier": maw_touched_soldier, "veil_guard": veil_touched_guard}
 
@@ -905,7 +1058,7 @@ for key in BUILD:
     ch.rig.location = (0, 0, 0)
     print(key, "parts", len(ch.parts), "tris", ch.triangles())
     if REVIEW_DIR:
-        review(ch, REVIEW_TAG + key, "Idle_Loop" if key in ("hollowed_unmade", "maw_gape", "veilborne_chorister") else "Sword_Idle")
+        review(ch, REVIEW_TAG + key, "Idle_Loop" if key in ("hollowed_unmade", "hollowed_lurcher", "hollowed_hush", "maw_gape", "veilborne_chorister") else "Sword_Idle")
     if EXPORT:
         out = os.path.join(ROOT, "assets", "models", "characters", "facet_" + key + ".glb")
         ch.export(out, CLIPS)
