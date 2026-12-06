@@ -250,10 +250,13 @@ class Atlas:
                     img[ys, xs] = col
                     mat_id[ys, xs] = names.index(pal)
         self.mat_names = names
-        self._paint_light(img)
-        self._paint_materials(img, mat_id)
-        self._paint_outlines(img, mat_id)
-        self._paint_gear_light(img, mat_id)
+        if self.look.get("painter", PAINTER_DEFAULT) == "wc3":
+            paint_wc3(self, img, mat_id)  # facet_texture.py: per-material painters from the real surface
+        else:
+            self._paint_light(img)
+            self._paint_materials(img, mat_id)
+            self._paint_outlines(img, mat_id)
+            self._paint_gear_light(img, mat_id)
         if getattr(self.fig, "head_spec", None) is not None:
             self._paint_head_bake(img)
         else:

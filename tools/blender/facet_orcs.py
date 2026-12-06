@@ -27,6 +27,7 @@ BUILD = globals().get("BUILD", ["runt", "grunt", "blade", "archer"])
 EXPORT = globals().get("EXPORT", False)
 REVIEW_DIR = globals().get("REVIEW_DIR")
 REVIEW_TAG = globals().get("REVIEW_TAG", "")
+PAINTER = globals().get("PAINTER", "wc3")  # facet_texture painters; "legacy" for the old pass
 
 kit["MATERIALS"].update({
     "skin_orc": ((0.36, 0.45, 0.24), 0.65, 0.0),
@@ -53,7 +54,8 @@ LIPS = (0.24, 0.27, 0.18)
 def orc_figure(name, sliders=None, skin="skin_orc", dress=()):
     fig = fk["Figure"](name, dict(ORC, **(sliders or {})), detail=0, head="male_heroic").build()
     fig.dress(list(dress), default=skin)
-    atlas = fk["Atlas"](fig, 512, look=dict(skin=skin, hair=skin, hair_style="bald", eyes=EYES, brow_weight=1.6, lips=LIPS))
+    atlas = fk["Atlas"](fig, 512, look=dict(skin=skin, hair=skin, hair_style="bald", eyes=EYES, brow_weight=1.6, lips=LIPS,
+                                                painter=PAINTER))
     ch = fig.realise()
     atlas.body(ch)
     return fig, atlas, ch
@@ -212,14 +214,15 @@ def orc_runt():
 
 
 def orc_grunt():
-    """Grunt: huge, hide harness, one iron pauldron and studded kilt, a two-handed war axe."""
+    """Grunt: huge, fur mantle, one iron pauldron and studded kilt, a two-handed war axe."""
     fig, atlas, ch = orc_figure("OrcGrunt", dict(chest=1.32, shoulders=1.4, upperarm=1.42, forearm=1.45, neck=1.6), "skin_orc", [
         ("hide_orc", lambda f: f.tag.startswith("foot")),
         ("hide_orc", lambda f: f.tag.startswith("leg") and f.c.z > 0.5),
     ])
     tusks_and_ears(ch, fig, atlas, "skin_orc", tusk=1.25)
     kw = dict(atlas=atlas, thick=0.007)
-    armour(ch, fig, "Harness", strap(fig, 1, 0.08), "hide_orc", "iron", **kw)
+    armour(ch, fig, "Mantle", ring_patch(fig, ("shoulder", "armpit"), 0.05, scale=lambda co, n: 0.03 * max(0.0, n.z)),
+           "fur_brown", None, **kw)
     armour(ch, fig, "Belt", ring_patch(fig, ("pelvis", "hip"), 0.04), "hide_orc", "iron", **kw)
     hz = fig.m.co[fig.trows["hip"][0][0]].z
     armour(ch, fig, "Kilt", panel(

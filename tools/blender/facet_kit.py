@@ -1060,5 +1060,5 @@ def pose(ch, clip_name, t):
 
 
 # Gear builders (armour plates, domes, cuffs, cloth panels) live in facet_gear.py.
-for _f in ("facet_paint.py", "facet_gear.py"):
+for _f in ("facet_paint.py", "facet_texture.py", "facet_gear.py"):
     exec(compile(open(os.path.join(PROJECT_ROOT, "tools", "blender", _f), encoding="utf-8").read(), _f, "exec"), globals())

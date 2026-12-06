@@ -226,15 +226,15 @@ def freehold_guard(colour="wool_ochre", trim="wool_blue", extra=None, after=None
     atlas.body(ch)
     fk["add_hair"](ch, fig, atlas, None, beard="full", colour="hair_brown")  # first: it wants a 2x2 cell block
     kw = dict(atlas=atlas, thick=0.006)
-    armour(ch, fig, "Coif", coif(fig), "iron", None, atlas=atlas, thick=0.006, back="same")
+    armour(ch, fig, "Coif", coif(fig), "mail", None, atlas=atlas, thick=0.006, back="same")
     armour(ch, fig, "Gambeson", ring_patch(fig, ("waist", "ribs", "bust", "armpit", "shoulder"), 0.025,
                                            scale=chest_bulge(0.012)), "gambeson", "leather_tan", **kw)
-    armour(ch, fig, "Mail", ring_patch(fig, ("hip", "pelvis"), 0.035), "iron", "brass", **kw)
+    armour(ch, fig, "Mail", ring_patch(fig, ("hip", "pelvis"), 0.035), "mail", "brass", **kw)
     armour(ch, fig, "Hauberk", panel(
         [Vector((0.15 * math.sin(a), 0.11 * -math.cos(a) + fig.mid_y, fig.m.co[fig.trows["hip"][0][0]].z + 0.0))
          for a in [math.radians(-160 + 32 * k) for k in range(11)]], 0.24, None, 2,
         lambda f, t: {"pelvis": 1 - 0.7 * f, "thigh_l": 0.35 * f * (1 + t), "thigh_r": 0.35 * f * (1 - t)},
-        out=(0, -1, 0), flare=0.2, hem=0.02), "iron", None, atlas=atlas, thick=0.004, back="same")
+        out=(0, -1, 0), flare=0.2, hem=0.02), "mail", None, atlas=atlas, thick=0.004, back="same")
     for sfx, surf in limb_patch(fig, "arm", "wrist", 0.016).items():
         armour(ch, fig, "Bracer" + sfx, surf, "leather_tan", "boot_leather", **kw)
     for sfx, surf in limb_patch(fig, "leg", "ankle", 0.02).items():

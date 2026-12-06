@@ -83,6 +83,8 @@ MATERIALS.update({
     "cloth_black": ((0.07, 0.06, 0.09), 0.8, 0.0),
     "ember": ((1.0, 0.5, 0.14), 0.4, 0.0),
     "frost_ice": ((0.72, 0.9, 1.0), 0.15, 0.0),
+    # chainmail (facet_texture paints rings)
+    "mail": ((0.5, 0.51, 0.54), 0.5, 0.8),
     "glow_amber": ((1.0, 0.72, 0.32), 0.3, 0.0),
 })
 GLOWING = ("aether_crystal", "eye_glow")
@@ -90,7 +92,7 @@ GLOWING = ("aether_crystal", "eye_glow")
 # Edge/cavity response per material family: (edge brighten, cavity darken, grime).
 WEAR = {"metal": (0.25, 0.55, 0.22), "cloth": (0.06, 0.45, 0.3), "leather": (0.14, 0.45, 0.26),
         "organic": (0.05, 0.35, 0.2), "glow": (0.0, 0.0, 0.0)}
-METALS = {"steel", "darksteel", "brass", "gunmetal", "tarnished", "iron", "blackened", "gilt", "crimson_plate"}
+METALS = {"steel", "darksteel", "brass", "gunmetal", "tarnished", "iron", "blackened", "gilt", "crimson_plate", "mail"}
 LEATHERS = {"leather", "worn_leather", "boot_leather", "leather_tan"}
 ORGANIC = {"wood", "bone", "skin", "skin_hollowed", "hair_dark", "hair_brown", "hair_auburn", "skin_azure"}
 

@@ -61,6 +61,9 @@ How the engine follows that (built 2026-12-04):
 - **Baked base heads** (`Figure(..., head="male_heroic", head_look=dict(beard=True))`). `tools/blender/facet_head.py`: a CC0 artist head (Blender Studio "Human Base Meshes", extracted by `extract_base_heads.py` to `tools/blender/data/heads/{neutral,male,female}.npz` with measured landmarks) is fitted to the rig, shaped by the face sliders (nose, brow, cheekbones, lips, chin, jaw, ears, neck), given hair and beard thickness and painted (skin, lips, brows, scalp hair, beard, irises). The hand-placed `LOW_POINTS` layout (~350 tris, dense at eyes, nose, mouth and jaw, like WoW heads) is ray-cast onto it and stitched to the collar. `Atlas.paint` bakes colour, normals and AO from the source head into the head chart (painted light, mirrored half face). Presets in `HEAD_PRESETS`: neutral, male, female, male_heroic, female_heroic. Without `head=` the old procedural grid head is used. Long hair: `armour(ch, fig, "Hair", hair_long(fig), "hair_brown", None, atlas=atlas, thick=0.004, back="same")`. Archetypes: knight (male_heroic + beard), ranger (male), sorceress (female_heroic + long hair).
 - Still weak: the face (user, 2026-12-04: "more texture work and shaping"), ears, elbow volume in deep bends (linear skinning), cuirass gaps at the armpits.
 
+## Textures
+For painting materials (plate, mail, leather, cloth, fur, wood, bone, skin) use the **aether-textures** skill: `facet_texture.py` painters, turned on with `look=dict(painter="wc3")`. The WC3 study behind it is `documents/WC3_Humanoid_Breakdown.md`.
+
 ## Wiring checklists
 **New weapon type** (Maul is the template; grep `"Maul"`):
 - `PlayerMeleeAttack` motion value, swing duration, swing family and blunt/blade list.
