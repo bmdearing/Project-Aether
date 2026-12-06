@@ -122,7 +122,7 @@ func _shade(cols: PackedColorArray, height: PackedFloat32Array, lo: float, hi: f
 
 # --- grass -------------------------------------------------------------------
 
-func _grass(dir: String) -> void:
+func _grass(dir: String, out: String = "floor") -> void:
 	_rng.seed = int(kit.seed)
 	var count := S * S
 	var metres: float = kit.grass_metres
@@ -154,14 +154,15 @@ func _grass(dir: String) -> void:
 	var rough := PackedFloat32Array()
 	rough.resize(count)
 	rough.fill(0.82)
-	b._save(b._rgb_image(cols, S), dir + "floor_albedo.png")
-	b._save(b._normals(height, S, 0.012, metres / S, true), dir + "floor_normal.png")
-	b._save(b._height_image(height, S), dir + "floor_height.png")
-	b._save(_orm(ao, rough), dir + "floor_orm.png")
+	b._save(b._rgb_image(cols, S), dir + out + "_albedo.png")
+	b._save(b._normals(height, S, 0.012, metres / S, true), dir + out + "_normal.png")
+	if out == "floor":
+		b._save(b._height_image(height, S), dir + "floor_height.png")
+	b._save(_orm(ao, rough), dir + out + "_orm.png")
 
 # --- dirt --------------------------------------------------------------------
 
-func _dirt(dir: String) -> void:
+func _dirt(dir: String, out: String = "patch") -> void:
 	_rng.seed = int(kit.seed) + 1
 	var count := S * S
 	var metres: float = kit.dirt_metres
@@ -225,9 +226,11 @@ func _dirt(dir: String) -> void:
 	var px_per_m := S / metres
 	_blades(cols, height, int(count / 30.0), density, lean, large, Vector2(0.02, 0.05) * px_per_m, 0.6)
 	var ao := _shade(cols, height, 0.0, 1.2, 0.5)
-	b._save(b._rgb_image(cols, S), dir + "patch_albedo.png")
-	b._save(b._normals(height, S, 0.01, metres / S, true), dir + "patch_normal.png")
-	b._save(_orm(ao, rough), dir + "patch_orm.png")
+	b._save(b._rgb_image(cols, S), dir + out + "_albedo.png")
+	b._save(b._normals(height, S, 0.01, metres / S, true), dir + out + "_normal.png")
+	if out == "floor":
+		b._save(b._height_image(height, S), dir + "floor_height.png")
+	b._save(_orm(ao, rough), dir + out + "_orm.png")
 
 # --- rock --------------------------------------------------------------------
 

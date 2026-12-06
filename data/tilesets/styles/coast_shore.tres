@@ -1,12 +1,18 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=29 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_diffuse.dds" id="2"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_normal.dds" id="3"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_orm.dds" id="4"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/forest/ground/lords_rock_diffuse.dds" id="5"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/forest/ground/lords_rock_normal.dds" id="6"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/forest/ground/lords_rock_orm.dds" id="7"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/floor_albedo.png" id="kit_fa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/floor_normal.png" id="kit_fn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/floor_orm.png" id="kit_fo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/floor_height.png" id="kit_fh"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/patch_albedo.png" id="kit_pa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/patch_normal.png" id="kit_pn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/patch_orm.png" id="kit_po"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/wall_albedo.png" id="kit_wa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/wall_normal.png" id="kit_wn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/wall_orm.png" id="kit_wo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/wall_height.png" id="kit_wh"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/detail_normal.png" id="kit_dn"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Arockarch.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeA.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeC.tscn" id="10"]
@@ -37,22 +43,32 @@ ambience_id = "waves:0,wind_gusts:-6"
 display_name = "Shore"
 family = "coast"
 layout = "open_field"
-floor_albedo = ExtResource("2")
-floor_normal = ExtResource("3")
-floor_orm = ExtResource("4")
+floor_albedo = ExtResource("kit_fa")
+floor_normal = ExtResource("kit_fn")
+floor_orm = ExtResource("kit_fo")
+floor_seamless = true
+floor_sheet_metres = 4.0
+floor_height = ExtResource("kit_fh")
+patch_albedo = ExtResource("kit_pa")
+patch_normal = ExtResource("kit_pn")
+patch_orm = ExtResource("kit_po")
+patch_seamless = true
+patch_sheet_metres = 4.0
+floor_tint = Color(1, 1, 1, 1)
+wall_albedo = ExtResource("kit_wa")
+wall_normal = ExtResource("kit_wn")
+wall_orm = ExtResource("kit_wo")
+wall_seamless = true
+wall_sheet_metres = 10.0
+wall_height_map = ExtResource("kit_wh")
+parallax_depth = 0.025
+detail_normal = ExtResource("kit_dn")
+detail_strength = 0.5
+wall_tint = Color(1, 1, 1, 1)
 floor_wide = true
-patch_albedo = ExtResource("5")
-patch_normal = ExtResource("6")
-patch_orm = ExtResource("7")
 patch_wide = true
 patch_amount = 0.3
-floor_tint = Color(1.12, 1.08, 0.98, 1)
-ground_desaturate = 0.45
-wall_albedo = ExtResource("5")
-wall_normal = ExtResource("6")
-wall_orm = ExtResource("7")
 wall_wide = true
-wall_tint = Color(0.6, 0.62, 0.6, 1)
 archways = Array[PackedScene]([ExtResource("8")])
 wall_props = Array[PackedScene]([])
 floor_props = Array[PackedScene]([ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16")])

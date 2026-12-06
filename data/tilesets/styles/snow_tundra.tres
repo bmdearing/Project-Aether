@@ -1,15 +1,18 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=25 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/snow/ground/ice_snow_diffuse.dds" id="2"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/snow/ground/ice_snow_normal.dds" id="3"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/snow/ground/ice_snow_orm.dds" id="4"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/snow/ground/north_snowrock_diffuse.dds" id="5"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/snow/ground/north_snowrock_normal.dds" id="6"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/snow/ground/north_snowrock_orm.dds" id="7"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/snow/ground/north_rock_diffuse.dds" id="8"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/snow/ground/north_rock_normal.dds" id="9"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/snow/ground/north_rock_orm.dds" id="10"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/floor_albedo.png" id="kit_fa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/floor_normal.png" id="kit_fn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/floor_orm.png" id="kit_fo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/floor_height.png" id="kit_fh"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/patch_albedo.png" id="kit_pa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/patch_normal.png" id="kit_pn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/patch_orm.png" id="kit_po"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/wall_albedo.png" id="kit_wa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/wall_normal.png" id="kit_wn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/wall_orm.png" id="kit_wo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/wall_height.png" id="kit_wh"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/detail_normal.png" id="kit_dn"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Nrockarch.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthIceclaw0.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Northrendbrokencolumn0.tscn" id="13"]
@@ -33,20 +36,32 @@ ambience_id = "wind_gusts"
 display_name = "Tundra"
 family = "snow"
 layout = "open_field"
-floor_albedo = ExtResource("2")
-floor_normal = ExtResource("3")
-floor_orm = ExtResource("4")
+floor_albedo = ExtResource("kit_fa")
+floor_normal = ExtResource("kit_fn")
+floor_orm = ExtResource("kit_fo")
+floor_seamless = true
+floor_sheet_metres = 4.0
+floor_height = ExtResource("kit_fh")
+patch_albedo = ExtResource("kit_pa")
+patch_normal = ExtResource("kit_pn")
+patch_orm = ExtResource("kit_po")
+patch_seamless = true
+patch_sheet_metres = 4.0
+floor_tint = Color(1, 1, 1, 1)
+wall_albedo = ExtResource("kit_wa")
+wall_normal = ExtResource("kit_wn")
+wall_orm = ExtResource("kit_wo")
+wall_seamless = true
+wall_sheet_metres = 10.0
+wall_height_map = ExtResource("kit_wh")
+parallax_depth = 0.025
+detail_normal = ExtResource("kit_dn")
+detail_strength = 0.5
+wall_tint = Color(1, 1, 1, 1)
 floor_wide = true
-patch_albedo = ExtResource("5")
-patch_normal = ExtResource("6")
-patch_orm = ExtResource("7")
 patch_wide = false
 patch_amount = 0.35
-wall_albedo = ExtResource("8")
-wall_normal = ExtResource("9")
-wall_orm = ExtResource("10")
 wall_wide = true
-wall_tint = Color(0.92, 0.95, 1, 1)
 archways = Array[PackedScene]([ExtResource("11")])
 wall_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14")])
 floor_props = Array[PackedScene]([ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18")])
