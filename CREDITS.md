@@ -88,6 +88,8 @@ and in places re-pitched cuts of the original recordings by:
 - **Pole Position Production**: Dan Wesson .445 SuperMag, The Warfare 2 Library, Wind In Trees (revolver, pistol, automatic fire, wind)
 - **Stefano Cremona**: Rivers, Streams, Creeks (river)
 
+The wading sounds (`assets/sfx/world/water_step_*`, `water_splash_*`) are synthesised by `tools/sfx_pipeline/synth_water.js`.
+
 ### CC0 boss sounds
 
 Cut from CC0 (public domain) packs on [OpenGameArt](https://opengameart.org), credited anyway; `tools/sfx_pipeline/fetch_cc0.js` lists the files:
