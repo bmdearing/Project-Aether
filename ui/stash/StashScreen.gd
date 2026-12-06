@@ -141,10 +141,8 @@ func _build() -> void:
 	_currency_view.slot_clicked.connect(_withdraw_currency)
 	_currency_view.currency_dropped.connect(_on_currency_dropped)
 	_currency_view.slot_used.connect(_on_currency_right_clicked)
+	_currency_view.gem_clicked.connect(_withdraw_gems)
 	_currency_view.held = func(id: StringName) -> bool: return id == _held
-	_currency_view.bench_clicked.connect(_take_from_bench)
-	_currency_view.bench_dropped.connect(_on_bench_dropped)
-	_currency_view.preview_for = _bench_preview
 	page.add_child(_currency_view)
 	_unique_view = UniqueTabView.new()
 	_unique_view.visible = false
@@ -216,7 +214,6 @@ func _refresh() -> void:
 		_unique_view.stash = stash
 		_unique_view.refresh()
 	elif currency_open:
-		_currency_view.bench_item = stash.bench
 		_currency_view.set_inventory(tabs[_active_tab])
 	else:
 		_stash_view.set_inventory(tabs[_active_tab])
@@ -244,7 +241,7 @@ func _apply_search() -> void:
 	for view in [_carried_view, _stash_view]:
 		view.dimmed = miss if query != "" else Callable()
 		view.refresh()
-	_currency_view.dimmed = (func(id: StringName) -> bool: return not matches(id, query)) if query != "" else Callable()
+	_currency_view.dimmed = (func(content) -> bool: return not matches(content, query)) if query != "" else Callable()
 	_currency_view.refresh()
 	_unique_view.dimmed = (func(def: Dictionary, item: Item) -> bool: return not (String(def["name"]).to_lower().contains(query) or (item != null and matches(item, query)))) if query != "" else Callable()
 	if _unique_view.visible:
@@ -435,39 +432,28 @@ func _withdraw_currency(id: StringName, take_all: bool) -> void:
 		_status.text = "No room for that."
 	_refresh()
 
-## ---- Crafting Bench ----------------------------------------------------
-## One item on the Currency tab, crafted on with the stash's own currency.
-
-## Tempering and the Shard only: the Siphon has no preview here.
-func _bench_preview(_id: StringName) -> CraftPreview:
-	return null
-
-func _on_bench_dropped(data: Dictionary) -> void:
-	var entry: GridInventory.Entry = data["grid_entry"]
-	var source: InventoryGridView = data["view"]
-	if GameState.stash.bench != null:
-		_status.text = "Take the item on the Crafting Bench back first."
-		return
-	if source.inventory != GameState.inventory:
-		_status.text = "Put items on the bench from your inventory."
-		return
-	GameState.stash.bench = entry.content
-	source.inventory.remove(entry)
-	_status.text = ""
-	_refresh()
-
-func _take_from_bench() -> void:
-	var bench := GameState.stash.bench
-	if bench == null:
-		return
+## Takes one stored gem of a kind and grade (take_all: as many as fit).
+func _withdraw_gems(kind: int, grade: int, take_all: bool) -> void:
 	if _held != &"":
-		_use_held_on(bench)
+		_drop_held()
 		return
-	if GameState.add_to_inventory(bench):
-		GameState.stash.bench = null
-		_status.text = ""
-	else:
+	var tab := _currency_tab()
+	var moved := 0
+	for entry in tab.get_entries():
+		if not entry.content is Gem:
+			continue
+		var gem: Gem = entry.content
+		if gem.kind != kind or gem.grade != grade:
+			continue
+		if not send(tab, entry, GameState.inventory):
+			break
+		moved += 1
+		if not take_all:
+			break
+	if moved == 0 and tab.get_entries().any(func(e: GridInventory.Entry) -> bool: return e.content is Gem and e.content.kind == kind and e.content.grade == grade):
 		_status.text = "No room for that."
+	else:
+		_status.text = ""
 	_refresh()
 
 ## ---- Currency on the cursor ------------------------------------------------

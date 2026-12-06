@@ -897,12 +897,13 @@ static func _pick_base_item(target_item_level: int, base_filter: Callable = Call
 	# Standalone hand-authored items (base_line_id == "", every pre-
 	# Section-25 base) are never grouped - always their own candidate,
 	# gated only by their own item_level (1 by default, i.e. always in).
+	# Each line (or standalone base) also waits for its BaseUnlocks Area Level.
 	var best_per_line: Dictionary = {}  # base_line_id -> {"path": String, "item_level": int}
 	var pool: Array[String] = []
 	for path in _candidate_meta_cache:
 		var meta: Dictionary = _candidate_meta_cache[path]
 		var item_level: int = meta["item_level"]
-		if item_level > target_item_level:
+		if item_level > target_item_level or int(meta["unlock"]) > target_item_level:
 			continue
 		var line_id: String = meta["base_line_id"]
 		if line_id == "":
@@ -933,7 +934,8 @@ static func _build_candidate_meta_cache() -> void:
 				var item := load(path) as Item
 				if item and not _is_excluded_line(item.base_line_id) and not EXCLUDED_BASE_IDS.has(item.item_id):
 					_candidate_meta_cache[path] = {"item_level": item.item_level, "base_line_id": item.base_line_id, "item_type": String(item.get_item_type()), "equip_slot": item.equip_slot,
-						"starter": item.base_line_id == "" and dir_path != "res://data/items/instances/"}
+						"starter": item.base_line_id == "" and dir_path != "res://data/items/instances/",
+						"unlock": BaseUnlocks.line_level(item.base_line_id, item.item_id)}
 			file_name = dir.get_next().trim_suffix(".remap")
 		dir.list_dir_end()
 

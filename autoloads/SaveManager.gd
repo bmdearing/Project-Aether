@@ -441,10 +441,6 @@ func _merge_stash(into: Stash, from: Stash) -> void:
 	for i in from.tabs.size():
 		for entry in from.tabs[i].get_entries():
 			_merge_content(into, entry.content, entry.count, i)
-	if into.bench == null and from.bench != null:
-		into.bench = from.bench
-	elif from.bench != null:
-		_merge_content(into, from.bench, 1, 0)
 
 func _merge_content(into: Stash, content, count: int, preferred_tab: int) -> void:
 	if preferred_tab < into.tabs.size():

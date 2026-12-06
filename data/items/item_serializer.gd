@@ -84,6 +84,8 @@ static func to_dict(item: Item) -> Dictionary:
 	if item is Gem:
 		d["gem_kind"] = item.kind
 		d["gem_grade"] = item.grade
+	if item is PerkOrb:
+		d["source_slot"] = item.source_slot
 	if item is Lens:
 		d["radius"] = item.radius
 		d["radius_mod"] = item.radius_mod
@@ -222,6 +224,8 @@ static func from_dict(d: Dictionary) -> Item:
 	if item is Gem:
 		item.kind = int(d.get("gem_kind", 0))
 		item.grade = int(d.get("gem_grade", 1))
+	if item is PerkOrb:
+		item.source_slot = int(d.get("source_slot", -1))
 	if item is Lens:
 		item.radius = int(d.get("radius", 2))
 		item.radius_mod = d.get("radius_mod", "")
@@ -299,11 +303,14 @@ static func _new_of_class(tag: String) -> Item:
 		"SkillTome": return SkillTome.new()
 		"AmmoPack": return AmmoPack.new()
 		"Gem": return Gem.new()
+		"PerkOrb": return PerkOrb.new()
 		"Lens": return Lens.new()
 		"Jewel": return Jewel.new()
 	return Item.new()
 
 static func _class_tag(item: Item) -> String:
+	if item is PerkOrb:
+		return "PerkOrb"
 	if item is Gem:
 		return "Gem"
 	if item is Lens:

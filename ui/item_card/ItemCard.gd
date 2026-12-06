@@ -190,7 +190,7 @@ func _render_item(item: Item) -> void:
 		badge_row.add_child(_make_badge("FUSED", Constants.MONSTER_INFREQUENT_COLOR.lightened(0.3)))
 	if item.is_corrupted:
 		badge_row.add_child(_make_badge("CORRUPTED", CORRUPTED_BADGE_COLOR))
-	elif not item.is_craftable and not item is Gem:
+	elif not item.is_craftable and not item is Gem and not item is PerkOrb:
 		badge_row.add_child(_make_badge("UNCRAFTABLE", CORRUPTED_BADGE_COLOR))
 	var equipment := GameState.player_equipment as EquipmentComponent
 	if equipment and equipment.get_all_equipped_items().has(item):
@@ -245,6 +245,9 @@ func _render_item(item: Item) -> void:
 		_add_stance_lines(item as Weapon, true)
 	if item is Gem:
 		_add_gem_lines(item as Gem)
+	if item is PerkOrb:
+		_add_separator()
+		_add_mod_line("Right-click it, then click a %s this perk can roll on to give it the perk (two perks per item at most)." % (item as PerkOrb).slot_name(), HINT_COLOR)
 	if item is Jewel:
 		_add_separator()
 		_add_mod_line(LENS_HINT if item is Lens else JEWEL_HINT, HINT_COLOR)
@@ -978,6 +981,20 @@ func _build_attack_power_lines(weapon: Weapon) -> Array:
 	for line in lines.slice(1):
 		line["boosted_lo"] = line["lo"] * local_mult
 		line["boosted_hi"] = line["hi"] * local_mult
+	# This weapon's own "Adds X to Y <Type> Damage": on the primary line when
+	# it's the same type, else its own line (blue: it all comes from mods).
+	var typed := weapon.get_local_typed_damage()
+	for t: int in typed:
+		var v: Vector2 = typed[t] * local_mult
+		if t == weapon.get_damage_type():
+			lines[0]["boosted_lo"] += v.x
+			lines[0]["boosted_hi"] += v.y
+			continue
+		lines.append({
+			"label": "%s Damage" % Constants.DAMAGE_TYPE_NAME.get(t, "?"),
+			"lo": 0.0, "hi": 0.0, "boosted_lo": v.x, "boosted_hi": v.y,
+			"color": Constants.DAMAGE_TYPE_COLOR.get(t, Color.WHITE),
+		})
 	# Shotguns: show what ONE pellet hits for, times the pellet count.
 	if weapon.is_ranged and weapon.pellet_count > 1:
 		for line in lines:
@@ -1088,6 +1105,8 @@ class SocketRow extends Control:
 
 ## "UNIQUE" / "MYTHIC" for those rarities, else "ITEM".
 func _item_badge(item: Item) -> String:
+	if item is PerkOrb:
+		return "CURRENCY"
 	if item is Gem:
 		return "CURRENCY"
 	if not item.perks.is_empty():
@@ -1099,6 +1118,8 @@ func _item_badge(item: Item) -> String:
 	return "ITEM"
 
 func _item_type_line(item: Item) -> String:
+	if item is PerkOrb:
+		return "Infrequent Orb  ·  %s" % (item as PerkOrb).slot_name()
 	if item is Gem:
 		return "Gem  ·  Grade %d/%d" % [(item as Gem).grade, Gem.GRADE_COUNT]
 	if item is Lens:

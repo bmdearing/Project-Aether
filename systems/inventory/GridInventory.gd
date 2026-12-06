@@ -58,7 +58,7 @@ static func footprint_of(content) -> Vector2i:
 func accepts_content(content) -> bool:
 	match accepts:
 		Accepts.CURRENCY:
-			return content is StringName
+			return content is StringName or content is Gem
 		Accepts.SLATE:
 			return content is Slate
 		Accepts.FIGMENT:

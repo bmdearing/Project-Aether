@@ -94,9 +94,9 @@ const STATUS_EFFECT_DAMAGE_TYPE := {
 	"forbidden_fire": DamageType.ENTROPIC,
 }
 
-## The two physical crafting items left after Crafting Rev 3 (everything else
+## The physical crafting items left after Crafting Rev 3 (everything else
 ## is a Siphon craft paid in residue). Stackable currency.
-const CRAFTING_CONSUMABLE_IDS := ["tempering", "shard_of_tharsis"]
+const CRAFTING_CONSUMABLE_IDS := ["tempering", "shard_of_tharsis", "extraction"]
 ## Crafting currency removed by Rev 3. Old saves refund residue for each one
 ## (Constants.LEGACY_CURRENCY_REFUND); see GridInventory.strip_legacy_currency().
 const LEGACY_CURRENCY_IDS := ["quickening", "grafting", "elevation", "forging", "ascendant", "recasting",
@@ -511,8 +511,8 @@ const GEAR_TIER_WEIGHTS: Array[int] = [2, 4, 10, 20, 30, 36]
 ## Placeholder Orb roll weight per Slate tier (index 0 = Tier 1).
 const SLATE_TIER_WEIGHTS: Array[int] = [10, 30, 60]
 
-## Drop weights for the two physical crafting items (chests, secrets).
-const CRAFTING_CONSUMABLE_WEIGHTS := {&"tempering": 85.0, &"shard_of_tharsis": 15.0}
+## Drop weights for the physical crafting items (chests, secrets).
+const CRAFTING_CONSUMABLE_WEIGHTS := {&"tempering": 80.0, &"shard_of_tharsis": 13.0, &"extraction": 7.0}
 
 static func roll_currency_drop(_item_level: int = 100) -> StringName:
 	var roll := randf() * 100.0

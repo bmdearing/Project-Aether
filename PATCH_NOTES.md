@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-06 — Nameplates, Infrequent Orbs, gems in the Currency tab, base unlocks (user)
+
+- **Nameplates**: an unhurt enemy shows only its name (and Rare affixes); once hurt it shows its health bar instead. A new **Nameplates** tab in Options covers: the bar on unhurt enemies, the name kept under the bar, level, life numbers, affixes, status icons, ally plates, plates on every nearby enemy, plate size, and a reset (`NameplateOptions`, saved in settings.cfg).
+- **Weapon card**: a weapon's own "Adds X to Y <Type> Damage" now shows in its damage lines. Same type as the weapon: added to the main line. Otherwise: its own coloured line, with local increases applied.
+- **Orb of Extraction** (`extraction`, new physical currency, 7% of chest/secret currency drops): takes a Monster Infrequent's perk (its first, if fused) off the item and into an **Infrequent Orb** (`PerkOrb`, keeps the rolled value). Right-click the orb, then click another item for the same slot that the perk can roll on. Limits: two perks per item, one boss perk, no Uniques or corrupted items. The item that lost its perk keeps its modifiers.
+- **Currency tab**: the Crafting Bench is gone (an item left on it moves into a stash tab on load). Gems are stored there in a 12×5 grid, one column per kind and one row per grade; click to take one, Shift-click to take as many as fit. Gems count as currency for tab affinities.
+- **Base types unlock by Area Level** (`BaseUnlocks`): before this, every line dropped from level 1. Now each weapon or offhand type has an unlock level from 1 to 36, and each later line of a type comes 6 levels after the one before. Armour: basic Armour, Evasion and Ward lines from 1, the second pure lines at 12, then hybrids at 18 (A/E), 24 (E/W) and 30 (A/W). Rings, amulets and belts: 1 to 30. The Base Type wiki shows "Found in Area Level XX+" for each base. All levels are my calls.
+- **Plateau**: the invisible walls at the mesa's lip are gone, so you can jump the gaps or fall to your death (KillBox; knocked-off enemies die too and drop their loot). The distant mesas are now solid. This was the only generated map with walls over a void. The other walls stand behind ridges, cliffs, cavern rock or harbour quays, and boss arenas keep their rim walls.
+
+
 ## 2026-12-06 — Aurelia's own model (user)
 
 - **New model**: Aurelia no longer uses the Dread Jaina WC3 model. `facet_aurelia.glb` is built with the facet engine by `tools/blender/facet_bosses.py` (2,526 tris, one 512 px atlas). Look direction from the user: a dark-elven sorceress. She has blue skin, a black hood, tall red collar blades, black plate with gilt trim, red pauldrons, a red tabard and back flaps, armoured boots, and a black staff whose gilt claws hold a fire crystal.

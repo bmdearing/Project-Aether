@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name BaseTypeWiki
 ## Wiki page: every droppable base type, by group and item type, with the
-## item level it starts dropping at, its requirements, base numbers and
+## Area Level it starts dropping at (BaseUnlocks), its requirements, base numbers and
 ## implicits - so a build can be planned before the base drops.
 
 const WIDTH := 980.0
@@ -20,7 +20,7 @@ var _list: VBoxContainer
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	custom_minimum_size = Vector2(WIDTH, 0)
-	var intro := ModifierWiki._text("Each base starts dropping at its item level; a drop always uses the best base of its line the area allows. Base numbers are before modifiers and quality.", 13, ModifierWiki.MUTED)
+	var intro := ModifierWiki._text("Each base starts dropping at the Area Level shown; a drop always uses the best base of its line the area allows. Base numbers are before modifiers and quality.", 13, ModifierWiki.MUTED)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intro.custom_minimum_size = Vector2(WIDTH, 0)
 	add_child(intro)
@@ -86,8 +86,8 @@ func _row(base: Item) -> PanelContainer:
 	var name_label := ModifierWiki._text(base.display_name, 15, AetherStyle.TEXT)
 	name_label.custom_minimum_size = Vector2(260, 0)
 	head.add_child(name_label)
-	var level_label := ModifierWiki._text("Item Level %d" % base.item_level, 13, AetherStyle.GOLD)
-	level_label.custom_minimum_size = Vector2(120, 0)
+	var level_label := ModifierWiki._text("Found in Area Level %d+" % BaseUnlocks.area_level(base), 13, AetherStyle.GOLD)
+	level_label.custom_minimum_size = Vector2(190, 0)
 	head.add_child(level_label)
 	var req := WikiCatalog.base_requirement_text(base)
 	var req_label := ModifierWiki._text("Requires %s" % req if req != "" else "No requirements", 13, ModifierWiki.MUTED)

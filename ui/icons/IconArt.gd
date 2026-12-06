@@ -31,6 +31,7 @@ const ORBS := {
 	"reckoning": [Color(0.84, 0.3, 0.3), "dice"],
 	"severance": [Color(0.55, 0.1, 0.14), "slash"],
 	"tempering": [Color(0.74, 0.52, 0.32), "diamond"],
+	"extraction": [Color(0.3, 0.72, 0.36), "branch"],
 }
 
 ## Brand suffix -> [colour, glyph] for the non-damage-type Brands.
@@ -200,6 +201,9 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 		return
 	if content is FigmentItem:
 		_figment(pen, content.tier)
+		return
+	if content is PerkOrb:
+		_orb(pen, Constants.MONSTER_INFREQUENT_COLOR, "skull")
 		return
 	if content is Gem:
 		_jewel(pen, (content as Gem).socket_color())

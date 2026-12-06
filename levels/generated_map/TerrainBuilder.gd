@@ -773,8 +773,9 @@ func _build_plateau(loop: PackedVector2Array, top: float, rock: bool = false, bo
 
 ## ---- Highland (Plateau) -------------------------------------------------------
 ## The field is a mesa top: past its edge a sheer rock face drops to a valley
-## far below, with other mesas standing out on it. No ridges; invisible walls
-## at the lip keep everyone up, and a broken rim of rocks marks it.
+## far below, with other mesas standing out on it. No ridges and no walls:
+## a broken rim of rocks marks the lip, and a jump or a fall off it is
+## death (KillBox). The other mesas are solid, so a long jump can land on one.
 
 ## Base of terrace plateaus (deeper on a highland, whose terraces end at the lip).
 var _plateau_bottom := -0.5
@@ -792,8 +793,6 @@ func _build_highland(graph: MapGraph, cell_size: float) -> void:
 			_map.terraces.pop_back()  # ground level, not a terrace
 		elif OrganicField.loop_length(loop) < ISLAND_LOOP:
 			_fill_island(loop, false)
-		for i in loop.size():
-			_edge_wall(loop[i], loop[(i + 1) % loop.size()], OrganicField.outward(loop, i), 0.6)
 	_build_plateaus(org)
 	_build_valley(org, drop)
 	_map._link_organic_tiers()
@@ -828,7 +827,7 @@ func _build_valley(org: OrganicField, drop: float) -> void:
 			var a := TAU * i / sides
 			loop.append(at + Vector2(cos(a), sin(a)) * radius * randf_range(0.75, 1.15))
 		loop.reverse()  # wound like the contour loops (inside on the left)
-		_build_plateau(loop, -drop + drop * randf_range(0.35, 1.05), true, -drop - 1.0, false)
+		_build_plateau(loop, -drop + drop * randf_range(0.35, 1.05), true, -drop - 1.0)
 
 ## Loose rocks along the lip, so the edge reads as broken stone.
 func _dress_rim() -> void:

@@ -1,9 +1,9 @@
 extends VBoxContainer
 class_name SettingsPanel
-## Options shared by the title screen and the pause menu, in two tabs:
-## General (sliders and toggles) and Controls (click a binding, then press a
-## key or mouse button; Esc cancels). Changes apply and save immediately;
-## Back emits back_pressed.
+## Options shared by the title screen and the pause menu, in three tabs:
+## General (sliders and toggles), Controls (click a binding, then press a
+## key or mouse button; Esc cancels) and Nameplates. Changes apply and save
+## immediately; Back emits back_pressed.
 
 signal back_pressed
 
@@ -34,6 +34,7 @@ func _ready() -> void:
 	_general.add_theme_constant_override("separation", 10)
 	tabs.add_child(_general)
 	tabs.add_child(_build_controls_tab())
+	tabs.add_child(_build_nameplates_tab())
 
 	_add_slider("Mouse Sensitivity", 0.001, 0.01, 0.0005, GameState.mouse_sensitivity,
 		func(v: float): GameState.mouse_sensitivity = v, func(v: float): return "%.1f" % (v * 1000.0))
@@ -90,6 +91,68 @@ func _build_controls_tab() -> Control:
 		_commit())
 	tab.add_child(reset)
 	_refresh_bindings()
+	return tab
+
+func _build_nameplates_tab() -> Control:
+	var tab := VBoxContainer.new()
+	tab.name = "Nameplates"
+	tab.add_theme_constant_override("separation", 10)
+	var note := Label.new()
+	note.text = "Unhurt enemies show only their name; once hurt they show their health bar."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(WIDTH - 20.0, 0)
+	note.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	tab.add_child(note)
+	var rows := [
+		["bar_when_unhurt", "Health Bar on Unhurt Enemies"],
+		["name_when_hurt", "Keep Name Under the Health Bar"],
+		["show_level", "Monster Level"],
+		["show_life_text", "Life Numbers on the Bar"],
+		["show_affixes", "Rare Monster Affixes"],
+		["show_status_icons", "Status Icons"],
+		["show_allies", "Ally Plates"],
+		["show_all_nearby", "Plates on All Nearby Enemies (not just engaged or aimed at)"],
+	]
+	var boxes: Array[CheckBox] = []
+	for row in rows:
+		var key: String = row[0]
+		var box := CheckBox.new()
+		box.text = row[1]
+		box.button_pressed = NameplateOptions.flag(key)
+		box.toggled.connect(func(on: bool):
+			GameState.nameplates[key] = on
+			_commit())
+		tab.add_child(box)
+		boxes.append(box)
+	var size_row := HBoxContainer.new()
+	var size_label := Label.new()
+	size_label.text = "Plate Size"
+	size_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_row.add_child(size_label)
+	var readout := Label.new()
+	size_row.add_child(readout)
+	tab.add_child(size_row)
+	var slider := HSlider.new()
+	slider.min_value = 0.6
+	slider.max_value = 1.6
+	slider.step = 0.05
+	slider.value = float(NameplateOptions.get_value("scale"))
+	readout.text = "%d%%" % roundi(slider.value * 100.0)
+	slider.value_changed.connect(func(v: float):
+		GameState.nameplates["scale"] = v
+		readout.text = "%d%%" % roundi(v * 100.0)
+		_commit())
+	tab.add_child(slider)
+	var reset := Button.new()
+	reset.text = "Reset to Defaults"
+	reset.pressed.connect(func():
+		NameplateOptions.reset()
+		for i in rows.size():
+			boxes[i].set_pressed_no_signal(NameplateOptions.flag(rows[i][0]))
+		slider.set_value_no_signal(float(NameplateOptions.get_value("scale")))
+		readout.text = "%d%%" % roundi(slider.value * 100.0)
+		_commit())
+	tab.add_child(reset)
 	return tab
 
 func _start_capture(action: String) -> void:

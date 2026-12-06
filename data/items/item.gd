@@ -257,7 +257,7 @@ func can_add_suffix() -> bool:
 ## never equipped - their equip_slot is left at the default (HELMET), so
 ## nothing may read it as a real slot.
 func is_equipment() -> bool:
-	if self is Jewel or self is FigmentItem or self is SkillTome or self is AmmoPack:
+	if self is Jewel or self is FigmentItem or self is SkillTome or self is AmmoPack or self is PerkOrb:
 		return false
 	return not Constants.CRAFTING_CONSUMABLE_IDS.has(item_id)
 

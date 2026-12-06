@@ -43,6 +43,9 @@ var reduce_hole_patterns: bool = false
 var camera_motion: bool = true
 ## Ink outlines and banded light (CelShading).
 var cel_shading: bool = false
+## Enemy nameplate options (Options > Nameplates); keys and defaults in
+## NameplateOptions.DEFAULTS.
+var nameplates: Dictionary = {}
 
 ## Each entry is a resource_path String or a Dictionary
 ## (ItemSerializer.to_dict(), for rolled items with no path). Written by

@@ -444,9 +444,10 @@ func _process(_delta: float) -> void:
 	_update_vignette(_delta)
 
 ## Floating plates within ENEMY_BAR_RANGE: Ascendants always; anything
-## lesser only while in combat or near the crosshair (and
-## any in combat or under the crosshair further out), plus the player's
-## undead allies in green. Bosses use BossHealthBar instead.
+## lesser only while in combat or near the crosshair (every one in range
+## with NameplateOptions "show_all_nearby"; any in combat or under the
+## crosshair further out), plus the player's undead allies in green
+## ("show_allies"). Bosses use BossHealthBar instead.
 func _update_enemy_health_bars() -> void:
 	if not is_instance_valid(_player) or _player.camera == null:
 		return
@@ -464,6 +465,7 @@ func _update_enemy_health_bars() -> void:
 			break
 	var eye := camera.global_position
 	var range_sq := ENEMY_BAR_RANGE * ENEMY_BAR_RANGE
+	var all_nearby := NameplateOptions.flag("show_all_nearby")
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var enemy := node as Enemy
 		if enemy == null or not enemy.health.is_alive():
@@ -476,7 +478,7 @@ func _update_enemy_health_bars() -> void:
 		var ascendant := rarity_component != null and rarity_component.rarity == Constants.EnemyRarity.ASCENDANT
 		# Rank-and-file plates (anything below Ascendant) only while it fights you
 		# or sits near the crosshair.
-		if not ascendant and enemy.rank != Constants.EnemyRank.BOSS and not engaged and not _looked_near(camera, enemy):
+		if not ascendant and enemy.rank != Constants.EnemyRank.BOSS and not engaged and not all_nearby and not _looked_near(camera, enemy):
 			continue
 		if enemy.rank == Constants.EnemyRank.BOSS or (ascendant and not boss_fighting and active_boss == null):
 			# Bosses (and a lone Ascendant) only show, on the big bar, once engaged.
@@ -498,7 +500,8 @@ func _update_enemy_health_bars() -> void:
 		bar.set_riposte_ready(enemy.composure != null and enemy.composure.is_broken)
 		bar.position = _plate_position(camera, world_pos)
 
-	for node in get_tree().get_nodes_in_group("undead_ally"):
+	var allies: Array[Node] = get_tree().get_nodes_in_group("undead_ally") if NameplateOptions.flag("show_allies") else []
+	for node in allies:
 		var ally := node as UndeadAlly
 		if ally == null or not ally.is_alive() or ally.global_position.distance_squared_to(eye) > range_sq:
 			continue
@@ -533,7 +536,8 @@ func _looked_near(camera: Camera3D, enemy: Enemy) -> bool:
 
 ## The bar's bottom edge sits on the point above the head.
 func _plate_position(camera: Camera3D, world_pos: Vector3) -> Vector2:
-	return (camera.unproject_position(world_pos) - Vector2(EnemyHealthBar.WIDTH / 2.0, EnemyHealthBar.BAR_TOP + EnemyHealthBar.HEIGHT)).round()
+	var s := float(NameplateOptions.get_value("scale"))
+	return (camera.unproject_position(world_pos) - Vector2(EnemyHealthBar.WIDTH / 2.0, EnemyHealthBar.BAR_TOP + EnemyHealthBar.HEIGHT) * s).round()
 
 func _bar_for(id: int) -> EnemyHealthBar:
 	var bar: EnemyHealthBar = _enemy_bars.get(id)

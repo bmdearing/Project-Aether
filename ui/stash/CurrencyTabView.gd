@@ -2,21 +2,22 @@ extends Control
 class_name CurrencyTabView
 ## The stash's Currency tab, laid out like Path of Exile's: every currency
 ## has its own fixed slot, grouped (crafting items, fragments), showing the
-## total held. Empty slots show the currency faded.
+## total held. Empty slots show the currency faded. Gems sit in their own
+## grid, one column per kind and one row per grade (Cracked at the top);
+## each gem is still its own Item in the tab's grid.
 ## Storage is still the stash's CURRENCY GridInventory; this only shows it.
 ## Click a slot to take a stack (Shift or Ctrl: as much as fits); drop
 ## currency from the inventory anywhere on the tab to store it.
 ##
 ## Right-click a currency to hold it on the cursor and click any item to use
-## it, as in PoE (Tempering and the Shard). The Crafting Bench holds one item
-## to use them on here (StashScreen does the crafting).
+## it, as in PoE (Tempering and the Shard).
 
 signal slot_clicked(id: StringName, take_all: bool)
 signal currency_dropped(data: Dictionary)
 ## Right-click on a currency slot.
 signal slot_used(id: StringName)
-signal bench_clicked
-signal bench_dropped(data: Dictionary)
+## Click on a gem slot: take one (take_all: as many as fit).
+signal gem_clicked(kind: int, grade: int, take_all: bool)
 
 const SLOT := 52.0
 const PITCH := 58.0
@@ -24,37 +25,27 @@ const PAD := 18.0
 ## Slots between groups on a shelf, and between shelves.
 const GROUP_GAP := 1.0
 const SHELF_GAP := 0.5
-const CRAFTING: Array[StringName] = [&"tempering", &"shard_of_tharsis", &"crystallized_aether"]
+const CRAFTING: Array[StringName] = [&"tempering", &"shard_of_tharsis", &"extraction", &"crystallized_aether"]
 const FRAGMENTS: Array[StringName] = [&"maw_fragment_ash", &"maw_fragment_tide", &"maw_fragment_storm", &"maw_fragment_hollow"]
 const COLUMNS := 12
-const BENCH := &"_bench"
-## Bench size in slots.
-const BENCH_SLOTS := 2
 
 ## Groups in order, packed left to right onto shelves COLUMNS wide
 ## (_layout()), so none can overlap however many ids a group has.
 var _groups: Array[Dictionary] = [
-	{"cols": 3, "ids": CRAFTING},
+	{"cols": 4, "ids": CRAFTING},
 	{"cols": 2, "ids": FRAGMENTS},
-	{"cols": BENCH_SLOTS, "ids": [] as Array[StringName], "bench": true},
+	{"cols": Gem.Kind.size(), "ids": [] as Array[StringName], "gems": true},
 ]
 
 var inventory: GridInventory
 var currency_hint: Callable
-## Optional (id) -> bool: true fades that slot (a stash search miss).
+## Optional (content) -> bool: true fades that slot (a stash search miss);
+## content is the currency id, or a sample Gem for a gem slot.
 var dimmed: Callable
-## The item on the Crafting Bench (an Item or a Slate), or null.
-var bench_item: Resource:
-	set(value):
-		bench_item = value
-		if _bench:
-			_bench.refresh()
-## Optional (id) -> CraftPreview of that currency on the bench item.
-var preview_for: Callable
 ## Optional (id) -> bool: that currency is on the cursor.
 var held: Callable
 var _slots: Dictionary = {}  # id -> CurrencySlot
-var _bench: BenchSlot
+var _gem_slots: Dictionary = {}  # kind * 10 + grade -> GemSlot
 var _frames: Array[Rect2] = []
 var _extra_group := {"cols": COLUMNS, "ids": [] as Array[StringName]}
 
@@ -81,8 +72,19 @@ func refresh() -> void:
 		_slots[id].count = inventory.count_of(id) if inventory else 0
 		_slots[id].modulate.a = 0.3 if dimmed.is_valid() and dimmed.call(id) else 1.0
 		_slots[id].queue_redraw()
-	if _bench:
-		_bench.refresh()
+	var gem_counts := {}
+	if inventory:
+		for e in inventory.get_entries():
+			if e.content is Gem:
+				var key: int = gem_key(e.content.kind, e.content.grade)
+				gem_counts[key] = int(gem_counts.get(key, 0)) + 1
+	for key: int in _gem_slots:
+		var slot: GemSlot = _gem_slots[key]
+		slot.count = int(gem_counts.get(key, 0))
+		slot.modulate.a = 0.3 if dimmed.is_valid() and dimmed.call(slot.sample) else 1.0
+
+static func gem_key(kind: int, grade: int) -> int:
+	return kind * 10 + grade
 
 func _listed(id: StringName) -> bool:
 	for g in _groups:
@@ -103,18 +105,24 @@ func _layout() -> void:
 	for g in groups:
 		var ids: Array = g["ids"]
 		var cols: int = g["cols"]
-		var rows: int = BENCH_SLOTS if g.get("bench", false) else ceili(float(ids.size()) / cols)
+		var rows: int = Gem.GRADE_COUNT if g.get("gems", false) else ceili(float(ids.size()) / cols)
 		if cursor.x > 0.0 and cursor.x + cols > COLUMNS:
 			cursor = Vector2(0.0, cursor.y + shelf_rows + SHELF_GAP)
 			shelf_rows = 0.0
 		var origin: Vector2 = cursor * PITCH + Vector2(PAD, PAD)
-		if g.get("bench", false):
-			if _bench == null:
-				_bench = BenchSlot.new()
-				_bench.view = self
-				add_child(_bench)
-			_bench.position = origin
-			_bench.size = Vector2(BENCH_SLOTS, BENCH_SLOTS) * PITCH - Vector2(PITCH - SLOT, PITCH - SLOT)
+		if g.get("gems", false):
+			for kind: int in Gem.Kind.size():
+				for grade in range(1, Gem.GRADE_COUNT + 1):
+					var key := gem_key(kind, grade)
+					var gem_slot: GemSlot = _gem_slots.get(key)
+					if gem_slot == null:
+						gem_slot = GemSlot.new()
+						gem_slot.view = self
+						gem_slot.sample = Gem.make(kind, grade)
+						add_child(gem_slot)
+						_gem_slots[key] = gem_slot
+					gem_slot.position = origin + Vector2(kind, grade - 1) * PITCH
+					gem_slot.size = Vector2(SLOT, SLOT)
 		for i in ids.size():
 			var id: StringName = ids[i]
 			var slot: CurrencySlot = _slots.get(id)
@@ -156,15 +164,13 @@ static func short_count(n: int) -> String:
 	return ("%dK" % int(k)) if k >= 100.0 or is_equal_approx(k, floorf(k)) else "%.1fK" % k
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	return data is Dictionary and data.has("grid_entry") and (data["grid_entry"] as GridInventory.Entry).is_currency()
+	if not (data is Dictionary and data.has("grid_entry")):
+		return false
+	var entry: GridInventory.Entry = data["grid_entry"]
+	return entry.is_currency() or entry.content is Gem
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	currency_dropped.emit(data)
-
-## Whether a currency does something on the bench item when right-clicked.
-static func is_bench_currency(id: StringName) -> bool:
-	var s := String(id)
-	return Constants.CRAFTING_CONSUMABLE_IDS.has(s)
 
 class CurrencySlot extends Button:
 	var view: CurrencyTabView
@@ -234,65 +240,60 @@ class CurrencySlot extends Button:
 	func _drop_data(at_position: Vector2, data: Variant) -> void:
 		view._drop_data(at_position, data)
 
-## The Crafting Bench: drop an item or Slate on it from the inventory;
-## click it to take the item back.
-class BenchSlot extends Button:
-	const BENCH_HELP := "Crafting Bench: drop an item or Slate here from your inventory to craft on it beside your currency. Hovering an Orb shows what it would do to it. Click the bench with a currency held to use it; click it empty-handed to take the item back."
+## One gem kind at one grade: shows how many are stored. Click takes one
+## (Shift or Ctrl: as many as fit).
+class GemSlot extends Button:
 	var view: CurrencyTabView
+	var sample: Gem
+	var count: int = 0:
+		set(value):
+			count = value
+			if _icon:
+				_icon.modulate.a = 1.0 if count > 0 else 0.22
+			tooltip_text = "%s x%d" % [sample.gem_name(), count] if sample else ""
+			queue_redraw()
 	var _icon: ItemIcon
 	var _label: Label
 
 	func _ready() -> void:
 		focus_mode = Control.FOCUS_NONE
-		AetherStyle.style_slot_button(self, AetherStyle.GOLD)
+		AetherStyle.style_slot_button(self, sample.socket_color().darkened(0.35))
 		_icon = ItemIcon.fill(self)
-		_icon.offset_left = 10
-		_icon.offset_top = 10
-		_icon.offset_right = -10
-		_icon.offset_bottom = -10
+		_icon.content = sample
+		_icon.offset_left = 7
+		_icon.offset_top = 7
+		_icon.offset_right = -7
+		_icon.offset_bottom = -7
 		_label = Label.new()
-		_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_label.add_theme_font_size_override("font_size", 12)
-		_label.add_theme_color_override("font_color", Color(AetherStyle.GOLD, 0.8))
+		_label.position = Vector2(3, -1)
+		_label.add_theme_font_override("font", AetherStyle.numbers())
+		_label.add_theme_font_size_override("font_size", 15)
+		_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
+		_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		_label.add_theme_constant_override("outline_size", 4)
 		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_label.text = "Crafting Bench\n\nDrop an item here"
 		add_child(_label)
-		refresh()
+		count = count
 
-	func refresh() -> void:
-		if _icon == null:
-			return
-		_icon.content = view.bench_item
-		_label.visible = view.bench_item == null
-		tooltip_text = BENCH_HELP if view.bench_item == null else "bench"
+	func _draw() -> void:
+		if _label:
+			_label.text = CurrencyTabView.short_count(count) if count > 0 else ""
 
 	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			view.bench_clicked.emit()
+		if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			view.gem_clicked.emit(sample.kind, sample.grade, event.shift_pressed or event.ctrl_pressed)
 			accept_event()
 
 	func _make_custom_tooltip(_for_text: String) -> Object:
 		var card: ItemCard = ItemSlotButton.new_item_card()
-		if view.bench_item is Slate:
-			card.display_slate(view.bench_item as Slate)
-		elif view.bench_item is Item:
-			card.display_item(view.bench_item as Item)
-		else:
-			card.queue_free()
-			return null  # the plain BENCH_HELP tooltip
+		card.display_item(sample)
 		return card
 
-	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-		if not (data is Dictionary and data.has("grid_entry")):
-			return false
-		var content = (data["grid_entry"] as GridInventory.Entry).content
-		return content is Item or content is Slate
+	func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
+		return view._can_drop_data(at_position, data)
 
-	func _drop_data(_at_position: Vector2, data: Variant) -> void:
-		view.bench_dropped.emit(data)
+	func _drop_data(at_position: Vector2, data: Variant) -> void:
+		view._drop_data(at_position, data)
 
 static func slot_accent(id: StringName) -> Color:
 	var s := String(id)

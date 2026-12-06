@@ -136,7 +136,7 @@ func payment() -> Dictionary:
 	return paid
 
 func place(content: Resource) -> bool:
-	if not (content is Item or content is Slate) or content is Gem or (content is Item and content.resource_path != ""):
+	if not (content is Item or content is Slate) or content is Gem or content is PerkOrb or (content is Item and content.resource_path != ""):
 		_set_hint("That can't go in the Siphon.")
 		return false
 	if not GameState.remove_from_inventory(content):

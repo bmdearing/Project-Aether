@@ -54,7 +54,8 @@ var _doll_rows: Array[Dictionary] = []
 ## Currency picked up with right-click; the next item clicked receives it.
 var _armed: StringName = &""
 ## A jewel picked up from the grid, waiting to be clicked into a socket.
-var _held_jewel: Jewel
+## A Jewel or Lens to socket, or a PerkOrb to apply, picked up with right-click.
+var _held_jewel: Item
 const ARMED_BORDER := Color(1.0, 0.82, 0.3)
 ## The picked-up Orb, stone or Jewel rides on the cursor until it's used or
 ## put back.
@@ -476,7 +477,7 @@ func _on_entry_right_clicked(_view: InventoryGridView, entry: GridInventory.Entr
 		_on_currency_right_clicked(entry.content)
 	elif _armed != &"":
 		_use_armed_on(entry.content)
-	elif entry.content is Jewel:
+	elif entry.content is Jewel or entry.content is PerkOrb:
 		_toggle_held_jewel(entry.content)
 	elif _held_jewel:
 		_socket_into(entry.content)
@@ -493,13 +494,16 @@ func _on_entry_right_clicked(_view: InventoryGridView, entry: GridInventory.Entr
 
 ## ---- Jewels ---------------------------------------------------------
 
-func _toggle_held_jewel(jewel: Jewel) -> void:
+func _toggle_held_jewel(jewel: Item) -> void:
 	if _held_jewel == jewel:
 		_release_jewel()
 		return
 	_armed = &""
 	_held_jewel = jewel
-	status_label.text = "Click an item with a free socket to set the Jewel. Esc or right-click it again to put it back."
+	if jewel is PerkOrb:
+		status_label.text = "Click a %s to give it %s. Esc or right-click the orb again to put it back." % [(jewel as PerkOrb).slot_name(), PerkCatalog.name_of((jewel as PerkOrb).perk_id())]
+	else:
+		status_label.text = "Click an item with a free socket to set the Jewel. Esc or right-click it again to put it back."
 	inventory_grid.refresh()
 
 func _release_jewel() -> void:
@@ -511,6 +515,9 @@ func _socket_into(target: Resource) -> void:
 	var jewel := _held_jewel
 	if jewel is Lens:
 		_lens_into(jewel as Lens, target)
+		return
+	if jewel is PerkOrb:
+		_apply_perk_orb(jewel as PerkOrb, target)
 		return
 	if not (target is Item) or not target.is_equipment():
 		status_label.text = "Jewels go into the sockets of gear."
@@ -527,6 +534,18 @@ func _socket_into(target: Resource) -> void:
 	_held_jewel = null
 	status_label.text = "Jewel set into %s." % item.display_name
 	_after_socket_change(item)
+
+## An Infrequent Orb gives its perk to an unequipped item for its slot.
+func _apply_perk_orb(orb: PerkOrb, target: Resource) -> void:
+	if target is Item and (target as Item).resource_path != "":
+		status_label.text = "Unequip this item first to give it a perk."
+		return
+	var outcome := orb.apply_to(target as Item) if target is Item else {"success": false, "message": orb.refusal(null)}
+	status_label.text = outcome["message"]
+	if outcome["success"]:
+		GameState.remove_from_inventory(orb)
+		_held_jewel = null
+		_after_craft(target)
 
 ## A Lens goes into a Slate's free socket (in the grid; placed Slates come
 ## off the board first).
@@ -623,6 +642,8 @@ static func use_consumable(id: StringName, target: Resource) -> Dictionary:
 	match String(id):
 		"tempering":
 			return CraftingSystem.temper(target) if target is Item else {"success": false, "message": "Tempering only works on weapons and armour."}
+		"extraction":
+			return PerkOrb.extract(target) if target is Item else {"success": false, "message": "Only Monster Infrequents have a perk to take out."}
 		"shard_of_tharsis":
 			if not target is Item:
 				return {"success": false, "message": "The Shard only corrupts gear."}

@@ -13,8 +13,6 @@ var tabs: Array[GridInventory] = []
 var uniques: Dictionary = {}
 ## Category -> tab index, or UNIQUE_TAB for the Unique tab.
 var affinities: Dictionary = {}
-## The Crafting Bench's item (an Item or a Slate) on the Currency tab, or null.
-var bench: Resource = null
 
 const UNIQUE_TAB := -1
 const CATEGORIES: Array[String] = ["currency", "slates", "uniques", "figments", "weapons", "armour", "accessories", "jewels"]
@@ -49,10 +47,10 @@ func reset_affinities() -> void:
 			affinities[pair[0]] = tabs.find(tab)
 
 ## Categories content belongs to, most specific first (a Unique sword is
-## "uniques", then "weapons").
+## "uniques", then "weapons"). Gems are currency.
 static func categories_of(content) -> Array[String]:
 	var result: Array[String] = []
-	if content is StringName:
+	if content is StringName or content is Gem:
 		result.append("currency")
 	elif content is Slate:
 		result.append("slates")
@@ -145,10 +143,6 @@ func to_dict() -> Dictionary:
 	for id in uniques:
 		unique_data[id] = ItemSerializer.to_dict(uniques[id])
 	var d := {"tabs": data, "uniques": unique_data, "affinities": affinities.duplicate()}
-	if bench is Slate:
-		d["bench"] = {"slate": SlateSerializer.to_dict(bench)}
-	elif bench is Item:
-		d["bench"] = {"item": ItemSerializer.to_dict(bench)}
 	return d
 
 static func from_dict(d: Dictionary) -> Stash:
@@ -178,10 +172,23 @@ static func from_dict(d: Dictionary) -> Stash:
 				stash.affinities[String(category)] = index
 	else:
 		stash.reset_affinities()
+	# The Currency tab's old Crafting Bench: its item goes into a tab.
 	var saved_bench = d.get("bench")
 	if saved_bench is Dictionary:
+		var benched: Resource = null
 		if saved_bench.has("slate"):
-			stash.bench = SlateSerializer.from_dict(saved_bench["slate"])
+			benched = SlateSerializer.from_dict(saved_bench["slate"])
 		elif saved_bench.has("item"):
-			stash.bench = ItemSerializer.from_dict(saved_bench["item"])
+			benched = ItemSerializer.from_dict(saved_bench["item"])
+		if benched:
+			stash.store_anywhere(benched)
 	return stash
+
+## Puts content in the first tab with room, adding a general tab if none has.
+func store_anywhere(content) -> void:
+	for tab in tabs:
+		if tab.add(content) == 0:
+			return
+	var extra := GridInventory.new(Constants.STASH_TAB_SIZE.x, Constants.STASH_TAB_SIZE.y)
+	tabs.append(extra)
+	extra.add(content)

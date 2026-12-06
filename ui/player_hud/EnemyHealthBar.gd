@@ -1,9 +1,11 @@
 extends Control
 class_name EnemyHealthBar
-## Compact plate over a creature: a thin dark bar with the red fill and
-## "Life (percent)" written inside, the monster level in gold above its right
-## end, the name in its rarity colour underneath, then Rare affixes and status
-## icons. The frame is drawn only at the corners (AetherStyle.corner_frame).
+## Plate over a creature. Unhurt it shows just its name (in its rarity
+## colour) and Rare affixes; once hurt, a thin dark bar with the red fill and
+## "Life (percent)" written inside, the monster level in gold above its
+## right end, and status icons. NameplateOptions can show the bar on unhurt
+## enemies, keep the name under it, hide parts, and scale the plate. The
+## frame is drawn only at the corners (AetherStyle.corner_frame).
 ## A cyan Ward line runs along the bar's top edge while it has Ward.
 ## Allies (UndeadAlly) use the same plate with a green fill.
 ## Each hit's lost slice turns white, holds, then fades and thins away
@@ -40,6 +42,8 @@ var _name_label: Label
 var _affix_label: Label
 var _icons: StatusIconRow
 var _shatter: BarShatter
+var _show_bar := true
+var _layout_key: Array = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -88,12 +92,38 @@ func set_level(level: int) -> void:
 		_level = level
 		queue_redraw()
 
-## Rare affixes ("Swift  ·  Searing") in small type under the name; the
-## status icons step down to make room.
+## Rare affixes ("Swift  ·  Searing") in small type under the name.
 func set_affix_text(text: String) -> void:
 	_affix_label.text = text
-	_affix_label.visible = text != ""
-	_icons.position.y = BAR_TOP + HEIGHT + (37.0 if text != "" else 20.0)
+	_update_layout()
+
+## What shows depends on whether it's hurt and on NameplateOptions; runs
+## every frame through set_health(), so option changes apply at once.
+func _update_layout() -> void:
+	var hurt := _fraction < 0.999
+	var show_bar := hurt or NameplateOptions.flag("bar_when_unhurt")
+	var show_name := not hurt or NameplateOptions.flag("name_when_hurt")
+	var show_affixes := show_name and _affix_label.text != "" and NameplateOptions.flag("show_affixes")
+	var show_icons := show_bar and NameplateOptions.flag("show_status_icons")
+	var s := float(NameplateOptions.get_value("scale"))
+	var key := [show_bar, show_name, show_affixes, show_icons, s, NameplateOptions.flag("show_level"), NameplateOptions.flag("show_life_text")]
+	if key == _layout_key:
+		return
+	_layout_key = key
+	_show_bar = show_bar
+	_name_label.visible = show_name
+	_affix_label.visible = show_affixes
+	_icons.visible = show_icons
+	_shatter.visible = show_bar
+	# Name-only plates sit where the bar would, their bottom on the anchor.
+	var name_h := NAME_SIZE + 2.0 if show_name else 0.0
+	var affix_h := 17.0 if show_affixes else 0.0
+	var top := BAR_TOP + HEIGHT + 1.0 if show_bar else BAR_TOP + HEIGHT - name_h - affix_h
+	_name_label.position.y = top
+	_affix_label.position.y = top + name_h
+	_icons.position.y = top + name_h + affix_h + 2.0
+	scale = Vector2(s, s)
+	queue_redraw()
 
 ## Elite/Champion/Ascendant names show in blue/yellow/orange.
 func set_name_color(color: Color) -> void:
@@ -111,6 +141,7 @@ func set_health(current: float, max_value: float) -> void:
 	_fraction = new_fraction
 	_current = current
 	_shatter.fraction = _fraction
+	_update_layout()
 
 ## Ward shows as a thin cyan line along the bar's top edge.
 func set_ward(current: float, max_value: float) -> void:
@@ -145,6 +176,8 @@ static func life_text(current: float, fraction: float) -> String:
 	return "%s (%s%%)" % [short_number(current), String.num(fraction * 100.0, 1)]
 
 func _draw() -> void:
+	if not _show_bar:
+		return
 	var bar := Rect2(0, BAR_TOP, WIDTH, HEIGHT)
 	draw_rect(bar, BG)
 	if _fraction > 0.0:
@@ -162,11 +195,12 @@ func _draw() -> void:
 		draw_rect(Rect2(bar.position, Vector2(WIDTH * _ward_fraction, WARD_HEIGHT)), AetherStyle.AETHER)
 	AetherStyle.corner_frame(self, bar, FRAME, 0.2, 1.0)
 	var font := AetherStyle.numbers()
-	var text := life_text(_current, _fraction)
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, VALUE_SIZE).x
-	var baseline := BAR_TOP + (HEIGHT + font.get_ascent(VALUE_SIZE) - font.get_descent(VALUE_SIZE)) / 2.0
-	AetherStyle.text_outlined(self, font, Vector2((WIDTH - w) / 2.0, baseline), text, VALUE_SIZE, Color(0.97, 0.96, 0.94), 2, Color(0, 0, 0, 0.7))
-	if _level > 0:
+	if NameplateOptions.flag("show_life_text"):
+		var text := life_text(_current, _fraction)
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, VALUE_SIZE).x
+		var baseline := BAR_TOP + (HEIGHT + font.get_ascent(VALUE_SIZE) - font.get_descent(VALUE_SIZE)) / 2.0
+		AetherStyle.text_outlined(self, font, Vector2((WIDTH - w) / 2.0, baseline), text, VALUE_SIZE, Color(0.97, 0.96, 0.94), 2, Color(0, 0, 0, 0.7))
+	if _level > 0 and NameplateOptions.flag("show_level"):
 		var level_text := str(_level)
 		var lw := font.get_string_size(level_text, HORIZONTAL_ALIGNMENT_LEFT, -1, LEVEL_SIZE).x
 		AetherStyle.text_outlined(self, font, Vector2(WIDTH - lw, BAR_TOP - 3.0), level_text, LEVEL_SIZE, LEVEL_COLOR, 3)
