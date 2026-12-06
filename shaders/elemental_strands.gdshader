@@ -1,9 +1,9 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 // Aurelia's wings of elemental power: ribbons that never flap but ripple, a slow wave running
 // from the root to the tip, every strand out of step with its neighbours.
-// UV2 (baked by tools/blender/facet_bosses.py): x = 0 at the root to 1 at the tip, y = strand phase.
+// UV2 (baked by tools/blender/hero_characters.py): x = 0 at the root to 1 at the tip, y = strand phase.
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
 uniform sampler2D emission_tex : source_color, hint_default_black, filter_linear_mipmap;
@@ -28,7 +28,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = texture(albedo_tex, UV).rgb * COLOR.rgb;
-	EMISSION = texture(emission_tex, UV).rgb * emission_energy * (1.0 + flicker * v_wave);
-	ROUGHNESS = 0.4;
+	// additive glow: the texture's alpha carries the soft falloff across and along each tendril
+	vec4 t = texture(albedo_tex, UV);
+	ALBEDO = t.rgb * t.a * emission_energy * 0.5 * (1.0 + flicker * v_wave);
 }

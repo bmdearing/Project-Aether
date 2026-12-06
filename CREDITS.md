@@ -52,6 +52,7 @@ Doodads in `assets/models/doodads/` (desert, dungeon and nexus props) and the sh
 ## Animation
 
 - **Universal Animation Library** by [Quaternius](https://quaternius.com) (CC0 1.0)
+- **Universal Base Characters** by [Quaternius](https://quaternius.com) (CC0 1.0): the body, head and hair under `hero_*` characters such as Aurelia
 
 ## 2D art
 
