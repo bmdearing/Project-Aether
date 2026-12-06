@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/ClockworkTripodModel.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/animation_sets/clockwork_tripod.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Clockwork Tripod"
+faction = "directorate"
+creature_type = "aetherial"
+lore_description = "A wound brass walker on three lattice legs, a cannon on its turret. It keeps its distance, backs away from anyone who closes in, and fires while its spring runs down."
+model_scene = ExtResource("2")
+animation_set = ExtResource("3")
+scale_modifier = 1.0
+model_yaw_offset = 0.0
+body_height_override = 2.35
+body_radius_override = 0.55
+cast_height = 2.03
+mob_level = 2
+archetype_category = "standard"
+health_multiplier = 1.4
+damage_multiplier = 1.3
+armor_value = 160.0
+evasion_value = 20.0
+damage_type = 0
+move_speed = 3.4
+chase_range = 20.0
+stop_distance = 12.0
+retreat_distance = 8.0
+is_ranged = true
+attack_range = 18.0
+attack_cooldown = 2.2
+xp_reward = 18.0
+gold_reward_min = 4
+gold_reward_max = 10
+pack_size_min = 1
+pack_size_max = 2
+weight_normal = 75
+weight_elite = 20
+weight_champion = 4
+weight_ascendant = 1

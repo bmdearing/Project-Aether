@@ -83,6 +83,7 @@ MATERIALS.update({
     "cloth_black": ((0.07, 0.06, 0.09), 0.8, 0.0),
     "ember": ((1.0, 0.5, 0.14), 0.4, 0.0),
     "frost_ice": ((0.72, 0.9, 1.0), 0.15, 0.0),
+    "glow_amber": ((1.0, 0.72, 0.32), 0.3, 0.0),
 })
 GLOWING = ("aether_crystal", "eye_glow")
 

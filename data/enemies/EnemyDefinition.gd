@@ -23,6 +23,8 @@ class_name EnemyDefinition
 @export var body_radius_override: float = 0.0
 ## Metres the model floats above the body's feet (flyers).
 @export var model_hover: float = 0.0
+## Height (m at scale 1) its shots and spells start from; 0 = chest height.
+@export var cast_height: float = 0.0
 
 # Level scaling - health/damage come from Constants.MOB_BASE_* by category
 # and this level (see Enemy._apply_definition()); base_health/base_damage

@@ -1772,6 +1772,8 @@ var immovable: bool = false
 
 ## Where this enemy's spells and projectiles start.
 func get_cast_origin() -> Vector3:
+	if definition and definition.cast_height > 0.0:
+		return global_position + Vector3(0, definition.cast_height * (_model_root.scale.y if _model_root else 1.0), 0)
 	return global_position + Vector3(0, 0.95, 0)
 
 ## Loaded by path, not class name: a stale global class cache can't break it.
