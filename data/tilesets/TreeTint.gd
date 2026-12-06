@@ -1,0 +1,78 @@
+class_name TreeTint
+extends RefCounted
+## Recolours grove tree doodads with a TreePalette. Surfaces are matched by material
+## name: "leaf"/"frond" = foliage, "bark" = bark, "moss" = hanging strands (names come from build_trees.py).
+## Materials are cached per palette so every tree using it shares them and still batches.
+
+const SHADER := preload("res://shaders/tree_recolor.gdshader")
+const SHADER_2S := preload("res://shaders/tree_recolor_2s.gdshader")
+
+static var _cache := {}
+
+## Apply palette to every tree surface under root. Returns how many surfaces changed.
+static func apply(root: Node, palette: TreePalette) -> int:
+	var changed := 0
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(s)
+			var mat := material_for(palette, src.resource_name if src else "")
+			if mat:
+				mi.set_surface_override_material(s, mat)
+				changed += 1
+	return changed
+
+## Put the trees back to their baked colours.
+static func clear(root: Node) -> void:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh:
+			for s in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(s, null)
+
+static func material_for(palette: TreePalette, source_name: String) -> ShaderMaterial:
+	var name := source_name.to_lower()
+	var part := ""
+	if name.contains("moss"):
+		part = "moss"
+	elif name.contains("frond"):
+		part = "frond"
+	elif name.contains("leaf"):
+		part = "leaf"
+	elif name.contains("bark"):
+		part = "bark"
+	if part == "":
+		return null
+	var key := "%d:%s" % [palette.get_instance_id(), part]
+	if _cache.has(key):
+		return _cache[key]
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER_2S if part == "frond" else SHADER
+	if part == "moss":
+		_set_ramp(mat, palette.moss_shadow, palette.moss_shadow.lerp(palette.moss_light, 0.5), palette.moss_light, 0.32)
+		mat.set_shader_parameter("accent_amount", 0.0)
+		mat.set_shader_parameter("rim", 0.0)
+	elif part == "bark":
+		_set_ramp(mat, palette.bark_shadow, palette.bark_mid, palette.bark_light, palette.bark_value_top)
+		mat.set_shader_parameter("accent_amount", 0.0)
+		mat.set_shader_parameter("rim", 0.0)
+		mat.set_shader_parameter("roughness_value", 0.95)
+	else:
+		_set_ramp(mat, palette.foliage_shadow, palette.foliage_mid, palette.foliage_light, palette.foliage_value_top)
+		mat.set_shader_parameter("accent_color", palette.foliage_accent)
+		mat.set_shader_parameter("accent_amount", palette.accent_amount)
+		mat.set_shader_parameter("rim", palette.rim)
+		mat.set_shader_parameter("rim_color", palette.rim_color)
+		mat.set_shader_parameter("roughness_value", 0.85)
+	mat.set_shader_parameter("bands", float(palette.bands))
+	mat.set_shader_parameter("instance_value_jitter", palette.instance_value_jitter)
+	_cache[key] = mat
+	return mat
+
+static func _set_ramp(mat: ShaderMaterial, shadow: Color, mid: Color, light: Color, top: float) -> void:
+	mat.set_shader_parameter("shadow_color", shadow)
+	mat.set_shader_parameter("mid_color", mid)
+	mat.set_shader_parameter("light_color", light)
+	mat.set_shader_parameter("value_top", top)

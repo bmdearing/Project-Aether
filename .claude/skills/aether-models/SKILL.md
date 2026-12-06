@@ -14,6 +14,7 @@ Models are built procedurally in Blender (through the Blender MCP) from Python s
 - `tools/models/validate_glb.py` + `budgets.json`: hard checks on exported .glb files (stdlib Python).
 - `tools/model_post_import.gd`: Godot post-import script. It sets "vertex colour as albedo" on `_w` materials.
 - `tests/models/check_models.tscn`: Godot-side import check.
+- `tools/blender/build_trees.py`: grove tree doodads (ashen canopy, palms). In game `TreeTint.apply(node, palette)` recolours them from a `TreePalette` (`data/tilesets/tree_palettes/*.tres`, seasons) via `shaders/tree_recolor*.gdshader`; materials are matched by name (leaf/frond/bark/moss). Lineups: `tests/ui_capture/capture_grove.tscn -- <out> <a.glb@palette.tres> ...`.
 
 ## Workflow (every model)
 1. **Brief**: confirm what it is, where it shows (first person, ground drop, enemy at 5-20 m), and the art direction (see Spec).

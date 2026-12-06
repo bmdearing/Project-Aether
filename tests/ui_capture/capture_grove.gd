@@ -1,6 +1,7 @@
 extends Node3D
 ## Lines up static doodads in a row and screenshots them at eye level and from above.
-## Run windowed: Godot --path . res://tests/ui_capture/capture_grove.tscn -- <out_prefix> <a.glb> <b.glb> ...
+## Run windowed: Godot --path . res://tests/ui_capture/capture_grove.tscn -- <out_prefix> <a.glb> <b.glb@palette.tres> ...
+## A model given as path@palette.tres is recoloured with TreeTint first.
 ## Writes <out_prefix>_eye.png and <out_prefix>_wide.png.
 
 const GAP := 11.0
@@ -14,11 +15,14 @@ func _run() -> void:
 	var paths := args.slice(1)
 	for i in paths.size():
 		var node: Node3D
-		var res := load(paths[i])
+		var parts := (paths[i] as String).split("@")
+		var res := load(parts[0])
 		if res is PackedScene:
 			node = (res as PackedScene).instantiate()
 		else:
 			continue
+		if parts.size() > 1:
+			TreeTint.apply(node, load(parts[1]) as TreePalette)
 		node.position = Vector3((i - (paths.size() - 1) / 2.0) * GAP, 0, 0)
 		add_child(node)
 	var ground := MeshInstance3D.new()

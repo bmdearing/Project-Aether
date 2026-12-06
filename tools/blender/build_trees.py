@@ -196,6 +196,7 @@ def ashen_tree(name, seed=1, height=9.0, spread=4.6, limbs=4, leaf_hue=ASHEN_LEA
 
     bark = Mesh()
     leaves = Mesh()
+    moss = Mesh()
     trunk_h = height * rnd.uniform(0.42, 0.5)
     base_r = height * 0.072
     lean = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)).normalized() * height * 0.05
@@ -204,8 +205,8 @@ def ashen_tree(name, seed=1, height=9.0, spread=4.6, limbs=4, leaf_hue=ASHEN_LEA
         streak = 0.5 + 0.5 * noise.noise(Vector((a * 9.0, h * 2.0, seed)))
         groove = 0.72 if (round(a * 16) % 2) else 1.0
         v = (0.5 + 0.5 * min(1.0, h * 1.6 + 0.1)) * (0.7 + 0.3 * streak) * groove * (1 - dark)
-        moss = max(0.0, 0.25 - h) * 1.6
-        return tuple(c * v * (1 - moss) + m * v * moss for c, m in zip(ASHEN_BARK, (0.22, 0.3, 0.3)))
+        mossy = max(0.0, 0.25 - h) * 1.6
+        return tuple(c * v * (1 - mossy) + m * v * mossy for c, m in zip(ASHEN_BARK, (0.22, 0.3, 0.3)))
 
     # Trunk: S-curve with a twist, buttress flare at the foot.
     top = Vector((0, 0, trunk_h)) + lean
@@ -285,11 +286,12 @@ def ashen_tree(name, seed=1, height=9.0, spread=4.6, limbs=4, leaf_hue=ASHEN_LEA
                 a = rnd.uniform(0, 6.28)
                 off = Vector((math.cos(a) * rad[0], math.sin(a) * rad[1], 0)) * rnd.uniform(0.3, 0.8)
                 st = c + off + Vector((0, 0, -rad[2] * 0.4))
-                strand(leaves, st, rnd.uniform(0.8, 2.2) * height / 9.0, 0.1,
+                strand(moss, st, rnd.uniform(0.8, 2.2) * height / 9.0, 0.1,
                        hsv(hue - 0.2, leaf_sat * 0.45, 0.26), hsv(hue - 0.24, leaf_sat * 0.4, 0.16), seed=seed * 7 + ci * 5 + s_i)
 
     bark.to_object(name + "_bark", material("tree_bark_ashen"), root)
     leaves.to_object(name + "_leaves", material("tree_leaf_ashen", rough=0.95), root)
+    moss.to_object(name + "_moss", material("tree_moss_ashen", rough=0.95), root)
     return root
 
 

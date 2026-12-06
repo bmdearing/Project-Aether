@@ -1,0 +1,35 @@
+class_name TreePalette
+extends Resource
+## Colour scheme for the grove tree doodads (assets/models/doodads/grove). The meshes
+## keep their painted light; TreeTint maps it through these ramps, so one tree mesh can
+## be summer in one tileset and autumn in the next. Presets: data/tilesets/tree_palettes/.
+
+@export_group("Foliage")
+@export var foliage_shadow := Color(0.10, 0.14, 0.06)
+@export var foliage_mid := Color(0.24, 0.42, 0.14)
+@export var foliage_light := Color(0.62, 0.78, 0.30)
+## Patches of this colour scattered through the canopy (red leaves in autumn, blossom in spring).
+@export var foliage_accent := Color(0.70, 0.30, 0.10)
+@export_range(0.0, 1.0) var accent_amount := 0.0
+## Painted value that reaches the top of the ramp; lower = brighter canopy.
+@export var foliage_value_top := 0.8
+
+@export_group("Bark")
+@export var bark_shadow := Color(0.12, 0.09, 0.07)
+@export var bark_mid := Color(0.30, 0.22, 0.15)
+@export var bark_light := Color(0.52, 0.42, 0.30)
+@export var bark_value_top := 0.5
+
+@export_group("Moss")
+## Hanging strands under the canopy (ashen trees).
+@export var moss_shadow := Color(0.08, 0.12, 0.11)
+@export var moss_light := Color(0.3, 0.42, 0.38)
+
+@export_group("Style")
+## Flat colour bands (0 = smooth gradient).
+@export_range(0, 8) var bands := 0
+## Bright silhouette edge on the foliage.
+@export_range(0.0, 1.0) var rim := 0.0
+@export var rim_color := Color(1.0, 0.95, 0.8)
+## How much repeated trees differ from each other.
+@export_range(0.0, 0.5) var instance_value_jitter := 0.08
