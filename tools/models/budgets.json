@@ -20,7 +20,6 @@
   "assets/models/npcs/": "npc",
   "assets/models/characters/": "facet_character",
   "assets/models/creatures/": "facet_quadruped",
-  "assets/models/constructs/": "construct",
   "assets/models/doodads/grove/": "doodad_flora"
  },
  "categories": {
@@ -35,15 +34,13 @@
   "facet_boss": {"max_tris": 3000, "max_materials": 2, "max_texture": 512, "size_min": [0.4, 1.4, 0.2], "size_max": [3.0, 2.6, 2.2], "feet_at_origin": true, "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
   "facet_character_floating": {"max_tris": 3000, "max_materials": 2, "max_texture": 512, "size_min": [0.4, 1.2, 0.2], "size_max": [2.4, 2.6, 1.6], "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
   "facet_quadruped": {"max_tris": 2000, "max_materials": 2, "max_texture": 512, "size_min": [0.2, 0.4, 0.6], "size_max": [1.2, 2.0, 3.0], "feet_at_origin": true, "skeleton": "quad", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
-  "construct": {"max_tris": 16000, "max_materials": 12, "max_texture": 1024, "size_min": [0.8, 1.2, 0.8], "size_max": [3.2, 3.0, 3.2], "feet_at_origin": true, "skeleton": "tripod", "required_animations": ["Idle_Loop", "Walk_Loop", "Run_Loop", "Shoot", "Hit", "Death01"]},
   "doodad_flora": {"max_tris": 5000, "max_materials": 4, "max_texture": 512, "size_min": [0.2, 0.005, 0.2], "size_max": [16.0, 16.0, 16.0], "no_animations": true},
   "npc": {"max_tris": 60000, "max_materials": 16, "max_texture": 1024, "size_min": [0.4, 1.4, 0.2], "size_max": [2.4, 2.6, 1.2], "feet_at_origin": true}
  },
  "skeletons": {
-  "tripod": ["root", "hull", "turret", "barrel", "thigh_0", "shin_0", "thigh_1", "shin_1", "thigh_2", "shin_2"],
   "quad": ["root", "pelvis", "spine_01", "spine_02", "neck_01", "Head", "jaw", "tail_01", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"],
   "ual": ["root", "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
  },
- "palette": ["accent", "aether_crystal", "blackened", "bone", "boot_leather", "brass", "cloth_dark", "cloth_red", "cloth_tan", "darksteel", "eye_glow", "feather", "gambeson", "gem_aetheric", "gem_agility", "gem_cold", "gem_entropic", "gem_explosive", "gem_fire", "gem_intellect", "gem_kinetic", "gem_lightning", "gem_neutral", "gem_pale", "gem_piercing", "gem_vital", "gilt", "glow_aetheric", "glow_amber", "glow_lens", "gold", "grimoire_cover", "gunmetal", "hair_dark", "iron", "leather", "linen", "olive", "paper", "polymer", "porcelain", "rag", "skin", "skin_hollowed", "slate_rarity", "slate_stone", "slate_tag", "steel", "string", "tarnished", "tome_aetheric", "tome_cold", "tome_cover", "tome_entropic", "tome_explosive", "tome_fire", "tome_kinetic", "tome_lightning", "tome_neutral", "tome_pale", "tome_piercing", "trim", "wood", "wool_blue", "wool_grey", "worn_leather"],
+ "palette": ["accent", "aether_crystal", "blackened", "bone", "boot_leather", "brass", "cloth_dark", "cloth_red", "cloth_tan", "darksteel", "eye_glow", "feather", "gambeson", "gem_aetheric", "gem_agility", "gem_cold", "gem_entropic", "gem_explosive", "gem_fire", "gem_intellect", "gem_kinetic", "gem_lightning", "gem_neutral", "gem_pale", "gem_piercing", "gem_vital", "gilt", "glow_aetheric", "glow_lens", "gold", "grimoire_cover", "gunmetal", "hair_dark", "iron", "leather", "linen", "olive", "paper", "polymer", "rag", "skin", "skin_hollowed", "slate_rarity", "slate_stone", "slate_tag", "steel", "string", "tarnished", "tome_aetheric", "tome_cold", "tome_cover", "tome_entropic", "tome_explosive", "tome_fire", "tome_kinetic", "tome_lightning", "tome_neutral", "tome_pale", "tome_piercing", "trim", "wood", "wool_blue", "wool_grey", "worn_leather"],
  "palette_prefixes": ["tree_"]
 }
