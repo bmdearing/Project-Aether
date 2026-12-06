@@ -381,6 +381,18 @@ const ENEMY_PACKS_NORMAL := [
 	{"weight": 0.6, "units": [["synod_arcanist", 2, 3], [SYNOD_GOLEMS, 0, 1]]},
 	{"weight": 0.35, "units": [["legion_dread_matron", 1, 1], ["legion_infernal", 0, 1]]},
 	{"weight": 0.6, "units": [["synod_frost_adept", 2, 3], [SYNOD_GOLEMS, 0, 1]]},
+	# facet roster
+	{"weight": 0.7, "units": [["directorate_soldier", 2, 3], ["directorate_rifleman", 0, 1]]},
+	{"weight": 0.7, "units": [["freehold_guard", 2, 4]]},
+	{"weight": 0.8, "units": [["unchartered_bandit", 2, 4], ["unchartered_cutthroat", 0, 1]]},
+	{"weight": 0.7, "units": [["hollowed_unmade", 2, 4], ["hollowed_shambler", 0, 2]]},
+	{"weight": 0.5, "units": [["aetherial_shardling", 2, 3]]},
+	{"weight": 0.8, "units": [["dire_wolf", 3, 5]]},
+	{"weight": 0.6, "units": [["bristleback_boar", 1, 3]]},
+	{"weight": 0.4, "units": [["maw_hound", 2, 3], ["maw_touched_soldier", 0, 1]]},
+	{"weight": 0.25, "units": [["maw_gape", 1, 1], ["maw_hound", 1, 2]]},
+	{"weight": 0.4, "units": [["crystal_wolf", 2, 3], ["aether_touched_bandit", 0, 2]]},
+	{"weight": 0.3, "units": [["veilborne_chorister", 1, 1], ["veil_touched_guard", 1, 2]]},
 ]
 
 # Combined cap across all cooldown reduction sources (Ability.get_final_cooldown()).
