@@ -186,6 +186,9 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var lights_per_room: int = 2
 ## Multiplies the open layouts' loose scatter per cell (a forest wants more).
 @export var scatter_scale: float = 1.0
+## Colours for the grove flora doodads (trees, grass, bushes...) on this map;
+## null keeps their baked colours. See TreeTint.
+@export var flora_palette: TreePalette
 
 @export_group("Atmosphere")
 @export var background_color: Color = Color(0.05, 0.05, 0.06)

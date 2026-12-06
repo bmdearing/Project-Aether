@@ -1,6 +1,6 @@
 class_name TreePalette
 extends Resource
-## Colour scheme for the grove tree doodads (assets/models/doodads/grove). The meshes
+## Colour scheme for the grove flora doodads (assets/models/doodads/grove). The meshes
 ## keep their painted light; TreeTint maps it through these ramps, so one tree mesh can
 ## be summer in one tileset and autumn in the next. Presets: data/tilesets/tree_palettes/.
 
@@ -25,6 +25,10 @@ extends Resource
 @export var moss_shadow := Color(0.08, 0.12, 0.11)
 @export var moss_light := Color(0.3, 0.42, 0.38)
 
+@export_group("Flowers")
+## Flower heads on grass tufts and lilypads.
+@export var flower_color := Color(0.95, 0.9, 0.85)
+
 @export_group("Style")
 ## Flat colour bands (0 = smooth gradient).
 @export_range(0, 8) var bands := 0
@@ -33,3 +37,5 @@ extends Resource
 @export var rim_color := Color(1.0, 0.95, 0.8)
 ## How much repeated trees differ from each other.
 @export_range(0.0, 0.5) var instance_value_jitter := 0.08
+## Wind on foliage and grass (1 = default, 0 = still).
+@export_range(0.0, 3.0) var wind := 1.0

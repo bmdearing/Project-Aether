@@ -17,18 +17,19 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Rockpillar0.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Rockpillar2.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensSpires0.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Cactus0.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Cactus3.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Cactus6.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/CactusA.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/CactusB.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/CactusA.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensBones0.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensTreedoodad4.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/DeadTreeB.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensSpires5.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensSpires7.tscn" id="21"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensSpiressmall0.tscn" id="22"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensRocks4.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensRocks7.tscn" id="24"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Barrensthorns5.tscn" id="25"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushA.tscn" id="25"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/savanna.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "desert_mesa"
@@ -88,3 +89,4 @@ sun_color = Color(1, 0.8, 0.6, 1)
 fog_color = Color(0.76, 0.52, 0.36, 1)
 sun_energy = 3.4
 fog_density = 0.007
+flora_palette = ExtResource("flora_palette")

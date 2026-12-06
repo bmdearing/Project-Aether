@@ -572,10 +572,17 @@ func depth_of_wall() -> float:
 	return CLIFF_DEPTH.y + 0.5
 
 ## One floor under the whole grid and a margin, so nothing past the edge
-## shows the void.
+## shows the void. Sea sides stop just past the edge wall, so the deep
+## water beyond (WaterBuilder ocean) shows instead of more sand.
 func _build_organic_floor(org: OrganicField) -> void:
-	var r := org.bounds.grow(30.0)
+	var m := {Vector2i.LEFT: 30.0, Vector2i.UP: 30.0, Vector2i.RIGHT: 30.0, Vector2i.DOWN: 30.0}
+	for side in org.sea_sides:
+		m[side] = SEA_FLOOR_REACH
+	var r := org.bounds.grow_individual(m[Vector2i.LEFT], m[Vector2i.UP], m[Vector2i.RIGHT], m[Vector2i.DOWN])
 	_map._build_floor(Vector3(r.get_center().x, 0.0, r.get_center().y), r.size.x, r.size.y, 0.0, GeneratedMap.ROOM_FLOOR_COLORS[0])
+
+## How far the ground reaches past a sea side (its edge wall stands ~2 m out).
+const SEA_FLOOR_REACH := 4.5
 
 ## An invisible no-climb wall `offset` metres out from the edge segment p-q.
 func _edge_wall(p: Vector2, q: Vector2, n: Vector2, offset: float) -> void:

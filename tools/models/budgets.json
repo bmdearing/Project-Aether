@@ -14,7 +14,7 @@
   "assets/models/enemies/aether/": "enemy_ual",
   "assets/models/npcs/": "npc",
   "assets/models/characters/": "facet_character",
-  "assets/models/doodads/grove/": "doodad_tree"
+  "assets/models/doodads/grove/": "doodad_flora"
  },
  "categories": {
   "weapon": {"max_tris": 4000, "max_materials": 8, "max_texture": 1024, "size_max": [0.7, 2.0, 0.7], "origin_within": 0.05, "no_animations": true},
@@ -23,7 +23,7 @@
   "accessory": {"max_tris": 2500, "max_materials": 6, "max_texture": 512, "size_max": [0.5, 0.4, 0.4], "no_animations": true},
   "enemy_ual": {"max_tris": 45000, "max_materials": 14, "max_texture": 1024, "size_min": [0.4, 1.4, 0.2], "size_max": [2.4, 2.6, 1.2], "feet_at_origin": true, "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
   "facet_character": {"max_tris": 3000, "max_materials": 2, "max_texture": 512, "size_min": [0.4, 1.4, 0.2], "size_max": [2.4, 2.6, 1.6], "feet_at_origin": true, "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
-  "doodad_tree": {"max_tris": 5000, "max_materials": 4, "max_texture": 512, "size_min": [1.0, 3.0, 1.0], "size_max": [16.0, 16.0, 16.0], "no_animations": true},
+  "doodad_flora": {"max_tris": 5000, "max_materials": 4, "max_texture": 512, "size_min": [0.2, 0.005, 0.2], "size_max": [16.0, 16.0, 16.0], "no_animations": true},
   "npc": {"max_tris": 60000, "max_materials": 16, "max_texture": 1024, "size_min": [0.4, 1.4, 0.2], "size_max": [2.4, 2.6, 1.2], "feet_at_origin": true}
  },
  "skeletons": {

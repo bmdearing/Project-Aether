@@ -17,21 +17,22 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenhollowstump.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Rubblestonewall0.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenbrokencolumn0.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Grass0.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenbush0.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/LordaeronTreeTall0.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/LordaeronTreeTall6.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/GrassMedium.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushA.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeA.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeC.tscn" id="18"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenrock1.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenrock4.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenrock7.tscn" id="21"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenrock10.tscn" id="22"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Riverrushes0.tscn" id="23"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashencattail.tscn" id="24"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Lilypad0.tscn" id="25"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenvalelilypad1.tscn" id="26"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/AshenCanopyTreeGrand0.tscn" id="tree_AshenCanopyTreeGrand0"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/AshenCanopyTreeGrand1.tscn" id="tree_AshenCanopyTreeGrand1"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Reeds.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Cattails.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/LilypadsA.tscn" id="25"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/LilypadsB.tscn" id="26"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/AshenCanopyTreeA.tscn" id="tree_AshenCanopyTreeGrand0"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/AshenCanopyTreeB.tscn" id="tree_AshenCanopyTreeGrand1"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/summer.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "forest_plains"
@@ -93,3 +94,4 @@ rivers = 0
 streams = 1
 grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 5), Vector2i(6, 4)])
 field_shapes = Array[String](["rect", "blob", "zigzag", "plus"])
+flora_palette = ExtResource("flora_palette")

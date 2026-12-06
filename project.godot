@@ -256,3 +256,7 @@ pale_pit_strength={
 "type": "float",
 "value": 1.0
 }
+water_rain={
+"type": "float",
+"value": 0.0
+}

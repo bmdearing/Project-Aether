@@ -18,20 +18,21 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingrow2.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Morecitybuilding8.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Morecitybuilding9.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/LordaeronTreeTall0.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/LordaeronTreeTall6.tscn" id="20"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/LordaeronTreeTall3.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeA.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeC.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeB.tscn" id="21"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citystonebench.tscn" id="22"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citywoodbench.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/CityStatue.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Lanternpost.tscn" id="25"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Flowerbedstraight.tscn" id="26"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/CityFountain.tscn" id="27"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybush.tscn" id="28"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushSmall.tscn" id="28"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Pottedplant.tscn" id="29"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Riverrushes0.tscn" id="30"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashencattail.tscn" id="31"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Reeds.tscn" id="30"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Cattails.tscn" id="31"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/summer.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "city_park"
@@ -78,3 +79,4 @@ cell_size = 30
 mounds_per_cell = Vector2i(0, 1)
 mound_scale = 0.5
 streams = 1
+flora_palette = ExtResource("flora_palette")

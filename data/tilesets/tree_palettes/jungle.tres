@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TreePalette" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/tilesets/TreePalette.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+foliage_shadow = Color(0.02, 0.09, 0.04, 1)
+foliage_mid = Color(0.08, 0.36, 0.12, 1)
+foliage_light = Color(0.45, 0.8, 0.25, 1)
+foliage_accent = Color(0.1, 0.5, 0.35, 1)
+accent_amount = 0.35
+bark_shadow = Color(0.08, 0.06, 0.04, 1)
+bark_mid = Color(0.26, 0.2, 0.13, 1)
+bark_light = Color(0.45, 0.38, 0.27, 1)
+moss_shadow = Color(0.04, 0.1, 0.05, 1)
+moss_light = Color(0.2, 0.38, 0.18, 1)
+flower_color = Color(0.95, 0.3, 0.4, 1)

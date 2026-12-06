@@ -33,10 +33,11 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Emptycrates0.tscn" id="31"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Emptycrates1.tscn" id="32"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/WoodDebrisBarrels01.tscn" id="33"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybush.tscn" id="34"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushSmall.tscn" id="34"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Flowerbedstraight.tscn" id="35"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Pottedplant.tscn" id="36"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/summer.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "city_residence"
@@ -86,3 +87,4 @@ branch_stop_chance = 0.25
 street_width = 8
 plaza_chance = 0.12
 grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(6, 5)])
+flora_palette = ExtResource("flora_palette")

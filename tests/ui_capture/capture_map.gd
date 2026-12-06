@@ -173,6 +173,21 @@ func _run() -> void:
 				var side := (pts[1] - pts[0]).normalized().cross(Vector3.UP)
 				cam.position = at + side * 9.0 + Vector3(0, 3.0, 0) + (pts[1] - pts[0]).normalized() * 4.0
 				cam.look_at(at, Vector3.UP)
+		"wade":
+			# The player stepping into a river and wading along it (wakes).
+			if map.water and not map.water.channels.is_empty():
+				var player := get_tree().get_first_node_in_group("player") as Player
+				player._iframes_remaining = 999.0
+				var pts: PackedVector3Array = map.water.channels[0]["points"]
+				var at := pts[pts.size() / 2]
+				var dir := (pts[pts.size() / 2 + 1] - at).normalized()
+				player.global_position = at - dir * 3.0 + Vector3.UP * 0.2
+				for i in 6:
+					await get_tree().create_timer(0.25).timeout
+					player.global_position = at - dir * 3.0 + dir * (i * 1.0) + Vector3.UP * 0.05
+				var side := dir.cross(Vector3.UP)
+				cam.position = at + side * 5.0 - dir * 2.0 + Vector3(0, 3.2, 0)
+				cam.look_at(at, Vector3.UP)
 		"secret":
 			# The secret's way in at eye height: the host room's cracked wall,
 			# or the outcrop from off its crack side.

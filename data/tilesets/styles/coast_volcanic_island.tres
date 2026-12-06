@@ -19,9 +19,9 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/volcanic/Geyser2.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/volcanic/Crator0.tscn" id="18"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/volcanic/Crator4.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/volcanic/Lordaerontree1.tscn" id="20"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/volcanic/Lordaerontree4.tscn" id="21"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/volcanic/Lordaerontree7.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/DeadTreeA.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/DeadTreeB.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/DeadTreeA.tscn" id="22"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/volcanic/OutlandPlant0.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/volcanic/Skull0.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/volcanic/OutlandRock0.tscn" id="25"]
@@ -35,6 +35,7 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Seaweed00.tscn" id="33"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Seaweed04.tscn" id="34"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/blight.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "coast_volcanic_island"
@@ -81,3 +82,4 @@ sun_energy = 2.2
 fog_density = 0.014
 shallow_water_color = Color(0.16, 0.26, 0.28, 0.62)
 deep_water_color = Color(0.03, 0.08, 0.11, 0.92)
+flora_palette = ExtResource("flora_palette")

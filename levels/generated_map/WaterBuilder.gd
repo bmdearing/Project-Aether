@@ -16,6 +16,7 @@ class_name WaterBuilder
 ## Wading slows anyone in the water (wading_factor()).
 
 const WATER_SHADER := preload("res://shaders/river_water.gdshader")
+const WAKES := preload("res://levels/generated_map/WaterWakes.gd")
 const STEP := 5.0
 const RIVER_WIDTH := 9.0
 const STREAM_WIDTH := 3.5
@@ -84,6 +85,25 @@ func build(props: Array[PackedScene], dresser: Object) -> void:
 			_map.add_child(_sheet_mesh(sheet["rect"], float(sheet["surface"]), sheet["fade"]))
 	if flooded or not sea_sides.is_empty():
 		_build_ocean()
+	if not (channels.is_empty() and pools.is_empty() and sheets.is_empty()):
+		var wakes: Node3D = WAKES.new()
+		wakes.name = "WaterWakes"
+		wakes.set(&"water", self)
+		_map.add_child(wakes)
+
+## Height of the water surface over pos, or NAN on dry ground.
+func surface_at(pos: Vector3) -> float:
+	for c in channels:
+		if _distance_to_channel(c, pos) <= float(c["half"]) and pos.y < SURFACE_Y + 0.5:
+			return SURFACE_Y
+	var p := Vector2(pos.x, pos.z)
+	for pool in pools:
+		if pos.y < float(pool["surface"]) + 0.3 and p.distance_to(pool["centre"]) <= float(pool["radius"]):
+			return float(pool["surface"])
+	for s in sheets:
+		if pos.y < float(s["surface"]) and _in_sheet(s, p):
+			return float(s["surface"])
+	return NAN
 
 ## Movement multiplier at pos: rivers, streams and pools WADE_SLOW, sea
 ## shallows their own, dry ground 1.
@@ -276,7 +296,7 @@ func _build_ocean() -> void:
 			rects.append(r)
 	for i in rects.size():
 		var r: Rect2 = rects[i]
-		var surface := _plane(r, OCEAN_Y - i * 0.02, _water_material(1.0, 0.02))
+		var surface := _plane(r, OCEAN_Y - i * 0.02, _water_material(1.0, 0.02, {"profile": 2, "depth_m": 0.0, "floor_gap": 0.3}))
 		surface.name = "Ocean"
 		_map.add_child(surface)
 		var bed_mat := StandardMaterial3D.new()
@@ -344,7 +364,7 @@ func _sheet_mesh(rect: Rect2, y: float, fade: Vector2) -> MeshInstance3D:
 	mi.name = "Shallows"
 	mi.mesh = st.commit()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.material_override = _water_material(0.0, 0.05)
+	mi.material_override = _water_material(0.0, 0.05, {"profile": 1, "depth_m": 0.55 if fade == Vector2.ZERO else 0.8, "floor_gap": SHEET_Y})
 	return mi
 
 ## A shore strip's surface: from its wavy shore (faded, foamy) out to the
@@ -360,7 +380,7 @@ func _strip_mesh(s: Dictionary) -> MeshInstance3D:
 	var steps: Array[float] = [0.0, SHORE_FADE * 0.25, SHORE_FADE * 0.6, SHORE_FADE, -1.0]
 	var at := func(along: float, from_shore: float) -> Vector3:
 		var d := _strip_depth(s, along)
-		var reach := maxf(d - from_shore, 0.0) if from_shore >= 0.0 else -1.5  # -1: past the outer edge
+		var reach := maxf(d - from_shore, 0.0) if from_shore >= 0.0 else -7.0  # -1: past the ground's edge, over the deep water
 		var across := outer + inward * reach
 		return Vector3(across, y, along) if x_axis else Vector3(along, y, across)
 	var st := SurfaceTool.new()
@@ -393,8 +413,7 @@ func _strip_mesh(s: Dictionary) -> MeshInstance3D:
 	mi.name = "Shallows"
 	mi.mesh = st.commit()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := _water_material(0.0, 0.05)
-	mat.set_shader_parameter("foam", 1.0)
+	var mat := _water_material(0.0, 0.05, {"profile": 1, "depth_m": 0.9, "floor_gap": SHEET_Y, "foam": 1.0})
 	mi.material_override = mat
 	return mi
 
@@ -475,7 +494,7 @@ func _disc(c: Vector2, r: float, y: float) -> MeshInstance3D:
 	mi.name = "Pool"
 	mi.mesh = st.commit()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.material_override = _water_material(0.0, 0.03)
+	mi.material_override = _water_material(0.0, 0.03, {"profile": 1, "depth_m": 0.9, "floor_gap": SHEET_Y})
 	return mi
 
 ## ---- Channels ----------------------------------------------------------------
@@ -566,6 +585,9 @@ func _dress_banks(c: Dictionary, props: Array[PackedScene]) -> void:
 func _prop(scene: PackedScene, at: Vector3, ground: float = 0.0) -> void:
 	var node := scene.instantiate() as Node3D
 	_map.add_child(node)
+	var tileset: MapTileset = _map.get(&"tileset")
+	if tileset and tileset.flora_palette:
+		TreeTint.apply(node, tileset.flora_palette)
 	node.global_position = Vector3(at.x, ground, at.z)
 	node.rotation.y = randf() * TAU
 	node.scale = Vector3.ONE * randf_range(0.8, 1.2)
@@ -587,7 +609,10 @@ func _ribbon(pts: PackedVector3Array, half: float, depth: float) -> MeshInstance
 		var r := pts[i] + side
 		if i > 0:
 			along += pts[i].distance_to(pts[i - 1])
+			# COLOR.rg: the flow direction, for the shader's ripples.
+			var flow := Color(dir.x * 0.5 + 0.5, dir.z * 0.5 + 0.5, 0.0)
 			for v in [[prev_l, prev_u, 0.0], [r, along, 1.0], [prev_r, prev_u, 1.0], [prev_l, prev_u, 0.0], [l, along, 0.0], [r, along, 1.0]]:
+				st.set_color(flow)
 				st.set_normal(Vector3.UP)
 				st.set_uv(Vector2(v[1], v[2]))
 				st.add_vertex(v[0])
@@ -598,15 +623,18 @@ func _ribbon(pts: PackedVector3Array, half: float, depth: float) -> MeshInstance
 	mi.name = "Water"
 	mi.mesh = st.commit()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.material_override = _water_material(depth, -1.0)
+	mi.material_override = _water_material(depth, -1.0, {"profile": 0, "width_m": half * 2.0, "depth_m": 1.6, "floor_gap": SURFACE_Y})
 	return mi
 
 ## The water shader with the style's colours (when it sets them) and, for
 ## still water, a slow drift instead of a current (flow < 0 keeps the default).
-func _water_material(depth: float, flow: float) -> ShaderMaterial:
+## `extra`: more shader parameters (profile, depth_m, floor_gap, ...).
+func _water_material(depth: float, flow: float, extra: Dictionary = {}) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = WATER_SHADER
 	mat.set_shader_parameter("depth", depth)
+	for key in extra:
+		mat.set_shader_parameter(key, extra[key])
 	if flow >= 0.0:
 		mat.set_shader_parameter("flow_speed", flow)
 		mat.set_shader_parameter("world_ripples", true)

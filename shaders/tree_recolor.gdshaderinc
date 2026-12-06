@@ -22,6 +22,9 @@ uniform float instance_accent_jitter : hint_range(0.0, 1.0) = 0.3;
 uniform float rim : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.95, 0.8);
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
+// Wind: sideways sway in metres per metre of height above the model's origin.
+uniform float sway = 0.0;
+uniform float sway_speed = 1.2;
 
 varying float v_value;
 varying float v_patch;
@@ -45,6 +48,13 @@ float value_noise(vec3 p) {
 }
 
 void vertex() {
+	if (sway > 0.0) {
+		float h = max(VERTEX.y, 0.0);
+		float ph = dot(NODE_POSITION_WORLD.xz, vec2(0.21, 0.17));
+		float gust = sin(TIME * sway_speed + ph) + 0.4 * sin(TIME * sway_speed * 2.3 + ph * 1.7 + VERTEX.x);
+		VERTEX.x += gust * sway * h;
+		VERTEX.z += cos(TIME * sway_speed * 0.8 + ph) * 0.6 * sway * h;
+	}
 	vec3 painted = pow(max(COLOR.rgb, vec3(0.0)), vec3(1.0 / 2.2));
 	v_value = max(painted.r, max(painted.g, painted.b));
 	v_patch = value_noise(VERTEX * accent_scale);

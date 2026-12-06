@@ -16,3 +16,4 @@ bands = 0
 rim = 0.0
 moss_shadow = Color(0.05, 0.08, 0.03, 1)
 moss_light = Color(0.25, 0.32, 0.15, 1)
+flower_color = Color(0.98, 0.92, 0.4, 1)

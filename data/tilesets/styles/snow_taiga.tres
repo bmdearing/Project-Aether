@@ -11,19 +11,20 @@
 [ext_resource type="Texture2D" path="res://assets/models/doodads/taiga/ground/lordw_rock_normal.dds" id="9"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/taiga/ground/lordw_rock_orm.dds" id="10"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Nrockarch.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/taiga/Lordaerontree2.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/taiga/Lordaerontree5.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/taiga/Lordaerontree9.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Northrendtree3.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PineTreeSmall.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PineTreeA.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PineTreeSmall.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PineTreeB.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashenlogstraight.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Firepittrashed.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthThorns0.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushA.tscn" id="18"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthRocks0.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthRocks5.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/IceSnowrock0.tscn" id="21"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthThorns3.tscn" id="22"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Riverrushes0.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushB.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Reeds.tscn" id="23"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/taiga.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "snow_taiga"
@@ -72,3 +73,4 @@ sun_color = Color(0.86, 0.9, 0.98, 1)
 fog_color = Color(0.56, 0.62, 0.68, 1)
 sun_energy = 2
 fog_density = 0.011
+flora_palette = ExtResource("flora_palette")

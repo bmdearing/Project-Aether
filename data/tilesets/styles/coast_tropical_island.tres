@@ -11,16 +11,16 @@
 [ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_dirt_normal.dds" id="9"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_dirt_orm.dds" id="10"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Sruinarch.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Ruinstree0.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Ruinstree3.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Ruinstree6.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Ruinstree9.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Ruinscanopytree0.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsShrub0.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsShrub2.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsFlower0.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsFlower2.tscn" id="20"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Vinyplant0.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PalmTreeA.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PalmTreeB.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PalmTreeShort.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PalmTreeA.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/AshenCanopyTreeB.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushB.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushSmall.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/FlowersA.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/FlowersB.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/FernA.tscn" id="21"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsShells0.tscn" id="22"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsShells3.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsShells6.tscn" id="24"]
@@ -28,7 +28,7 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsRock3.tscn" id="26"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsRock6.tscn" id="27"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsRock9.tscn" id="28"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsShrub4.tscn" id="29"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushA.tscn" id="29"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Coral0.tscn" id="30"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Coral2.tscn" id="31"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Coral4.tscn" id="32"]
@@ -39,6 +39,7 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Seaweed04.tscn" id="37"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Coralarch0.tscn" id="38"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/tropical.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "coast_tropical_island"
@@ -85,3 +86,4 @@ sun_energy = 3.2
 fog_density = 0.005
 shallow_water_color = Color(0.22, 0.6, 0.58, 0.55)
 deep_water_color = Color(0.04, 0.22, 0.32, 0.9)
+flora_palette = ExtResource("flora_palette")

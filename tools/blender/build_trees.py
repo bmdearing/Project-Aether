@@ -1,4 +1,5 @@
-"""Procedural tree doodads: wide-canopy "ashen" trees and palms, original designs.
+"""Procedural flora doodads (original designs): ashen canopy trees, palms, broadleaf, pines,
+acacias, dead trees, thorns, bushes, grass, flowers, ferns, reeds, lilypads, mushrooms, cactus.
 
 Run inside Blender (exec this file). Globals read before running:
   BUILD   list of variant keys from VARIANTS (default: all)
@@ -188,7 +189,9 @@ ASHEN_BARK = (0.33, 0.29, 0.33)       # grey-violet bark
 ASHEN_LEAF_HUE = 0.74                  # violet; jitter toward teal per clump
 
 
-def ashen_tree(name, seed=1, height=9.0, spread=4.6, limbs=4, leaf_hue=ASHEN_LEAF_HUE, leaf_sat=0.6, parent=None):
+def ashen_tree(name, seed=1, height=9.0, spread=4.6, limbs=4, leaf_hue=ASHEN_LEAF_HUE, leaf_sat=0.6, parent=None,
+               trunk_k=0.072, buttress=1.0, clump_z=1.0, strands=True, bark_rgb=ASHEN_BARK, leaf_mat="tree_leaf_ashen"):
+    """Wide-canopy tree. Defaults: the ashen look; thin trunk + flat clumps + no strands = acacia."""
     rnd = random.Random(seed)
     root = bpy.data.objects.new(name, None)
     bpy.context.scene.collection.objects.link(root)
@@ -198,7 +201,7 @@ def ashen_tree(name, seed=1, height=9.0, spread=4.6, limbs=4, leaf_hue=ASHEN_LEA
     leaves = Mesh()
     moss = Mesh()
     trunk_h = height * rnd.uniform(0.42, 0.5)
-    base_r = height * 0.072
+    base_r = height * trunk_k
     lean = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)).normalized() * height * 0.05
 
     def bark_col(h, a, i, dark=0.0):
@@ -206,7 +209,7 @@ def ashen_tree(name, seed=1, height=9.0, spread=4.6, limbs=4, leaf_hue=ASHEN_LEA
         groove = 0.72 if (round(a * 16) % 2) else 1.0
         v = (0.5 + 0.5 * min(1.0, h * 1.6 + 0.1)) * (0.7 + 0.3 * streak) * groove * (1 - dark)
         mossy = max(0.0, 0.25 - h) * 1.6
-        return tuple(c * v * (1 - mossy) + m * v * mossy for c, m in zip(ASHEN_BARK, (0.22, 0.3, 0.3)))
+        return tuple(c * v * (1 - mossy) + m * v * mossy for c, m in zip(bark_rgb, (0.22, 0.3, 0.3)))
 
     # Trunk: S-curve with a twist, buttress flare at the foot.
     top = Vector((0, 0, trunk_h)) + lean
@@ -220,7 +223,7 @@ def ashen_tree(name, seed=1, height=9.0, spread=4.6, limbs=4, leaf_hue=ASHEN_LEA
         if i > 2:
             return 1.0
         lobe = max(0.0, math.cos(n_roots * (a + root_phase) / 2.0) ** 2 * (1.0 if math.cos(n_roots * (a + root_phase) / 2.0) > 0 else 0.0))
-        return 1.0 + (2.3, 0.95, 0.3)[i] * lobe
+        return 1.0 + (2.3, 0.95, 0.3)[i] * lobe * buttress
     tube(bark, pts, radii, 8, bark_col, twist=0.09, wobble=0.07, seed=seed, cap_top=False, flare=flare)
 
     # Limbs arc out and up from the top of the trunk; each ends in a canopy cluster.
@@ -264,24 +267,24 @@ def ashen_tree(name, seed=1, height=9.0, spread=4.6, limbs=4, leaf_hue=ASHEN_LEA
     clumps = []
     for tip, out in tips:
         r = spread * rnd.uniform(0.36, 0.46)
-        clumps.append((tip + Vector((0, 0, r * 0.15)), (r * rnd.uniform(1.0, 1.25), r * rnd.uniform(1.0, 1.25), r * rnd.uniform(0.55, 0.7)), True))
+        clumps.append((tip + Vector((0, 0, r * 0.15)), (r * rnd.uniform(1.0, 1.25), r * rnd.uniform(1.0, 1.25), r * rnd.uniform(0.55, 0.7) * clump_z), True))
         # Satellite clump hanging past the tip: breaks the silhouette, adds the drooping fringe.
         sr = r * rnd.uniform(0.5, 0.65)
-        clumps.append((tip + out * r * 0.9 + Vector((0, 0, -r * 0.3)), (sr, sr, sr * 0.65), True))
+        clumps.append((tip + out * r * 0.9 + Vector((0, 0, -r * 0.3 * clump_z)), (sr, sr, sr * 0.65 * clump_z), True))
     # Inner layer between the limbs, lower and darker: gives the canopy depth from below.
     for k in range(limbs):
         a = phase + 2 * math.pi * (k + 0.5) / limbs
         p = top + Vector((math.cos(a), math.sin(a), 0)) * spread * 0.45 + Vector((0, 0, height * 0.16))
         ir = spread * rnd.uniform(0.3, 0.36)
-        clumps.append((p, (ir, ir, ir * 0.6), False))
+        clumps.append((p, (ir, ir, ir * 0.6 * clump_z), False))
     cr = spread * 0.55
-    clumps.append((top + Vector((0, 0, height * 0.4)), (cr, cr, cr * 0.5), False))
+    clumps.append((top + Vector((0, 0, height * (0.4 if clump_z >= 1 else 0.3))), (cr, cr, cr * 0.5 * clump_z), False))
     for ci, (c, rad, outer) in enumerate(clumps):
         hue = leaf_hue + rnd.uniform(-0.05, 0.05)
         blob(leaves, c, rad, leaf_col(hue, leaf_sat + rnd.uniform(-0.08, 0.08)), subdiv=2 if max(rad) > spread * 0.3 else 1,
              jag=0.26, seed=seed * 13 + ci, flat_bottom=0.5, tufts=0.4 if outer else 0.15, tuft_len=0.38)
         # Hanging strands under the outer clumps.
-        if outer:
+        if outer and strands:
             for s_i in range(rnd.randint(2, 4)):
                 a = rnd.uniform(0, 6.28)
                 off = Vector((math.cos(a) * rad[0], math.sin(a) * rad[1], 0)) * rnd.uniform(0.3, 0.8)
@@ -290,8 +293,11 @@ def ashen_tree(name, seed=1, height=9.0, spread=4.6, limbs=4, leaf_hue=ASHEN_LEA
                        hsv(hue - 0.2, leaf_sat * 0.45, 0.26), hsv(hue - 0.24, leaf_sat * 0.4, 0.16), seed=seed * 7 + ci * 5 + s_i)
 
     bark.to_object(name + "_bark", material("tree_bark_ashen"), root)
-    leaves.to_object(name + "_leaves", material("tree_leaf_ashen", rough=0.95), root)
-    moss.to_object(name + "_moss", material("tree_moss_ashen", rough=0.95), root)
+    leaves.to_object(name + "_leaves", material(leaf_mat, rough=0.95), root)
+    if moss.col:
+        moss.to_object(name + "_moss", material("tree_moss_ashen", rough=0.95), root)
+    else:
+        moss.bm.free()
     return root
 
 
@@ -371,6 +377,417 @@ def palm_tree(name, seed=1, height=7.0, bend=1.8, fronds=8, frond_len=3.2, leaf_
     return root
 
 
+# ---------------------------------------------------------------- shared flora helpers
+
+GREEN_HUE = 0.3
+
+
+def new_root(name, parent):
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    root.parent = parent
+    return root
+
+
+def blade(m, base, out, height, width, bend, col_base, col_tip, segs=3, twist=0.0):
+    """Tapered strip from base, leaning `bend` (0..1) toward out; tip is a single vertex.
+    Thin foliage is drawn two-sided by its material."""
+    side = Vector((-out.y, out.x, 0)).normalized()
+    side = (side * math.cos(twist) + Vector((0, 0, 1)).cross(side) * math.sin(twist) * 0.3).normalized()
+    prev = None
+    for i in range(segs + 1):
+        t = i / segs
+        p = base + out * (height * bend * t * t) + Vector((0, 0, height * (t - 0.35 * bend * bend * t * t)))
+        c = tuple(a * (1 - t) + b * t for a, b in zip(col_base, col_tip))
+        if i == segs:
+            tip = m.vert(p, c)
+            m.face([prev[0], prev[1], tip])
+            break
+        w = width * (1 - t * 0.85)
+        ring = (m.vert(p - side * w / 2, c), m.vert(p + side * w / 2, c))
+        if prev:
+            m.face([prev[0], prev[1], ring[1], ring[0]])
+        prev = ring
+
+
+def frond(m, base, out, L, rise, droop, hue, sat, n=12, width_k=0.24, light=1.0):
+    """Arched leaf with a V-folded, comb-edged blade (palms, ferns)."""
+    side = Vector((-out.y, out.x, 0))
+    rib = []
+    for i in range(n + 1):
+        t = i / n
+        rib.append(base + out * L * t + Vector((0, 0, L * (rise * t - droop * t * t))))
+    prev = None
+    for i, p in enumerate(rib):
+        t = i / n
+        w = L * width_k * math.sin(math.pi * min(1.0, t * 1.05)) + 0.01
+        serr = 0.35 if i % 2 else 1.0
+        fold = Vector((0, 0, -w * 0.6 * serr))
+        v = min(1.0, (0.5 + 0.2 * (1 - t) + 0.25 * (p.z - rib[-1].z) / max(0.1, L * 0.6)) * light)
+        cm = hsv(hue, sat, v * 0.9)
+        ce = hsv(hue + 0.02, sat * 0.9, v * 0.72)
+        ring = (m.vert(p - side * w * serr + fold, ce), m.vert(p + Vector((0, 0, 0.01 * L)), cm), m.vert(p + side * w * serr + fold, ce))
+        if prev:
+            m.face([prev[0], prev[1], ring[1], ring[0]])
+            m.face([prev[1], prev[2], ring[2], ring[1]])
+        prev = ring
+
+
+def canopy_colour(seed, bot, top, hue, sat, under_k=0.6):
+    def f(d, co):
+        hgt = (co.z - bot) / max(0.1, top - bot)
+        light = 0.2 + 0.38 * max(0.0, d.z) + 0.24 * hgt
+        under = d.z < -0.3
+        speck = 0.07 * noise.noise(co * 1.9 + Vector((seed, 0, 0)))
+        return hsv(hue + 0.03 * noise.noise(co * 0.5), sat * (1.1 - 0.3 * hgt), (light + speck) * (under_k if under else 1.0) * 0.85)
+    return f
+
+
+def bark_colour(rgb, seed):
+    def f(h, a, i):
+        groove = 0.75 if (round(a * 14) % 2) else 1.0
+        v = (0.5 + 0.5 * min(1.0, h * 1.5 + 0.1)) * groove * (0.85 + 0.15 * noise.noise(Vector((a * 6, h * 3, seed))))
+        return tuple(c * v for c in rgb)
+    return f
+
+
+def fib_dirs(n, seed):
+    out = []
+    ga = math.pi * (3 - math.sqrt(5))
+    for i in range(n):
+        z = 1 - 2 * (i + 0.5) / n
+        r = math.sqrt(1 - z * z)
+        a = i * ga + seed
+        out.append(Vector((math.cos(a) * r, math.sin(a) * r, z)))
+    return out
+
+
+# ---------------------------------------------------------------- broadleaf (tall oval crown)
+
+BROAD_BARK = (0.38, 0.3, 0.23)
+
+
+def broad_tree(name, seed=1, height=9.0, crown_w=2.6, parent=None):
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    bark, leaves = Mesh(), Mesh()
+    base_r = height * 0.048
+    lean = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)).normalized() * height * 0.03
+    trunk_top = Vector((0, 0, height * 0.55)) + lean
+    pts = bezier(Vector((0, 0, -0.1)), Vector((0, 0, height * 0.25)), trunk_top - lean * 0.5 - Vector((0, 0, height * 0.1)), trunk_top, 6)
+    tube(bark, pts, [base_r * (1.25 if i == 0 else 1.0) * (1 - 0.55 * i / 6) for i in range(7)], 7,
+         bark_colour(BROAD_BARK, seed), twist=0.05, wobble=0.06, seed=seed, cap_top=True)
+    centre = Vector((0, 0, height * 0.6)) + lean
+    rz = height * 0.36
+    for li in range(3):
+        a = rnd.uniform(0, 6.28)
+        st = pts[3]
+        en = centre + Vector((math.cos(a) * crown_w * 0.6, math.sin(a) * crown_w * 0.6, rnd.uniform(-0.1, 0.3) * rz))
+        tube(bark, bezier(st, st + (en - st) * 0.3 + Vector((0, 0, 0.6)), en - (en - st) * 0.2, en, 3),
+             [base_r * 0.5 * (1 - 0.6 * i / 3) for i in range(4)], 5, bark_colour(BROAD_BARK, seed + li), seed=seed + li)
+    bot, top = centre.z - rz, centre.z + rz
+    hue = GREEN_HUE + rnd.uniform(-0.02, 0.03)
+    blob(leaves, centre, (crown_w * 0.75, crown_w * 0.75, rz * 0.8), canopy_colour(seed, bot, top, hue, 0.6), subdiv=2, jag=0.22, seed=seed)
+    for k, d in enumerate(fib_dirs(12, seed)):
+        if d.z < -0.7:
+            continue
+        r = crown_w * rnd.uniform(0.45, 0.6) * (1.15 if d.z < 0 else 1.0)
+        c = centre + Vector((d.x * crown_w * 0.78, d.y * crown_w * 0.78, d.z * rz * 0.7))
+        blob(leaves, c, (r, r, r * (0.7 if d.z < 0 else 0.9)), canopy_colour(seed, bot, top, hue + rnd.uniform(-0.02, 0.02), 0.6), subdiv=1, jag=0.28,
+             seed=seed * 5 + k, flat_bottom=0.5 if d.z < 0 else 0.0, tufts=0.55 if d.z < 0.3 else 0.15, tuft_len=0.45)
+    bark.to_object(name + "_bark", material("tree_bark_broad"), root)
+    leaves.to_object(name + "_leaves", material("tree_leaf_broad", rough=0.95), root)
+    return root
+
+
+# ---------------------------------------------------------------- pine
+
+PINE_BARK = (0.34, 0.25, 0.2)
+
+
+def pine_tree(name, seed=1, height=9.0, width=2.4, tiers=6, parent=None):
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    bark, leaves = Mesh(), Mesh()
+    pts = [Vector((0, 0, -0.1)), Vector((0, 0, height * 0.5)), Vector((0, 0, height * 0.92))]
+    tube(bark, pts, [height * 0.03, height * 0.02, height * 0.006], 6, bark_colour(PINE_BARK, seed), seed=seed)
+    z0 = height * 0.16
+    span = height - z0
+    hue = 0.36 + rnd.uniform(-0.02, 0.02)
+    for t in range(tiers):
+        f = t / max(1, tiers - 1)
+        z = z0 + span * 0.88 * f ** 0.95
+        r = width * (1 - f) ** 0.8 + 0.25
+        h = span / tiers * 1.7
+        n = 10 if r > 1.0 else 7
+        phase = rnd.uniform(0, 6.28)
+        apex = leaves.vert(Vector((0, 0, z + h)), hsv(hue, 0.45, 0.75))
+        under = leaves.vert(Vector((0, 0, z + h * 0.3)), hsv(hue, 0.5, 0.14))
+        ring = []
+        for k in range(n * 2):
+            a = phase + math.pi * k / n
+            outer = k % 2 == 0
+            rr = r * (1.0 if outer else 0.72) * rnd.uniform(0.9, 1.1)
+            zz = z - (h * 0.14 if outer else -h * 0.06)
+            ring.append(leaves.vert(Vector((math.cos(a) * rr, math.sin(a) * rr, zz)),
+                                    hsv(hue + 0.02, 0.5, (0.34 if outer else 0.24) + 0.15 * f)))
+        for k in range(len(ring)):
+            leaves.face([ring[k], ring[(k + 1) % len(ring)], apex])
+            leaves.face([ring[(k + 1) % len(ring)], ring[k], under])
+    bark.to_object(name + "_bark", material("tree_bark_pine"), root)
+    leaves.to_object(name + "_leaves", material("tree_leaf_pine", rough=0.95), root)
+    return root
+
+
+# ---------------------------------------------------------------- dead trees and thorns
+
+DEAD_BARK = (0.4, 0.36, 0.31)
+
+
+def _branch(m, rnd, start, d, length, radius, depth, max_depth, col, up=0.35, kids=(2, 3)):
+    bend = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.2, 0.5))) * length * 0.18
+    end = start + d * length
+    pts = bezier(start, start + d * length * 0.35 + bend, end - d * length * 0.25 + bend * 0.5, end, 3 if depth else 4)
+    tube(m, pts, [radius * (1 - 0.65 * i / (len(pts) - 1)) for i in range(len(pts))], 7 if depth == 0 else (5 if depth == 1 else 4),
+         col, seed=rnd.random() * 10)
+    if depth >= max_depth:
+        return
+    for k in range(rnd.randint(*kids)):
+        t = rnd.uniform(0.3 if depth == 0 else 0.45, 0.95)
+        i = min(len(pts) - 1, int(t * (len(pts) - 1) + 0.5))
+        a = rnd.uniform(0, 6.28)
+        nd = (d * 0.6 + Vector((math.cos(a), math.sin(a), 0)) * rnd.uniform(0.5, 0.9) + Vector((0, 0, up))).normalized()
+        _branch(m, rnd, pts[i], nd, length * (rnd.uniform(0.75, 0.95) if depth == 0 else rnd.uniform(0.55, 0.72)), radius * 0.58, depth + 1, max_depth, col, up, kids)
+
+
+def dead_tree(name, seed=1, height=7.5, parent=None):
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    bark = Mesh()
+    lean = Vector((rnd.uniform(-0.15, 0.15), rnd.uniform(-0.15, 0.15), 1)).normalized()
+    _branch(bark, rnd, Vector((0, 0, -0.1)), lean, height * 0.5, height * 0.05, 0, 3, bark_colour(DEAD_BARK, seed), up=0.3, kids=(3, 4))
+    bark.to_object(name + "_bark", material("tree_bark_dead"), root)
+    return root
+
+
+def thorn_bush(name, seed=1, size=2.8, parent=None):
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    bark = Mesh()
+    for k in range(rnd.randint(6, 9)):
+        a = rnd.uniform(0, 6.28)
+        d = Vector((math.cos(a) * 0.8, math.sin(a) * 0.8, rnd.uniform(0.4, 1.0))).normalized()
+        _branch(bark, rnd, Vector((rnd.uniform(-0.15, 0.15), rnd.uniform(-0.15, 0.15), -0.05)), d, size * rnd.uniform(0.35, 0.5),
+                0.045, 1, 3, bark_colour(DEAD_BARK, seed + k), up=0.2, kids=(2, 3))
+    bark.to_object(name + "_bark", material("tree_bark_dead"), root)
+    return root
+
+
+# ---------------------------------------------------------------- bushes
+
+def bush(name, seed=1, width=2.4, height=1.6, parent=None):
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    leaves = Mesh()
+    hue = GREEN_HUE + rnd.uniform(-0.03, 0.03)
+    col = canopy_colour(seed, 0.0, height, hue, 0.6, under_k=0.55)
+    blob(leaves, Vector((0, 0, height * 0.48)), (width * 0.3, width * 0.3, height * 0.45), col, subdiv=2, jag=0.3, seed=seed,
+         flat_bottom=0.75, tufts=0.5, tuft_len=0.28)
+    n = rnd.randint(4, 6)
+    for k in range(n):
+        a = 6.28 * k / n + rnd.uniform(-0.3, 0.3)
+        r = width * rnd.uniform(0.2, 0.28)
+        c = Vector((math.cos(a) * width * 0.28, math.sin(a) * width * 0.28, r * 0.75 + height * rnd.uniform(0.0, 0.25)))
+        blob(leaves, c, (r, r, r * 0.85), col, subdiv=2 if width > 1.5 else 1, jag=0.3, seed=seed * 3 + k, flat_bottom=0.6, tufts=0.5, tuft_len=0.3)
+    leaves.to_object(name + "_leaves", material("tree_leaf_bush", rough=0.95), root)
+    return root
+
+
+# ---------------------------------------------------------------- grass, flowers, ferns, reeds
+
+def grass(name, seed=1, blades=18, height=0.8, spread=1.2, tall=False, flowers=0, parent=None):
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    g = Mesh()
+    fl = Mesh()
+    hue = GREEN_HUE + 0.02
+    tips = []
+    for b in range(blades):
+        a = rnd.uniform(0, 6.28)
+        rr = spread * 0.4 * math.sqrt(rnd.random())
+        base = Vector((math.cos(a) * rr, math.sin(a) * rr, -0.02))
+        out = Vector((math.cos(a + rnd.uniform(-0.6, 0.6)), math.sin(a + rnd.uniform(-0.6, 0.6)), 0))
+        h = height * rnd.uniform(0.55, 1.0)
+        w = (0.035 if tall else 0.07) * (0.6 + height) * rnd.uniform(0.8, 1.2)
+        bend = rnd.uniform(0.15, 0.4) if tall else rnd.uniform(0.3, 0.6)
+        v_tip = rnd.uniform(0.62, 0.8)
+        blade(g, base, out, h, w, bend, hsv(hue, 0.6, 0.16), hsv(hue - (0.04 if tall else 0.0), 0.55, v_tip), segs=3 if h > 0.6 else 2)
+        tips.append(base + out * h * bend + Vector((0, 0, h * (1 - 0.35 * bend * bend))))
+    for k in range(flowers):
+        a = rnd.uniform(0, 6.28)
+        rr = spread * 0.35 * math.sqrt(rnd.random())
+        base = Vector((math.cos(a) * rr, math.sin(a) * rr, 0))
+        h = height * rnd.uniform(0.9, 1.25)
+        blade(g, base, Vector((math.cos(a), math.sin(a), 0)), h, 0.025, 0.12, hsv(hue, 0.6, 0.2), hsv(hue, 0.5, 0.5), segs=2)
+        top = base + Vector((math.cos(a), math.sin(a), 0)) * h * 0.12 + Vector((0, 0, h * 0.99))
+        pr = rnd.uniform(0.06, 0.1)
+        centre = fl.vert(top + Vector((0, 0, 0.02)), (0.95, 0.85, 0.35))
+        ring = []
+        for p in range(10):
+            pa = p * math.pi / 5 + a
+            r = pr if p % 2 == 0 else pr * 0.4
+            ring.append(fl.vert(top + Vector((math.cos(pa) * r, math.sin(pa) * r, 0.015 if p % 2 else -0.01)), (0.9, 0.9, 0.95) if p % 2 == 0 else (0.7, 0.7, 0.8)))
+        for p in range(10):
+            fl.face([ring[p], ring[(p + 1) % 10], centre])
+    if tall:
+        # Seed heads: a few blades end in a slim spike.
+        for t in tips[: blades // 4]:
+            blade(g, t - Vector((0, 0, 0.18)), Vector((1, 0, 0)), 0.32, 0.045, 0.05, hsv(hue - 0.06, 0.45, 0.55), hsv(hue - 0.08, 0.4, 0.8), segs=1)
+    g.to_object(name + "_grass", material("tree_grass", rough=0.9, two_sided=True), root)
+    if flowers:
+        fl.to_object(name + "_flowers", material("tree_flower", rough=0.8, two_sided=True), root)
+    else:
+        fl.bm.free()
+    return root
+
+
+def fern(name, seed=1, fronds=8, length=1.2, parent=None):
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    m = Mesh()
+    phase = rnd.uniform(0, 6.28)
+    for k in range(fronds):
+        a = phase + 6.28 * k / fronds + rnd.uniform(-0.2, 0.2)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        L = length * rnd.uniform(0.75, 1.1)
+        frond(m, Vector((0, 0, 0.02)), out, L, rnd.uniform(0.9, 1.3), rnd.uniform(0.9, 1.2), GREEN_HUE + 0.03, 0.6, n=10, width_k=0.18)
+    m.to_object(name + "_fronds", material("tree_frond", rough=0.8, two_sided=True), root)
+    return root
+
+
+def reeds(name, seed=1, stems=26, height=2.0, spread=1.4, cattails=0, parent=None):
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    g, heads = Mesh(), Mesh()
+    hue = GREEN_HUE - 0.03
+    for k in range(stems):
+        a = rnd.uniform(0, 6.28)
+        rr = spread * 0.4 * math.sqrt(rnd.random())
+        base = Vector((math.cos(a) * rr, math.sin(a) * rr, -0.05))
+        out = Vector((math.cos(a), math.sin(a), 0))
+        blade(g, base, out, height * rnd.uniform(0.6, 1.0), 0.05, rnd.uniform(0.05, 0.25), hsv(hue, 0.55, 0.18), hsv(hue - 0.03, 0.5, 0.7), segs=3)
+    for k in range(cattails):
+        a = rnd.uniform(0, 6.28)
+        rr = spread * 0.3 * math.sqrt(rnd.random())
+        base = Vector((math.cos(a) * rr, math.sin(a) * rr, -0.05))
+        h = height * rnd.uniform(1.0, 1.3)
+        top = base + Vector((rnd.uniform(-0.1, 0.1), rnd.uniform(-0.1, 0.1), h))
+        tube(g, [base, top], [0.015, 0.01], 3, lambda hh, aa, i: hsv(hue, 0.5, 0.25 + 0.3 * hh), cap_top=False)
+        mid = top - Vector((0, 0, 0.22))
+        tube(heads, [mid - Vector((0, 0, 0.18)), mid, top - Vector((0, 0, 0.08))], [0.045, 0.055, 0.035], 6,
+             lambda hh, aa, i: tuple(c * (0.6 + 0.4 * hh) for c in (0.42, 0.28, 0.16)), cap_top=True)
+    g.to_object(name + "_grass", material("tree_grass", rough=0.9, two_sided=True), root)
+    if cattails:
+        heads.to_object(name + "_heads", material("tree_bark_cattail"), root)
+    else:
+        heads.bm.free()
+    return root
+
+
+def lilypads(name, seed=1, pads=3, flower=True, parent=None):
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    m, fl = Mesh(), Mesh()
+    for k in range(pads):
+        a = rnd.uniform(0, 6.28)
+        c = Vector((math.cos(a), math.sin(a), 0)) * (0.0 if k == 0 else rnd.uniform(0.35, 0.6))
+        r = rnd.uniform(0.22, 0.38)
+        notch = rnd.uniform(0, 6.28)
+        centre = m.vert(c + Vector((0, 0, 0.01)), hsv(GREEN_HUE, 0.55, 0.4))
+        ring = []
+        segs = 12
+        for s_i in range(segs + 1):
+            sa = notch + 0.35 + (6.28 - 0.7) * s_i / segs
+            rr = r * (1 + 0.05 * math.sin(s_i * 2.3))
+            ring.append(m.vert(c + Vector((math.cos(sa) * rr, math.sin(sa) * rr, 0.025)), hsv(GREEN_HUE + 0.02, 0.6, 0.55)))
+        for s_i in range(segs):
+            m.face([ring[s_i], ring[s_i + 1], centre])
+        if flower and k == 0:
+            top = c + Vector((0, 0, 0.04))
+            for p in range(8):
+                pa = p * 6.28 / 8
+                b1 = fl.vert(top + Vector((math.cos(pa) * 0.04, math.sin(pa) * 0.04, 0)), (0.85, 0.82, 0.9))
+                b2 = fl.vert(top + Vector((math.cos(pa + 0.4) * 0.04, math.sin(pa + 0.4) * 0.04, 0)), (0.85, 0.82, 0.9))
+                tip = fl.vert(top + Vector((math.cos(pa + 0.2) * 0.12, math.sin(pa + 0.2) * 0.12, 0.09)), (1.0, 1.0, 1.0))
+                fl.face([b1, b2, tip])
+    m.to_object(name + "_pads", material("tree_leaf_pad", rough=0.6), root)
+    if flower:
+        fl.to_object(name + "_flowers", material("tree_flower", rough=0.8, two_sided=True), root)
+    else:
+        fl.bm.free()
+    return root
+
+
+# ---------------------------------------------------------------- mushrooms and cactus (baked colours)
+
+def mushrooms(name, seed=1, count=5, cap_rgb=(0.55, 0.3, 0.18), size=1.0, parent=None):
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    stem, cap = Mesh(), Mesh()
+    for k in range(count):
+        a = rnd.uniform(0, 6.28)
+        rr = 0.0 if k == 0 else rnd.uniform(0.15, 0.45) * size
+        base = Vector((math.cos(a) * rr, math.sin(a) * rr, -0.02))
+        h = size * (0.55 if k == 0 else rnd.uniform(0.18, 0.4))
+        sr = h * 0.13
+        top = base + Vector((rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05), h))
+        tube(stem, [base, base.lerp(top, 0.5), top], [sr * 1.3, sr, sr * 0.9], 6,
+             lambda hh, aa, i: tuple(c * (0.55 + 0.4 * hh) for c in (0.88, 0.84, 0.74)), cap_top=False)
+        cr, ch = h * rnd.uniform(0.45, 0.6), h * rnd.uniform(0.3, 0.42)
+        prof = [(cr * 0.55, -ch * 0.15, 0.25), (cr, 0.0, 0.45), (cr * 0.85, ch * 0.55, 0.8), (cr * 0.45, ch * 0.92, 1.0)]
+        rings = []
+        for pr, pz, lv in prof:
+            ring = []
+            for s_i in range(8):
+                sa = 6.28 * s_i / 8
+                ring.append(cap.vert(top + Vector((math.cos(sa) * pr, math.sin(sa) * pr, pz)), tuple(c * lv for c in cap_rgb)))
+            rings.append(ring)
+        for j in range(len(rings) - 1):
+            for s_i in range(8):
+                s2 = (s_i + 1) % 8
+                cap.face([rings[j][s_i], rings[j][s2], rings[j + 1][s2], rings[j + 1][s_i]])
+        cap.face(rings[-1])
+        cap.face(list(reversed(rings[0])))
+    stem.to_object(name + "_stem", material("tree_stem"), root)
+    cap.to_object(name + "_cap", material("tree_cap"), root)
+    return root
+
+
+def cactus(name, seed=1, height=2.8, arms=2, parent=None):
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    m = Mesh()
+    r = height * 0.075
+    rib = lambda a, i: 1.0 + 0.13 * math.cos(8 * a)
+    col = lambda h, a, i: hsv(0.3, 0.5, (0.32 + 0.3 * h) * (0.75 + 0.25 * math.cos(8 * a * 6.28)))
+    n = 6
+    pts = [Vector((0, 0, -0.05 + height * i / n)) for i in range(n + 1)]
+    radii = [r] * n + [r * 0.6]
+    tube(m, pts + [Vector((0, 0, height + r * 0.2))], radii + [r * 0.15], 16, col, flare=rib, cap_top=True)
+    for k in range(arms):
+        a = rnd.uniform(0, 6.28) if k == 0 else a + math.pi + rnd.uniform(-0.6, 0.6)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        z = height * rnd.uniform(0.35, 0.55)
+        ar = r * 0.7
+        s0 = Vector((0, 0, z)) + out * r * 0.5
+        elbow = s0 + out * height * 0.18
+        up = elbow + Vector((0, 0, height * rnd.uniform(0.22, 0.32)))
+        apts = bezier(s0, elbow, elbow, up, 5) + [up + Vector((0, 0, ar * 0.25))]
+        tube(m, apts, [ar] * 5 + [ar * 0.6, ar * 0.15], 12, col, flare=rib, cap_top=True)
+    m.to_object(name + "_body", material("tree_cactus"), root)
+    return root
+
+
 # ---------------------------------------------------------------- variants
 
 VARIANTS = {
@@ -381,12 +798,44 @@ VARIANTS = {
     "palm_a": lambda p: palm_tree("palm_a", seed=2, height=7.0, bend=1.6, fronds=8, parent=p),
     "palm_b": lambda p: palm_tree("palm_b", seed=5, height=8.5, bend=2.6, fronds=9, frond_len=3.5, parent=p),
     "palm_short": lambda p: palm_tree("palm_short", seed=9, height=4.5, bend=0.6, fronds=7, frond_len=2.6, leaf_hue=0.22, parent=p),
+    "broadleaf_a": lambda p: broad_tree("broadleaf_a", seed=4, height=9.0, crown_w=2.4, parent=p),
+    "broadleaf_b": lambda p: broad_tree("broadleaf_b", seed=8, height=7.5, crown_w=2.8, parent=p),
+    "broadleaf_c": lambda p: broad_tree("broadleaf_c", seed=15, height=10.5, crown_w=2.2, parent=p),
+    "pine_a": lambda p: pine_tree("pine_a", seed=3, height=9.0, width=2.3, tiers=6, parent=p),
+    "pine_b": lambda p: pine_tree("pine_b", seed=7, height=11.0, width=2.6, tiers=7, parent=p),
+    "pine_small": lambda p: pine_tree("pine_small", seed=12, height=4.0, width=1.4, tiers=4, parent=p),
+    "acacia_a": lambda p: ashen_tree("acacia_a", seed=6, height=7.0, spread=4.0, limbs=3, leaf_hue=0.27, leaf_sat=0.5, trunk_k=0.04,
+                                    buttress=0.3, clump_z=0.55, strands=False, bark_rgb=(0.42, 0.34, 0.26), leaf_mat="tree_leaf_acacia", parent=p),
+    "acacia_b": lambda p: ashen_tree("acacia_b", seed=19, height=8.5, spread=4.6, limbs=4, leaf_hue=0.25, leaf_sat=0.5, trunk_k=0.035,
+                                    buttress=0.3, clump_z=0.5, strands=False, bark_rgb=(0.42, 0.34, 0.26), leaf_mat="tree_leaf_acacia", parent=p),
+    "dead_tree_a": lambda p: dead_tree("dead_tree_a", seed=5, height=7.5, parent=p),
+    "dead_tree_b": lambda p: dead_tree("dead_tree_b", seed=13, height=6.0, parent=p),
+    "thorns_a": lambda p: thorn_bush("thorns_a", seed=2, size=3.6, parent=p),
+    "thorns_b": lambda p: thorn_bush("thorns_b", seed=9, size=2.8, parent=p),
+    "bush_a": lambda p: bush("bush_a", seed=1, width=2.6, height=1.7, parent=p),
+    "bush_b": lambda p: bush("bush_b", seed=6, width=1.8, height=1.3, parent=p),
+    "bush_small": lambda p: bush("bush_small", seed=11, width=1.1, height=0.8, parent=p),
+    "grass_short": lambda p: grass("grass_short", seed=1, blades=16, height=0.5, spread=1.2, parent=p),
+    "grass_medium": lambda p: grass("grass_medium", seed=4, blades=22, height=1.0, spread=1.6, parent=p),
+    "grass_tall": lambda p: grass("grass_tall", seed=7, blades=26, height=1.8, spread=1.4, tall=True, parent=p),
+    "flowers_a": lambda p: grass("flowers_a", seed=3, blades=10, height=0.6, spread=0.9, flowers=6, parent=p),
+    "flowers_b": lambda p: grass("flowers_b", seed=8, blades=8, height=0.8, spread=1.1, flowers=9, parent=p),
+    "fern_a": lambda p: fern("fern_a", seed=2, fronds=8, length=1.3, parent=p),
+    "fern_b": lambda p: fern("fern_b", seed=5, fronds=10, length=0.9, parent=p),
+    "reeds": lambda p: reeds("reeds", seed=3, stems=26, height=2.0, parent=p),
+    "cattails": lambda p: reeds("cattails", seed=6, stems=18, height=2.2, cattails=7, parent=p),
+    "lilypads_a": lambda p: lilypads("lilypads_a", seed=1, pads=3, flower=True, parent=p),
+    "lilypads_b": lambda p: lilypads("lilypads_b", seed=4, pads=2, flower=False, parent=p),
+    "mushrooms_brown": lambda p: mushrooms("mushrooms_brown", seed=2, count=5, cap_rgb=(0.55, 0.32, 0.2), size=1.6, parent=p),
+    "mushrooms_violet": lambda p: mushrooms("mushrooms_violet", seed=7, count=6, cap_rgb=(0.42, 0.3, 0.62), size=1.4, parent=p),
+    "cactus_a": lambda p: cactus("cactus_a", seed=2, height=2.8, arms=2, parent=p),
+    "cactus_b": lambda p: cactus("cactus_b", seed=5, height=2.2, arms=1, parent=p),
 }
 
 
 def clear_previous():
     for ob in list(bpy.data.objects):
-        if ob.name.split("_")[0] in ("ashen", "palm") or ob.name == "TREES":
+        if any(ob.name == k or ob.name.startswith(k + "_") for k in VARIANTS):
             bpy.data.objects.remove(ob, do_unlink=True)
     for me in list(bpy.data.meshes):
         if me.users == 0:

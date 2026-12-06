@@ -154,6 +154,7 @@ func _ready() -> void:
 	if _style == null:
 		return
 	_build_fall()
+	_set_water_rain()
 	_build_motes()
 	_apply()
 	play_weather_sound()
@@ -169,6 +170,15 @@ func _rebuild_weather() -> void:
 	_fall_offset = Vector3(0, FALL_HEIGHT * 0.6, 0)
 	_build_fall()
 	play_weather_sound()
+	_set_water_rain()
+
+## Rain rings on every water surface (river_water.gdshader).
+func _set_water_rain() -> void:
+	var rain := 1.0 if weather == Weather.STORM else (0.6 if weather == Weather.RAIN else 0.0)
+	RenderingServer.global_shader_parameter_set(&"water_rain", rain)
+
+func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set(&"water_rain", 0.0)
 
 ## The map's ambience with the weather's own layer on top.
 func ambience_spec(base: String) -> String:

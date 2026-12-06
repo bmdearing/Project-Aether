@@ -16,18 +16,19 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Brockarch.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Rockpillar0.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensSpires3.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrenstree0.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrenstree6.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrenstallgrass1.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrenstallgrass3.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/AcaciaTreeA.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/AcaciaTreeA.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/GrassTall.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/GrassTall.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensBones4.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Grass1.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/GrassShort.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensSpiressmall0.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensSpiressmall4.tscn" id="21"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensRocks2.tscn" id="22"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensRocks5.tscn" id="23"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Barrenstallgrass2.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/GrassTall.tscn" id="24"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/savanna.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "desert_plateau"
@@ -93,3 +94,4 @@ sun_color = Color(1, 0.88, 0.7, 1)
 fog_color = Color(0.72, 0.64, 0.52, 1)
 sun_energy = 3.1
 fog_density = 0.009
+flora_palette = ExtResource("flora_palette")

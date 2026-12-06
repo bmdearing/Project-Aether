@@ -17,15 +17,16 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Ruinedwall.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Ruinedchunk0.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensSpires0.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Cactus0.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Cactus3.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Cactus6.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/CactusA.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/CactusB.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/CactusA.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensBones0.tscn" id="18"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensRocks0.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensRocks4.tscn" id="20"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Barrenstallgrass0.tscn" id="21"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Barrensthorns5.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/GrassTall.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushA.tscn" id="22"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/savanna.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "desert_dunes"
@@ -78,3 +79,4 @@ room_light_energy = 0
 mounds_per_cell = Vector2i(1, 3)
 grid_options = Array[Vector2i]([Vector2i(4, 4), Vector2i(5, 4), Vector2i(5, 5)])
 field_shapes = Array[String](["rect", "blob", "ring", "l"])
+flora_palette = ExtResource("flora_palette")

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/doodads/grove/palm_short.glb" id="1"]
+
+[node name="PalmTreeShort" instance=ExtResource("1")]
+metadata/trunk_radius = 0.28

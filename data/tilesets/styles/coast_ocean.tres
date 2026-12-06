@@ -11,14 +11,14 @@
 [ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_dirt_normal.dds" id="9"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/ruins/ground/ruins_dirt_orm.dds" id="10"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Coralarch0.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Ruinstree0.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Ruinstree3.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Ruinstree6.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Ruinstree9.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PalmTreeA.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PalmTreeB.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PalmTreeShort.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PalmTreeA.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Rowboatdestroyed.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Battleshipdestroyed.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Floatingplank0.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsShrub2.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushSmall.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsShells0.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsShells3.tscn" id="21"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/RuinsShells6.tscn" id="22"]
@@ -37,6 +37,7 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Seaweed02.tscn" id="35"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Seaweed04.tscn" id="36"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/tropical.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "coast_ocean"
@@ -85,3 +86,4 @@ sun_energy = 3
 fog_density = 0.006
 shallow_water_color = Color(0.22, 0.6, 0.58, 0.55)
 deep_water_color = Color(0.04, 0.22, 0.32, 0.9)
+flora_palette = ExtResource("flora_palette")

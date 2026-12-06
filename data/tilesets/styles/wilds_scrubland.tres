@@ -11,14 +11,14 @@
 [ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_rock_normal.dds" id="9"]
 [ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_rock_orm.dds" id="10"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Brockarch.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrensthorns2.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrensthorns7.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/Barrensthorns5.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensTreedoodad0.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensTreedoodad4.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensTreedoodad8.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrenstallgrass1.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Grass3.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushA.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushB.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushA.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/DeadTreeA.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/DeadTreeB.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/DeadTreeA.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/GrassTall.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/GrassShort.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/Barrensfissure0.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensBones4.tscn" id="21"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensRocks2.tscn" id="22"]
@@ -26,6 +26,7 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/wilds/BarrensRocks9.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/desert/BarrensSpiressmall4.tscn" id="25"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/savanna.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "wilds_scrubland"
@@ -73,3 +74,4 @@ sun_color = Color(1, 0.9, 0.72, 1)
 fog_color = Color(0.7, 0.66, 0.56, 1)
 sun_energy = 3.2
 fog_density = 0.006
+flora_palette = ExtResource("flora_palette")

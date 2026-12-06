@@ -22,9 +22,10 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthRocks5.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/IceSnowrock0.tscn" id="21"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/IceSnowrock5.tscn" id="22"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthThorns0.tscn" id="23"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthThorns3.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushA.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushB.tscn" id="24"]
 
+[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/winter.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
 id = "snow_tundra"
@@ -69,3 +70,4 @@ mounds_per_cell = Vector2i(2, 4)
 mound_scale = 1.45
 grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 5), Vector2i(7, 4)])
 field_shapes = Array[String](["rect", "zigzag", "blob", "ring"])
+flora_palette = ExtResource("flora_palette")

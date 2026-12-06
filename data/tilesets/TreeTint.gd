@@ -1,11 +1,15 @@
 class_name TreeTint
 extends RefCounted
-## Recolours grove tree doodads with a TreePalette. Surfaces are matched by material
-## name: "leaf"/"frond" = foliage, "bark" = bark, "moss" = hanging strands (names come from build_trees.py).
+## Recolours grove flora doodads with a TreePalette. Only materials named "tree_*"
+## (build_trees.py) are touched, matched by part: leaf, frond, grass, flower, bark, moss.
+## Others (tree_cap, tree_stem, tree_cactus) keep their baked colours.
 ## Materials are cached per palette so every tree using it shares them and still batches.
 
 const SHADER := preload("res://shaders/tree_recolor.gdshader")
 const SHADER_2S := preload("res://shaders/tree_recolor_2s.gdshader")
+
+## Sway per part, metres per metre of height (grass moves most, trunks not at all).
+const SWAY := {"leaf": 0.006, "frond": 0.02, "grass": 0.06, "flower": 0.06, "moss": 0.012}
 
 static var _cache := {}
 
@@ -34,11 +38,17 @@ static func clear(root: Node) -> void:
 
 static func material_for(palette: TreePalette, source_name: String) -> ShaderMaterial:
 	var name := source_name.to_lower()
+	if not name.begins_with("tree_"):
+		return null
 	var part := ""
 	if name.contains("moss"):
 		part = "moss"
 	elif name.contains("frond"):
 		part = "frond"
+	elif name.contains("grass"):
+		part = "grass"
+	elif name.contains("flower"):
+		part = "flower"
 	elif name.contains("leaf"):
 		part = "leaf"
 	elif name.contains("bark"):
@@ -49,8 +59,14 @@ static func material_for(palette: TreePalette, source_name: String) -> ShaderMat
 	if _cache.has(key):
 		return _cache[key]
 	var mat := ShaderMaterial.new()
-	mat.shader = SHADER_2S if part == "frond" else SHADER
-	if part == "moss":
+	mat.shader = SHADER_2S if part in ["frond", "grass", "flower"] else SHADER
+	mat.set_shader_parameter("sway", SWAY.get(part, 0.0) * palette.wind)
+	if part == "flower":
+		var f := palette.flower_color
+		_set_ramp(mat, f.darkened(0.6), f.darkened(0.15), f.lightened(0.25), 0.9)
+		mat.set_shader_parameter("accent_amount", 0.0)
+		mat.set_shader_parameter("rim", 0.0)
+	elif part == "moss":
 		_set_ramp(mat, palette.moss_shadow, palette.moss_shadow.lerp(palette.moss_light, 0.5), palette.moss_light, 0.32)
 		mat.set_shader_parameter("accent_amount", 0.0)
 		mat.set_shader_parameter("rim", 0.0)

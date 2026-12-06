@@ -157,7 +157,7 @@ func place_loose(position: Vector3, scene: PackedScene) -> bool:
 	var tree := _is_tree(node)
 	var trunk_room := TRUNK_FOOTPRINT + 2.0 * (_trunk_radius(node) - TRUNK_RADIUS)
 	var rect := Rect2(Vector2(position.x, position.z) - Vector2.ONE * trunk_room / 2.0, Vector2.ONE * trunk_room) if tree \
-			else _footprint(position, node.rotation.y, bounds, node.scale.x)
+			else _soft_core(node, _footprint(position, node.rotation.y, bounds, node.scale.x))
 	if _overlaps(rect):
 		node.queue_free()
 		return false
@@ -178,7 +178,7 @@ func place_at(position: Vector3, scene: PackedScene, yaw: float, prop_scale: flo
 	node.scale = Vector3.ONE * prop_scale
 	node.rotation.y = yaw
 	var bounds := _local_bounds(node)
-	var rect := _footprint(position, yaw, bounds, prop_scale)
+	var rect := _soft_core(node, _footprint(position, yaw, bounds, prop_scale))
 	if _overlaps(rect):
 		node.queue_free()
 		return null
@@ -208,6 +208,13 @@ func _on_bank(rect: Rect2) -> bool:
 	return false
 
 ## World XZ rectangle covering a prop's visible bounds at pos and yaw.
+## Soft plants (grass, ferns, reeds) claim only the middle of their spread:
+## neighbours and bank edges may overlap the outer tufts.
+func _soft_core(node: Node3D, rect: Rect2) -> Rect2:
+	if not node.get_meta(&"soft", false):
+		return rect
+	return Rect2(rect.get_center() - rect.size * 0.25, rect.size * 0.5)
+
 func _footprint(pos: Vector3, yaw: float, bounds: AABB, s: float) -> Rect2:
 	var rect := Rect2()
 	var first := true
@@ -247,6 +254,8 @@ func _along_vector(dir: Vector2i) -> Vector3:
 func _spawn(scene: PackedScene) -> Node3D:
 	var node := scene.instantiate() as Node3D
 	_parent.add_child(node)
+	if _tileset and _tileset.flora_palette:
+		TreeTint.apply(node, _tileset.flora_palette)
 	var size := _local_bounds(node).size * node.scale
 	DrawDistance.apply(node, DrawDistance.range_for_size(maxf(size.x, maxf(size.y, size.z))))
 	return node
@@ -266,7 +275,8 @@ func _local_bounds(node: Node3D) -> AABB:
 	return result
 
 func _add_collision(node: Node3D, bounds: AABB) -> void:
-	if bounds.size.y * node.scale.y < MIN_COLLISION_HEIGHT:
+	# Soft plants (grass, reeds, ferns) are walked through.
+	if bounds.size.y * node.scale.y < MIN_COLLISION_HEIGHT or node.get_meta(&"soft", false):
 		return
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
