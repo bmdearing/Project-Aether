@@ -19,6 +19,9 @@ const FOREARM_TWIST := 0.55
 const ELBOW_FOLLOW := 0.5
 ## How close to straight down (under the arm line) the elbow must stay (cosine).
 const ELBOW_DOWN := 0.85
+## How far (radians) the hand may roll around a round handle to line its wrist
+## up with the forearm.
+const HAND_ROLL_MAX := 1.3
 const SIDES := ["r", "l"]
 
 ## How the hand sits in a held item's grip space, per hold. "grip": the handle
@@ -158,28 +161,44 @@ func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, 
 
 	# Two-bone IK. An out-of-reach hand stretches the upper arm (mostly behind
 	# the camera) rather than leaving the hand short of the grip.
-	var sw := w - s
-	var dist := sw.length()
-	var dir := sw / maxf(dist, 0.0001)
-	var upper_len := maxf(a.len_upper, dist - a.len_lower * 0.97)
-	var stretch := upper_len / a.len_upper
-	dist = maxf(dist, absf(upper_len - a.len_lower) + 0.01)
-	var x := (upper_len * upper_len - a.len_lower * a.len_lower + dist * dist) / (2.0 * dist)
-	var h := sqrt(maxf(upper_len * upper_len - x * x, 0.0))
-	var bend := _flatten(pole_dir, dir, Vector3.DOWN)
-	# Lean the elbow toward where the hand's wrist points, so the forearm runs
-	# into the wrist instead of meeting it at an angle.
-	var reach := w + grip.basis.z.normalized() * a.len_lower - s
-	var follow := _flatten(reach, dir, bend)
-	bend = (bend * (1.0 - ELBOW_FOLLOW) + follow * ELBOW_FOLLOW)
-	bend = bend.normalized() if bend.length() > 0.001 else Vector3.DOWN
-	# The elbow always hangs below the arm line, never out to the side or up.
-	var down := _flatten(to_skel.basis * Vector3.DOWN, dir, bend)
-	for i in 6:
-		if bend.dot(down) >= ELBOW_DOWN:
+	var elbow := Vector3.ZERO
+	var dir := Vector3.ZERO
+	var bend := Vector3.DOWN
+	var stretch := 1.0
+	for pass_i in 2:
+		var sw := w - s
+		var dist := sw.length()
+		dir = sw / maxf(dist, 0.0001)
+		var upper_len := maxf(a.len_upper, dist - a.len_lower * 0.97)
+		stretch = upper_len / a.len_upper
+		dist = maxf(dist, absf(upper_len - a.len_lower) + 0.01)
+		var x := (upper_len * upper_len - a.len_lower * a.len_lower + dist * dist) / (2.0 * dist)
+		var h := sqrt(maxf(upper_len * upper_len - x * x, 0.0))
+		bend = _flatten(pole_dir, dir, Vector3.DOWN)
+		# Lean the elbow toward where the hand's wrist points, so the forearm runs
+		# into the wrist instead of meeting it at an angle.
+		var reach := w + grip.basis.z.normalized() * a.len_lower - s
+		var follow := _flatten(reach, dir, bend)
+		bend = (bend * (1.0 - ELBOW_FOLLOW) + follow * ELBOW_FOLLOW)
+		bend = bend.normalized() if bend.length() > 0.001 else Vector3.DOWN
+		# The elbow always hangs below the arm line, never out to the side or up.
+		var down := _flatten(to_skel.basis * Vector3.DOWN, dir, bend)
+		for i in 6:
+			if bend.dot(down) >= ELBOW_DOWN:
+				break
+			bend = (bend + down * 0.5).normalized()
+		elbow = s + dir * x + bend * h
+		if pass_i == 1 or hold != &"grip":
 			break
-		bend = (bend + down * 0.5).normalized()
-	var elbow := s + dir * x + bend * h
+		# A round handle lets the hand roll around it: turn the hand until its
+		# wrist points down the forearm instead of bending sideways off it.
+		var axis := grip.basis.y.normalized()
+		var want := _flatten(elbow - w, axis, grip.basis.z)
+		var now := _flatten(grip.basis.z, axis, want)
+		var roll := clampf(now.signed_angle_to(want, axis), -HAND_ROLL_MAX, HAND_ROLL_MAX)
+		grip.basis = Basis(axis, roll) * grip.basis
+		hand = grip * a.hand_in_grip
+		w = hand.origin
 
 	# Upper arm: aim at the elbow, its bend axis toward the wrist.
 	var d_up := (elbow - s).normalized()
