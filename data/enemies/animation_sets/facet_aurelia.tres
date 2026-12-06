@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AnimationSet" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/AnimationSet.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+idle = "Idle"
+walk = "Walk"
+run = "Walk"
+attack_light = "Sword_Attack"
+attack_heavy = "Sword_Attack"
+attack_special = "Spell_Simple_Shoot"
+hit_reaction = "Hit_Chest"
+stagger = "Hit_Chest"
+death = "Death01"
+ability_cast = "Spell_Simple_Shoot"

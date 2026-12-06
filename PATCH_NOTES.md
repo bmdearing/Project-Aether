@@ -7,6 +7,19 @@ there. Most recent first.
 
 ---
 
+## 2026-12-06 — Aurelia's own model (user)
+
+- **New model**: Aurelia no longer uses the Dread Jaina WC3 model. `facet_aurelia.glb` is built with the facet engine by `tools/blender/facet_bosses.py` (2,526 tris, one 512 px atlas). Look direction from the user: a dark-elven sorceress. She has blue skin, a black hood, tall red collar blades, black plate with gilt trim, red pauldrons, a red tabard and back flaps, armoured boots, and a black staff whose gilt claws hold a fire crystal.
+- **Elemental strands**: instead of spider legs, she has two Tyrael-style fans of glowing ribbons on her back, mixed frost, storm, fire and earth. They ripple and never flap:
+  - The `elemental_strands` shader runs a slow wave from each strand's root to its tip.
+  - The phase is different per strand, read from a baked second UV set.
+  - `StrandRipple.gd` on `FacetAureliaModel` puts the shader on every "*Strand*" mesh.
+- **Clips**: Sword_Attack for her staff melee, Spell_Simple_Shoot for her spells (`facet_aurelia` animation set).
+- **Size**: `body_height_override` is 1.85 and `body_radius_override` is 0.35, because the strands would otherwise widen her capsule. A `facet_boss` budget category allows her 2.6 m wingspan.
+- The old Dread Jaina files stay on disk, unreferenced.
+
+---
+
 ## 2026-12-03 — Gems, tierless mods, typed flat damage, corruption overhaul, Strongboxes, caves, jagged rocks, fog (user)
 
 **Fixes**

@@ -8,6 +8,7 @@
   "assets/models/weapons/halberd.glb": "weapon_2h",
   "assets/models/characters/facet_freehold_guard.glb": "facet_character_polearm",
   "assets/models/characters/facet_veil_guard.glb": "facet_character_polearm",
+  "assets/models/characters/facet_aurelia.glb": "facet_boss",
   "assets/models/characters/facet_maw_gape.glb": "facet_character_floating"
  },
  "paths": {
@@ -28,6 +29,7 @@
   "enemy_ual": {"max_tris": 45000, "max_materials": 14, "max_texture": 1024, "size_min": [0.4, 1.4, 0.2], "size_max": [2.4, 2.6, 1.2], "feet_at_origin": true, "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
   "facet_character": {"max_tris": 3000, "max_materials": 2, "max_texture": 512, "size_min": [0.4, 1.4, 0.2], "size_max": [2.4, 2.6, 1.6], "feet_at_origin": true, "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
   "facet_character_polearm": {"max_tris": 3000, "max_materials": 2, "max_texture": 512, "size_min": [0.4, 1.4, 0.2], "size_max": [2.4, 2.6, 2.2], "feet_at_origin": true, "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
+  "facet_boss": {"max_tris": 3000, "max_materials": 2, "max_texture": 512, "size_min": [0.4, 1.4, 0.2], "size_max": [3.0, 2.6, 2.2], "feet_at_origin": true, "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
   "facet_character_floating": {"max_tris": 3000, "max_materials": 2, "max_texture": 512, "size_min": [0.4, 1.2, 0.2], "size_max": [2.4, 2.6, 1.6], "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
   "facet_quadruped": {"max_tris": 2000, "max_materials": 2, "max_texture": 512, "size_min": [0.2, 0.4, 0.6], "size_max": [1.2, 2.0, 3.0], "feet_at_origin": true, "skeleton": "quad", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
   "doodad_flora": {"max_tris": 5000, "max_materials": 4, "max_texture": 512, "size_min": [0.2, 0.005, 0.2], "size_max": [16.0, 16.0, 16.0], "no_animations": true},

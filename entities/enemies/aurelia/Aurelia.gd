@@ -1,7 +1,8 @@
 extends PinnacleBoss
 class_name Aurelia
-## Aurelia, the final boss (model: Dread Jaina by Retera, Hive Workshop, in
-## the Queen of Suffering's skin). Reached from the Reality Engine for now.
+## Aurelia, the final boss (model: facet_aurelia, built by tools/blender/facet_bosses.py;
+## her elemental strands ripple through shaders/elemental_strands). Reached
+## from the Reality Engine for now.
 ## Fought in the AureliaArena.
 ##
 ## Her kit:

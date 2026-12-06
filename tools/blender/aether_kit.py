@@ -76,15 +76,22 @@ MATERIALS.update({
     "veil_cloth": ((0.17, 0.2, 0.28), 0.9, 0.0),
     "veil_glow": ((0.62, 0.82, 0.95), 0.3, 0.0),
     "porcelain": ((0.88, 0.86, 0.82), 0.35, 0.0),
+    # Aurelia
+    "skin_azure": ((0.36, 0.55, 0.85), 0.55, 0.0),
+    "crimson_silk": ((0.62, 0.06, 0.07), 0.6, 0.0),
+    "crimson_plate": ((0.55, 0.07, 0.06), 0.35, 0.7),
+    "cloth_black": ((0.07, 0.06, 0.09), 0.8, 0.0),
+    "ember": ((1.0, 0.5, 0.14), 0.4, 0.0),
+    "frost_ice": ((0.72, 0.9, 1.0), 0.15, 0.0),
 })
 GLOWING = ("aether_crystal", "eye_glow")
 
 # Edge/cavity response per material family: (edge brighten, cavity darken, grime).
 WEAR = {"metal": (0.25, 0.55, 0.22), "cloth": (0.06, 0.45, 0.3), "leather": (0.14, 0.45, 0.26),
         "organic": (0.05, 0.35, 0.2), "glow": (0.0, 0.0, 0.0)}
-METALS = {"steel", "darksteel", "brass", "gunmetal", "tarnished", "iron", "blackened", "gilt"}
+METALS = {"steel", "darksteel", "brass", "gunmetal", "tarnished", "iron", "blackened", "gilt", "crimson_plate"}
 LEATHERS = {"leather", "worn_leather", "boot_leather", "leather_tan"}
-ORGANIC = {"wood", "bone", "skin", "skin_hollowed", "hair_dark", "hair_brown", "hair_auburn"}
+ORGANIC = {"wood", "bone", "skin", "skin_hollowed", "hair_dark", "hair_brown", "hair_auburn", "skin_azure"}
 
 
 def _linear(c):
