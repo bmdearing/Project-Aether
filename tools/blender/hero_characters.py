@@ -654,20 +654,33 @@ def proc_material(name):
     return m
 
 
-def bake_gear(hero, objs, name, size=1024, samples=24):
+def bake_gear(hero, objs, name, size=1024, samples=24, keep_textured=False):
     """Bake every gear material on objs into one atlas: colour, metal/rough (glTF layout: G rough,
-    B metal) and normal. Faces whose material is not in SURFACES keep it (gems). New UVs."""
+    B metal) and normal. Faces whose material is not in SURFACES keep it (gems). New UVs.
+    keep_textured: image-textured materials (the body skin) are baked in too, sampled through
+    their old UVs, and replaced by the atlas."""
     sc = bpy.context.scene
     for o in objs:
         me = o.data
-        while me.uv_layers:
-            me.uv_layers.remove(me.uv_layers[0])
-        me.uv_layers.new(name="UVMap")
+        if keep_textured and me.uv_layers:
+            for extra in list(me.uv_layers)[1:]:
+                me.uv_layers.remove(extra)
+            src = me.uv_layers[0]
+            src.name = "_src"
+            src.active_render = True
+            me.uv_layers.new(name="UVMap")
+            me.uv_layers.active = me.uv_layers["UVMap"]
+        else:
+            while me.uv_layers:
+                me.uv_layers.remove(me.uv_layers[0])
+            me.uv_layers.new(name="UVMap")
         for i, m in enumerate(me.materials):
             if m and m.name in SURFACES:
                 me.materials[i] = proc_material(m.name)
+    bpy.context.view_layer.update()
     for ob in bpy.context.view_layer.objects:
-        ob.select_set(False)
+        if ob:
+            ob.select_set(False)
     for o in objs:
         o.hide_set(False)
         o.select_set(True)
@@ -783,8 +796,11 @@ def bake_gear(hero, objs, name, size=1024, samples=24):
     for o in objs:
         me = o.data
         for i, m in enumerate(me.materials):
-            if m and m.name in SURFACES:
+            if m and (m.name in SURFACES or keep_textured):
                 me.materials[i] = gm
+        if "_src" in me.uv_layers:
+            me.uv_layers.remove(me.uv_layers["_src"])
+            me.uv_layers["UVMap"].active_render = True
         # collapse duplicate slots
         uniq = []
         remap = []
@@ -1283,8 +1299,9 @@ def aurelia():
     hair = h.attach(os.path.join(DATA, "hair", "Hair_Long.gltf"), "Hair")
     tinted_hair(hair, (0.07, 0.05, 0.1), "hero_aurelia_hair")
 
-    # tabard: a crimson panel hanging in front from the belt, longer split flaps behind
-    def panel(name, xs, top, length, front, flare, rows=6):
+    # WoW-style tabard skirt: matching crimson panels front and back from the belt to the knee
+    # (the chest band and emblem are painted onto the torso by lowpoly_bake.py)
+    def panel(name, xs, top, length, front, flare, rows=6, split=True):
         b = Builder()
         grid = []
         for r in range(rows + 1):
@@ -1304,7 +1321,7 @@ def aurelia():
             grid.append(row)
         for r in range(rows):
             for c in range(len(xs) - 1):
-                if not front and c == (len(xs) - 1) // 2 and r >= rows // 2:
+                if split and not front and c == (len(xs) - 1) // 2 and r >= rows // 2:
                     continue  # the split between the back flaps
                 q = (grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c])
                 b.f(q if front else tuple(reversed(q)))
@@ -1314,7 +1331,7 @@ def aurelia():
         return b.object(h, name, ["hero_crimson_silk", "hero_gilt"])
 
     panel("Tabard", [-0.09, -0.045, 0.0, 0.045, 0.09], hip_z + 0.0, 0.46, True, 0.12)
-    panel("Flaps", [-0.17, -0.11, -0.05, 0.0, 0.05, 0.11, 0.17], hip_z + 0.0, 0.6, False, 0.4)
+    panel("Flaps", [-0.09, -0.045, 0.0, 0.045, 0.09], hip_z + 0.0, 0.46, False, 0.12, split=False)
 
     # collar blades rising behind the hood
     b = Builder()

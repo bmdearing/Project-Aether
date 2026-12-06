@@ -9,6 +9,7 @@
   "assets/models/characters/facet_freehold_guard.glb": "facet_character_polearm",
   "assets/models/characters/facet_veil_guard.glb": "facet_character_polearm",
   "assets/models/characters/facet_aurelia.glb": "facet_boss",
+  "assets/models/characters/low_aurelia.glb": "facet_boss",
   "assets/models/characters/facet_maw_gape.glb": "facet_character_floating",
   "assets/models/characters/facet_hollowed_lurcher.glb": "facet_character_wide"
  },
