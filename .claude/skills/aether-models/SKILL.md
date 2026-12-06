@@ -45,7 +45,22 @@ Models are built procedurally in Blender (through the Blender MCP) from Python s
 - **Body variants**: `ch.body(mat, keep=...)` copies the mannequin skin; drop hidden faces with `keep`. `emaciate()` is an example of a per-bone reshape.
 - **Clips**: `ch.export(path, clips)` with UAL names. In Godot, a `_Loop` suffix is dropped (Idle_Loop becomes `Idle`). Available: Idle_Loop, Walk_Loop, Walk_Formal_Loop, Jog_Fwd_Loop, Sprint_Loop, Sword_Idle, Sword_Attack, Punch_Jab, Punch_Cross, Hit_Chest, Hit_Head, Death01, Spell_Simple_*, Pistol_*, Roll and more (`bpy.data.actions`).
 
-## Facet humanoids (WC3-style characters, 2026-12-04)
+## Hero characters (the standard for humanoids, 2026-12-06)
+Named humanoids are built on an artist body, not generated geometry. `tools/blender/hero_characters.py` uses the Quaternius Universal Base Characters (CC0, `tools/blender/data/ubc/`): Superhero_Female and Superhero_Male, about 14k tris, on the same 65-bone skeleton as UAL, plus rigged hair, beard and brows in `hair/`. Run it in Blender with `BUILD = ['key']`, `EXPORT`, `REVIEW_DIR`, `REVIEW_TAG` and `BAKE` globals. Output is `assets/models/characters/hero_<key>.glb` (budget category `hero_character`: 45k tris, 14 materials, 1024 px; materials prefixed `hero_`). `aurelia()` is the template.
+- **Body**: `Hero(name, "Superhero_Female")`. Call `h.bvh()` first, because surface queries break after body faces are dropped. `recolour_skin(h, tint)` recolours the skin by luminance × tint.
+- **Hair and headwear**: `h.attach(DATA/hair/<style>.gltf, "Hair")` + `tinted_hair(ob, colour, name)`. Don't model hoods or cowls from the body: every attempt was rejected.
+- **Fitted gear** (cuirass, belt, leggings, greaves, vambraces, gloves): `shell(h, name, pick, offset, mat, trim=, cuts=, simplify=)` copies body faces by a bone-weight predicate and offsets them along their normals, so weights carry over.
+  - `cuts` are bisect planes (neckline, armholes, hem); `trim` adds a raised gilt band on open edges.
+  - `simplify` smooths the shell away from the body (BVH hold-off), so plate doesn't follow every muscle and toe.
+  - Then call `drop_body_faces` for skin hidden under the gear.
+  - Don't solidify: it spikes. Surfaces are single-sided.
+- **Free parts** (pauldron and knee caps, tabard and flap panels, blades, the staff, wing ribbons): `Builder` with explicit weights. Panels hang at a small offset from the legs, with a fallback for rays that pass between the legs.
+- **Textures**: `bake_gear(h, parts, name)` gives every gear part a `SURFACES` procedural material, Smart-UV-projects them together and bakes one 1024 atlas (colour and metal through an emission bake, then roughness and normal). Flat palette colours were rejected as "too shiny, no textures".
+- **Held weapons**: `grip_rest_matrix` places the weapon in the posed Idle_Loop hand and carries it back to rest.
+- **Glow ribbons** (Aurelia's wings): `strands()` + `ripple_uv()`, played in game by `StrandRipple.gd` and the additive `elemental_strands.gdshader`.
+- **Wiring**: `<Name>Model.tscn` with the glb + HumanoidAnimTree. No post-import script is needed, because there are no vertex-colour materials.
+
+## Facet humanoids (WC3-style characters, 2026-12-04; superseded for named characters by Hero characters)
 `tools/blender/facet_kit.py` builds slider-driven humanoids on the UAL rig (`Figure(name, sliders).build().dress(rules).realise()`, `report()` for topology/weights/joint area). `facet_gear.py` (auto-loaded) adds `armour()` pieces from `body_patch`, `dome`, `cuff`, `panel`. This reverses the 2026-11-07 "no code-built characters" ruling for this engine only: the user asked for it, for player character creation and NPCs.
 
 What classic WC3 actually does (measured from footman, paladin, Jaina and their portraits, pulled from the local install):
