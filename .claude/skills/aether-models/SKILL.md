@@ -71,6 +71,9 @@ The user wants characters at the stylized WC3 budget (`facet_character` / `facet
 - **Hair**: never decimate card hair (it shreds). `hair_shell` casts rays inward from a sphere round the head, keeps hits that reach hair before skin, smooths the radius and builds one shell (Aurelia: 101 tris), and the strands come back in the bake.
 - Weak so far: the face lost the hero's fine shading at 512 px.
 
+## Retargeting clips onto UAL characters (2026-12-06)
+`tools/blender/retarget_clips.py` bakes another rig's clips onto a UAL rig in Blender (same method as `mdx_retarget.js`: world-space rotation change from each idle's first frame). `JAINA_MAP` maps the Reforged human rig (body, legs, fingers). For MDX-pipeline glbs pass `HIP` (height ratio) and `YAW` (WC3 models face +X: -pi/2), because their pose positions carry no pivots. Tested with DreadLordJaina's 8 clips on low Aurelia: poses carry over; the ready stance over-turns (~90 deg vs ~50), the staff follows the source grip, and Death drifts out of frame. Blizzard clips are IP: test or reference only, never exported into game assets.
+
 ## Facet humanoids (WC3-style characters, 2026-12-04; superseded for named characters by Hero characters)
 `tools/blender/facet_kit.py` builds slider-driven humanoids on the UAL rig (`Figure(name, sliders).build().dress(rules).realise()`, `report()` for topology/weights/joint area). `facet_gear.py` (auto-loaded) adds `armour()` pieces from `body_patch`, `dome`, `cuff`, `panel`. This reverses the 2026-11-07 "no code-built characters" ruling for this engine only: the user asked for it, for player character creation and NPCs.
 
