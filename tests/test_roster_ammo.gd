@@ -17,9 +17,10 @@ const UNIT_IDS := [
 	"directorate_legionary", "directorate_pikeman", "directorate_duelist", "directorate_captain",
 	"directorate_justicar", "unchartered_turncloak", "synod_arcanist", "legion_dread_matron", "synod_frost_adept",
 	"unchartered_sea_dog", "veilborne_satyr_heretic", "synod_gilded_sentinel",
-	"directorate_soldier", "freehold_guard", "unchartered_bandit", "hollowed_unmade", "aetherial_shardling",
+	"directorate_soldier", "freehold_guard", "unchartered_bandit", "hollowed_unmade", "hollowed_remnant", "hollowed_lurcher", "hollowed_hush", "aetherial_shardling",
 	"dire_wolf", "bristleback_boar", "maw_hound", "crystal_wolf", "aether_touched_bandit", "maw_gape",
 	"veilborne_chorister", "maw_touched_soldier", "veil_touched_guard",
+	"orc_runt", "orc_grunt", "orc_blade_dancer", "orc_archer", "clockwork_tripod",
 ]
 const UNIT_SCENES := ["res://entities/enemies/units/MeleeUnit.tscn", "res://entities/enemies/units/RangedUnit.tscn"]
 const MAP_RUNS := 20

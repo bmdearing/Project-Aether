@@ -24,6 +24,7 @@ const BY_FACTION := {
 	"beasts": BEAST,
 	"maw": AETHERIAL,
 	"aether_touched": AETHERIAL,
+	"orcs": HUMANOID,
 }
 
 static func of(definition: EnemyDefinition) -> String:
