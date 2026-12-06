@@ -1,6 +1,7 @@
 {
  "_doc": "Hard limits per model category, read by validate_glb.py. 'files' (exact) wins over 'paths' (prefix). Sizes are glTF/Godot axes in metres: x width, y up, z depth.",
  "files": {
+  "assets/models/viewmodel/fp_arms.glb": "viewmodel_arms",
   "assets/models/weapons/maul.glb": "weapon_2h",
   "assets/models/weapons/greataxe.glb": "weapon_2h",
   "assets/models/weapons/greatsword.glb": "weapon_2h",
@@ -40,6 +41,7 @@
   "construct": {"max_tris": 16000, "max_materials": 12, "max_texture": 1024, "size_min": [0.8, 1.2, 0.8], "size_max": [3.2, 3.0, 3.2], "feet_at_origin": true, "skeleton": "tripod", "required_animations": ["Idle_Loop", "Walk_Loop", "Run_Loop", "Shoot", "Hit", "Death01"]},
   "doodad_flora": {"max_tris": 5000, "max_materials": 4, "max_texture": 512, "size_min": [0.2, 0.005, 0.2], "size_max": [16.0, 16.0, 16.0], "no_animations": true},
   "hero_character": {"max_tris": 45000, "max_materials": 14, "max_texture": 1024, "size_min": [0.4, 1.4, 0.2], "size_max": [5.0, 3.2, 2.4], "feet_at_origin": true, "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
+  "viewmodel_arms": {"max_tris": 12000, "max_materials": 2, "max_texture": 2048, "size_max": [2.0, 1.8, 0.4], "skeleton": "ual", "required_animations": ["pose_grip", "pose_fist", "pose_trigger", "pose_cast", "pose_hook", "pose_relaxed"]},
   "npc": {"max_tris": 60000, "max_materials": 16, "max_texture": 1024, "size_min": [0.4, 1.4, 0.2], "size_max": [2.4, 2.6, 1.2], "feet_at_origin": true}
  },
  "skeletons": {

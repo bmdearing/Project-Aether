@@ -20,13 +20,15 @@ class_name PlayerArmRig
 
 enum Attack { LIGHT, HEAVY, CHARGED, FIRE }
 
-const SHOW_ARMS := true
-
 ## Sway pivots around a point near the hands, not the camera, so tilting the
 ## viewmodel doesn't swing it across the screen.
 const PIVOT := Vector3(0.12, -0.3, -0.45)
-const RIGHT_SHOULDER := Vector3(0.36, -0.5, 0.3)
-const LEFT_SHOULDER := Vector3(-0.36, -0.5, 0.3)
+## Upper-arm roots for the IK arms (camera space), and where the elbows point.
+const RIGHT_SHOULDER := Vector3(0.2, -0.27, 0.0)
+const LEFT_SHOULDER := Vector3(-0.2, -0.27, 0.0)
+const RIGHT_POLE := Vector3(0.7, -1.0, 0.25)
+## A hand with nothing to show drops out of view this far (camera space).
+const HAND_DROP := Vector3(0.0, -0.45, 0.2)
 const OFF_HIDDEN := Vector3(-0.3, -0.75, -0.3)
 
 ## Hand pose: position (camera space), tip direction, face direction.
@@ -359,10 +361,12 @@ var _main: Node3D
 var _grip: Node3D
 var _off: Node3D
 var _off_holder: Node3D
-var _right_hand: MeshInstance3D
-var _left_hand: MeshInstance3D
-var _right_arm: MeshInstance3D
-var _left_arm: MeshInstance3D
+## Markers at each hand's grip (glows hang off them); visible = the hand shows.
+var _right_hand: Node3D
+var _left_hand: Node3D
+var _arms: ViewmodelArms
+var _main_drop: float = 0.0
+var _off_drop: float = 1.0
 var _weapon_model: Node3D
 var _off_model: Node3D
 var _muzzle_flash: Node3D
@@ -413,6 +417,8 @@ var _cast_glow_t: float = 0.0
 const HAND_CAST_RELEASE := 0.35
 const HAND_WEAVE := Vector3(0.016, 0.012, 0.0)
 var _hand_cast_t: float = 0.0
+var _hand_cast_len: float = 1.0
+const HAND_CHARGE_SHADER := preload("res://shaders/spell_hand_charge.gdshader")
 var _hand_glows: Array[Node3D] = []
 var _bow_strings: Array[MeshInstance3D] = []
 var _arrow: Node3D
@@ -427,11 +433,11 @@ func _ready() -> void:
 	_grip = _node("Grip", _main)
 	_off = _node("Off", _sway)
 	_off_holder = _node("OffHolder", _off)
-	_right_hand = _make_hand(_grip)
-	_left_hand = _make_hand(_off)
-	if SHOW_ARMS:
-		_right_arm = _make_arm()
-		_left_arm = _make_arm()
+	_right_hand = _node("Hand", _grip)
+	_left_hand = _node("Hand", _off)
+	_arms = ViewmodelArms.new()
+	_arms.name = "Arms"
+	_sway.add_child(_arms)
 	_muzzle_flash = _make_muzzle_flash()
 	_cast_glow = _make_cast_glow()
 	var weapon_mesh := get_node_or_null("WeaponMesh") as MeshInstance3D
@@ -448,8 +454,8 @@ func _ready() -> void:
 	EventBus.ability_cast.connect(_on_ability_cast)
 	EventBus.cast_started.connect(_on_cast_started)
 	EventBus.cast_interrupted.connect(_on_cast_interrupted)
-	for hand in [_right_hand, _left_hand]:
-		_hand_glows.append(_make_hand_glow(hand))
+	for side in ["r", "l"]:
+		_hand_glows.append(_make_hand_glow(_arms.palm_anchor(side)))
 
 func _node(n: String, parent: Node3D) -> Node3D:
 	var node := Node3D.new()
@@ -861,15 +867,10 @@ func _process(delta: float) -> void:
 	_left_hand.visible = _off_mode != OffMode.GAUNTLET and (_off_mode != OffMode.HIDDEN or _off_track.active())
 	_off.visible = _off_mode != OffMode.HIDDEN or _off_track.active()
 
-	if SHOW_ARMS:
-		# Bows: the left arm holds the bow (main) and the right draws the string.
-		var bow := _family == &"bow"
-		_place_arm(_right_arm, _main, _right_hand.visible or _family == &"fist", LEFT_SHOULDER if bow else RIGHT_SHOULDER)
-		_place_arm(_left_arm, _off, _off.visible, RIGHT_SHOULDER if bow else LEFT_SHOULDER)
-
 	_update_bow(delta)
 	_update_trail(delta)
 	_update_hand_cast(delta)
+	_update_arms(delta)
 	_cast_glow_t = maxf(_cast_glow_t - delta, 0.0)
 	_cast_glow.visible = _cast_glow_t > 0.0
 	if _cast_glow.visible:
@@ -1007,67 +1008,62 @@ func _spring(delta: float) -> void:
 
 # --- hands, arms, effects ---
 
-func _make_hand(parent: Node3D) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = "Hand"
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.07, 0.08, 0.085)
-	mi.mesh = mesh
-	mi.material_override = _flat(Color(0.24, 0.16, 0.11), 0.8)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var knuckles := MeshInstance3D.new()
-	var km := BoxMesh.new()
-	km.size = Vector3(0.074, 0.07, 0.025)
-	knuckles.mesh = km
-	knuckles.position = Vector3(0, 0, -0.045)
-	knuckles.material_override = mi.material_override
-	mi.add_child(knuckles)
-	parent.add_child(mi)
-	return mi
+## Poses the IK arms on the hand nodes. Bows: the left arm holds the bow (main)
+## and the right draws the string.
+func _update_arms(delta: float) -> void:
+	var casting := _hand_cast_t > 0.0
+	var bow := _family == &"bow"
+	_main_drop = move_toward(_main_drop, 0.0 if _right_hand.visible or _family == &"fist" else 1.0, delta * 5.0)
+	_off_drop = move_toward(_off_drop, 0.0 if _off.visible else 1.0, delta * 5.0)
+	var main_fingers := &"grip"
+	if casting:
+		main_fingers = &"cast"
+	elif _weapon == null:
+		main_fingers = &"relaxed"
+	else:
+		main_fingers = _hand_shape(_family)
+	_solve_arm("l" if bow else "r", _main, _main_drop, _hold(_family), main_fingers, delta)
+	var off_hold := &"grip"
+	var off_fingers := &"relaxed"
+	match _off_mode:
+		OffMode.TWO_HAND:
+			off_hold = &"fore" if _family == &"pistol" or _family == &"rifle" else &"grip"
+			off_fingers = &"hook" if bow else &"grip"
+		OffMode.GAUNTLET:
+			off_hold = &"fist"
+			off_fingers = &"fist"
+		OffMode.DUAL:
+			off_hold = _hold(_off_family)
+			off_fingers = _hand_shape(_off_family)
+		OffMode.ITEM:
+			off_fingers = &"grip"
+	if casting and (_off_mode == OffMode.HIDDEN or _off_mode == OffMode.TWO_HAND):
+		off_fingers = &"cast"
+	_solve_arm("r" if bow else "l", _off, _off_drop, off_hold, off_fingers, delta)
 
-func _make_arm() -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.034
-	mesh.bottom_radius = 0.06
-	mesh.height = 1.0
-	mesh.radial_segments = 8
-	mesh.rings = 1
-	mi.mesh = mesh
-	mi.material_override = _flat(Color(0.2, 0.23, 0.3), 0.9)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var cuff := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.042
-	cm.bottom_radius = 0.045
-	cm.height = 0.05
-	cm.radial_segments = 8
-	cuff.mesh = cm
-	cuff.material_override = _flat(Color(0.3, 0.2, 0.13), 0.8)
-	cuff.name = "Cuff"
-	mi.add_child(cuff)
-	_sway.add_child(mi)
-	return mi
+func _hold(family: StringName) -> StringName:
+	match family:
+		&"pistol", &"rifle":
+			return &"gun"
+		&"fist":
+			return &"fist"
+	return &"grip"
 
-## Stretches a tapered sleeve from a shoulder point (behind the camera) to the wrist.
-func _place_arm(arm: MeshInstance3D, hand: Node3D, show: bool, shoulder: Vector3) -> void:
-	arm.visible = show
-	if not show:
-		return
-	var wrist := hand.position - hand.basis.y * 0.06 + hand.basis.z * 0.01
-	var from := shoulder - PIVOT
-	var dir := wrist - from
-	var length := dir.length()
-	if length < 0.01:
-		return
-	var y := dir / length
-	var ref := Vector3.BACK if absf(y.dot(Vector3.BACK)) < 0.95 else Vector3.RIGHT
-	var x := y.cross(ref).normalized()
-	var z := x.cross(y)
-	arm.transform = Transform3D(Basis(x, y * length, z), from + dir * 0.5)
-	var cuff := arm.get_node("Cuff") as Node3D
-	cuff.position = Vector3(0, 0.5 - 0.03 / length, 0)
-	cuff.scale = Vector3(1, 1.0 / length, 1)
+func _hand_shape(family: StringName) -> StringName:
+	match family:
+		&"pistol", &"rifle":
+			return &"trigger"
+		&"fist":
+			return &"fist"
+	return &"grip"
+
+func _solve_arm(side: String, hand: Node3D, drop: float, hold: StringName, fingers: StringName, delta: float) -> void:
+	var target := hand.transform
+	target.origin += HAND_DROP * _smooth(drop)
+	var right := side == "r"
+	var shoulder := (RIGHT_SHOULDER if right else LEFT_SHOULDER) - PIVOT
+	var pole := RIGHT_POLE if right else Vector3(-RIGHT_POLE.x, RIGHT_POLE.y, RIGHT_POLE.z)
+	_arms.solve(side, target, shoulder, pole, hold, fingers, delta)
 
 func _build_bow_parts() -> void:
 	for s in _bow_strings:
@@ -1216,13 +1212,15 @@ func _on_cast_interrupted() -> void:
 
 func _begin_hand_cast(ability: Ability, windup: float) -> void:
 	_hand_cast_t = windup + HAND_CAST_RELEASE
-	var c: Color = Constants.DAMAGE_TYPE_COLOR.get(PlayerAbilityCast.web_variant(ability).damage_type, Color(0.55, 0.8, 1.0))
+	_hand_cast_len = _hand_cast_t
+	var element := PlayerAbilityCast.web_variant(ability).damage_type
+	var c: Color = Constants.DAMAGE_TYPE_COLOR.get(element, Color(0.55, 0.8, 1.0))
 	for glow in _hand_glows:
-		var mat := (glow.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
-		mat.albedo_color = Color(c.lightened(0.3), 0.85)
-		mat.emission = c
+		var mat := (glow.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+		mat.set_shader_parameter("color", c.lightened(0.15))
+		mat.set_shader_parameter("element", element)
 		var sparks := glow.get_child(1) as CPUParticles3D
-		sparks.color = c.lightened(0.4)
+		sparks.color = Color(1.0, 0.62, 0.28) if element == Constants.DamageType.FIRE else c.lightened(0.4)
 		_style_specks(glow.get_child(2) as CPUParticles3D, ability.damage_type, c)
 	_start(_main_track, CAST_MAIN, windup, 0.1, 0.3, _main_rest())
 	if _off_mode == OffMode.HIDDEN or _off_mode == OffMode.TWO_HAND:
@@ -1236,9 +1234,17 @@ func _update_hand_cast(delta: float) -> void:
 		_weapon_model.visible = not casting
 	if is_instance_valid(_off_model) and _off_mode == OffMode.DUAL:
 		_off_model.visible = not casting
+	# Gathers over the windup, then flares on the release.
+	var charge := clampf(1.0 - (_hand_cast_t - HAND_CAST_RELEASE) / maxf(_hand_cast_len - HAND_CAST_RELEASE, 0.01), 0.0, 1.0)
+	var bow := _family == &"bow"
 	for i in _hand_glows.size():
 		var glow := _hand_glows[i]
-		glow.visible = casting and (i == 0 or _off.visible)
+		# glow 0 is on the right palm, 1 on the left; bows hold the bow in the left (main) hand
+		var main_side := (i == 1) == bow
+		glow.visible = casting and (main_side or _off.visible)
+		var mat := (glow.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+		mat.set_shader_parameter("charge", charge)
+		glow.get_child(0).scale = Vector3.ONE * lerpf(0.7, 1.15, charge)
 		(glow.get_child(1) as CPUParticles3D).emitting = glow.visible
 		(glow.get_child(2) as CPUParticles3D).emitting = glow.visible
 	if casting:
@@ -1247,20 +1253,18 @@ func _update_hand_cast(delta: float) -> void:
 		_main.position += Vector3(sin(phase) * HAND_WEAVE.x, cos(phase * 0.8) * HAND_WEAVE.y, 0.0)
 		_off.position += Vector3(-sin(phase + 1.3) * HAND_WEAVE.x, cos(phase * 0.8 + 1.3) * HAND_WEAVE.y, 0.0)
 
-## A glowing orb with drifting motes on a hand, hidden until a cast.
-func _make_hand_glow(hand: Node3D) -> Node3D:
+## Gathering energy (spell_hand_charge) with drifting motes in a palm,
+## hidden until a cast. `palm`: the palm anchor, +Z out of the palm.
+func _make_hand_glow(palm: Node3D) -> Node3D:
 	var root := Node3D.new()
-	root.position = Vector3(0, 0.03, -0.06)
+	root.position = Vector3(0, 0, 0.035)
 	var orb := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.03
-	sphere.height = 0.06
-	orb.mesh = sphere
-	var mat := StandardMaterial3D.new()
-	mat.emission_enabled = true
-	mat.emission_energy_multiplier = 3.0
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var disc := QuadMesh.new()
+	disc.size = Vector2(0.16, 0.16)
+	orb.mesh = disc
+	var mat := ShaderMaterial.new()
+	mat.shader = HAND_CHARGE_SHADER
+	mat.set_shader_parameter("seed", randf() * 10.0)
 	orb.material_override = mat
 	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(orb)
@@ -1299,7 +1303,7 @@ func _make_hand_glow(hand: Node3D) -> Node3D:
 	specks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(specks)
 	root.visible = false
-	hand.add_child(root)
+	palm.add_child(root)
 	return root
 
 ## Speck behaviour per element: Fire embers rise, Cold flakes drift down,

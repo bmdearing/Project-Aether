@@ -1,7 +1,7 @@
 extends Node
 ## Renders a contact sheet of the first-person viewmodel: one row per weapon
 ## type, columns sampled across an attack. Needs a real window (not --headless).
-## Run: Godot --path . res://tests/viewmodel/capture_viewmodel.tscn -- <out.png> [Type,Type,...] [jab|thrust|charged|fire|walk|cast]
+## Run: Godot --path . res://tests/viewmodel/capture_viewmodel.tscn -- <out.png> [Type,Type,...] [jab|thrust|charged|fire|walk|cast|handcast:<element>]
 
 const DEFAULT_TYPES := ["Greatsword", "Dagger", "Rapier", "Spear", "Mace", "Bow", "Service Pistol", "Staff", "Wand", "Pressure Fist"]
 var SAMPLE_TIMES := [0.0, 0.12, 0.25, 0.4, 0.6, 0.85]
@@ -85,6 +85,12 @@ func _trigger(mode: String, weapon: Weapon) -> void:
 			Input.action_press("move_forward")
 		"cast":
 			EventBus.ability_cast.emit(_player, null)
+		_ when mode.begins_with("handcast"):
+			# handcast:<DamageType name> - a spell cast from bare hands, 1 s windup
+			var spell := Ability.new()
+			spell.ability_id = "capture_spell"
+			spell.damage_type = Constants.DamageType.get(mode.get_slice(":", 1).to_upper(), Constants.DamageType.FIRE)
+			_player.arm_rig._begin_hand_cast(spell, 1.0)
 		"parry":
 			_player.parry_handler.start_parry_window()
 		_:
