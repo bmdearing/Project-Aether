@@ -219,6 +219,201 @@ const KITS := {
 		"lichen": Color(0.15, 0.2, 0.1), "moss": Color(0.02, 0.07, 0.012),
 		"sand_metres": 4.0, "rock_metres": 6.0,
 	},
+	# Bark sheets for the grove trees (bark_gen.gd), 1 m square, 1024 px.
+	"bark": {"type": "bark", "seed": 91, "bark_metres": 1.0, "depth": 0.01,
+		"out": "res://assets/textures/bark/"},
+	"tropical": {
+		"type": "terrain", "seed": 81, "floor": "sand", "patch": "grass",
+		"floor_p": {"sand": Color(0.55, 0.47, 0.33), "dark": Color(0.42, 0.35, 0.24),
+			"grain_dark": Color(0.2, 0.15, 0.1), "grain_light": Color(0.75, 0.7, 0.6),
+			"ripples": 0.4, "grains": 0.07, "waves_a": Vector2(15, 6), "waves_b": Vector2(11, -8)},
+		"patch_p": {},
+		"soil": Color(0.18, 0.14, 0.08), "grass_dark": Color(0.01, 0.05, 0.01),
+		"grass": Color(0.04, 0.16, 0.03), "grass_tip": Color(0.16, 0.3, 0.06), "dry": Color(0.25, 0.22, 0.08),
+		"leaf": [Color(0.06, 0.1, 0.02), Color(0.15, 0.1, 0.04)], "litter": 120,
+		"grass_density": 0.9, "dry_amount": 0.2, "grass_metres": 4.0,
+		"rock": Color(0.16, 0.14, 0.11), "rock_warm": Color(0.24, 0.19, 0.13),
+		"lichen": Color(0.3, 0.3, 0.2), "moss": Color(0.04, 0.09, 0.02),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"volcanic": {
+		"type": "terrain", "seed": 82, "floor": "gravel", "patch": "hardpan",
+		"floor_p": {"sand": Color(0.035, 0.03, 0.03), "stone": Color(0.055, 0.05, 0.05),
+			"varnish": Color(0.02, 0.016, 0.016), "stones": 1.4, "depth": 0.015},
+		"patch_p": {"clay": Color(0.035, 0.03, 0.03), "clay_light": Color(0.07, 0.06, 0.055),
+			"sand": Color(0.06, 0.055, 0.05), "crack": Color(0.14, 0.03, 0.006), "plate_px": 170.0, "gap": 0.045},
+		"rock": Color(0.04, 0.04, 0.045), "rock_warm": Color(0.07, 0.045, 0.035),
+		"lichen": Color(0.1, 0.1, 0.08), "moss": Color(0.08, 0.075, 0.07),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"ocean": {
+		"type": "terrain", "seed": 83, "floor": "sand", "patch": "gravel",
+		"floor_p": {"sand": Color(0.32, 0.27, 0.18), "dark": Color(0.22, 0.18, 0.12),
+			"grain_dark": Color(0.06, 0.05, 0.05), "grain_light": Color(0.5, 0.46, 0.38), "ripples": 0.6},
+		"patch_p": {"sand": Color(0.25, 0.21, 0.15), "stone": Color(0.35, 0.32, 0.27),
+			"varnish": Color(0.12, 0.11, 0.1), "stones": 0.8, "depth": 0.015},
+		"rock": Color(0.12, 0.115, 0.105), "rock_warm": Color(0.18, 0.15, 0.11),
+		"lichen": Color(0.3, 0.27, 0.12), "moss": Color(0.04, 0.07, 0.04),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"caves": {
+		"type": "terrain", "seed": 84, "floor": "dirt", "patch": "gravel",
+		"floor_p": {},
+		"patch_p": {"sand": Color(0.05, 0.05, 0.055), "stone": Color(0.1, 0.1, 0.11),
+			"varnish": Color(0.04, 0.04, 0.045), "stones": 1.5, "depth": 0.015},
+		"soil": Color(0.045, 0.043, 0.045), "pebble": Color(0.1, 0.1, 0.11),
+		"litter": 0, "dirt_tufts": 0.0, "dirt_metres": 4.0,
+		"rock": Color(0.06, 0.065, 0.07), "rock_warm": Color(0.08, 0.075, 0.07),
+		"lichen": Color(0.1, 0.11, 0.1), "moss": Color(0.04, 0.05, 0.04),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"mine": {
+		"type": "terrain", "seed": 85, "floor": "dirt", "patch": "gravel",
+		"floor_p": {},
+		"patch_p": {"sand": Color(0.06, 0.045, 0.03), "stone": Color(0.16, 0.1, 0.06),
+			"varnish": Color(0.05, 0.05, 0.05), "stones": 1.3, "depth": 0.015},
+		"soil": Color(0.07, 0.05, 0.034), "pebble": Color(0.13, 0.11, 0.09),
+		"litter": 0, "dirt_tufts": 0.0, "dirt_metres": 4.0,
+		"rock": Color(0.08, 0.07, 0.06), "rock_warm": Color(0.13, 0.08, 0.045),
+		"lichen": Color(0.12, 0.11, 0.09), "moss": Color(0.08, 0.06, 0.04),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"undersea": {
+		"type": "terrain", "seed": 86, "floor": "sand", "patch": "gravel",
+		"floor_p": {"sand": Color(0.07, 0.08, 0.078), "dark": Color(0.04, 0.05, 0.05),
+			"grain_dark": Color(0.015, 0.02, 0.02), "grain_light": Color(0.2, 0.22, 0.2), "ripples": 0.6},
+		"patch_p": {"sand": Color(0.06, 0.07, 0.068), "stone": Color(0.22, 0.22, 0.2),
+			"varnish": Color(0.07, 0.08, 0.08), "stones": 0.9, "depth": 0.015},
+		"rock": Color(0.05, 0.06, 0.065), "rock_warm": Color(0.07, 0.075, 0.075),
+		"lichen": Color(0.1, 0.14, 0.13), "moss": Color(0.03, 0.06, 0.05),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"park": {
+		"type": "terrain", "seed": 87, "floor": "grass", "patch": "dirt",
+		"floor_p": {}, "patch_p": {},
+		"soil": Color(0.05, 0.036, 0.02), "grass_dark": Color(0.014, 0.05, 0.01),
+		"grass": Color(0.035, 0.13, 0.016), "grass_tip": Color(0.11, 0.21, 0.035), "dry": Color(0.2, 0.17, 0.06),
+		"leaf": [Color(0.12, 0.1, 0.03), Color(0.06, 0.08, 0.02)],
+		"pebble": Color(0.15, 0.14, 0.12), "litter": 80, "dirt_metres": 4.0,
+		"grass_density": 1.0, "dry_amount": 0.15, "grass_metres": 4.0,
+		"rock": Color(0.12, 0.115, 0.11), "rock_warm": Color(0.15, 0.13, 0.1),
+		"lichen": Color(0.2, 0.21, 0.14), "moss": Color(0.035, 0.07, 0.015),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"trainyard": {
+		"type": "terrain", "seed": 88, "floor": "dirt", "patch": "gravel",
+		"floor_p": {},
+		"patch_p": {"sand": Color(0.06, 0.055, 0.05), "stone": Color(0.13, 0.12, 0.11),
+			"varnish": Color(0.06, 0.04, 0.03), "stones": 1.8, "depth": 0.015},
+		"soil": Color(0.05, 0.045, 0.04), "pebble": Color(0.12, 0.11, 0.1),
+		"grass_dark": Color(0.04, 0.04, 0.02), "grass": Color(0.1, 0.1, 0.05), "grass_tip": Color(0.2, 0.18, 0.1),
+		"dry": Color(0.2, 0.16, 0.08), "dry_amount": 0.7, "leaf": [Color(0.08, 0.07, 0.05)],
+		"litter": 30, "dirt_tufts": 0.4, "dirt_metres": 4.0,
+		"rock": Color(0.09, 0.085, 0.08), "rock_warm": Color(0.12, 0.09, 0.07),
+		"lichen": Color(0.16, 0.15, 0.1), "moss": Color(0.05, 0.045, 0.04),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"bone_flats": {
+		"type": "terrain", "seed": 89, "floor": "hardpan", "patch": "sand",
+		"floor_p": {"clay": Color(0.42, 0.4, 0.37), "clay_light": Color(0.55, 0.53, 0.5),
+			"sand": Color(0.5, 0.48, 0.45), "crack": Color(0.14, 0.13, 0.12), "plate_px": 200.0},
+		"patch_p": {"sand": Color(0.48, 0.46, 0.43), "dark": Color(0.4, 0.38, 0.36),
+			"grain_dark": Color(0.2, 0.19, 0.18), "grain_light": Color(0.62, 0.6, 0.57), "ripples": 0.5},
+		"rock": Color(0.42, 0.41, 0.39), "rock_warm": Color(0.48, 0.46, 0.42),
+		"lichen": Color(0.52, 0.51, 0.48), "moss": Color(0.5, 0.48, 0.45),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	"hollow_reach": {
+		"type": "terrain", "seed": 90, "floor": "sand", "patch": "gravel",
+		"floor_p": {"sand": Color(0.46, 0.44, 0.41), "dark": Color(0.38, 0.36, 0.34),
+			"grain_dark": Color(0.18, 0.17, 0.16), "grain_light": Color(0.6, 0.58, 0.55), "ripples": 0.8},
+		"patch_p": {"sand": Color(0.42, 0.4, 0.37), "stone": Color(0.6, 0.58, 0.54),
+			"varnish": Color(0.36, 0.34, 0.31), "stones": 1.2, "depth": 0.015},
+		"rock": Color(0.4, 0.39, 0.37), "rock_warm": Color(0.46, 0.44, 0.4),
+		"lichen": Color(0.5, 0.49, 0.46), "moss": Color(0.48, 0.46, 0.43),
+		"sand_metres": 4.0, "rock_metres": 6.0,
+	},
+	# Paved kits: flagstone floor + ashlar walls (this file), patch from terrain_gen.
+	"cellblock": {
+		"stone": Color(0.12, 0.125, 0.13), "warm": Color(0.14, 0.13, 0.115),
+		"grout": Color(0.025, 0.025, 0.027), "grime": Color(0.03, 0.032, 0.03),
+		"rune_glow": Color(0.9, 0.5, 0.2),
+		"stones_across": 10, "sheet_metres": 8.0, "seed": 32,
+		"wall_metres": 4.0, "courses": [0.4, 0.5], "block_length": Vector2(0.6, 1.2),
+		"moss": Color(0.06, 0.07, 0.05),
+		"patch": "gravel", "sand_metres": 4.0,
+		"patch_p": {"sand": Color(0.06, 0.06, 0.06), "stone": Color(0.12, 0.12, 0.125),
+			"varnish": Color(0.05, 0.05, 0.05), "stones": 1.2, "depth": 0.015},
+	},
+	"foundry": {
+		"stone": Color(0.085, 0.07, 0.06), "warm": Color(0.15, 0.08, 0.04),
+		"grout": Color(0.02, 0.01, 0.006), "grime": Color(0.012, 0.01, 0.009),
+		"rune_glow": Color(1.0, 0.45, 0.1),
+		"stones_across": 9, "sheet_metres": 8.0, "seed": 33,
+		"wall_metres": 4.0, "courses": [0.45, 0.6], "block_length": Vector2(0.7, 1.4),
+		"moss": Color(0.03, 0.025, 0.02),
+		# Patch: cooled slag crust split by molten cracks.
+		"patch": "hardpan", "sand_metres": 4.0,
+		"patch_p": {"clay": Color(0.03, 0.025, 0.022), "clay_light": Color(0.06, 0.045, 0.035),
+			"sand": Color(0.05, 0.035, 0.025), "crack": Color(1.0, 0.32, 0.04), "plate_px": 110.0, "gap": 0.05},
+	},
+	"frozen_crypt": {
+		"stone": Color(0.11, 0.135, 0.17), "warm": Color(0.13, 0.15, 0.18),
+		"grout": Color(0.03, 0.045, 0.07), "grime": Color(0.025, 0.035, 0.055),
+		"rune_glow": Color(0.4, 0.75, 1.0),
+		"stones_across": 8, "sheet_metres": 8.0, "seed": 34,
+		"wall_metres": 4.0, "courses": [0.5, 0.65], "block_length": Vector2(0.8, 1.6),
+		"moss": Color(0.4, 0.45, 0.52),
+		"patch": "snow", "sand_metres": 4.0,
+		"patch_p": {"snow": Color(0.5, 0.54, 0.6), "shade": Color(0.22, 0.28, 0.4), "wind": 0.2},
+	},
+	"downtown": {
+		"stone": Color(0.2, 0.19, 0.17), "warm": Color(0.24, 0.2, 0.15),
+		"grout": Color(0.05, 0.045, 0.04), "grime": Color(0.04, 0.038, 0.035),
+		"rune_glow": Color(0.9, 0.7, 0.4),
+		"stones_across": 12, "sheet_metres": 6.0, "seed": 35,
+		"wall_metres": 4.0, "courses": [0.35, 0.45], "block_length": Vector2(0.6, 1.1),
+		"moss": Color(0.05, 0.06, 0.035),
+		"patch": "gravel", "sand_metres": 4.0,
+		"patch_p": {"sand": Color(0.14, 0.13, 0.11), "stone": Color(0.22, 0.21, 0.19),
+			"varnish": Color(0.08, 0.075, 0.07), "stones": 0.7, "depth": 0.012},
+	},
+	"harbor": {
+		"stone": Color(0.15, 0.1, 0.075), "warm": Color(0.2, 0.11, 0.06),
+		"grout": Color(0.03, 0.025, 0.02), "grime": Color(0.025, 0.03, 0.025),
+		"rune_glow": Color(0.9, 0.7, 0.4),
+		"stones_across": 16, "sheet_metres": 6.0, "seed": 36,
+		"wall_metres": 4.0, "courses": [0.3, 0.4], "block_length": Vector2(0.5, 0.9),
+		"moss": Color(0.04, 0.07, 0.04),
+		"patch": "mud", "sand_metres": 4.0,
+		"patch_p": {"mud": Color(0.05, 0.042, 0.03), "wet": Color(0.03, 0.026, 0.02), "dry": Color(0.08, 0.07, 0.055),
+			"water": Color(0.02, 0.025, 0.025), "puddles": 0.3,
+			"debris": [Color(0.06, 0.05, 0.035), Color(0.1, 0.08, 0.05)]},
+	},
+	"residence": {
+		"stone": Color(0.14, 0.13, 0.12), "warm": Color(0.19, 0.15, 0.11),
+		"grout": Color(0.04, 0.032, 0.022), "grime": Color(0.035, 0.03, 0.025),
+		"rune_glow": Color(0.9, 0.7, 0.4),
+		"stones_across": 28, "sheet_metres": 6.0, "seed": 37,
+		"wall_metres": 4.0, "courses": [0.3, 0.4], "block_length": Vector2(0.5, 1.0),
+		"moss": Color(0.04, 0.08, 0.02),
+		"patch": "dirt", "sand_metres": 4.0, "patch_p": {},
+		"soil": Color(0.06, 0.042, 0.025), "pebble": Color(0.14, 0.13, 0.11),
+		"grass_dark": Color(0.014, 0.05, 0.01), "grass": Color(0.035, 0.12, 0.016),
+		"grass_tip": Color(0.11, 0.2, 0.035), "dry": Color(0.2, 0.17, 0.06), "dry_amount": 0.3,
+		"leaf": [Color(0.12, 0.1, 0.03)], "litter": 60, "dirt_metres": 4.0,
+	},
+	"unbuilt": {
+		"stone": Color(0.48, 0.47, 0.45), "warm": Color(0.52, 0.49, 0.44),
+		"grout": Color(0.26, 0.25, 0.24), "grime": Color(0.3, 0.29, 0.28),
+		"rune_glow": Color(0.8, 0.8, 0.8),
+		"stones_across": 8, "sheet_metres": 8.0, "seed": 38,
+		"wall_metres": 4.0, "courses": [0.6, 0.8], "block_length": Vector2(1.0, 2.0),
+		"moss": Color(0.45, 0.44, 0.42),
+		"patch": "sand", "sand_metres": 4.0,
+		"patch_p": {"sand": Color(0.46, 0.44, 0.41), "dark": Color(0.38, 0.36, 0.34),
+			"grain_dark": Color(0.18, 0.17, 0.16), "grain_light": Color(0.6, 0.58, 0.55), "ripples": 0.6},
+	},
 }
 
 var S := 2048
@@ -231,7 +426,7 @@ func _init() -> void:
 	if args.size() > 1:
 		S = int(args[1])
 	kit = KITS[kit_id]
-	var dir := OUT + kit_id + "/"
+	var dir: String = kit.get("out", OUT + kit_id + "/")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	var kind: String = kit.get("type", "dungeon")
 	if kind != "dungeon":
@@ -256,10 +451,61 @@ func _init() -> void:
 		_crack(dir, n)
 	_rune(dir)
 	print("decals %d ms" % (Time.get_ticks_msec() - t))
+	# Optional patch layer (terrain_gen surfaces: rubble, snow, mud, dirt...).
+	if kit.has("patch"):
+		load("res://tools/floor_kit/terrain_gen.gd").new(self)._surface(dir, "patch", kit.patch, kit.get("patch_p", {}))
 	print("BAKE_DONE")
 	quit()
 
 # --- helpers ---------------------------------------------------------------
+
+## Periodic Worley noise on a gx x gy grid of jittered sites (cells are taller
+## than wide when gy < gx), tiling exactly; unlike FastNoiseLite seamless
+## cellular images it has no crossfade band with doubled edges. Returns [F2 - F1 in cell widths x cw,
+## per-cell random value 0..1]. `warp` (0..1 noise) bends the lookup.
+func _worley(size: int, seed: int, gx: int, gy: int, jitter: float, warp: PackedFloat32Array = PackedFloat32Array(), warp_px: float = 0.0) -> Array[PackedFloat32Array]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var sites := PackedVector2Array()
+	var vals := PackedFloat32Array()
+	for _i in gx * gy:
+		sites.append(Vector2(0.5 + rng.randf_range(-jitter, jitter), 0.5 + rng.randf_range(-jitter, jitter)))
+		vals.append(rng.randf())
+	var edge := PackedFloat32Array()
+	var val := PackedFloat32Array()
+	edge.resize(size * size)
+	val.resize(size * size)
+	var cw := float(size) / gx
+	var ch := float(size) / gy
+	for y in size:
+		for x in size:
+			var i := y * size + x
+			var w := (warp[i] - 0.5) * warp_px if warp.size() > 0 else 0.0
+			var px := x + 0.5 + w
+			var py := y + 0.5 + w * 0.5
+			var cx := int(floorf(px / cw))
+			var cy := int(floorf(py / ch))
+			var d1 := INF
+			var d2 := INF
+			var v1 := 0.0
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var nx := cx + dx
+					var ny := cy + dy
+					var idx := posmod(ny, gy) * gx + posmod(nx, gx)
+					var s := sites[idx]
+					# Measured in cell units (scaled by cw) so cells stretch with the grid.
+					var d := Vector2(nx + s.x - px / cw, ny + s.y - py / ch).length() * cw
+					if d < d1:
+						d2 = d1
+						d1 = d
+						v1 = vals[idx]
+					elif d < d2:
+						d2 = d
+			edge[i] = d2 - d1
+			val[i] = v1
+	return [edge, val]
+
 
 ## Seamless noise over a `size` square, as floats 0..1.
 func _seamless(size: int, seed: int, freq: float, octaves: int, type: FastNoiseLite.NoiseType = FastNoiseLite.TYPE_SIMPLEX_SMOOTH, cell_return: FastNoiseLite.CellularReturnType = FastNoiseLite.RETURN_DISTANCE, rows: int = 0) -> PackedFloat32Array:

@@ -25,10 +25,21 @@ uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 // Wind: sideways sway in metres per metre of height above the model's origin.
 uniform float sway = 0.0;
 uniform float sway_speed = 1.2;
+// Bark sheet (tools/floor_kit/bark_gen.gd) projected triplanar in object space:
+// the detail map (mean 0.5) scales the ramp colour, the normal map bumps the surface.
+uniform bool use_bark = false;
+uniform sampler2D bark_detail : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bark_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+// Sheets per metre of model space.
+uniform float bark_scale = 1.0;
+uniform float bark_strength : hint_range(0.0, 1.0) = 0.85;
+uniform float bark_bump : hint_range(0.0, 2.0) = 1.0;
 
 varying float v_value;
 varying float v_patch;
 varying float v_inst;
+varying vec3 v_opos;
+varying vec3 v_onrm;
 
 float lattice_hash3(vec3 p) {
 	uvec3 q = uvec3(ivec3(floor(p)) + ivec3(65536)) * uvec3(1597334673u, 3812015801u, 2798796415u);
@@ -55,6 +66,8 @@ void vertex() {
 		VERTEX.x += gust * sway * h;
 		VERTEX.z += cos(TIME * sway_speed * 0.8 + ph) * 0.6 * sway * h;
 	}
+	v_opos = VERTEX;
+	v_onrm = NORMAL;
 	vec3 painted = pow(max(COLOR.rgb, vec3(0.0)), vec3(1.0 / 2.2));
 	v_value = max(painted.r, max(painted.g, painted.b));
 	v_patch = value_noise(VERTEX * accent_scale);
@@ -70,6 +83,32 @@ vec3 ramp(float t) {
 		: mix(mid_color, light_color, (t - mid_point) / (1.0 - mid_point));
 }
 
+// Triplanar bark: detail value and object-space normal (whiteout blend). The uv
+// v axis runs down the model so grain on upright trunks runs along them.
+vec4 bark_sample(vec3 p, vec3 n) {
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= (w.x + w.y + w.z);
+	vec3 sg = sign(n);
+	vec2 ux = vec2(p.z * sg.x, -p.y) * bark_scale;
+	vec2 uy = vec2(p.x * sg.y, -p.z) * bark_scale;
+	vec2 uz = vec2(-p.x * sg.z, -p.y) * bark_scale;
+	float d = texture(bark_detail, ux).r * w.x + texture(bark_detail, uy).r * w.y + texture(bark_detail, uz).r * w.z;
+	vec3 tx = texture(bark_normal, ux).xyz * 2.0 - 1.0;
+	vec3 ty = texture(bark_normal, uy).xyz * 2.0 - 1.0;
+	vec3 tz = texture(bark_normal, uz).xyz * 2.0 - 1.0;
+	tx.xy *= bark_bump;
+	ty.xy *= bark_bump;
+	tz.xy *= bark_bump;
+	tx.x *= sg.x;
+	ty.x *= sg.y;
+	tz.x *= -sg.z;
+	tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
+	ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
+	tz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
+	vec3 nn = normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
+	return vec4(nn, d);
+}
+
 void fragment() {
 	float t = clamp(v_value / value_top + (v_inst - 0.5) * 2.0 * instance_value_jitter, 0.0, 1.0);
 	vec3 col = ramp(t);
@@ -77,6 +116,11 @@ void fragment() {
 	// The accent keeps the painted light: scale it by the ramp's relative brightness.
 	float lum = dot(col, vec3(0.3, 0.55, 0.15)) / max(0.001, dot(mid_color, vec3(0.3, 0.55, 0.15)));
 	col = mix(col, accent_color * clamp(lum, 0.25, 1.6), acc);
+	if (use_bark) {
+		vec4 bk = bark_sample(v_opos, normalize(v_onrm));
+		col *= mix(1.0, bk.w * 2.0, bark_strength);
+		NORMAL = normalize((VIEW_MATRIX * (MODEL_MATRIX * vec4(bk.xyz, 0.0))).xyz);
+	}
 	ALBEDO = col;
 	ROUGHNESS = roughness_value;
 	if (rim > 0.0) {

@@ -1,15 +1,18 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=37 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_dirt_diffuse.dds" id="2"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_dirt_normal.dds" id="3"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_dirt_orm.dds" id="4"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_roundtiles_diffuse.dds" id="5"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_roundtiles_normal.dds" id="6"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_roundtiles_orm.dds" id="7"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_cliff0_diffuse.dds" id="8"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_cliff0_normal.dds" id="9"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_cliff0_orm.dds" id="10"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/floor_albedo.png" id="kit_fa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/floor_normal.png" id="kit_fn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/floor_orm.png" id="kit_fo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/floor_height.png" id="kit_fh"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/patch_albedo.png" id="kit_pa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/patch_normal.png" id="kit_pn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/patch_orm.png" id="kit_po"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/wall_albedo.png" id="kit_wa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/wall_normal.png" id="kit_wn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/wall_orm.png" id="kit_wo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/wall_height.png" id="kit_wh"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/detail_normal.png" id="kit_dn"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall00.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall01.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall02.tscn" id="13"]
@@ -44,22 +47,33 @@ id = "city_residence"
 ambience_id = "wind_calm"
 display_name = "Residence"
 family = "city"
+floor_albedo = ExtResource("kit_fa")
+floor_normal = ExtResource("kit_fn")
+floor_orm = ExtResource("kit_fo")
+floor_seamless = true
+floor_sheet_metres = 6.0
+floor_height = ExtResource("kit_fh")
+patch_albedo = ExtResource("kit_pa")
+patch_normal = ExtResource("kit_pn")
+patch_orm = ExtResource("kit_po")
+patch_seamless = true
+patch_sheet_metres = 4.0
+floor_tint = Color(1, 1, 1, 1)
+wall_albedo = ExtResource("kit_wa")
+wall_normal = ExtResource("kit_wn")
+wall_orm = ExtResource("kit_wo")
+wall_seamless = true
+wall_sheet_metres = 4.0
+wall_height_map = ExtResource("kit_wh")
+parallax_depth = 0.03
+detail_normal = ExtResource("kit_dn")
+detail_strength = 0.5
+wall_tint = Color(1, 1, 1, 1)
 layout = "streets"
-floor_albedo = ExtResource("2")
-floor_normal = ExtResource("3")
-floor_orm = ExtResource("4")
 floor_wide = true
-patch_albedo = ExtResource("5")
-patch_normal = ExtResource("6")
-patch_orm = ExtResource("7")
 patch_wide = false
 patch_amount = 0.35
-floor_tint = Color(0.78, 0.74, 0.68, 1)
-wall_albedo = ExtResource("8")
-wall_normal = ExtResource("9")
-wall_orm = ExtResource("10")
 wall_wide = false
-wall_tint = Color(0.5, 0.46, 0.42, 1)
 buildings = Array[PackedScene]([ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21")])
 landmarks = Array[PackedScene]([ExtResource("17"), ExtResource("22"), ExtResource("23")])
 plaza_props = Array[PackedScene]([ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27")])

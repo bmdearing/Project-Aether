@@ -2,7 +2,7 @@ extends Node3D
 ## Lines up static doodads in a row and screenshots them at eye level and from above.
 ## Run windowed: Godot --path . res://tests/ui_capture/capture_grove.tscn -- <out_prefix> <a.glb> <b.glb@palette.tres> ...
 ## A model given as path@palette.tres is recoloured with TreeTint first.
-## Writes <out_prefix>_eye.png and <out_prefix>_wide.png.
+## Writes <out_prefix>_eye.png, _wide.png and _close.png (the middle model's trunk up close).
 
 const GAP := 11.0
 
@@ -53,7 +53,7 @@ func _run() -> void:
 	add_child(cam)
 	cam.make_current()
 	var half := paths.size() * GAP / 2.0
-	for shot in [["eye", Vector3(0, 1.7, half * 0.55 + 6), Vector3(0, 4.5, 0)], ["wide", Vector3(0, half * 0.5 + 6, half * 0.9 + 8), Vector3(0, 3, 0)]]:
+	for shot in [["eye", Vector3(0, 1.7, half * 0.55 + 6), Vector3(0, 4.5, 0)], ["wide", Vector3(0, half * 0.5 + 6, half * 0.9 + 8), Vector3(0, 3, 0)], ["close", Vector3(1.2, 1.6, 3.2), Vector3(0, 1.4, 0)]]:
 		cam.position = shot[1]
 		cam.look_at(shot[2], Vector3.UP)
 		for i in 6:

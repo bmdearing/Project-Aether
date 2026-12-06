@@ -1,15 +1,18 @@
 [gd_resource type="Resource" script_class="MapTileset" format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_whitemarble_diffuse.dds" id="fa"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_whitemarble_normal.dds" id="fn"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_whitemarble_orm.dds" id="fo"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_diffuse.dds" id="pa"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_normal.dds" id="pn"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_orm.dds" id="po"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_whitemarble_diffuse.dds" id="wa"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_whitemarble_normal.dds" id="wn"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/city/ground/city_whitemarble_orm.dds" id="wo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/floor_albedo.png" id="kit_fa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/floor_normal.png" id="kit_fn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/floor_orm.png" id="kit_fo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/floor_height.png" id="kit_fh"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/patch_albedo.png" id="kit_pa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/patch_normal.png" id="kit_pn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/patch_orm.png" id="kit_po"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/wall_albedo.png" id="kit_wa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/wall_normal.png" id="kit_wn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/wall_orm.png" id="kit_wo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/wall_height.png" id="kit_wh"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/unbuilt/detail_normal.png" id="kit_dn"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/pale/PitBoulderPile.tscn" id="PitBoulderPile"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/pale/PitPebbles.tscn" id="PitPebbles"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/pale/StairsNowhere.tscn" id="StairsNowhere"]
@@ -34,6 +37,28 @@ script = ExtResource("1")
 id = "pale_unbuilt"
 display_name = "The Unbuilt"
 family = "pale"
+floor_albedo = ExtResource("kit_fa")
+floor_normal = ExtResource("kit_fn")
+floor_orm = ExtResource("kit_fo")
+floor_seamless = true
+floor_sheet_metres = 8.0
+floor_height = ExtResource("kit_fh")
+patch_albedo = ExtResource("kit_pa")
+patch_normal = ExtResource("kit_pn")
+patch_orm = ExtResource("kit_po")
+patch_seamless = true
+patch_sheet_metres = 4.0
+floor_tint = Color(1, 1, 1, 1)
+wall_albedo = ExtResource("kit_wa")
+wall_normal = ExtResource("kit_wn")
+wall_orm = ExtResource("kit_wo")
+wall_seamless = true
+wall_sheet_metres = 4.0
+wall_height_map = ExtResource("kit_wh")
+parallax_depth = 0.03
+detail_normal = ExtResource("kit_dn")
+detail_strength = 0.5
+wall_tint = Color(1, 1, 1, 1)
 layout = "streets"
 ambience_id = "wind_calm"
 grid_size = 6
@@ -42,25 +67,13 @@ room_count = Vector2i(8, 11)
 branch_stop_chance = 0.5
 street_width = 16.0
 plaza_chance = 0.6
-floor_albedo = ExtResource("fa")
-floor_normal = ExtResource("fn")
-floor_orm = ExtResource("fo")
 floor_wide = false
-patch_albedo = ExtResource("pa")
-patch_normal = ExtResource("pn")
-patch_orm = ExtResource("po")
 patch_wide = true
 patch_amount = 0.4
-floor_tint = Color(1.1, 1.09, 1.06, 1)
-wall_albedo = ExtResource("wa")
-wall_normal = ExtResource("wn")
-wall_orm = ExtResource("wo")
 wall_wide = false
-wall_tint = Color(1.25, 1.23, 1.2, 1)
 floor_pit_amount = 0.08
 wall_pit_amount = 0.3
 pit_scale = 0.6
-ground_desaturate = 1.0
 buildings = Array[PackedScene]([ExtResource("NicheBlock"), ExtResource("Ziggurat"), ExtResource("StairFacade"), ExtResource("PittedMass"), ExtResource("Colonnade"), ExtResource("HiveBlock")])
 landmarks = Array[PackedScene]([ExtResource("Obelisk"), ExtResource("GiantRing"), ExtResource("SkyStairs")])
 plaza_props = Array[PackedScene]([ExtResource("OrbPedestal"), ExtResource("StairsNowhere"), ExtResource("StandingRing"), ExtResource("Monolith"), ExtResource("BuriedCube")])

@@ -1,15 +1,18 @@
 [gd_resource type="Resource" script_class="MapTileset" format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_diffuse.dds" id="fa"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_normal.dds" id="fn"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_desert_orm.dds" id="fo"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_pebbles_diffuse.dds" id="pa"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_pebbles_normal.dds" id="pn"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_pebbles_orm.dds" id="po"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_rock_diffuse.dds" id="wa"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_rock_normal.dds" id="wn"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/desert/ground/barrens_rock_orm.dds" id="wo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/floor_albedo.png" id="kit_fa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/floor_normal.png" id="kit_fn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/floor_orm.png" id="kit_fo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/floor_height.png" id="kit_fh"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/patch_albedo.png" id="kit_pa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/patch_normal.png" id="kit_pn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/patch_orm.png" id="kit_po"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/wall_albedo.png" id="kit_wa"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/wall_normal.png" id="kit_wn"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/wall_orm.png" id="kit_wo"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/wall_height.png" id="kit_wh"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/hollow_reach/detail_normal.png" id="kit_dn"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/pale/PitBoulder.tscn" id="PitBoulder"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/pale/PitBoulderPile.tscn" id="PitBoulderPile"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/pale/PitMound.tscn" id="PitMound"]
@@ -26,29 +29,39 @@ script = ExtResource("1")
 id = "pale_hollow_reach"
 display_name = "Hollow Reach"
 family = "pale"
+floor_albedo = ExtResource("kit_fa")
+floor_normal = ExtResource("kit_fn")
+floor_orm = ExtResource("kit_fo")
+floor_seamless = true
+floor_sheet_metres = 4.0
+floor_height = ExtResource("kit_fh")
+patch_albedo = ExtResource("kit_pa")
+patch_normal = ExtResource("kit_pn")
+patch_orm = ExtResource("kit_po")
+patch_seamless = true
+patch_sheet_metres = 4.0
+floor_tint = Color(1, 1, 1, 1)
+wall_albedo = ExtResource("kit_wa")
+wall_normal = ExtResource("kit_wn")
+wall_orm = ExtResource("kit_wo")
+wall_seamless = true
+wall_sheet_metres = 10.0
+wall_height_map = ExtResource("kit_wh")
+parallax_depth = 0.025
+detail_normal = ExtResource("kit_dn")
+detail_strength = 0.5
+wall_tint = Color(1, 1, 1, 1)
 layout = "canyon"
 ambience_id = "wind_gusts"
 cliff_height_scale = 1.3
 branch_stop_chance = 0.5
-floor_albedo = ExtResource("fa")
-floor_normal = ExtResource("fn")
-floor_orm = ExtResource("fo")
 floor_wide = true
-patch_albedo = ExtResource("pa")
-patch_normal = ExtResource("pn")
-patch_orm = ExtResource("po")
 patch_wide = false
 patch_amount = 0.35
-floor_tint = Color(1.45, 1.42, 1.35, 1)
-wall_albedo = ExtResource("wa")
-wall_normal = ExtResource("wn")
-wall_orm = ExtResource("wo")
 wall_wide = false
-wall_tint = Color(1.6, 1.55, 1.46, 1)
 floor_pit_amount = 0.12
 wall_pit_amount = 0.85
 pit_scale = 0.7
-ground_desaturate = 1.0
 archways = Array[PackedScene]([ExtResource("ArchNowhere")])
 wall_props = Array[PackedScene]([ExtResource("PitMound"), ExtResource("BoneSpire"), ExtResource("StairsNowhere")])
 floor_props = Array[PackedScene]([ExtResource("Tusk"), ExtResource("BoneSpire"), ExtResource("RibCage"), ExtResource("PitBoulder")])

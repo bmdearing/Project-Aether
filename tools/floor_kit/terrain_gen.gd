@@ -134,8 +134,12 @@ func _ice(cols: PackedColorArray, height: PackedFloat32Array, rough: PackedFloat
 	var large: PackedFloat32Array = b._seamless(S, seed + 1, 0.0015, 3)
 	var mid: PackedFloat32Array = b._seamless(S, seed + 2, 0.008, 4)
 	var fine: PackedFloat32Array = b._seamless(S, seed + 3, 0.07, 2)
-	var frac: PackedFloat32Array = b._seamless(S, seed + 4, 0.004, 1, FastNoiseLite.TYPE_CELLULAR, FastNoiseLite.RETURN_DISTANCE2_SUB)
-	var frac2: PackedFloat32Array = b._seamless(S, seed + 5, 0.012, 1, FastNoiseLite.TYPE_CELLULAR, FastNoiseLite.RETURN_DISTANCE2_SUB)
+	# Fractures from periodic Worley edges, in cell widths.
+	var frac: PackedFloat32Array = b._worley(S, seed + 4, 8, 8, 0.45)[0]
+	var frac2: PackedFloat32Array = b._worley(S, seed + 5, 24, 24, 0.45)[0]
+	for i in S * S:
+		frac[i] *= 8.0 / S
+		frac2[i] *= 24.0 / S
 	var bands: PackedFloat32Array = b._seamless(S, seed + 6, 0.003, 2)
 	var bub: PackedFloat32Array = b._seamless(S, seed + 7, 0.15, 1, FastNoiseLite.TYPE_CELLULAR, FastNoiseLite.RETURN_DISTANCE)
 	var ice: Color = p.ice

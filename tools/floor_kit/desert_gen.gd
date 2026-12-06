@@ -101,9 +101,21 @@ func _sand(cols: PackedColorArray, height: PackedFloat32Array, rough: PackedFloa
 ## pooling in the low corners.
 func _hardpan(cols: PackedColorArray, height: PackedFloat32Array, rough: PackedFloat32Array, p: Dictionary, seed: int) -> void:
 	var cells: float = p.get("plate_px", 150.0)
-	var edge: PackedFloat32Array = b._seamless(S, seed + 1, 1.0 / cells, 1, FastNoiseLite.TYPE_CELLULAR, FastNoiseLite.RETURN_DISTANCE2_SUB)
-	var plate: PackedFloat32Array = b._seamless(S, seed + 1, 1.0 / cells, 1, FastNoiseLite.TYPE_CELLULAR, FastNoiseLite.RETURN_CELL_VALUE)
-	var edge2: PackedFloat32Array = b._seamless(S, seed + 2, 2.6 / cells, 1, FastNoiseLite.TYPE_CELLULAR, FastNoiseLite.RETURN_DISTANCE2_SUB)
+	# Periodic Worley (b._worley), rescaled to FastNoiseLite units: edge distance
+	# in cell widths, plate value -1..1.
+	var gx := maxi(2, roundi(S / cells))
+	var g2 := maxi(2, roundi(S * 2.6 / cells))
+	var w1: Array = b._worley(S, seed + 1, gx, gx, 0.45)
+	var w2: Array = b._worley(S, seed + 2, g2, g2, 0.45)
+	var edge: PackedFloat32Array = w1[0]
+	var plate: PackedFloat32Array = w1[1]
+	var edge2: PackedFloat32Array = w2[0]
+	var k1 := gx / float(S)
+	var k2 := g2 / float(S)
+	for i in S * S:
+		edge[i] *= k1
+		plate[i] = plate[i] * 2.0 - 1.0
+		edge2[i] *= k2
 	var jit: PackedFloat32Array = b._seamless(S, seed + 3, 0.04, 3)
 	var mid: PackedFloat32Array = b._seamless(S, seed + 4, 0.008, 4)
 	var large: PackedFloat32Array = b._seamless(S, seed + 5, 0.0015, 3)

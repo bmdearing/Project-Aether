@@ -11,6 +11,11 @@ const SHADER_2S := preload("res://shaders/tree_recolor_2s.gdshader")
 ## Sway per part, metres per metre of height (grass moves most, trunks not at all).
 const SWAY := {"leaf": 0.006, "frond": 0.02, "grass": 0.06, "flower": 0.06, "moss": 0.012}
 
+## Bark sheet per bark material (tools/floor_kit/bark_gen.gd): [kind, sheets per metre].
+const BARK := {"broad": ["furrowed", 1.0], "ashen": ["furrowed", 0.8], "pine": ["plated", 1.0],
+	"palm": ["palm", 1.0], "dead": ["weathered", 1.2]}
+const BARK_DIR := "res://assets/textures/bark/"
+
 static var _cache := {}
 
 ## Apply palette to every tree surface under root. Returns how many surfaces changed.
@@ -55,7 +60,12 @@ static func material_for(palette: TreePalette, source_name: String) -> ShaderMat
 		part = "bark"
 	if part == "":
 		return null
-	var key := "%d:%s" % [palette.get_instance_id(), part]
+	var bark_kind := ""
+	if part == "bark":
+		for k: String in BARK:
+			if name.contains("bark_" + k):
+				bark_kind = k
+	var key := "%d:%s:%s" % [palette.get_instance_id(), part, bark_kind]
 	if _cache.has(key):
 		return _cache[key]
 	var mat := ShaderMaterial.new()
@@ -75,6 +85,12 @@ static func material_for(palette: TreePalette, source_name: String) -> ShaderMat
 		mat.set_shader_parameter("accent_amount", 0.0)
 		mat.set_shader_parameter("rim", 0.0)
 		mat.set_shader_parameter("roughness_value", 0.95)
+		if bark_kind != "":
+			var sheet: Array = BARK[bark_kind]
+			mat.set_shader_parameter("use_bark", true)
+			mat.set_shader_parameter("bark_detail", load(BARK_DIR + sheet[0] + "_detail.png"))
+			mat.set_shader_parameter("bark_normal", load(BARK_DIR + sheet[0] + "_normal.png"))
+			mat.set_shader_parameter("bark_scale", sheet[1])
 	else:
 		_set_ramp(mat, palette.foliage_shadow, palette.foliage_mid, palette.foliage_light, palette.foliage_value_top)
 		mat.set_shader_parameter("accent_color", palette.foliage_accent)

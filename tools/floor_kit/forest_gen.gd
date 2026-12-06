@@ -216,7 +216,8 @@ func _dirt(dir: String, out: String = "patch") -> void:
 		cols[i] = c
 		height[i] = h
 		rough[i] = 0.92 - damp * 0.3
-	_leaves(cols, height, int(kit.litter), Vector2(5, 11), 0.5)
+	if int(kit.get("litter", 0)) > 0:
+		_leaves(cols, height, int(kit.litter), Vector2(5, 11), 0.5)
 	# Sparse tufts at the edges of the patch so it blends into the grass.
 	var density := PackedFloat32Array()
 	density.resize(count)
@@ -224,7 +225,8 @@ func _dirt(dir: String, out: String = "patch") -> void:
 		density[i] = smoothstep(0.55, 0.75, mid[(i + S * 311) % count]) * 0.6
 	var lean: PackedFloat32Array = b._seamless(S, 117, 0.0015, 2)
 	var px_per_m := S / metres
-	_blades(cols, height, int(count / 30.0), density, lean, large, Vector2(0.02, 0.05) * px_per_m, 0.6)
+	if float(kit.get("dirt_tufts", 1.0)) > 0.0:
+		_blades(cols, height, int(count / 30.0 * float(kit.get("dirt_tufts", 1.0))), density, lean, large, Vector2(0.02, 0.05) * px_per_m, 0.6)
 	var ao := _shade(cols, height, 0.0, 1.2, 0.5)
 	b._save(b._rgb_image(cols, S), dir + out + "_albedo.png")
 	b._save(b._normals(height, S, 0.01, metres / S, true), dir + out + "_normal.png")
