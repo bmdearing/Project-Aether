@@ -7,6 +7,13 @@ there. Most recent first.
 
 ---
 
+## 2026-12-06 — Fewer birds in the forest ambience, flocks overhead (user)
+
+- **Forest ambience**: the `forest` loop (WC3 Ashenvale day, used by 7 styles) had birdsong all the way through. Everything above 1 kHz is now 18 dB down (+5 dB overall), so the birds are faint and far off. River and lake loops had no birds. `wc3_library.json` has a new `ambience_filter` so a re-extract keeps the cut.
+- **Bird flocks** (`BirdFlock`, under `MapAtmosphere`): every 35-90 s by day, a flock of 2-7 flat 2D silhouettes flies over in a loose V, 6-13 m up. They flap through three frames and sometimes glide. Families: forest, wilds, wetland, coast, city. No birds at night, in storms, snow or sandstorms. In forest, wilds and wetland, 55% of flybys play a call at the flock: six calls cut from a Sonniss forest recording (`world/bird_call_*`, `process_sfx.js`). Coast and city flocks are silent. All numbers are my calls.
+- `capture_map` has a `birds` view, which sends a flock over and turns the camera to it.
+
+
 ## 2026-12-06 — Nameplates, Infrequent Orbs, gems in the Currency tab, base unlocks (user)
 
 - **Nameplates**: an unhurt enemy shows only its name (and Rare affixes); once hurt it shows its health bar instead. A new **Nameplates** tab in Options covers: the bar on unhurt enemies, the name kept under the bar, level, life numbers, affixes, status icons, ally plates, plates on every nearby enemy, plate size, and a reset (`NameplateOptions`, saved in settings.cfg).

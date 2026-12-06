@@ -147,5 +147,9 @@
   "ambience": {
     "forest": "sound/ambient/ashenvale/ashenvaleday.ogg",
     "eerie_tunnel": "sound/ambient/dungeoncave/dungeoncavequadloop1.ogg"
+  },
+  "_ambience_filter_comment": "Ashenvale day is birdsong all the way through; it is shelved down here and BirdFlock flybys bring occasional calls instead.",
+  "ambience_filter": {
+    "forest": "highshelf=f=1000:g=-18,volume=5dB"
   }
 }

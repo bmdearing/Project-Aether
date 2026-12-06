@@ -4,7 +4,7 @@ extends Node
 ## Views: top (whole map from above), boss (inside the boss room), rarity
 ## (an Elite pack, a Champion pack and an Ascendant in front of you), spawn
 ## (the player's view), room (a camera in the first ordinary room), stairs (up a
-## dungeon staircase).
+## dungeon staircase), birds (a flock flying over, outdoor styles with birds).
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -281,6 +281,15 @@ func _run() -> void:
 		env.fog_enabled = false
 		env.volumetric_fog_enabled = false
 	await get_tree().create_timer(1.0).timeout
+	if view == "birds" and map.atmosphere and map.atmosphere.birds:
+		# A flock sent over now, the camera turned to it as it comes close.
+		var birds := map.atmosphere.birds
+		birds.active = false
+		birds.spawn_flock()
+		await get_tree().create_timer(3.6).timeout
+		var flock: Node3D = birds.get_child(birds.get_child_count() - 1)
+		cam.look_at(flock.global_position, Vector3.UP)
+		await get_tree().process_frame
 	if view != "rarity":
 		for node in get_tree().root.find_children("*", "CanvasLayer", true, false):
 			(node as CanvasLayer).visible = false

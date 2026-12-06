@@ -79,6 +79,7 @@ const MOTES := {
 	"deep": {"color": Color(0.5, 0.75, 1.0, 0.85), "size": 0.03, "count": 60, "glow": true},
 }
 const MOTE_BOX := Vector3(9.0, 3.5, 9.0)
+const BirdFlock := preload("res://levels/generated_map/BirdFlock.gd")
 
 ## Setting the time or weather updates the look on the next frame.
 var time_of_day: float:
@@ -103,6 +104,9 @@ var _sun: DirectionalLight3D
 var _base_fog: float
 var _base_volumetric := 0.0
 var _motes: CPUParticles3D
+## Flocks crossing the sky by day (null in families without birds).
+var birds: BirdFlock
+var _map_seed: int = 0
 var _flash: float = 0.0
 ## Weather particle materials and their daytime colours, dimmed by night.
 var _fall_mats: Dictionary = {}
@@ -122,6 +126,7 @@ func setup(style: MapTileset, env: Environment, sun: DirectionalLight3D, map_see
 	_env = env
 	_sun = sun
 	_rng.seed = map_seed ^ 0x5eed_a7
+	_map_seed = map_seed
 	time_of_day = roll_time(_rng) if style.fixed_time < 0.0 else style.fixed_time
 	weather = roll_weather(style.family, _rng, style.id)
 	_base_fog = maxf(style.fog_density, 0.004)
@@ -156,6 +161,7 @@ func _ready() -> void:
 	_build_fall()
 	_set_water_rain()
 	_build_motes()
+	_build_birds()
 	_apply()
 	play_weather_sound()
 
@@ -252,6 +258,9 @@ func _apply() -> void:
 		# Weather thickens the haze too (less than the distance fog), tinted by it.
 		_env.volumetric_fog_density = _base_volumetric * minf(sqrt(float(look["fog"])), 2.0)
 		_env.volumetric_fog_albedo = _style.fog_color.lerp(Color.WHITE, 0.5).lerp(Color(tint, 1.0), tint.a * 0.5)
+	if birds:
+		birds.active = day > 0.6 and (weather == Weather.CLEAR or weather == Weather.RAIN)
+		birds.set_tint(Color(0.08, 0.08, 0.1).lerp(_env.fog_light_color, 0.25))
 	var dim := lerpf(NIGHT_FALL_DIM, 1.0, day)
 	for mat: StandardMaterial3D in _fall_mats:
 		var base: Color = _fall_mats[mat]
@@ -476,6 +485,15 @@ func _follow_camera() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera:
 		_fall.global_position = camera.global_position + _fall_offset
+
+func _build_birds() -> void:
+	var flock := BirdFlock.new()
+	if not flock.setup(_style.family, _map_seed):
+		flock.free()
+		return
+	flock.name = "Birds"
+	birds = flock
+	add_child(birds)
 
 ## Motes hanging in the air around the camera; they stay where they were
 ## made (world space) so walking moves through them.

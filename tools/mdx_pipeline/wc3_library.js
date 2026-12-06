@@ -66,8 +66,20 @@ fs.writeFileSync(LIB, tres);
 console.log(`sound_library.tres: ${kept.length} ext_resources (${allExt.length - kept.length} dropped)`);
 
 // ---- Ambience ----
+// ambience_filter: an ffmpeg -af chain run over a loop on the way out.
+const { execFileSync } = require("child_process");
+const os = require("os");
 for (const [id, rel] of Object.entries(manifest.ambience || {})) {
-  fs.writeFileSync(path.join(root, manifest.ambience_dir, id + ".ogg"), read(rel));
-  console.log(`ambience ${id} <- ${rel}`);
+  const out = path.join(root, manifest.ambience_dir, id + ".ogg");
+  const af = (manifest.ambience_filter || {})[id];
+  if (af) {
+    const tmp = path.join(os.tmpdir(), `wc3_amb_${id}.ogg`);
+    fs.writeFileSync(tmp, read(rel));
+    execFileSync("ffmpeg", ["-hide_banner", "-nostats", "-y", "-i", tmp, "-af", af, "-c:a", "libvorbis", "-q:a", "5", out], { stdio: ["ignore", "pipe", "pipe"] });
+    fs.unlinkSync(tmp);
+  } else {
+    fs.writeFileSync(out, read(rel));
+  }
+  console.log(`ambience ${id} <- ${rel}${af ? " (" + af + ")" : ""}`);
 }
 storage.close();

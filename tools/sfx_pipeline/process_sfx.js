@@ -47,6 +47,9 @@ const ONE_SHOTS = [
 	{ src: 'ui/mainMenu/Bluezone_BC0301_tiny_gears_small_mechanism_sequence_045.wav', out: 'ui/mechanism_long', stereo: true, peak: -3, merge: 1.0, threshold: -60 },
 	{ src: 'environment/MECHGear_Tiny Rotation 01_JSE_SG_Stereo.wav', out: 'ui/gear_turn', stereo: true, peak: -3, merge: 0.3, min: 0.3, take: 4 },
 	...BOSS_SHOTS(),
+	// Bird calls for BirdFlock flybys, the forest bed band-passed away.
+	{ src: 'environment/AMBForst_Forest04_InMotionAudio_TheForestSamples.wav', out: 'world/bird_call', peak: -4, af: 'highpass=f=1600,lowpass=f=9500',
+		cuts: [[0.3, 0.8], [2.8, 1.1], [5.1, 1.6], [7.8, 1.2], [50.2, 2.8], [62.0, 1.1]] },
 ];
 
 // Pinnacle boss sounds from the CC0 packs fetch_cc0.js downloads: one whole
@@ -121,8 +124,8 @@ function segments(file, threshold, merge) {
 	return { merged, total };
 }
 
-function peakDb(file, start, len) {
-	const log = ffErr(['-ss', `${start}`, '-t', `${len}`, '-i', file, '-af', 'volumedetect', '-f', 'null', '-']);
+function peakDb(file, start, len, af) {
+	const log = ffErr(['-ss', `${start}`, '-t', `${len}`, '-i', file, '-af', (af ? af + ',' : '') + 'volumedetect', '-f', 'null', '-']);
 	const m = log.match(/max_volume: (-?[0-9.]+) dB/);
 	return m ? parseFloat(m[1]) : 0;
 }
@@ -141,10 +144,10 @@ function oneShot(cfg) {
 	cuts.forEach(([a, b], i) => {
 		let len = b - a;
 		if (cfg.max) len = Math.min(len, cfg.max * (cfg.pitch ?? 1));
-		const gain = (cfg.peak ?? -1) - peakDb(file, a, len);
+		const gain = (cfg.peak ?? -1) - peakDb(file, a, len, cfg.af);
 		const outLen = len / (cfg.pitch ?? 1);
 		const fadeOut = Math.min(0.08, outLen * 0.3);
-		const filters = [];
+		const filters = cfg.af ? [cfg.af] : [];
 		if (cfg.pitch) filters.push(`asetrate=48000*${cfg.pitch}`);
 		filters.push('aresample=48000');
 		if (!cfg.stereo) filters.push('pan=mono|c0=0.5*c0+0.5*c1');
@@ -164,8 +167,8 @@ function oneShot(cfg) {
 	console.log(`${cfg.out}: ${outputs.length} cut(s)\n  ${outputs.join('\n  ')}`);
 }
 
-function loudness(file, start, len) {
-	const log = ffErr(['-ss', `${start}`, '-t', `${len}`, '-i', file, '-af', 'ebur128', '-f', 'null', '-']);
+function loudness(file, start, len, af) {
+	const log = ffErr(['-ss', `${start}`, '-t', `${len}`, '-i', file, '-af', (af ? af + ',' : '') + 'ebur128', '-f', 'null', '-']);
 	const m = [...log.matchAll(/I:\s+(-?[0-9.]+) LUFS/g)];
 	return m.length ? parseFloat(m[m.length - 1][1]) : LOOP_LUFS;
 }
@@ -175,11 +178,11 @@ function loudness(file, start, len) {
 function loop(cfg) {
 	const file = path.join(RAW, cfg.src);
 	const L = cfg.length, F = LOOP_FADE;
-	const gain = Math.min((cfg.lufs ?? LOOP_LUFS) - loudness(file, cfg.start, L + F), LOOP_MAX_GAIN);
+	const gain = Math.min((cfg.lufs ?? LOOP_LUFS) - loudness(file, cfg.start, L + F, cfg.af), LOOP_MAX_GAIN);
 	const out = path.join(OUT, `${cfg.out}.ogg`);
 	fs.mkdirSync(path.dirname(out), { recursive: true });
 	const graph = [
-		`[0]aresample=44100,volume=${gain.toFixed(2)}dB,alimiter=limit=0.89,asplit=3[x1][x2][x3]`,
+		`[0]${cfg.af ? cfg.af + ',' : ''}aresample=44100,volume=${gain.toFixed(2)}dB,alimiter=limit=0.89,asplit=3[x1][x2][x3]`,
 		`[x1]atrim=0:${F},asetpts=PTS-STARTPTS,afade=t=in:d=${F}:curve=qsin[a]`,
 		`[x2]atrim=${L}:${L + F},asetpts=PTS-STARTPTS,afade=t=out:d=${F}:curve=qsin[b]`,
 		`[a][b]amix=inputs=2:normalize=0[head]`,
