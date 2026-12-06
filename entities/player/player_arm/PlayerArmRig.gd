@@ -29,9 +29,10 @@ const LEFT_SHOULDER := Vector3(-0.2, -0.27, 0.0)
 const RIGHT_POLE := Vector3(0.7, -1.0, 0.25)
 ## A hand with nothing to show drops out of view this far (camera space).
 const HAND_DROP := Vector3(0.0, -0.45, 0.2)
-## Where the right hand joins a spear (held in the left) for attacks: on the
-## shaft behind the left hand, toward the butt.
-const SPEAR_REAR_GRIP := Vector3(0.0, -0.3, 0.0)
+## Second hand on a pole weapon: on the shaft toward the butt, where it reaches
+## without stretching the arm into view (the spear's right hand joins only
+## for attacks; the halberd's left hand holds below the right).
+const POLE_SECOND_GRIP := {&"spear": Vector3(0.0, -0.3, 0.0), &"halberd": Vector3(0.0, -0.28, 0.0)}
 const OFF_HIDDEN := Vector3(-0.3, -0.75, -0.3)
 
 ## Hand pose: position (camera space), tip direction, face direction.
@@ -922,7 +923,7 @@ func _off_rest() -> Pose:
 		OffMode.TWO_HAND:
 			# Follows the weapon's second grip; pos only, orientation copies the main hand.
 			# A bow's string hand draws back to the cheek while aiming.
-			var grip := SPEAR_REAR_GRIP if _family == &"spear" else _offhand_grip
+			var grip: Vector3 = POLE_SECOND_GRIP.get(_family, _offhand_grip)
 			var p := _main_pose.pos + _main_pose.basis() * grip
 			if _family == &"bow":
 				p = p.lerp(BOW_ANCHOR, _smooth(_aim_w))
