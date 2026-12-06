@@ -19,6 +19,9 @@ func _run() -> void:
 	var mode: String = args[2] if args.size() > 2 else "thrust"
 	if mode == "idle":
 		SAMPLE_TIMES = [0.0]
+	elif mode == "inspect":
+		# idle pose seen by a camera orbiting the hands: front, right, left, above, below
+		SAMPLE_TIMES = [0.0, 0.0, 0.0, 0.0, 0.0]
 	if args.size() > 3:
 		THUMB = Vector2i(int(args[3]), int(args[3]) * 9 / 16)
 	GameState.reset_to_defaults()
@@ -49,16 +52,44 @@ func _run() -> void:
 			var target_ms := start + int(SAMPLE_TIMES[col] * 1000.0 * _time_scale(weapon))
 			while Time.get_ticks_msec() < target_ms:
 				await get_tree().process_frame
+			if mode == "inspect":
+				_aim_inspect(col)
+				await _frames(2)
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image()
 			img.convert(Image.FORMAT_RGB8)
 			img.resize(THUMB.x, THUMB.y, Image.INTERPOLATE_BILINEAR)
 			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, THUMB), Vector2i((col + row % grid_cols) * THUMB.x, (row / grid_cols) * THUMB.y))
 		_release(mode)
+		if _inspect_cam:
+			_inspect_cam.current = false
+			(_player.get_node("Head/Camera3D") as Camera3D).current = true
 		await _seconds(1.5)
 	sheet.save_png(out_path)
 	print("saved ", out_path)
 	get_tree().quit()
+
+var _inspect_cam: Camera3D
+
+## Directions (player camera space) from the hands toward the inspect camera.
+const INSPECT_DIRS := [Vector3(0.1, 0.15, -1), Vector3(1, 0.2, -0.2), Vector3(-1, 0.2, -0.2), Vector3(0.1, 1, -0.15), Vector3(0.2, -1, -0.5)]
+
+func _aim_inspect(col: int) -> void:
+	if _inspect_cam == null:
+		_inspect_cam = Camera3D.new()
+		_inspect_cam.near = 0.01
+		_inspect_cam.fov = 50.0
+		add_child(_inspect_cam)
+	var rig := _player.arm_rig
+	var cam := _player.get_node("Head/Camera3D") as Camera3D
+	var centre: Vector3 = rig._main.global_position
+	if rig._off.visible and rig._off.global_position.distance_to(centre) < 0.6:
+		centre = (centre + rig._off.global_position) * 0.5
+	var dir: Vector3 = (cam.global_basis * (INSPECT_DIRS[col] as Vector3)).normalized()
+	_inspect_cam.global_position = centre + dir * 0.42
+	var up := cam.global_basis.y if absf(dir.dot(cam.global_basis.y)) < 0.9 else -cam.global_basis.z
+	_inspect_cam.look_at(centre, up)
+	_inspect_cam.current = true
 
 func _time_scale(weapon: Weapon) -> float:
 	return 2.0 if ["Greatsword", "Claymore"].has(weapon.weapon_type) else 1.0

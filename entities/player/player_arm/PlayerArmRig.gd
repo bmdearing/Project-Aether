@@ -29,6 +29,9 @@ const LEFT_SHOULDER := Vector3(-0.2, -0.27, 0.0)
 const RIGHT_POLE := Vector3(0.7, -1.0, 0.25)
 ## A hand with nothing to show drops out of view this far (camera space).
 const HAND_DROP := Vector3(0.0, -0.45, 0.2)
+## Where the right hand joins a spear (held in the left) for attacks: on the
+## shaft behind the left hand, toward the butt.
+const SPEAR_REAR_GRIP := Vector3(0.0, -0.3, 0.0)
 const OFF_HIDDEN := Vector3(-0.3, -0.75, -0.3)
 
 ## Hand pose: position (camera space), tip direction, face direction.
@@ -101,7 +104,7 @@ class Track:
 ## poses: [hand pos, tip, face]. "off" is the left hand when it holds its own
 ## item or gauntlet.
 const RESTS := {
-	&"blade": {"rest": [Vector3(0.27, -0.29, -0.46), Vector3(-0.3, 0.8, -0.5), Vector3(1, 0.15, 0.25)],
+	&"blade": {"rest": [Vector3(0.27, -0.29, -0.46), Vector3(-0.3, 0.8, -0.5), Vector3(0.15, -0.6, 0.8)],
 		"guard": [Vector3(0.17, -0.2, -0.44), Vector3(-1, 0.4, -0.35), Vector3(0, 0.3, 1)]},
 	&"heavy": {"rest": [Vector3(0.42, -0.45, -0.42), Vector3(0.5, 0.85, 0.0), Vector3(0.3, 0.2, 1)],
 		"guard": [Vector3(0.16, -0.22, -0.4), Vector3(-1, 0.5, -0.3), Vector3(0, 0.3, 1)]},
@@ -109,9 +112,9 @@ const RESTS := {
 		"guard": [Vector3(0.16, -0.17, -0.5), Vector3(-0.1, 0.15, -1), Vector3(1, 0.2, 0)]},
 	&"blunt": {"rest": [Vector3(0.27, -0.32, -0.44), Vector3(-0.2, 0.85, -0.4), Vector3(0.3, 0.1, 1)],
 		"guard": [Vector3(0.18, -0.2, -0.44), Vector3(-0.9, 0.55, -0.3), Vector3(0, 0.3, 1)]},
-	&"spear": {"rest": [Vector3(0.27, -0.3, -0.38), Vector3(-0.3, 0.2, -1), Vector3(0, 1, 0)],
-		"guard": [Vector3(0.18, -0.22, -0.22), Vector3(-0.05, 0.03, -1), Vector3(0, 1, 0)]},
-	&"halberd": {"rest": [Vector3(0.26, -0.3, -0.36), Vector3(-0.2, 0.55, -0.8), Vector3(1, 0, 0)],
+	&"spear": {"rest": [Vector3(0.1, -0.25, -0.4), Vector3(-0.3, 0.1, -1), Vector3(-0.8, -0.6, 0)],
+		"guard": [Vector3(0.08, -0.2, -0.36), Vector3(-0.22, 0.05, -1), Vector3(-0.8, -0.6, 0)]},
+	&"halberd": {"rest": [Vector3(0.26, -0.3, -0.36), Vector3(-0.2, 0.55, -0.8), Vector3(0.15, -0.6, 0.8)],
 		"guard": [Vector3(0.18, -0.22, -0.26), Vector3(-0.1, 0.25, -1), Vector3(1, 0, 0)]},
 	&"staff": {"rest": [Vector3(0.25, -0.34, -0.4), Vector3(-0.2, 0.95, -0.3), Vector3(0, 0, 1)],
 		"guard": [Vector3(0.16, -0.24, -0.4), Vector3(-1, 0.6, -0.2), Vector3(0, 0.2, 1)]},
@@ -127,9 +130,9 @@ const RESTS := {
 		"aim": [Vector3(0.0, -0.105, -0.36), Vector3(0, 0, -1), Vector3(0, 1, 0)]},
 	&"rifle": {"rest": [Vector3(0.18, -0.21, -0.3), Vector3(-0.12, 0.03, -1), Vector3(0.12, 1, 0)],
 		"aim": [Vector3(0.0, -0.12, -0.24), Vector3(0, 0, -1), Vector3(0, 1, 0)]},
-	&"thrown": {"rest": [Vector3(0.25, -0.27, -0.44), Vector3(-0.2, 0.8, -0.5), Vector3(1, 0.15, 0.25)]},
-	&"bow": {"rest": [Vector3(0.2, -0.12, -0.55), Vector3(-0.2, 1, 0), Vector3(-0.1, 0, 1)],
-		"aim": [Vector3(0.12, -0.09, -0.6), Vector3(-0.05, 1, 0), Vector3(0.05, 0, 1)]},
+	&"thrown": {"rest": [Vector3(0.25, -0.27, -0.44), Vector3(-0.2, 0.8, -0.5), Vector3(0.15, -0.6, 0.8)]},
+	&"bow": {"rest": [Vector3(-0.12, -0.3, -0.45), Vector3(0.6, 1, -0.1), Vector3(-0.2, -0.35, 1)],
+		"aim": [Vector3(-0.03, -0.11, -0.5), Vector3(0.55, 1, 0), Vector3(-0.1, -0.25, 1)]},
 }
 ## Left hand holding a shield or focus, and raised for a block. The raised
 ## shield stays left of and below the crosshair so it never hides the target.
@@ -188,6 +191,17 @@ const POLE_JAB := [
 	["w", 1.0, Vector3(0.0, 0.0, 0.1), null, null, 0.45],
 	["s", 1.0, Vector3(-0.04, 0.03, -0.36), Vector3(-0.06, 0.08, -1), null, 0.4],
 	["r", 0.25, Vector3(-0.04, 0.03, -0.34), Vector3(-0.06, 0.08, -1), null, 0.5],
+]
+## Spear thrusts reach less far than the polearm ones: both arms are on it.
+const SPEAR_JAB := [
+	["w", 1.0, Vector3(0.0, 0.0, 0.08), null, null, 0.45],
+	["s", 1.0, Vector3(-0.04, 0.03, -0.24), Vector3(-0.2, 0.06, -1), null, 0.4],
+	["r", 0.25, Vector3(-0.04, 0.03, -0.22), Vector3(-0.2, 0.06, -1), null, 0.5],
+]
+const SPEAR_DRIVE := [
+	["w", 1.0, Vector3(0.02, 0.1, 0.12), Vector3(-0.05, 0.35, -0.9), null, 0.45],
+	["s", 1.0, Vector3(-0.04, -0.04, -0.3), Vector3(-0.04, -0.15, -1), null, 0.4],
+	["r", 0.25, Vector3(-0.04, -0.05, -0.28), Vector3(-0.04, -0.16, -1), null, 0.5],
 ]
 const POLE_DRIVE := [
 	["w", 1.0, Vector3(0.02, 0.14, 0.16), Vector3(-0.1, 0.4, -0.9), null, 0.45],
@@ -262,7 +276,9 @@ const THROWS := {
 	],
 }
 ## How far the string hand pulls back from the brace at full draw (aiming).
-const BOW_DRAW := 0.1
+## Where a drawn bow's nock sits: low under the bow arm, so the string and
+## the arrow shaft run back beneath the left forearm.
+const BOW_ANCHOR := Vector3(-0.06, -0.28, -0.22)
 const BOW_RELEASE := [
 	["s", 1.0, Vector3(0.0, 0.0, -0.03), Vector3(0.12, 1, -0.15), null, 0.3],
 ]
@@ -313,7 +329,7 @@ const MELEE_CLIPS := {
 	&"heavy": [DIAGONAL, HORIZONTAL, OVERHEAD],
 	&"thrust": [STAB, LUNGE, BACKHAND],
 	&"blunt": [DIAGONAL, OVERHEAD, OVERHEAD],
-	&"spear": [POLE_JAB, POLE_JAB, POLE_DRIVE],
+	&"spear": [SPEAR_JAB, SPEAR_JAB, SPEAR_DRIVE],
 	&"halberd": [POLE_JAB, OVERHEAD, HORIZONTAL],
 	&"staff": [POLE_JAB, HORIZONTAL, OVERHEAD],
 	&"whip": [WHIP_CRACK, WHIP_CRACK, WHIP_CRACK],
@@ -905,9 +921,14 @@ func _off_rest() -> Pose:
 	match _off_mode:
 		OffMode.TWO_HAND:
 			# Follows the weapon's second grip; pos only, orientation copies the main hand.
-			# A bow's string hand draws back toward the face while aiming.
-			var grip := _offhand_grip + Vector3(0, 0, BOW_DRAW * _smooth(_aim_w)) if _family == &"bow" else _offhand_grip
+			# A bow's string hand draws back to the cheek while aiming.
+			var grip := SPEAR_REAR_GRIP if _family == &"spear" else _offhand_grip
 			var p := _main_pose.pos + _main_pose.basis() * grip
+			if _family == &"bow":
+				p = p.lerp(BOW_ANCHOR, _smooth(_aim_w))
+			if _family == &"spear":
+				# the right forearm comes in from the right, not the left
+				return Pose.new(p, _main_pose.tip, Vector3(-_main_pose.face.x, _main_pose.face.y, _main_pose.face.z))
 			return Pose.new(p, _main_pose.tip, _main_pose.face)
 		OffMode.GAUNTLET:
 			var spec: Dictionary = RESTS[&"fist"]
@@ -1008,13 +1029,17 @@ func _spring(delta: float) -> void:
 
 # --- hands, arms, effects ---
 
-## Poses the IK arms on the hand nodes. Bows: the left arm holds the bow (main)
-## and the right draws the string.
+## Poses the IK arms on the hand nodes. Bows and spears: the left arm holds the
+## weapon (main); the right draws the string or comes up behind on the spear.
 func _update_arms(delta: float) -> void:
 	var casting := _hand_cast_t > 0.0
 	var bow := _family == &"bow"
+	var left_main := bow or _family == &"spear"
 	_main_drop = move_toward(_main_drop, 0.0 if _right_hand.visible or _family == &"fist" else 1.0, delta * 5.0)
-	_off_drop = move_toward(_off_drop, 0.0 if _off.visible else 1.0, delta * 5.0)
+	# The string hand stays out of view (drawn back to the cheek), as in Skyrim.
+	# A spear is held in the left hand at rest; the right comes up behind it for attacks.
+	var spear_rest := _family == &"spear" and not _main_track.active()
+	_off_drop = move_toward(_off_drop, 0.0 if _off.visible and not bow and not spear_rest else 1.0, delta * 8.0)
 	var main_fingers := &"grip"
 	if casting:
 		main_fingers = &"cast"
@@ -1022,13 +1047,14 @@ func _update_arms(delta: float) -> void:
 		main_fingers = &"relaxed"
 	else:
 		main_fingers = _hand_shape(_family)
-	_solve_arm("l" if bow else "r", _main, _main_drop, _hold(_family), main_fingers, delta)
+	_solve_arm("l" if left_main else "r", _main, _main_drop, _hold(_family), main_fingers, delta, _family == &"fist")
 	var off_hold := &"grip"
 	var off_fingers := &"relaxed"
 	match _off_mode:
 		OffMode.TWO_HAND:
-			off_hold = &"fore" if _family == &"pistol" or _family == &"rifle" else &"grip"
-			off_fingers = &"hook" if bow else &"grip"
+			var gun := _family == &"pistol" or _family == &"rifle"
+			off_hold = &"fore" if gun else &"grip"
+			off_fingers = &"hook" if bow else (&"cradle" if gun else &"grip")
 		OffMode.GAUNTLET:
 			off_hold = &"fist"
 			off_fingers = &"fist"
@@ -1039,7 +1065,7 @@ func _update_arms(delta: float) -> void:
 			off_fingers = &"grip"
 	if casting and (_off_mode == OffMode.HIDDEN or _off_mode == OffMode.TWO_HAND):
 		off_fingers = &"cast"
-	_solve_arm("r" if bow else "l", _off, _off_drop, off_hold, off_fingers, delta)
+	_solve_arm("r" if left_main else "l", _off, _off_drop, off_hold, off_fingers, delta, _off_mode == OffMode.GAUNTLET)
 
 func _hold(family: StringName) -> StringName:
 	match family:
@@ -1057,13 +1083,13 @@ func _hand_shape(family: StringName) -> StringName:
 			return &"fist"
 	return &"grip"
 
-func _solve_arm(side: String, hand: Node3D, drop: float, hold: StringName, fingers: StringName, delta: float) -> void:
+func _solve_arm(side: String, hand: Node3D, drop: float, hold: StringName, fingers: StringName, delta: float, hide_hand := false) -> void:
 	var target := hand.transform
 	target.origin += HAND_DROP * _smooth(drop)
 	var right := side == "r"
 	var shoulder := (RIGHT_SHOULDER if right else LEFT_SHOULDER) - PIVOT
 	var pole := RIGHT_POLE if right else Vector3(-RIGHT_POLE.x, RIGHT_POLE.y, RIGHT_POLE.z)
-	_arms.solve(side, target, shoulder, pole, hold, fingers, delta)
+	_arms.solve(side, target, shoulder, pole, hold, fingers, delta, hide_hand)
 
 func _build_bow_parts() -> void:
 	for s in _bow_strings:
@@ -1107,11 +1133,12 @@ func _update_bow(delta: float) -> void:
 	var brace := Vector3(0, 0, top.z)
 	var nock := brace
 	if not released:
-		nock = _main.basis.inverse() * (_off.position - _main.position)
+		nock = brace.lerp(_main.basis.inverse() * (_off.position - _main.position), _smooth(_aim_w))
 		nock.z = maxf(nock.z, brace.z)
 	_stretch(_bow_strings[0], top, nock)
 	_stretch(_bow_strings[1], bottom, nock)
-	_arrow.visible = not released
+	# No arrow nocked until the bow is drawn.
+	_arrow.visible = not released and _aim_w > 0.25
 	var aim := Vector3(0.012, 0.01, 0.0) - nock
 	if aim.length() > 0.01:
 		_arrow.transform = Transform3D(Basis.looking_at(aim, Vector3.UP), nock)
@@ -1236,11 +1263,11 @@ func _update_hand_cast(delta: float) -> void:
 		_off_model.visible = not casting
 	# Gathers over the windup, then flares on the release.
 	var charge := clampf(1.0 - (_hand_cast_t - HAND_CAST_RELEASE) / maxf(_hand_cast_len - HAND_CAST_RELEASE, 0.01), 0.0, 1.0)
-	var bow := _family == &"bow"
+	var left_main := _family == &"bow" or _family == &"spear"
 	for i in _hand_glows.size():
 		var glow := _hand_glows[i]
-		# glow 0 is on the right palm, 1 on the left; bows hold the bow in the left (main) hand
-		var main_side := (i == 1) == bow
+		# glow 0 is on the right palm, 1 on the left; bows and spears are held in the left (main) hand
+		var main_side := (i == 1) == left_main
 		glow.visible = casting and (main_side or _off.visible)
 		var mat := (glow.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
 		mat.set_shader_parameter("charge", charge)

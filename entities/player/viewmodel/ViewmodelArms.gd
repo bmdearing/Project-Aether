@@ -15,16 +15,21 @@ const FRAMES_JSON := "res://assets/models/viewmodel/fp_arms.json"
 const FINGER_BLEND := 14.0
 ## Share of the hand's roll the forearm turns with.
 const FOREARM_TWIST := 0.55
+## How far the elbow turns toward the hand's wrist direction (0 = pole only).
+const ELBOW_FOLLOW := 0.5
+## How close to straight down (under the arm line) the elbow must stay (cosine).
+const ELBOW_DOWN := 0.85
 const SIDES := ["r", "l"]
 
 ## How the hand sits in a held item's grip space, per hold. "grip": the handle
 ## runs along +Y (melee, wands, shields, bows). "gun": a pistol grip below and
-## behind the barrel (+Y barrel, +Z top). "fore": the support hand under a
-## long gun's fore-end, palm up. "fist": the punch goes along +Y.
+## behind the barrel (+Y barrel, +Z top). "fore": the left hand under a long
+## gun's fore-end, palm up, the barrel across the palm toward the thumb and the
+## forearm coming in from the left and below. "fist": the punch goes along +Y.
 static var _HOLDS := {
 	&"grip": Basis.IDENTITY,
 	&"gun": _basis_from(Vector3(0, 0.3, 1), Vector3(0, -1, -0.15)),
-	&"fore": _basis_from(Vector3(0, 1, 0), Vector3(0, -0.45, -1)),
+	&"fore": _basis_from(Vector3(-0.6, 1, 0), Vector3(-1, -0.6, -0.5)),
 	&"fist": _basis_from(Vector3(0, 0, 1), Vector3(0, -1, 0)),
 }
 
@@ -140,7 +145,9 @@ func palm_anchor(side: String) -> Node3D:
 ## Poses one arm. `target` is the held item's grip frame and `shoulder` the
 ## upper arm's root, both in this node's space; `pole` is where the elbow
 ## points; `hold` picks the hand's placement in the grip (_HOLDS).
-func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, hold: StringName, finger_pose: StringName, delta: float) -> void:
+## `hide_hand` shrinks the hand to the wrist, for held models that include
+## their own hand (gauntlets).
+func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, hold: StringName, finger_pose: StringName, delta: float, hide_hand := false) -> void:
 	var a: Arm = _arms[side]
 	var to_skel := _skeleton.global_transform.affine_inverse() * global_transform
 	var grip := to_skel * Transform3D(target.basis.orthonormalized() * _HOLDS.get(hold, Basis.IDENTITY), target.origin)
@@ -159,8 +166,19 @@ func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, 
 	dist = maxf(dist, absf(upper_len - a.len_lower) + 0.01)
 	var x := (upper_len * upper_len - a.len_lower * a.len_lower + dist * dist) / (2.0 * dist)
 	var h := sqrt(maxf(upper_len * upper_len - x * x, 0.0))
-	var bend := pole_dir - dir * pole_dir.dot(dir)
+	var bend := _flatten(pole_dir, dir, Vector3.DOWN)
+	# Lean the elbow toward where the hand's wrist points, so the forearm runs
+	# into the wrist instead of meeting it at an angle.
+	var reach := w + grip.basis.z.normalized() * a.len_lower - s
+	var follow := _flatten(reach, dir, bend)
+	bend = (bend * (1.0 - ELBOW_FOLLOW) + follow * ELBOW_FOLLOW)
 	bend = bend.normalized() if bend.length() > 0.001 else Vector3.DOWN
+	# The elbow always hangs below the arm line, never out to the side or up.
+	var down := _flatten(to_skel.basis * Vector3.DOWN, dir, bend)
+	for i in 6:
+		if bend.dot(down) >= ELBOW_DOWN:
+			break
+		bend = (bend + down * 0.5).normalized()
 	var elbow := s + dir * x + bend * h
 
 	# Upper arm: aim at the elbow, its bend axis toward the wrist.
@@ -186,6 +204,8 @@ func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, 
 	_skeleton.set_bone_global_pose(a.clavicle, upper_t * a.clav_in_upper)
 	_skeleton.set_bone_global_pose(a.upper, upper_t)
 	_skeleton.set_bone_global_pose(a.lower, Transform3D(lower_basis, elbow))
+	if hide_hand:
+		hand.basis = hand.basis.scaled_local(Vector3.ONE * 0.05)
 	_skeleton.set_bone_global_pose(a.hand, hand)
 
 	var pose: Dictionary = _poses.get(finger_pose, {})

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drynd87mas7bv"
-path="res://.godot/imported/fp_arms_fp_arms_atlas_color.png-995b1b3ddf08bd863fcfe43d3e69c2b4.ctex"
+uid="uid://6a1xk3y3n430"
+path="res://.godot/imported/fp_arms_fp_arms_lo_atlas.png-91c026fe22c0c0093cfdf25c413e1dbd.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "34216536d26d47a6fa6e45439d4154d5"
+"md5": "feeffde5edf151b558b4f1386a02a0ac"
 }
 
 [deps]
 
-source_file="res://assets/models/viewmodel/fp_arms_fp_arms_atlas_color.png"
-dest_files=["res://.godot/imported/fp_arms_fp_arms_atlas_color.png-995b1b3ddf08bd863fcfe43d3e69c2b4.ctex"]
+source_file="res://assets/models/viewmodel/fp_arms_fp_arms_lo_atlas.png"
+dest_files=["res://.godot/imported/fp_arms_fp_arms_lo_atlas.png-91c026fe22c0c0093cfdf25c413e1dbd.ctex"]
 
 [params]
 

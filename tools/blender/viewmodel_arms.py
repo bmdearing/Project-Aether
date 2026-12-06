@@ -59,6 +59,9 @@ POSES = {
              "pinky": (-18, 18, 26, 16), "thumb": ((-0.8, -0.5, -0.33), (-0.85, -0.45, -0.25), (-0.9, -0.4, -0.15))},
     "hook": {"index": (3, 25, 85, 50), "middle": (0, 25, 85, 50), "ring": (-3, 50, 80, 40),
              "pinky": (-7, 60, 80, 40), "thumb": ((-0.8, -0.1, -0.6), (-0.6, 0.55, -0.58), (-0.3, 0.9, -0.3))},
+    # support hand under a fore-end: fingers half closed up one side, thumb along the other
+    "cradle": {"index": (4, 38, 42, 22), "middle": (0, 42, 46, 24), "ring": (-3, 48, 48, 24),
+               "pinky": (-8, 54, 50, 24), "thumb": ((-0.6, -0.6, -0.5), (-0.35, -0.85, -0.4), (-0.2, -0.95, -0.25))},
 }
 
 # The handle the "grip" pose closes around, right hand, body space (T-pose). Its axis runs from
@@ -257,6 +260,81 @@ def handle_guide():
 
 
 
+# --- low-poly version: decimated, one painted atlas (tools/blender/lowpoly_bake.py) --------------
+
+LOW_RATIOS = {"Body": 0.36, "Sleeve": 0.3, "Bracer": 0.4}
+
+
+def build_low(h, size=1024):
+    """Decimated copies of the hero arms, one atlas with colour, AO and a painted light baked in
+    from the hero parts (WC3 style, no normal map). Returns a stand-in for h for export()."""
+    bpy.app.driver_namespace["HK"] = HC
+    LB = {"RUN": False, "__name__": "lowpoly_bake"}
+    exec(open(os.path.join(ROOT, "tools", "blender", "lowpoly_bake.py")).read(), LB)
+    rig = h.rig
+    rig.data.pose_position = "REST"
+    for o in [o for o in bpy.data.objects if o.name.startswith("Lo_")]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    srcs = [h.body] + [o for o in h.parts if o is not h.body]
+    low_parts = []
+    for o in srcs:
+        key = o.name.split("_")[-1]
+        c = LB["copy_part"](o.name, "Lo_" + key)
+        for m in list(c.modifiers):
+            c.modifiers.remove(m)
+        low_parts.append(LB["decimate"](c, LOW_RATIOS.get(key, 0.4)))
+    mat = bpy.data.materials.get("fp_arms_lo") or bpy.data.materials.new("fp_arms_lo")
+    mat.use_nodes = True
+    low = LB["join"](low_parts, "Lo_FPArms", mat)
+    LB["_only_selected"]([low])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004, area_weight=0.0)
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(rotate=True, margin=0.005)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.shade_smooth()
+    groups = [([i], [o.name], 0.015) for i, o in enumerate(srcs)]
+    maps = LB["bake_low"](low, groups, size * 2)
+    paint_lacing(maps, part=len(srcs) - 1, lin=LB["srgb_to_lin"])
+    LB["finish_material"](low, LB["compose"](maps, light=LOW_LIGHT), "fp_arms_lo_atlas", size)
+    rig.data.pose_position = "POSE"
+    for o in srcs:
+        o.hide_set(True)
+        o.hide_render = True
+    lo = LB["Low"](rig, [low])
+    print("low arms tris", lo.triangles())
+    return lo
+
+
+def paint_lacing(maps, part, lin):
+    """Criss-cross lacing down the inside of each bracer (palm side), painted into the albedo."""
+    import numpy as np
+    pos, n = maps["pos"], maps["normal"] * 2 - 1
+    m = (maps["part"] == part) & (n[..., 2] < -0.35)
+    along = np.abs(pos[..., 0]) - BRACER[0]
+    across = pos[..., 1] - LACE_Y
+    inside = m & (along > 0.022) & (along < BRACER[1] - BRACER[0] - 0.022)
+    col = maps["color"]
+    seam = inside & (np.abs(across) < 0.0035)
+    col[seam] *= 0.3
+    wave = np.abs(((along / 0.022) % 1.0) * 2 - 1) * 2 - 1  # -1..1 zigzag
+    for sgn in (1, -1):
+        lace = inside & (np.abs(across - sgn * wave * 0.011) < 0.0022) & (np.abs(across) < 0.012)
+        col[lace] = lin((0.62, 0.5, 0.33))
+    for k in range(1, 8):  # eyelets either side of the seam
+        x = 0.022 * k
+        for sgn in (1, -1):
+            hole = inside & (np.hypot(along - x, across - sgn * 0.011) < 0.0026)
+            col[hole] = lin((0.08, 0.06, 0.05))
+
+
+LACE_Y = 0.064  # the forearm's centre line in y (T-pose)
+
+# T-pose, palms down: mostly onto the backs of the hands and the tops of the forearms
+LOW_LIGHT = (0.1, -0.35, 0.93)
+
+
 def export(h, path):
     rig = h.rig
     acts = make_actions(rig)
@@ -294,7 +372,7 @@ if globals().get("RUN", True):
     HC["fresh_scene"]()
     hero = build()
     print("parts", [o.name for o in hero.parts], "tris", hero.triangles())
-    HC["bake_gear"](hero, hero.parts, "fp_arms_atlas", size=2048, keep_textured=True)
+    hero = build_low(hero)
     if REVIEW_DIR:
         apply_pose(hero.rig, "grip")
         HC["review"](hero, os.path.join(REVIEW_DIR, REVIEW_TAG + "fp_arms.png"),
