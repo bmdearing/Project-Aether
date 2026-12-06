@@ -115,6 +115,8 @@ func attempt_parry(attacker: Node, ward: WardComponent) -> bool:
 			parent.arm_rig.play_parry_deflect()
 		if parent.melee_attack:
 			parent.melee_attack.hitstop(SUCCESS_HITSTOP)
+	if attacker.has_method("on_parried"):
+		attacker.on_parried()
 	EventBus.parry_successful.emit(get_parent(), attacker)
 	return true
 

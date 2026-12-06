@@ -451,7 +451,7 @@ func _staff_sweep(ability: BossAbility) -> void:
 	var t := _t(ability.telegraph)
 	var origin := global_position
 	var facing := _forward()
-	begin_attack_telegraph(t)
+	begin_attack_telegraph(t, true)
 	BossTelegraph.cone(get_parent(), origin, facing, SWEEP_RADIUS, SWEEP_HALF_ANGLE, t, FROST)
 	await _wait(t)
 	if not health.is_alive():

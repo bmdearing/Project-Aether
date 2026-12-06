@@ -1630,6 +1630,8 @@ func _play_evade() -> void:
 	_evade_until_msec = Time.get_ticks_msec() + int(EVADE_ATTACK_DELAY * 1000.0)
 	if _model_root == null or not health.is_alive():
 		return
+	if _anim_controller:
+		_anim_controller.play_evade()
 	if _evade_tween and _evade_tween.is_valid():
 		_evade_tween.kill()
 		_model_root.position = _evade_rest
@@ -1900,9 +1902,15 @@ func is_attack_locked() -> bool:
 
 ## The attack animation is the telegraph: started at wind-up begin and
 ## timed so its hit frame lands when the wind-up ends (windup_sec later).
-func begin_attack_telegraph(windup_sec: float) -> void:
+## `heavy` uses the set's attack_heavy clip (a boss's melee among its spells).
+func begin_attack_telegraph(windup_sec: float, heavy := false) -> void:
 	if _anim_controller:
-		_anim_controller.play_attack(windup_sec)
+		_anim_controller.play_attack(windup_sec, heavy)
+
+## Called by the player's ParryRiposteHandler when it deflects this enemy's blow.
+func on_parried() -> void:
+	if _anim_controller and health.is_alive():
+		_anim_controller.play_parried()
 
 ## A channelled ability: loops the set's channel clip for `seconds`, or
 ## falls back to a slowed attack swing.

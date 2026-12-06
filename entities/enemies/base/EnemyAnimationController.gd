@@ -104,11 +104,12 @@ const MAX_ATTACK_SPEED := 1.5
 ## Stretches the Attack clip so its hit frame (AnimationSet.attack_hit_fraction)
 ## lands windup_sec from now, then plays it - restarting it if a previous
 ## swing's follow-through is still playing.
-func play_attack(windup_sec: float) -> void:
+## `heavy` plays attack_heavy instead, when the set and model have it.
+func play_attack(windup_sec: float, heavy := false) -> void:
 	if _tree == null or _dead:
 		return
 	var node := _tree.tree_root.get_node("Attack") as AnimationNodeAnimation
-	_restore_attack_clip(node)
+	_restore_attack_clip(node, heavy)
 	if node and _player and _player.has_animation(node.animation) and windup_sec > 0.0:
 		var length := _player.get_animation(node.animation).length
 		var speed := clampf(length * animation_set.attack_hit_fraction / windup_sec, MIN_ATTACK_SPEED, MAX_ATTACK_SPEED)
@@ -160,10 +161,12 @@ func play_clip(clip: String, seconds: float, loop := false) -> bool:
 	return true
 
 ## A channel swapped the Attack state's clip; ordinary swings put it back.
-func _restore_attack_clip(node: AnimationNodeAnimation) -> void:
+func _restore_attack_clip(node: AnimationNodeAnimation, heavy := false) -> void:
 	if node == null or animation_set == null:
 		return
 	var swing := animation_set.attack_light if not animation_set.attack_light.is_empty() else animation_set.idle
+	if heavy and not animation_set.attack_heavy.is_empty() and _player and _player.has_animation(animation_set.attack_heavy):
+		swing = animation_set.attack_heavy
 	if node.animation != StringName(swing) and _player and _player.has_animation(swing):
 		node.animation = swing
 		node.use_custom_timeline = false
@@ -175,9 +178,35 @@ func play_hit_react() -> void:
 	if animation_set and not animation_set.hit_reaction.is_empty():
 		_pulse("hit_triggered")
 
+## Jumped to directly, like an attack: a pulsed trigger only fires from
+## locomotion states, so a stagger mid-swing used to show nothing.
 func play_stagger() -> void:
-	if animation_set and not (animation_set.stagger.is_empty() and animation_set.hit_reaction.is_empty()):
+	if animation_set == null or (animation_set.stagger.is_empty() and animation_set.hit_reaction.is_empty()):
+		return
+	if _state_machine and not _dead:
+		_state_machine.start(&"Stagger", true)
+		_enter_one_shot(&"Stagger")
+	else:
 		_pulse("stagger_triggered")
+
+## A dodged hit: the set's evade clip, unless a swing is under way (its blow
+## is timed to the clip, so it is not cut short). False when not played.
+func play_evade() -> bool:
+	if animation_set == null or is_playing_attack():
+		return false
+	return _play_reaction(animation_set.evade)
+
+## The player parried this enemy's blow: thrown open, swing cut short. A
+## stagger (the parry broke its stance) outranks it.
+func play_parried() -> bool:
+	if animation_set == null or (_state_machine and _state_machine.get_current_node() == &"Stagger"):
+		return false
+	return _play_reaction(animation_set.parried)
+
+func _play_reaction(clip: String) -> bool:
+	if clip.is_empty() or _player == null or not _player.has_animation(clip):
+		return false
+	return play_clip(clip, _player.get_animation(clip).length)
 
 ## Stops the tree advancing, so the model holds the pose it has now
 ## (a corpse at the end of its clip, a Cold kill frozen mid-fall).

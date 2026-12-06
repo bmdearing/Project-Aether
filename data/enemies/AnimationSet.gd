@@ -25,3 +25,8 @@ class_name AnimationSet
 @export var death: String = "Death01"
 @export var death_alt: String = ""
 @export var ability_cast: String = ""
+
+## Played when the enemy dodges a hit (on top of the body sway) and when
+## the player parries its blow. Empty = no clip (the sway alone / nothing).
+@export var evade: String = ""
+@export var parried: String = ""

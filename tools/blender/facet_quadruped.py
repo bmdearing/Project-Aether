@@ -20,6 +20,7 @@ from mathutils import Matrix, Quaternion, Vector
 TRUNK_BONES = ["tail_03", "tail_02", "tail_01", "pelvis", "pelvis", "spine_01", "spine_02", "neck_01", "Head"]
 LEG_BONES = {"hind": ("thigh", "calf", "foot"), "front": ("upperarm", "lowerarm", "hand")}
 FPS = 30
+TOOLS = os.path.join(globals().get("ROOT", r"S:\projects\Project Aether"), "tools", "blender")
 
 
 def _v(p):
@@ -472,57 +473,23 @@ class Quad:
             self._key(used, tb, fr, yaw=0.15 * math.sin(tau * (t - 0.15 * i)))
 
     def clips(self):
-        tau = 2 * math.pi
         walk = {"hind_l": 0.0, "front_l": 0.25, "hind_r": 0.5, "front_r": 0.75}
         run = {"hind_l": 0.0, "hind_r": 0.08, "front_l": 0.5, "front_r": 0.58}
         A = self.P.get("anim", {})
         sw = A.get("swing", 0.45)
 
-        def idle(t, fr, used):
-            self._key(used, "root", fr, loc=(0, 0, 0.006 * math.sin(tau * t)))
-            self._key(used, "spine_02", fr, pitch=0.02 * math.sin(tau * t))
-            self._key(used, "neck_01", fr, pitch=0.04 * math.sin(tau * t + 1), yaw=0.08 * math.sin(tau * t * 0.5 + 2))
-            self._key(used, "jaw", fr, pitch=0.0)
-            for i, tb in enumerate(("tail_01", "tail_02", "tail_03")):
-                self._key(used, tb, fr, yaw=0.1 * math.sin(tau * (t - 0.2 * i)))
-
-        def bite(t, fr, used):
-            lunge = math.sin(math.pi * min(1.0, t / 0.6)) if t < 0.6 else 0.0
-            snap = max(0.0, 1 - abs(t - 0.35) / 0.25)
-            self._key(used, "root", fr, loc=(0, -0.22 * lunge, -0.05 * lunge))
-            self._key(used, "spine_02", fr, pitch=0.12 * lunge)
-            self._key(used, "neck_01", fr, pitch=0.5 * lunge)
-            self._key(used, "Head", fr, pitch=-0.25 * lunge)
-            self._key(used, "jaw", fr, pitch=0.7 * max(0.0, lunge - snap))
-            for sfx in ("_l", "_r"):
-                self._key(used, "upperarm" + sfx, fr, pitch=-0.3 * lunge)
-                self._key(used, "thigh" + sfx, fr, pitch=0.2 * lunge)
-
-        def hit(t, fr, used):
-            k = math.sin(math.pi * t)
-            self._key(used, "root", fr, loc=(0, 0.06 * k, 0))
-            self._key(used, "neck_01", fr, pitch=0.35 * k, yaw=0.15 * k)
-            self._key(used, "spine_02", fr, pitch=0.1 * k)
-
-        def death(t, fr, used):
-            k = min(1.0, t / 0.7)
-            k = k * k * (3 - 2 * k)
-            self._key(used, "root", fr, roll=-1.45 * k, loc=(0, 0, -0.04 * k))
-            self._key(used, "neck_01", fr, pitch=0.4 * k)
-            self._key(used, "jaw", fr, pitch=-0.3 * k)
-            for kind in ("hind", "front"):
-                a, b, c = LEG_BONES[kind]
-                for sfx in ("_l", "_r"):
-                    self._key(used, a + sfx, fr, pitch=(-0.3 if kind == "front" else 0.3) * k)
-
+        # combat and idle clips: authored key poses (clips_quadruped.py), not sine curves
+        here = TOOLS
+        kc = {}
+        exec(open(os.path.join(here, "keyframe_clips.py"), encoding="utf-8").read(), kc)
+        cq = {"KC": kc, "RIG": self.rig, "PREFIX": self.name + "_", "SIZE": self.P["spine"][4][2] / 0.81}
+        exec(open(os.path.join(here, "clips_quadruped.py"), encoding="utf-8").read(), cq)
+        self.pose_lib = cq
         self.actions = {
-            "Idle_Loop": self._action("Idle_Loop", 60, idle),
             "Walk_Loop": self._action("Walk_Loop", 32, lambda t, fr, u: self._gait(t, fr, u, walk, sw, 0.6, 0.012, 0.04)),
             "Run_Loop": self._action("Run_Loop", 18, lambda t, fr, u: self._gait(t, fr, u, run, sw * 1.5, 0.9, 0.04, 0.0, 0.18)),
-            "Bite": self._action("Bite", 18, bite),
-            "Hit": self._action("Hit", 12, hit),
-            "Death01": self._action("Death01", 30, death),
         }
+        self.actions.update(cq["build_actions"]())
         return self
 
     def pose(self, clip, t):
@@ -553,7 +520,7 @@ class Quad:
             ob.select_set(True)
         bpy.context.view_layer.objects.active = rig
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
+        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, use_active_scene=True, export_yup=True,
                                   export_apply=True, export_vertex_color="ACTIVE", export_animations=True,
                                   export_animation_mode="NLA_TRACKS", export_force_sampling=True,
                                   export_optimize_animation_size=True, export_def_bones=False)
