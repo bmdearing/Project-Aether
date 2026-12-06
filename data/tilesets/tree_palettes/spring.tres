@@ -17,3 +17,4 @@ rim = 0.0
 moss_shadow = Color(0.06, 0.1, 0.04, 1)
 moss_light = Color(0.3, 0.42, 0.2, 1)
 flower_color = Color(1.0, 0.75, 0.85, 1)
+falling_leaves = 0.3

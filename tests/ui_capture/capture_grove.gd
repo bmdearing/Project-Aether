@@ -25,6 +25,8 @@ func _run() -> void:
 			TreeTint.apply(node, load(parts[1]) as TreePalette)
 		node.position = Vector3((i - (paths.size() - 1) / 2.0) * GAP, 0, 0)
 		add_child(node)
+		if parts.size() > 1:
+			LeafFall.attach(node, load(parts[1]) as TreePalette)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(200, 200)

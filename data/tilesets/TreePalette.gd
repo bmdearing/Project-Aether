@@ -39,3 +39,5 @@ extends Resource
 @export_range(0.0, 0.5) var instance_value_jitter := 0.08
 ## Wind on foliage and grass (1 = default, 0 = still).
 @export_range(0.0, 3.0) var wind := 1.0
+## Leaves drifting down from broadleaf canopies (0 = none, 1 = autumn). See LeafFall.
+@export_range(0.0, 3.0) var falling_leaves := 0.0
