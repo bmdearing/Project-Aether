@@ -13,7 +13,6 @@ const ENEMY_KINDS := {
 	"unchartered_javelineer": Kind.JAVELIN,
 	"unchartered_berserker": Kind.AXE,
 	"hollowed_crypt_fiend": Kind.WEB,
-	"clockwork_tripod": Kind.BULLET,
 	"orc_archer": Kind.ARROW,
 }
 ## Radians/s the model tumbles (Projectile.spin).
