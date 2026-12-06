@@ -36,6 +36,11 @@ uniform float b_patch_size = 9.0;
 // layer A's height map, so tall grass pokes into the dirt instead of fading.
 uniform bool seamless_b = false;
 uniform float sheet_metres_b = 4.0;
+// Patch glow (molten cracks): emission_b mask x colour x energy, flickering slowly
+// and unevenly across the floor.
+uniform sampler2D emission_b : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 emission_b_color : source_color = vec3(1.0, 0.35, 0.06);
+uniform float emission_b_energy = 0.0;
 
 uniform float tile_size = 2.3;   // metres per WC3 terrain cell (128 units at the units' 0.018 scale)
 uniform bool wall_mode = false;
@@ -162,6 +167,7 @@ void fragment() {
 	vec3 col = textureGrad(albedo_a, ua, dx * size_a, dy * size_a).rgb;
 	vec3 nrm = textureGrad(normal_a, ua, dx * size_a, dy * size_a).rgb;
 	vec3 orm = textureGrad(orm_a, ua, dx * size_a, dy * size_a).rgb;
+	vec3 glow = vec3(0.0);
 
 	if (b_amount > 0.0) {
 		vec2 patch_p = (wall_mode ? uv * tile_size : world_pos.xz) / b_patch_size;
@@ -183,6 +189,11 @@ void fragment() {
 			col = mix(col, textureGrad(albedo_b, ub, dx * size_b, dy * size_b).rgb, mask);
 			nrm = mix(nrm, textureGrad(normal_b, ub, dx * size_b, dy * size_b).rgb, mask);
 			orm = mix(orm, textureGrad(orm_b, ub, dx * size_b, dy * size_b).rgb, mask);
+			if (emission_b_energy > 0.0) {
+				vec2 gq = (wall_mode ? uv * tile_size : world_pos.xz) * 0.35;
+				float flicker = 0.65 + 0.35 * sin(TIME * 0.9 + value_noise(gq) * 9.0) * value_noise(gq * 0.6 + vec2(TIME * 0.05));
+				glow = emission_b_color * textureGrad(emission_b, ub, dx * size_b, dy * size_b).r * mask * emission_b_energy * flicker;
+			}
 		}
 	}
 
@@ -230,4 +241,5 @@ void fragment() {
 	AO = orm.r;
 	ROUGHNESS = orm.g;
 	METALLIC = orm.b;
+	EMISSION = glow;
 }

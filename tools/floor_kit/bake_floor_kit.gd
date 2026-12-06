@@ -355,7 +355,7 @@ const KITS := {
 		# Patch: cooled slag crust split by molten cracks.
 		"patch": "hardpan", "sand_metres": 4.0,
 		"patch_p": {"clay": Color(0.03, 0.025, 0.022), "clay_light": Color(0.06, 0.045, 0.035),
-			"sand": Color(0.05, 0.035, 0.025), "crack": Color(1.0, 0.32, 0.04), "plate_px": 110.0, "gap": 0.05},
+			"sand": Color(0.05, 0.035, 0.025), "crack": Color(0.6, 0.15, 0.02), "plate_px": 110.0, "gap": 0.05, "glow": true},
 	},
 	"frozen_crypt": {
 		"stone": Color(0.11, 0.135, 0.17), "warm": Color(0.13, 0.15, 0.18),

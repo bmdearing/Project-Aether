@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=24 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/foundry/floor_albedo.png" id="kit_fa"]
@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/foundry/patch_albedo.png" id="kit_pa"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/foundry/patch_normal.png" id="kit_pn"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/foundry/patch_orm.png" id="kit_po"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_kit/foundry/patch_emission.png" id="kit_pe"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/foundry/wall_albedo.png" id="kit_wa"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/foundry/wall_normal.png" id="kit_wn"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/foundry/wall_orm.png" id="kit_wo"]
@@ -57,6 +58,8 @@ wall_tint = Color(1, 1, 1, 1)
 floor_wide = true
 patch_wide = false
 patch_amount = 0.55
+patch_emission = ExtResource("kit_pe")
+patch_emission_energy = 3.0
 wall_wide = true
 archways = Array[PackedScene]([ExtResource("11")])
 wall_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15")])

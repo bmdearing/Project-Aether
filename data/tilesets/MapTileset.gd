@@ -126,6 +126,10 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var patch_seamless: bool = false
 @export var patch_sheet_metres: float = 4.0
 @export_range(0.0, 1.0) var patch_amount: float = 0.0
+## Glow mask for the patch sheet (e.g. molten cracks), lit at patch_emission_energy.
+@export var patch_emission: Texture2D
+@export var patch_emission_color: Color = Color(1.0, 0.35, 0.06)
+@export var patch_emission_energy: float = 0.0
 @export var floor_tint: Color = Color.WHITE
 
 @export_group("Floor kit")
@@ -316,6 +320,10 @@ func make_floor_material() -> ShaderMaterial:
 		if patch_seamless:
 			mat.set_shader_parameter("seamless_b", true)
 			mat.set_shader_parameter("sheet_metres_b", patch_sheet_metres)
+		if patch_emission and patch_emission_energy > 0.0:
+			mat.set_shader_parameter("emission_b", patch_emission)
+			mat.set_shader_parameter("emission_b_color", patch_emission_color)
+			mat.set_shader_parameter("emission_b_energy", patch_emission_energy)
 	_apply_pits(mat, floor_pit_amount)
 	return mat
 

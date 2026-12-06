@@ -17,6 +17,10 @@ func bake(dir: String) -> void:
 	print("rock %d ms" % (Time.get_ticks_msec() - t))
 	b._detail(dir)
 
+## Emission mask (0..1) a surface may fill, e.g. molten hardpan cracks; saved as
+## <out>_emission.png when non-empty.
+var _glow := PackedFloat32Array()
+
 func _surface(dir: String, out: String, kind: String, p: Dictionary) -> void:
 	if kind == "grass":
 		_grass(dir)
@@ -43,6 +47,13 @@ func _surface(dir: String, out: String, kind: String, p: Dictionary) -> void:
 	if out == "floor":
 		b._save(b._height_image(height, S), dir + "floor_height.png")
 	b._save(_orm(ao, rough), dir + out + "_orm.png")
+	if not _glow.is_empty():
+		var bytes := PackedByteArray()
+		bytes.resize(_glow.size())
+		for i in _glow.size():
+			bytes[i] = int(clampf(_glow[i], 0.0, 1.0) * 255.0)
+		b._save(Image.create_from_data(S, S, false, Image.FORMAT_L8, bytes), dir + out + "_emission.png")
+		_glow = PackedFloat32Array()
 
 ## Ripple profile: a gentle windward slope up to a crest at 0.75, then a
 ## short steep lee face.
@@ -126,6 +137,11 @@ func _hardpan(cols: PackedColorArray, height: PackedFloat32Array, rough: PackedF
 	var sand: Color = p.sand
 	var crack_col: Color = p.crack
 	var gap: float = p.get("gap", 0.035)
+	# "glow": molten cracks; the open (sand-free) part of each crack emits, hottest
+	# at its core with a soft halo onto the plate edges.
+	var glow: bool = p.get("glow", false)
+	if glow:
+		_glow.resize(S * S)
 	for i in S * S:
 		var e := edge[i] + (jit[i] - 0.5) * 0.012
 		var e2 := edge2[i] + (jit[(i + 4093) % (S * S)] - 0.5) * 0.04
@@ -143,6 +159,10 @@ func _hardpan(cols: PackedColorArray, height: PackedFloat32Array, rough: PackedF
 		var fill := crack * drift
 		h = lerpf(h, -0.4, crack * (1.0 - drift * 0.7))
 		col = col.lerp(crack_col, crack * (1.0 - drift))
+		if glow:
+			var core := 1.0 - smoothstep(gap * 0.2, gap * 0.8, e)
+			var halo := 1.0 - smoothstep(gap * 0.6, gap * 1.8, e)
+			_glow[i] = (core * 0.85 + halo * 0.3) * (1.0 - drift) * (0.75 + 0.5 * mid[i])
 		col = col.lerp(sand * (0.8 + 0.25 * _rng.randf()), maxf(fill * 0.8, drift * (1.0 - smoothstep(gap, gap * 2.5, e)) * 0.4))
 		cols[i] = col
 		height[i] = h
