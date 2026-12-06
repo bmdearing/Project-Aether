@@ -62,6 +62,98 @@ def copy_part(name, new, ratio=None):
     return decimate(o, ratio) if ratio else o
 
 
+def hair_shell(name, new, centre, body, around=16, rows=10, top=88, bottom=-62, radius=0.4, smooth=3, lift=0.003):
+    """WC3-style hair: one smooth shell over the outside of a card-built hairstyle. Rays cast
+    inward from a sphere round the head find the outermost hair; directions that miss (the face,
+    below the tips) leave holes. The strand detail comes back in the bake."""
+    src = bpy.data.objects[name]
+    dg = bpy.context.evaluated_depsgraph_get()
+    bvh = BVHTree.FromObject(src, dg)
+    inv = src.matrix_world.inverted()
+    bo = bpy.data.objects[body]
+    body_bvh = BVHTree.FromObject(bo, dg)
+    binv = bo.matrix_world.inverted()
+    c = Vector(centre)
+    grid = []
+    for r in range(rows + 1):
+        el = math.radians(top + (bottom - top) * r / rows)
+        row = []
+        for a in range(around):
+            az = 2 * math.pi * a / around
+            d = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))  # a=0 faces +Y (back)
+            o = c + d * radius
+            hit = bvh.ray_cast(inv @ o, (inv.to_3x3() @ -d).normalized())
+            skin = body_bvh.ray_cast(binv @ o, (binv.to_3x3() @ -d).normalized())
+            if hit[0] and skin[0]:
+                # hair only counts if the ray reaches it before the skin (not back hair seen through the face)
+                if (bo.matrix_world @ skin[0] - o).length < (src.matrix_world @ hit[0] - o).length - 0.002:
+                    hit = (None,)
+            row.append((src.matrix_world @ hit[0] - c).length + lift if hit[0] else None)
+        grid.append(row)
+    # smooth the radius over neighbours that hit, so layered cards don't make it lumpy
+    for _ in range(smooth):
+        nxt = []
+        for r, row in enumerate(grid):
+            out = []
+            for a, v in enumerate(row):
+                if v is None:
+                    out.append(None)
+                    continue
+                nb = [grid[rr][(a + da) % around] for rr, da in ((r, 1), (r, -1), (r - 1, 0), (r + 1, 0)) if 0 <= rr <= rows]
+                nb = [x for x in nb if x is not None]
+                out.append(0.5 * v + 0.5 * sum(nb) / len(nb) if nb else v)
+            nxt.append(out)
+        grid = nxt
+    bm = bmesh.new()
+    verts = {}
+    for r, row in enumerate(grid):
+        el = math.radians(top + (bottom - top) * r / rows)
+        for a, v in enumerate(row):
+            if v is not None:
+                az = 2 * math.pi * a / around
+                d = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
+                verts[r, a] = bm.verts.new(c + d * v)
+    cap = bm.verts.new(c + Vector((0, 0, sum(x for x in grid[0] if x) / max(1, sum(1 for x in grid[0] if x)))))
+    for a in range(around):
+        b = (a + 1) % around
+        if (0, a) in verts and (0, b) in verts:
+            bm.faces.new((cap, verts[0, b], verts[0, a]))
+        for r in range(rows):
+            q = [(r, a), (r + 1, a), (r + 1, b), (r, b)]
+            if all(k in verts for k in q):
+                bm.faces.new([verts[k] for k in q])
+    bm.normal_update()
+    for f in bm.faces:
+        if f.normal.dot(f.calc_center_median() - c) < 0:
+            f.normal_flip()
+    bmesh.ops.transform(bm, matrix=inv, verts=bm.verts[:])  # into the source object's space
+    me = bpy.data.meshes.new(new)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(new, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.parent = src.parent
+    ob.matrix_parent_inverse = src.matrix_parent_inverse
+    ob.matrix_basis = src.matrix_basis
+    for p in me.polygons:
+        p.use_smooth = True
+    # weights from the nearest source vertex
+    kd = __import__("mathutils").kdtree.KDTree(len(src.data.vertices))
+    for v in src.data.vertices:
+        kd.insert(v.co, v.index)
+    kd.balance()
+    names = {g.index: g.name for g in src.vertex_groups}
+    for v in me.vertices:
+        _, i, _ = kd.find(v.co)
+        for g in src.data.vertices[i].groups:
+            n = names[g.group]
+            vg = ob.vertex_groups.get(n) or ob.vertex_groups.new(name=n)
+            vg.add([v.index], g.weight, "REPLACE")
+    m = ob.modifiers.new("Armature", "ARMATURE")
+    m.object = src.parent
+    return ob
+
+
 def low_body(rig, base, ratio, face_keep):
     """Fresh base body on the hero's rig, decimated; front-of-head faces keep more triangles."""
     objs = HK["import_gltf"](os.path.join(HK["DATA"], base + "_FullBody.gltf"))
@@ -489,7 +581,11 @@ def build(spec):
     parts, (by, spine3) = low_body(rig, spec["base"], spec["body_ratio"], spec["face_keep"])
     names = [o.name for o in parts]
     for src, ratio in spec["parts"]:
-        parts.append(copy_part(src, "Lo_" + src.replace(spec["rig"] + "_", ""), ratio))
+        new = "Lo_" + src.replace(spec["rig"] + "_", "")
+        if isinstance(ratio, dict):
+            parts.append(hair_shell(src, new, **ratio))
+        else:
+            parts.append(copy_part(src, new, ratio))
         names.append(src)
     mat = bpy.data.materials.get(spec["material"]) or bpy.data.materials.new(spec["material"])
     low = join(parts, "Lo_" + spec["rig"], mat)
@@ -528,12 +624,12 @@ SPECS = {
         tabard=dict(top=1.435, bottom=0.965, half_top=0.075, half_bottom=0.088, border=0.011,
                     cloth=(0.45, 0.04, 0.055), trim=(0.85, 0.64, 0.3), emblem_r=0.05,
                     emblem_z={"front": 1.17, "back": 1.24}),
-        parts=[("Aurelia_Hair", 0.16), ("PlatesCrimson", 0.2), ("Staff", 0.5), ("Tabard", None), ("Flaps", None),
+        parts=[("Aurelia_Hair", dict(centre=(0, 0.03, 1.62), body="Aurelia_Body")), ("PlatesCrimson", 0.2), ("Staff", 0.5), ("Tabard", None), ("Flaps", None),
                ("CollarBlades", None), ("Ears", None)],
         # (low parts, the hero parts they bake from, cage extrusion)
         bake=[(["Lo_Body", "Lo_Eyes"], ["Aurelia_Body", "Aurelia_Eyes", "Aurelia_Eyebrows", "Aurelia_Hair", "Cuirass",
                                         "Belt", "Leggings", "Greaves", "Vambrace_l", "Vambrace_r", "Gloves"], 0.04),
-              (["Aurelia_Hair"], ["Aurelia_Hair"], 0.025), (["PlatesCrimson"], ["PlatesCrimson"], 0.02),
+              (["Aurelia_Hair"], ["Aurelia_Hair"], 0.03), (["PlatesCrimson"], ["PlatesCrimson"], 0.02),
               (["Staff"], ["Staff"], 0.02), (["Tabard"], ["Tabard"], 0.01), (["Flaps"], ["Flaps"], 0.01),
               (["CollarBlades"], ["CollarBlades"], 0.01), (["Ears"], ["Ears"], 0.01)],
     ),

@@ -68,7 +68,8 @@ The user wants characters at the stylized WC3 budget (`facet_character` / `facet
 - **Painted gear**: `paint_tabard` paints a WoW-style tabard (band, gilt border, emblem) onto the body in 3D space from the position/normal maps. Copy it for other painted-on gear.
 - Run `SPECS[key]` after the hero is built in HERO_Build (hero module namespace in `bpy.app.driver_namespace["HK"]`). Budget entry per file in `budgets.json`. In Godot: `LowAureliaModel.tscn` (same StrandRipple + HumanoidAnimTree as the hero scene).
 - Gotchas: hidden source objects (`hide_render`) bake as nothing; low meshes must not be ray-visible or they shadow the AO; set the rig to REST while baking or the posed sources won't line up; Blender rewrites the whole bake image (no sentinel trick); packing a GENERATED image wipes it (write a PNG first); `fresh_scene()` deletes the shared HERO_ camera/lights from any other scene that links them.
-- Weak so far: decimated hair cards look ragged (464 tris); the face lost the hero's fine shading at 512 px.
+- **Hair**: never decimate card hair (it shreds). `hair_shell` casts rays inward from a sphere round the head, keeps hits that reach hair before skin, smooths the radius and builds one shell (Aurelia: 101 tris), and the strands come back in the bake.
+- Weak so far: the face lost the hero's fine shading at 512 px.
 
 ## Facet humanoids (WC3-style characters, 2026-12-04; superseded for named characters by Hero characters)
 `tools/blender/facet_kit.py` builds slider-driven humanoids on the UAL rig (`Figure(name, sliders).build().dress(rules).realise()`, `report()` for topology/weights/joint area). `facet_gear.py` (auto-loaded) adds `armour()` pieces from `body_patch`, `dome`, `cuff`, `panel`. This reverses the 2026-11-07 "no code-built characters" ruling for this engine only: the user asked for it, for player character creation and NPCs.
