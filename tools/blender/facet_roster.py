@@ -292,6 +292,15 @@ def bandit(extra=None, after=None, name="Bandit"):
 
 
 BUILDERS = {"directorate_soldier": directorate_soldier, "freehold_guard": freehold_guard, "bandit": bandit}
+COMBAT_FAMILY = {"directorate_soldier": "armed", "freehold_guard": "armed", "bandit": "armed"}
+
+def combat_clips(rig, key):
+    """Pose-to-pose combat clips (keyframe_clips.humanoid_clips) for this build key, by family."""
+    kc = {"ROOT": ROOT}
+    exec(open(os.path.join(ROOT, "tools", "blender", "keyframe_clips.py"), encoding="utf-8").read(), kc)
+    return kc["humanoid_clips"](rig, COMBAT_FAMILY[key]) if key in COMBAT_FAMILY else []
+
+
 built = {}
 for key in ([] if fk_only else BUILD):
     ch, fig = BUILDERS[key]()
@@ -309,5 +318,5 @@ for key in ([] if fk_only else BUILD):
         ch.rig.animation_data.action = None
     if EXPORT:
         out = os.path.join(ROOT, "assets", "models", "characters", "facet_" + key + ".glb")
-        ch.export(out, CLIPS)
+        ch.export(out, CLIPS + combat_clips(ch.rig, key))
         print("exported", out, os.path.getsize(out))

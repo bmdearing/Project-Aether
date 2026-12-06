@@ -534,7 +534,7 @@ class Character:
             ob.select_set(True)
         bpy.context.view_layer.objects.active = self.rig
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
+        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, use_active_scene=True, export_yup=True,
                                   export_apply=True, export_vertex_color="ACTIVE", export_animations=True,
                                   export_animation_mode="NLA_TRACKS", export_force_sampling=True,
                                   export_optimize_animation_size=True, export_def_bones=False)
@@ -654,7 +654,7 @@ def export_static(root, path):
     loc = root.location.copy()
     root.location = (0, 0, 0)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, use_active_scene=True, export_yup=True,
                               export_apply=True, export_vertex_color="ACTIVE", export_animations=False)
     root.location = loc
     return path

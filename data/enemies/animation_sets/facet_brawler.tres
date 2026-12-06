@@ -4,11 +4,14 @@
 
 [resource]
 script = ExtResource("1")
-idle = "Idle"
+idle = "Ready_Idle"
 walk = "Walk"
 run = "Jog_Fwd"
-attack_light = "Punch_Jab"
+attack_light = "Claw_Swipe"
 attack_heavy = "Punch_Cross"
-hit_reaction = "Hit_Chest"
-stagger = "Hit_Chest"
+hit_reaction = "Hit_Snap"
+stagger = "Stagger_Buckle"
 death = "Death01"
+evade = "Evade_Duck"
+parried = "Parried"
+attack_hit_fraction = 0.39

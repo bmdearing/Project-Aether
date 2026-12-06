@@ -17,7 +17,9 @@ Usage (exec this file into a namespace dict `kc`):
         (1,  POSE_A, "SINE", "EASE_IN_OUT"),   # segment from this key to the next uses SINE in/out
         (16, POSE_B, "BACK", "EASE_OUT"),      # overshoot into the next pose
         (30, POSE_A)], action_name="Ready_Idle_Loop_Armature")
-A pose is {bone: (x, y, z)} or {bone: {"rot": (x, y, z), "loc": (x, y, z)}}.
+A pose is {bone: (x, y, z)} or {bone: {"rot": (x, y, z), "loc": (x, y, z), "aim": (x, y, z)}}: "aim"
+first turns the bone (shortest arc) to point along that world direction, then "rot" applies.
+Aims blend through mix/scale by weight, so holds and eases between aimed poses stay smooth.
 
 Planted feet: kf.plant([(upper, lower, end, use_tail), ...], ref_pose) pins each leg's contact
 (the end bone's head, or its tail for a digitigrade foot) where ref_pose puts it, and a two-bone
@@ -26,9 +28,15 @@ IK bends upper/lower to reach it (bend plane and end-bone angle as authored). A 
 to move a contact (a step forward).
 """
 import math
+import os
 
 import bpy
 from mathutils import Euler, Matrix, Quaternion, Vector
+
+
+# Key frames in clips are counted at this rate whatever the scene's fps (Blender scenes default to
+# 24; the exporter turns frames into seconds at the scene rate).
+FPS = 30
 
 
 def rot(x=0.0, y=0.0, z=0.0):
@@ -40,6 +48,23 @@ def _entry(v):
     if isinstance(v, dict):
         return tuple(v.get("rot", (0, 0, 0))), tuple(v.get("loc", (0, 0, 0)))
     return tuple(v), (0.0, 0.0, 0.0)
+
+
+def _aim(v):
+    """(weighted direction sum, weight) of an entry's aim, or None. A written {"aim": d} weighs 1."""
+    if not isinstance(v, dict) or "aim" not in v:
+        return None
+    a = Vector(v["aim"])
+    if "aw" not in v:
+        return a.normalized(), 1.0
+    return a, v["aw"]
+
+
+def _put(out, b, r, l, aim):
+    e = {"rot": r, "loc": l}
+    if aim is not None:
+        e["aim"], e["aw"] = tuple(aim[0]), aim[1]
+    out[b] = e
 
 
 def _meta(out, p):
@@ -64,7 +89,11 @@ def merge(*poses):
                 continue
             r, l = _entry(v)
             r0, l0 = _entry(out.get(b, (0, 0, 0)))
-            out[b] = {"rot": tuple(a + c for a, c in zip(r0, r)), "loc": tuple(a + c for a, c in zip(l0, l))}
+            if isinstance(v, dict) and "aim" in v and "aw" not in v:
+                r0 = (0, 0, 0)  # a written aim replaces the bone's earlier rotation
+            a0, a1 = _aim(out.get(b)), _aim(v)
+            aim = a1 if a0 is None else a0 if a1 is None else (a0[0] + a1[0], a0[1] + a1[1])
+            _put(out, b, tuple(a + c for a, c in zip(r0, r)), tuple(a + c for a, c in zip(l0, l)), aim)
     return out
 
 
@@ -77,7 +106,8 @@ def scale(pose, k):
         if b.startswith("_"):
             continue
         r, l = _entry(v)
-        out[b] = {"rot": tuple(a * k for a in r), "loc": tuple(a * k for a in l)}
+        a = _aim(v)
+        _put(out, b, tuple(x * k for x in r), tuple(x * k for x in l), None if a is None else (a[0] * k, a[1] * k))
     return out
 
 
@@ -102,7 +132,9 @@ def mirror(pose):
             continue
         r, l = _entry(v)
         nb = _side(b)
-        out[nb] = {"rot": (r[0], -r[1], -r[2]), "loc": (-l[0], l[1], l[2])}
+        a = _aim(v)
+        _put(out, nb, (r[0], -r[1], -r[2]), (-l[0], l[1], l[2]),
+             None if a is None else (Vector((-a[0].x, a[0].y, a[0].z)), a[1]))
     return out
 
 
@@ -162,6 +194,10 @@ class Keyframer:
                 r, l = _entry(pose[n])
                 q = rot(*r)
                 loc, wq, _s = w.decompose()
+                a = _aim(pose[n])
+                if a is not None and a[1] > 1e-6 and a[0].length > 1e-6:
+                    cur = (wq @ Vector((0, 1, 0))).normalized()
+                    q = q @ Quaternion().slerp(cur.rotation_difference(a[0].normalized()), min(1.0, a[1]))
                 w = Matrix.LocRotScale(loc + Vector(l), (q @ wq).normalized(), None)
             world[n] = w
         return world
@@ -239,9 +275,11 @@ class Keyframer:
         ad.action = act
         prev = {}
         modes = {}
+        sr = bpy.context.scene.render
+        fk = sr.fps / sr.fps_base / FPS  # key frames are written at FPS; the scene may run at another rate
         for k in keys:
-            frame, pose = k[0], k[1]
-            modes[frame] = (k[2] if len(k) > 2 else "CUBIC", k[3] if len(k) > 3 else "EASE_IN_OUT")
+            frame, pose = 1 + (k[0] - 1) * fk, k[1]
+            modes[round(frame, 2)] = (k[2] if len(k) > 2 else "CUBIC", k[3] if len(k) > 3 else "EASE_IN_OUT")
             basis = self.solve(pose)
             for pb in rig.pose.bones:
                 m = basis[pb.name]
@@ -257,13 +295,23 @@ class Keyframer:
                     pb.keyframe_insert("location", frame=frame, group=pb.name)
         for fc in act.fcurves:
             for kp in fc.keyframe_points:
-                ip, ease = modes.get(int(round(kp.co.x)), ("CUBIC", "EASE_IN_OUT"))
+                ip, ease = modes.get(round(kp.co.x, 2), ("CUBIC", "EASE_IN_OUT"))
                 kp.interpolation = ip
                 if ip not in ("CONSTANT", "LINEAR", "BEZIER"):
                     kp.easing = ease
                 if ip == "BACK":
                     kp.back = 1.4
         act.use_fake_user = True
-        act.frame_range = (keys[0][0], keys[-1][0])
+        act.frame_range = (1 + (keys[0][0] - 1) * fk, 1 + (keys[-1][0] - 1) * fk)
         ad.action = None
         return act
+
+
+def humanoid_clips(rig, family):
+    """Author clips_humanoid.py's clips for one family onto rig (UAL bones); returns their clip
+    names for the exporter's list. Run right before that rig's export: the actions are named
+    like UAL clips, so the next rig's build overwrites them."""
+    ns = {"KC": globals(), "RIG": rig, "FAMILY": family}
+    here = os.path.join(globals().get("ROOT", r"S:\projects\Project Aether"), "tools", "blender")
+    exec(open(os.path.join(here, "clips_humanoid.py"), encoding="utf-8").read(), ns)
+    return list(ns["build_actions"]())

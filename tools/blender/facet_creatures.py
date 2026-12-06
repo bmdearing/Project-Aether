@@ -1029,6 +1029,17 @@ BUILDERS = {"hollowed_unmade": hollowed_unmade, "hollowed_remnant": hollowed_rem
             "maw_soldier": maw_touched_soldier, "veil_guard": veil_touched_guard}
 
 
+COMBAT_FAMILY = {"hollowed_unmade": "brawler", "hollowed_remnant": "armed", "hollowed_lurcher": "brawler",
+                 "hollowed_hush": "caster", "aetherial_shardling": "brawler", "aether_bandit": "armed",
+                 "maw_gape": "caster", "veilborne_chorister": "caster", "maw_soldier": "armed", "veil_guard": "armed"}
+
+def combat_clips(rig, key):
+    """Pose-to-pose combat clips (keyframe_clips.humanoid_clips) for this build key, by family."""
+    kc = {"ROOT": ROOT}
+    exec(open(os.path.join(ROOT, "tools", "blender", "keyframe_clips.py"), encoding="utf-8").read(), kc)
+    return kc["humanoid_clips"](rig, COMBAT_FAMILY[key]) if key in COMBAT_FAMILY else []
+
+
 def review(ch, tag, clip="Idle_Loop", t=0.3, head_z=1.62):
     fk["review"]([ch.rig], os.path.join(REVIEW_DIR, tag + "_head.png"),
                  views=((0, -1, 0.05), (0.8, -1, 0.2), (0, 1, 0.1)), size=360, focus=(Vector((0, -0.02, head_z)), 0.3))
@@ -1061,5 +1072,5 @@ for key in BUILD:
         review(ch, REVIEW_TAG + key, "Idle_Loop" if key in ("hollowed_unmade", "hollowed_lurcher", "hollowed_hush", "maw_gape", "veilborne_chorister") else "Sword_Idle")
     if EXPORT:
         out = os.path.join(ROOT, "assets", "models", "characters", "facet_" + key + ".glb")
-        ch.export(out, CLIPS)
+        ch.export(out, CLIPS + combat_clips(ch.rig, key))
         print("exported", out, os.path.getsize(out))

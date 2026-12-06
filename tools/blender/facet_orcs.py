@@ -530,6 +530,15 @@ def bake_clips(ch, key):
         pb.matrix_basis = Matrix()
 
 
+COMBAT_FAMILY = {"runt": "armed", "grunt": "twohand", "blade": "dual", "archer": "bow"}
+
+def combat_clips(rig, key):
+    """Pose-to-pose combat clips (keyframe_clips.humanoid_clips) for this build key, by family."""
+    kc = {"ROOT": ROOT}
+    exec(open(os.path.join(ROOT, "tools", "blender", "keyframe_clips.py"), encoding="utf-8").read(), kc)
+    return kc["humanoid_clips"](rig, COMBAT_FAMILY[key]) if key in COMBAT_FAMILY else []
+
+
 REVIEW_POSE = {"runt": ("Sword_Idle", 0.3), "grunt": ("TwoHand_Attack", 0.45), "blade": ("Dual_Attack", 0.3),
                "archer": ("Bow_Shoot", 0.55)}
 
@@ -552,5 +561,5 @@ for key in BUILD:
         ch.rig.animation_data.action = None
     if EXPORT:
         out = os.path.join(ROOT, "assets", "models", "characters", "facet_orc_" + key + ".glb")
-        ch.export(out, CLIPS[key])
+        ch.export(out, CLIPS[key] + combat_clips(ch.rig, key))
         print("exported", out, os.path.getsize(out))
