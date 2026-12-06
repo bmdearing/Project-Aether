@@ -427,6 +427,7 @@ var _kick_pos_v := Vector3.ZERO
 var _kick_rot := Vector3.ZERO
 var _kick_rot_v := Vector3.ZERO
 var _flash_t: float = 0.0
+var _reactions := ArmReactions.new()
 var _cast_glow: MeshInstance3D
 var _cast_glow_t: float = 0.0
 ## Spell casting with a non-conduit weapon: the weapon is put away, both hands
@@ -846,6 +847,48 @@ func _on_hit_landed(is_critical: bool, _spot: bool, is_kill: bool) -> void:
 	var s := 1.6 if is_critical or is_kill else 1.0
 	_kick(Vector3(0, 0, 0.015) * s, Vector3(randf_range(-0.02, 0.02), randf_range(-0.03, 0.03), randf_range(-0.04, 0.04)) * s)
 
+## A hit of this share of max Life or more plays the heavy flinch.
+const HEAVY_HIT_SHARE := 0.15
+
+func _on_hit_taken(source: Node, share: float) -> void:
+	if share >= HEAVY_HIT_SHARE:
+		_react(&"hit_heavy", source, 1.0, Vector3(0.07, 0.0, 0.06))
+	else:
+		_react(&"hit", source, clampf(0.6 + share * 4.0, 0.6, 1.2), Vector3(0.035, 0.0, 0.03))
+
+func _on_dashed(direction: Vector3) -> void:
+	if _player == null or direction.length() < 0.01:
+		return
+	var local := _player.camera.global_basis.inverse() * direction
+	_reactions.play(&"dash", local.x if absf(local.x) > 0.3 else 0.0, 1.0)
+
+## Our melee blow landed on a raised guard: the weapon bounces back.
+func _on_hit_guarded(_enemy: Node) -> void:
+	if _weapon == null or _weapon.is_ranged or not _main_track.active():
+		return
+	_reactions.play(&"glance", 1.0, 1.0)
+	_camera_kick(Vector3(0.025, 0.0, -0.02))
+
+## Plays a reaction mirrored toward the side `source` stands on, and kicks the
+## camera (pitch, yaw, roll; the yaw and roll mirror too).
+func _react(kind: StringName, source: Node, scale: float, camera_kick: Vector3) -> void:
+	var side := 0.0
+	if _player and source is Node3D and is_instance_valid(source):
+		var to := (source as Node3D).global_position - _player.camera.global_position
+		var local := _player.camera.global_basis.inverse() * to
+		side = clampf(local.x / maxf(Vector2(local.x, local.z).length(), 0.01), -1.0, 1.0)
+	else:
+		side = 1.0 if randf() < 0.5 else -1.0
+	var aim_damp := lerpf(1.0, 0.5, _aim_w)
+	_reactions.play(kind, side, scale * aim_damp)
+	var s := signf(side) if side != 0.0 else 1.0
+	_camera_kick(Vector3(camera_kick.x, camera_kick.y * s, camera_kick.z * s) * scale * aim_damp)
+
+func _camera_kick(amount: Vector3) -> void:
+	var sway: CameraSway = _player.camera.get_node_or_null("CameraSway") if _player else null
+	if sway:
+		sway.kick(amount)
+
 func _kick(pos: Vector3, rot: Vector3) -> void:
 	_kick_pos_v += pos * 40.0
 	_kick_rot_v += rot * 40.0
@@ -859,6 +902,11 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if _player == null:
 		_player = owner as Player
+		if _player:
+			_player.hit_taken.connect(_on_hit_taken)
+			_player.evaded.connect(func(source: Node) -> void: _react(&"dodge", source, 1.0, Vector3(0.0, 0.0, 0.05)))
+			_player.dashed.connect(_on_dashed)
+			EventBus.enemy_hit_guarded.connect(_on_hit_guarded)
 	_time += delta
 	_main_track.time += delta
 	_off_track.time += delta
@@ -1015,9 +1063,12 @@ func _update_sway(delta: float, attacking: bool) -> void:
 	var equip_pos := Vector3(0.02, -0.3, 0.05) * e
 	var equip_rot := Vector3(-0.6, 0.2, 0.0) * e
 
+	var stunned := _player != null and _player.status_effects != null and _player.status_effects.is_stunned()
+	var react := _reactions.update(delta, stunned, _player != null and _player.is_knocked_up())
+
 	_spring(delta)
-	_sway.position = PIVOT + _sway_offset + bob + breathe + sprint_pos + air + equip_pos + _kick_pos
-	_sway.rotation = _sway_tilt + bob_rot + sprint_rot + equip_rot + _kick_rot
+	_sway.position = PIVOT + _sway_offset + bob + breathe + sprint_pos + air + equip_pos + _kick_pos + react[0]
+	_sway.rotation = _sway_tilt + bob_rot + sprint_rot + equip_rot + _kick_rot + react[1]
 
 func _spring(delta: float) -> void:
 	var k := 180.0

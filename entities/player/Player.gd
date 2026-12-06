@@ -184,6 +184,11 @@ func apply_impulse(impulse: Vector3) -> void:
 ## Thrown straight up `height` metres (a Fire Golem's slam). Until they land
 ## the player can't steer, jump, dash or attack.
 signal knocked_up
+## For the first-person reactions: a hit that dealt damage (share = of max
+## Life), a hit avoided by Evasion, and a dash (world direction).
+signal hit_taken(source: Node, share: float)
+signal evaded(source: Node)
+signal dashed(direction: Vector3)
 const KNOCK_UP_MIN_SEC := 0.2
 var _knock_up_time := -1.0
 
@@ -719,12 +724,14 @@ func take_damage(amount: float, damage_type: Constants.DamageType, source: Node 
 				dodge *= stat_sheet.get_misc_bonus("evasion_to_spells") / 100.0  # "% of Evasion applies to Spell Hits"
 			if randf() < dodge:
 				EventBus.hit_dodged.emit(self)
+				evaded.emit(source)
 				return
 			if randf() < DamageCalculator.player_deflection_chance(evasion):
 				amount *= 1.0 - DamageCalculator.player_deflection_mitigation(evasion)
 				EventBus.hit_deflected.emit(self)
 	if hit_kind == HitKind.SPELL and perk_effects and perk_effects.avoids_spell_hit():
 		EventBus.hit_dodged.emit(self)
+		evaded.emit(source)
 		return
 	if unique_effects:
 		amount *= unique_effects.damage_taken_multiplier(hit_kind == HitKind.SPELL)
@@ -809,6 +816,8 @@ func _take_damage_single(amount: float, damage_type: Constants.DamageType, sourc
 	if mitigated > 0.0 and (_crit_hit or (was_above and health.current_health <= low_line and health.is_alive())):
 		_crit_hit = false
 		EventBus.player_hurt_badly.emit(self)
+	if mitigated > 0.0 and not _incoming_dot:
+		hit_taken.emit(source, mitigated / maxf(health.max_health, 1.0))
 	EventBus.damage_dealt.emit(source, self, mitigated, damage_type, false, false)
 
 ## Gear Armour that also reduces hits of this Elemental type:
@@ -1127,6 +1136,7 @@ func _start_dash(move_dir: Vector3) -> void:
 	_dash_speed_current = DASH_SPEED * (1.0 + stat_sheet.get_misc_bonus("dash_speed") / 100.0)
 	_dash_cooldown_remaining = DASH_COOLDOWN
 	_iframes_remaining = DASH_IFRAMES
+	dashed.emit(move_dir)
 	melee_attack.cancel_recovery()
 	if not weapon_stance.is_scoped():
 		var fov := camera.create_tween()

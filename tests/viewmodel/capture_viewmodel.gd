@@ -124,6 +124,20 @@ func _trigger(mode: String, weapon: Weapon) -> void:
 			_player.arm_rig._begin_hand_cast(spell, 1.0)
 		"parry":
 			_player.parry_handler.start_parry_window()
+		"stun":
+			_player.status_effects.apply_effect("guard_break")
+		_ when mode.begins_with("react:"):
+			# react:<hit|hit_heavy|dodge|glance|dash>, the cause off to the right
+			var kind := StringName(mode.get_slice(":", 1))
+			var src := Node3D.new()
+			add_child(src)
+			src.global_position = _player.camera.global_position + _player.camera.global_basis * Vector3(2.0, 0.0, -2.0)
+			if kind == &"dash":
+				_player.arm_rig._on_dashed(_player.camera.global_basis.x)
+			elif kind == &"glance":
+				_player.arm_rig._reactions.play(&"glance", 1.0, 1.0)
+			else:
+				_player.arm_rig._react(kind, src, 1.0, Vector3.ZERO)
 		_:
 			if weapon.is_ranged:
 				_player.ranged_attack._fire(weapon)
