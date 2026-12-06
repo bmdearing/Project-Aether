@@ -1,6 +1,7 @@
 extends PinnacleBoss
 class_name Aurelia
-## Aurelia, the final boss (model: hero_aurelia, built by tools/blender/hero_characters.py;
+## Aurelia, the final boss (model: low_aurelia, baked by tools/blender/lowpoly_bake.py from the
+## hero_characters.py build;
 ## her elemental strands ripple through shaders/elemental_strands). Reached
 ## from the Reality Engine for now.
 ## Fought in the AureliaArena.

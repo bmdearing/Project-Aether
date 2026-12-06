@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
-[ext_resource type="PackedScene" path="res://entities/enemies/models/HeroAureliaModel.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/LowAureliaModel.tscn" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/animation_sets/facet_aurelia.tres" id="3"]
 
 [resource]
