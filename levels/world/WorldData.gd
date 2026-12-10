@@ -183,3 +183,22 @@ func style_at(p: Vector3) -> String:
 func wrap_x(x: float) -> float:
 	var w := width * mpp
 	return fposmod(x + w * 0.5, w) - w * 0.5
+
+## Coarse ground and water surface (bilinear over the maps, no detail noise) at a
+## fractional map pixel: what the World Map screen draws.
+func coarse_ground_px(px: Vector2) -> float:
+	return _bilinear_px(px, false)
+
+func coarse_water_px(px: Vector2) -> float:
+	return maxf(_bilinear_px(px, true), 0.0)
+
+func _bilinear_px(px: Vector2, wet: bool) -> float:
+	var u := px.x - 0.5
+	var v := px.y - 0.5
+	var ix := floori(u)
+	var iy := floori(v)
+	var tx := u - ix
+	var ty := v - iy
+	if wet:
+		return lerpf(lerpf(_wf(ix, iy), _wf(ix + 1, iy), tx), lerpf(_wf(ix, iy + 1), _wf(ix + 1, iy + 1), tx), ty)
+	return lerpf(lerpf(_hf(ix, iy), _hf(ix + 1, iy), tx), lerpf(_hf(ix, iy + 1), _hf(ix + 1, iy + 1), tx), ty)

@@ -4,7 +4,8 @@ System-by-system reference for working on the project: what exists, where
 it lives, which numbers came from the design docs and which were invented,
 and the open design gaps. Godot 4.7.1, GDScript, first-person 3D with an
 endgame-first structure (a Hub with a Reality Engine leading into
-instanced Figment maps, no campaign yet). The player-facing overview is
+instanced Figment maps), plus an early open-world Campaign (see
+**Campaign world** below). The player-facing overview is
 `README.md`.
 
 See **`PATCH_NOTES.md`** for the history of how the project got here — bugs
@@ -1469,6 +1470,48 @@ formulas).
 - **Body size overrides**: `EnemyDefinition.body_height_override` /
   `body_radius_override` for models whose rest pose doesn't match how they
   stand (the Veilborne Mindbender floats; its model is also raised 0.45 m).
+
+**Campaign world** (`levels/world/`, `World.tscn` / `CampaignWorld`): New Game
+unlocks Campaign, and Campaign characters start in an open world instead of
+the Hub (`GameState.WORLD_SCENE`).
+- **The world:** built from world-map seed 3 (`tools/worldmap`, exported to
+  `data/world/` by `export_game.py`). It's 4000 x 2000 map pixels at 32 m each
+  (128 x 64 km), with peaks to about 1.9 km. East and west wrap, and the north
+  and south end at the ice.
+- **Ground:** a geometry clipmap (`WorldClipmap`) draws ground and water to
+  the horizon. Heights are a B-spline plus value-noise detail, matched on CPU
+  (`WorldData`) and GPU (`shaders/world_height.gdshaderinc`). Floor-kit ground
+  layers come per biome.
+- **Collision and streaming:** collision is streamed `HeightMapShape3D`
+  (`WorldCollision`) under a floating origin. Deep water can't be waded into.
+  `WorldStreamer` streams cells, caves come from `caves/CaveSystem`, and
+  `WorldSim` runs simulated travellers.
+- **Hip lantern:** N lights it. It burns `GameState.lantern_oil`.
+- **Saving:** the player's spot saves to `GameState.world_spot`.
+- **World Map screen** (M, `ui/world_map/WorldMapScreen.gd` with
+  `WorldMapView.gd`): a 3D map in its own `SubViewport` world.
+  - **Terrain:** one 800 x 400-vertex plane displaced by the height and water
+    maps (`shaders/world_map_terrain.gdshader`), coloured by `data/world/map.png`.
+    Heights are exaggerated x1.6 (`MAP_EXAG`), and water is glossy with ripples.
+  - **Forests:** a 1000 x 500 MultiMesh of identity transforms. The trees
+    shader (`world_map_trees.gdshader`) places and drops each tree on the GPU
+    from the surface map's ground layer, using `WorldMapView.FOREST` for density
+    and kind (broadleaf, conifer, autumn, jungle, dry), with snow on the tops.
+  - **Wrap:** the terrain and forests are drawn three times side by side for
+    the east-west wrap.
+  - **Camera:** the scene is built on the first open (about 150 ms) and the
+    map opens centred on you. The camera orbits: the wheel zooms toward the
+    cursor (80-4200 units, tilting steeper as you zoom out), left-drag or WASD
+    pans, and right-drag turns and tilts.
+  - **Picking:** `WorldMapView.pick()` ray-marches the coarse heights
+    (`WorldData.coarse_ground_px` / `coarse_water_px`), which feed the hover
+    readout and click-to-warp.
+  - **Overlay:** `_Overlay` draws your arrow over the 3D view. Connections
+    nodes, links and panels are planned on this screen (see
+    `documents/Overhaul_Connections_Crafting_Trading.md`, Part 9).
+- **Tests:** `tests/world/test_world.tscn` (headless checks) and
+  `capture_world.tscn` / `capture_world_map.tscn` (windowed look checks, which
+  save PNGs to the folder given after `--`).
 
 ## Controls (current bindings)
 
