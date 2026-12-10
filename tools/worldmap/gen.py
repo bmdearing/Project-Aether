@@ -923,6 +923,15 @@ np.save(os.path.join(OUTDIR, 'thumb.npy'), (np.clip(img, 0, 1)[::2, ::2] * 255).
 png_path = os.path.join(OUTDIR, "world_clean.png")
 write_png(png_path, img)
 
+# raw fields for the game world (export_game.py turns them into game data)
+if S.get("export_fields"):
+    lake_lvl = pad(up_sample(np.where(lake, filled, -1.0), DS))
+    np.savez_compressed(os.path.join(OUTDIR, "fields.npz"),
+        relief=hr.astype(np.float32), sea=sea, depth=depth.astype(np.float32), cls=cls.astype(np.int16),
+        keys=np.array(KEYS), lake=lake_f, lake_level=lake_lvl.astype(np.float32), river=river.astype(np.float32),
+        snow=snow_amt.astype(np.float32), ice=ice.astype(np.float32), beach=beach.astype(np.float32),
+        temp=T.astype(np.float32))
+
 # ---------- labels: pick spots, then move anything that collides ----------
 NAMES = {b[0]: (b[1], b[6]) for b in BIOMES}
 NAMES["boneflats"] = ("Bone Flats", "pale"); NAMES["unbuilt"] = ("The Unbuilt", "pale")

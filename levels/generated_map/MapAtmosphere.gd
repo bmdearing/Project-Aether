@@ -102,6 +102,8 @@ var _style: MapTileset
 var _env: Environment
 var _sun: DirectionalLight3D
 var _base_fog: float
+## Set before setup() to replace the style's fog density (the open world sees for kilometres).
+var fog_density_override := -1.0
 var _base_volumetric := 0.0
 var _motes: CPUParticles3D
 ## Flocks crossing the sky by day (null in families without birds).
@@ -129,7 +131,7 @@ func setup(style: MapTileset, env: Environment, sun: DirectionalLight3D, map_see
 	_map_seed = map_seed
 	time_of_day = roll_time(_rng) if style.fixed_time < 0.0 else style.fixed_time
 	weather = roll_weather(style.family, _rng, style.id)
-	_base_fog = maxf(style.fog_density, 0.004)
+	_base_fog = fog_density_override if fog_density_override > 0.0 else maxf(style.fog_density, 0.004)
 	_base_volumetric = env.volumetric_fog_density if env.volumetric_fog_enabled else 0.0
 	_sky_mat = env.sky.sky_material as ShaderMaterial if env.sky else null
 	if _sky_mat:

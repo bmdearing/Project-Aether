@@ -25,7 +25,7 @@ var _fate_board_editor: FateBoardEditor
 var _inventory_screen: InventoryScreen
 var _abilities_screen: AbilitiesScreen
 var _character_screen: CharacterScreen
-var _map_screen: MapScreen
+var _map_screen: Node  # MapScreen, or WorldMapScreen in the Campaign world
 var _tab_strip: MenuTabStrip
 ## The screen Tab opens when none is open (MenuTabStrip.SCREENS index).
 var _last_tab := 0

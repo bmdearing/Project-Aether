@@ -1,0 +1,61 @@
+{
+ "width": 4000,
+ "height": 2000,
+ "metres_per_pixel": 32.0,
+ "bytes": {
+  "height": 16000000,
+  "water": 16000000,
+  "surface": 32000000
+ },
+ "layers": [
+  "forest_plains",
+  "forest_hills",
+  "forest_river_valley",
+  "forest_aspen",
+  "snow_tundra",
+  "snow_taiga",
+  "snow_frostwood",
+  "snow_glacier_pass",
+  "wilds_scrubland",
+  "wilds_savannah",
+  "desert_plateau",
+  "desert_dunes",
+  "desert_mesa",
+  "desert_badlands",
+  "wetland_jungle",
+  "wetland_bayou",
+  "pale_bone_flats",
+  "pale_unbuilt",
+  "coast_beach",
+  "snow_glacier_pass",
+  "snow_glacier_pass"
+ ],
+ "layer_keys": [
+  "plains",
+  "hills",
+  "valley",
+  "aspen",
+  "tundra",
+  "taiga",
+  "frostwood",
+  "glacier",
+  "scrub",
+  "savannah",
+  "plateau",
+  "dunes",
+  "mesa",
+  "badlands",
+  "jungle",
+  "bayou",
+  "boneflats",
+  "unbuilt",
+  "beach",
+  "alpine",
+  "ice"
+ ],
+ "start_pixel": [
+  1788,
+  639
+ ],
+ "seed": 3
+}

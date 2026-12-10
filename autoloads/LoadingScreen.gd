@@ -121,6 +121,9 @@ func _describe(path: String) -> void:
 	elif path == GameState.HUB_SCENE:
 		title = "The Memory Nexus"
 		subtitle = "A hub adrift in the void"
+	elif path == GameState.WORLD_SCENE:
+		title = "The World"
+		subtitle = "Campaign"
 	elif path == GameState.MAIN_MENU_SCENE:
 		title = "Project Aether"
 	else:

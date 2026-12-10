@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name NewGamePanel
 ## New Game, in three steps: the character's name, a starter weapon, then the
-## game mode. Campaign is shown but locked until there is one.
+## game mode: the open-world Campaign or Fragmented Reality.
 
 signal confirmed(player_name: String, weapon_path: String, mode: GameState.GameMode)
 signal back_pressed
@@ -25,6 +25,7 @@ var _next: Button
 var _weapon_index := -1
 var _weapon_buttons: Array[Button] = []
 var _mode := GameState.GameMode.FRAGMENTED_REALITY
+var _fragmented_button: Button
 
 ## Letters and single spaces only: no digits, symbols or punctuation.
 static func sanitize_name(text: String) -> String:
@@ -69,6 +70,8 @@ func reset() -> void:
 	_step = 0
 	_weapon_index = -1
 	_mode = GameState.GameMode.FRAGMENTED_REALITY
+	if _fragmented_button:
+		_fragmented_button.button_pressed = true
 	_name_edit.text = ""
 	for b in _weapon_buttons:
 		b.button_pressed = false
@@ -87,7 +90,7 @@ func _refresh_next() -> void:
 	match _step:
 		0: _next.disabled = not is_valid_name(_name_edit.text)
 		1: _next.disabled = _weapon_index < 0
-		_: _next.disabled = _mode != GameState.GameMode.FRAGMENTED_REALITY
+		_: _next.disabled = false
 
 func _on_next() -> void:
 	if _next.disabled:
@@ -154,10 +157,12 @@ func _build_mode_page() -> Control:
 	var campaign := Button.new()
 	campaign.toggle_mode = true
 	campaign.button_group = group
-	campaign.disabled = true
 	campaign.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	campaign.custom_minimum_size = Vector2(0, 54)
-	campaign.text = "Campaign\nComing soon."
+	campaign.text = "Campaign\nThe open world. Early days: land and water only, towns and foes come later."
+	campaign.pressed.connect(func():
+		_mode = GameState.GameMode.CAMPAIGN
+		_refresh_next())
 	page.add_child(campaign)
 	var fragmented := Button.new()
 	fragmented.toggle_mode = true
@@ -170,6 +175,7 @@ func _build_mode_page() -> Control:
 		_mode = GameState.GameMode.FRAGMENTED_REALITY
 		_refresh_next())
 	page.add_child(fragmented)
+	_fragmented_button = fragmented
 	return page
 
 func _small(text: String) -> Label:

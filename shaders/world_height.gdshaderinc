@@ -1,0 +1,93 @@
+// Campaign world ground height, the same function as WorldData.ground_at():
+// a cubic B-spline over the height map plus value-noise detail scaled by the
+// surface map's blue channel. Change both together.
+
+uniform sampler2D world_height : filter_nearest, repeat_disable;
+uniform sampler2D world_surface : filter_nearest, repeat_disable;
+uniform vec2 world_px = vec2(4000.0, 2000.0);
+uniform float world_mpp = 32.0;
+// Floating origin: world position = local position + world_offset. tex_offset is
+// world_offset wrapped to a whole number of every sheet size, for texture UVs.
+uniform vec2 world_offset;
+uniform vec2 tex_offset;
+
+ivec2 world_wrap(ivec2 p) {
+	int w = int(world_px.x);
+	return ivec2(((p.x % w) + w) % w, clamp(p.y, 0, int(world_px.y) - 1));
+}
+
+float world_hf(ivec2 p) {
+	return texelFetch(world_height, world_wrap(p), 0).r;
+}
+
+vec4 world_bspline(float t) {
+	float t2 = t * t;
+	float t3 = t2 * t;
+	float it = 1.0 - t;
+	return vec4(it * it * it, 3.0 * t3 - 6.0 * t2 + 4.0, -3.0 * t3 + 3.0 * t2 + 3.0 * t + 1.0, t3) / 6.0;
+}
+
+vec2 world_pixel(vec2 xz) {
+	return xz / world_mpp + world_px * 0.5 - 0.5;
+}
+
+float world_base(vec2 xz) {
+	vec2 uv = world_pixel(xz);
+	vec2 i = floor(uv);
+	vec2 t = uv - i;
+	ivec2 ii = ivec2(i);
+	vec4 wx = world_bspline(t.x);
+	vec4 wy = world_bspline(t.y);
+	float total = 0.0;
+	for (int j = 0; j < 4; j++) {
+		float row = wx.x * world_hf(ii + ivec2(-1, j - 1)) + wx.y * world_hf(ii + ivec2(0, j - 1))
+				+ wx.z * world_hf(ii + ivec2(1, j - 1)) + wx.w * world_hf(ii + ivec2(2, j - 1));
+		total += wy[j] * row;
+	}
+	return total;
+}
+
+float world_hash(ivec2 p) {
+	uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u;
+	h = (h ^ (h >> 13u)) * 1274126177u;
+	h = h ^ (h >> 16u);
+	return float(h) / 4294967295.0;
+}
+
+float world_vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	f = f * f * (3.0 - 2.0 * f);
+	ivec2 ii = ivec2(i);
+	float a = mix(world_hash(ii), world_hash(ii + ivec2(1, 0)), f.x);
+	float b = mix(world_hash(ii + ivec2(0, 1)), world_hash(ii + ivec2(1, 1)), f.x);
+	return mix(a, b, f.y);
+}
+
+// Bilinear read of one surface channel (0-1).
+vec4 world_surface_bilinear(vec2 xz) {
+	vec2 uv = world_pixel(xz);
+	vec2 i = floor(uv);
+	vec2 t = uv - i;
+	ivec2 ii = ivec2(i);
+	vec4 a = mix(texelFetch(world_surface, world_wrap(ii), 0), texelFetch(world_surface, world_wrap(ii + ivec2(1, 0)), 0), t.x);
+	vec4 b = mix(texelFetch(world_surface, world_wrap(ii + ivec2(0, 1)), 0), texelFetch(world_surface, world_wrap(ii + ivec2(1, 1)), 0), t.x);
+	return mix(a, b, t.y);
+}
+
+float world_detail(vec2 xz) {
+	float amp = world_surface_bilinear(xz).b;
+	if (amp <= 0.0) {
+		return 0.0;
+	}
+	float n = (world_vnoise(xz / 400.0) * 2.0 - 1.0) * 18.0;
+	n += (world_vnoise(xz / 128.0) * 2.0 - 1.0) * 6.0;
+	n += (world_vnoise(xz / 48.0) * 2.0 - 1.0) * 3.0;
+	n += (world_vnoise(xz / 16.0) * 2.0 - 1.0) * 1.0;
+	n += (world_vnoise(xz / 5.0) * 2.0 - 1.0) * 0.25;
+	return n * amp;
+}
+
+float world_ground(vec2 xz) {
+	return world_base(xz) + world_detail(xz);
+}

@@ -7,6 +7,7 @@ extends Node
 const HUB_SCENE := "res://levels/hub/Hub.tscn"
 const MAP_SCENE := "res://levels/generated_map/GeneratedMap.tscn"
 const MAIN_MENU_SCENE := "res://ui/main_menu/MainMenu.tscn"
+const WORLD_SCENE := "res://levels/world/World.tscn"
 
 ## Non-weapon defaults; weapons live in weapon sets.
 const DEFAULT_EQUIPMENT_PATHS: Array[String] = [
@@ -111,9 +112,15 @@ var shop_stock_time: float = 0.0
 
 ## Character record, shown on the character sheet.
 var player_name: String = ""
-## GameModes; only Fragmented Reality is playable for now.
+## Campaign starts in the open world (World.tscn); Fragmented Reality in the Hub.
 enum GameMode { CAMPAIGN, FRAGMENTED_REALITY }
 var game_mode: GameMode = GameMode.FRAGMENTED_REALITY
+## Campaign: where the player stands in the world, {"x", "y", "z", "yaw"}; empty = the start.
+var world_spot: Dictionary = {}
+
+## The scene a character plays from: the world in the Campaign, else the Hub.
+func home_scene() -> String:
+	return WORLD_SCENE if game_mode == GameMode.CAMPAIGN else HUB_SCENE
 var deaths: int = 0
 var kills: int = 0
 ## Pinnacle boss id (Pinnacle.BOSSES) -> times defeated.
@@ -243,6 +250,7 @@ func reset_to_defaults() -> void:
 	shop_stock_time = 0.0
 	player_name = ""
 	game_mode = GameMode.FRAGMENTED_REALITY
+	world_spot = {}
 	deaths = 0
 	kills = 0
 	pinnacle_clears = {}

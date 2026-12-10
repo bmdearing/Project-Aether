@@ -282,7 +282,7 @@ func _build_slots() -> void:
 func _play_slot(n: int) -> void:
 	SaveManager.select_slot(n)
 	GameState.game_started = true
-	LoadingScreen.change_scene(GameState.HUB_SCENE)
+	LoadingScreen.change_scene(GameState.home_scene())
 
 func _start_test_character(n: int) -> void:
 	SaveManager.delete_save(n)
@@ -322,7 +322,7 @@ func _start_new_game(player_name: String, weapon_path: String, mode: GameState.G
 	GameState.weapon_set_refs = [[weapon_path], []]
 	GameState.game_started = true
 	SaveManager.save_game()
-	LoadingScreen.change_scene(GameState.HUB_SCENE)
+	LoadingScreen.change_scene(GameState.home_scene())
 
 func _on_quit_pressed() -> void:
 	SaveManager.save_game()

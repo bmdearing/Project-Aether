@@ -35,7 +35,7 @@ func _on_player_died() -> void:
 func _on_restart_pressed() -> void:
 	SaveManager.save_game()
 	get_tree().paused = false
-	LoadingScreen.change_scene(GameState.HUB_SCENE)
+	LoadingScreen.change_scene(GameState.home_scene())
 
 func _on_main_menu_pressed() -> void:
 	SaveManager.save_game()

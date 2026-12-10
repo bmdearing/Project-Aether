@@ -74,3 +74,24 @@ Nothing for this exists in the generator yet.
 
 The names on the map are placeholders. Landmark names can already be changed in `settings.toml`;
 the region names (continents, seas, areas) will be the user's own, chosen later.
+
+## The Campaign world (game data)
+
+The Campaign's walkable world (`levels/world/World.tscn`) is built from one run of this generator.
+To rebuild it from a seed:
+
+```powershell
+.\tools\worldmap\worldmap.ps1 --seed 3 --size 2 --set export_fields=true
+python tools\worldmap\export_game.py tools\worldmap\out\<that run>\seed_3
+```
+
+`export_fields` makes the run also write `fields.npz` (heights, biomes, rivers, lakes, snow).
+`export_game.py` turns it into `data/world/`: height, water and surface maps, the picture for
+the in-game world map, and `world.json`. Its constants at the top set the scale:
+
+- `METRES_PER_PIXEL` (32): the world is 4000 x 2000 map pixels, so 128 x 64 km.
+- `PEAK_METRES` (1500): how tall the highest ground is. Raise it with the scale to keep slopes.
+- River, lake and sea-floor depths, and how fast dry ground falls away from water.
+
+Up close, the terrain shader and `WorldData.gd` add the same value-noise detail on top of the
+map heights (wavelengths 400 m down to 5 m). Change both together.
