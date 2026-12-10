@@ -62,3 +62,10 @@ away from the land bridge, and many layouts don't have one.
 
 - `worldmap.py`: command line, settings, parallel runs, sheets and reports.
 - `gen.py`: the generator for one seed.
+
+## Planned: fantasy biomes
+
+We'll be adding fantasy biome elements to the map alongside the natural ones. The first idea is an
+**enchanted forest**, starting with the island in the middle of The Mirror Sea (the inland sea with
+an island, in the northwest on seed 3). More fantasy biomes may follow in other suitable areas.
+Nothing for this exists in the generator yet.
