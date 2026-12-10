@@ -43,8 +43,7 @@ var player: Player
 var atmosphere: MapAtmosphere
 var streamer: WorldStreamer
 var sim: WorldSim
-## A soft light you carry, up only underground.
-var lantern: OmniLight3D
+var lantern: HipLantern
 var _underground := 0.0
 var _caves: Array = []
 var offset := Vector2i.ZERO
@@ -88,13 +87,7 @@ func _ready() -> void:
 	player.global_position = local
 	player.rotation.y = float(GameState.world_spot.get("yaw", 0.0))
 	player.camera.far = CAMERA_FAR
-	lantern = OmniLight3D.new()
-	lantern.name = "Lantern"
-	lantern.position = Vector3(0.3, 1.5, 0.0)
-	lantern.omni_range = 15.0
-	lantern.light_color = Color(1.0, 0.82, 0.6)
-	lantern.light_energy = 0.0
-	lantern.visible = false
+	lantern = HipLantern.new(player)
 	player.add_child(lantern)
 	_last_safe = local
 	_spawn_ui()
@@ -252,12 +245,10 @@ func _physics_process(delta: float) -> void:
 	collision.follow(player.global_position)
 	streamer.update(abs_p)
 	sim.update(abs_p, delta)
-	# Underground the daylight fades and your lantern comes up.
+	# Underground the daylight fades: bring a lit lantern.
 	var depth := ground - p.y if in_cave else 0.0
 	_underground = move_toward(_underground, smoothstep(1.5, 9.0, depth), delta * 0.6)
 	atmosphere.cave_dim = _underground
-	lantern.light_energy = _underground * 2.2
-	lantern.visible = _underground > 0.01
 	if absf(p.x) > SHIFT_AT or absf(p.z) > SHIFT_AT:
 		_recentre()
 	_spot_timer -= delta

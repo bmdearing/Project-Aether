@@ -50,7 +50,31 @@ def vnoise(x, y, t):
     return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
 
 
+SEAM_BAND = 0.08   # share of the width, at the east edge, where noise fades into the west edge's
+
+
 def fbm(x, y, ti, octaves=6, gain=0.5, lac=2.03, ridged=False):
+    # wrap_noise: over the last SEAM_BAND of the width the noise fades into the
+    # same noise one world-width to the west, so the east edge carries on into
+    # the west edge. Off by default: it reshapes the whole world (feature
+    # placement reacts to it), so existing seeds would change.
+    out = _fbm(x, y, ti, octaves, gain, lac, ridged)
+    x = np.asarray(x, dtype=np.float64)
+    if not S.get("wrap_noise") or x.ndim != 2 or x.shape[1] < 16:
+        return out
+    y = np.broadcast_to(np.asarray(y, dtype=np.float64), x.shape)
+    w = x.shape[1]
+    period = float(np.median(x[:, -1] - x[:, 0])) * w / (w - 1)
+    c0 = int(w * (1 - SEAM_BAND))
+    t = smoothstep(c0, w - 1, np.arange(c0, w, dtype=np.float64))[None, :]
+    other = _fbm(x[:, c0:] - period, y[:, c0:], ti, octaves, gain, lac, ridged)
+    mixed = out[:, c0:] * (1 - t) + other * t
+    out = np.array(out, dtype=np.float64)
+    out[:, c0:] = 0.5 + (mixed - 0.5) / np.sqrt((1 - t) ** 2 + t ** 2)   # keep the contrast
+    return out
+
+
+def _fbm(x, y, ti, octaves=6, gain=0.5, lac=2.03, ridged=False):
     amp, freq, total, norm = 1.0, 1.0, 0.0, 0.0
     for o in range(octaves):
         n = vnoise(x * freq + o * 17.3, y * freq - o * 9.1, TABLES[(ti + o) % 24])
@@ -72,7 +96,7 @@ def blur(a, r, passes=3):
     for _ in range(passes):
         for axis in (0, 1):
             pad = [(0, 0), (0, 0)]; pad[axis] = (r + 1, r)
-            p = np.pad(a, pad, mode="edge")
+            p = np.pad(a, pad, mode="wrap" if axis == 1 and S.get("wrap_noise") else "edge")
             c = np.cumsum(p, axis=axis)
             a = (c[2 * r + 1:, :] - c[:-2 * r - 1, :]) if axis == 0 else (c[:, 2 * r + 1:] - c[:, :-2 * r - 1])
             a = a / (2 * r + 1)

@@ -18,7 +18,7 @@ const REMAPPABLE := [
 	["attack", "Attack"], ["stance", "Stance / Aim / Shield"], ["parry", "Parry"],
 	["reload", "Reload"], ["gun_bash", "Gun Bash"], ["offhand_attack", "Offhand Attack (mixed dual wield)"], ["weapon_swap", "Swap Weapons / Stance Page"], ["weapon_swap_scroll", "Swap Weapons (scroll)"],
 	["ability_1", "Spell 1"], ["ability_2", "Spell 2"], ["ability_3", "Spell 3"], ["ability_4", "Spell 4"],
-	["interact", "Interact / Pick Up"], ["return_to_hub", "Portal to Hub"],
+	["interact", "Interact / Pick Up"], ["toggle_lantern", "Hip Lantern"], ["return_to_hub", "Portal to Hub"],
 	["open_inventory", "Inventory"], ["open_character", "Character"], ["open_abilities", "Abilities"],
 	["open_fate_board", "Fate Board"], ["open_map", "Map"], ["open_figment_tree", "Figment Tree"], ["open_damage_meter", "Damage Meter"], ["open_menu", "Menu (cycle screens)"],
 	["mark_trash", "Mark Item as Trash"], ["mark_favored", "Mark Item as Favored"], ["drop_item", "Drop Hovered Item"],

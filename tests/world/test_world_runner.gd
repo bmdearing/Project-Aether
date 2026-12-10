@@ -122,4 +122,20 @@ func _caves(w: CampaignWorld) -> void:
 	print("in cave at ", a, " floor ", deepest["fa"], " ground above ", g)
 	_check(w.cave_at(a) != null, "inside the cave")
 	_check(absf(a.y - float(deepest["fa"])) < 2.5, "standing on the cave floor, %.0f m under the ground" % (g - a.y))
-	_check(w._underground > 0.5 and w.lantern.visible, "daylight dims and the lantern is up")
+	_check(w._underground > 0.5, "daylight dims underground")
+	# The hip lantern: lights, burns oil, runs dry, refills from a flask.
+	GameState.lantern_lit = false
+	GameState.lantern_oil = 3.0
+	GameState.lantern_flasks = 1
+	w.lantern.toggle()
+	_check(GameState.lantern_lit and w.lantern.light.visible, "lantern lights")
+	var t1 := Time.get_ticks_msec()
+	while GameState.lantern_lit and Time.get_ticks_msec() - t1 < 8000:
+		await get_tree().process_frame
+	_check(not GameState.lantern_lit and GameState.lantern_oil == 0.0, "it burns dry and goes out")
+	w.lantern.toggle()
+	_check(GameState.lantern_lit and GameState.lantern_flasks == 0 and GameState.lantern_oil > HipLantern.FULL - 5.0, "lighting it empty pours in a flask")
+	w.lantern.toggle()
+	GameState.lantern_oil = 0.0
+	w.lantern.toggle()
+	_check(not GameState.lantern_lit, "no oil and no flasks: it stays dark")

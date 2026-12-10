@@ -64,6 +64,25 @@ func _run() -> void:
 		_look_at(w, shore, wet, -0.12)
 		await _settle(90)
 		await _shot("world_2_water.png")
+	# The sea: the nearest coast, looking out.
+	var sea := Vector3.INF
+	for ring in range(1, 200):
+		for k in 24:
+			var q := start + Vector3(cos(TAU * k / 24.0), 0.0, sin(TAU * k / 24.0)) * ring * 60.0
+			if sea == Vector3.INF and w.world.water_at(q.x, q.z) < 0.05 and w.world.ground_at(q.x, q.z) < -4.0:
+				sea = q
+	if sea != Vector3.INF:
+		var coast := sea
+		var back := (start - sea).normalized()
+		while w.world.ground_at(coast.x, coast.z) < 1.0:
+			coast += back * 4.0
+		coast += back * 3.0
+		_put(w, coast)
+		_look_at(w, coast, sea, -0.1)
+		await _settle(90)
+		await _shot("world_2b_sea.png")
+		await _settle(60)
+		await _shot("world_2c_sea_later.png")
 	# A cave: its mouth from downhill, then inside.
 	var c0 := w.streamer.cell_of(w.player_world_position())
 	var cave: CaveSystem = null

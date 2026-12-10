@@ -17,6 +17,7 @@ mountains = 1.0         # strength of the ranges along plate collisions and cont
 uplands = 1.0           # old worn highlands inside continents
 island_chains = 5       # volcanic island chains in the open ocean
 polar_continent = true  # ice-sheet continent around the south pole
+wrap_noise = false      # east-west seamless terrain (reshapes existing seeds)
 export_fields = false   # also write fields.npz (heights, biomes, water) for export_game.py
 
 # Story landmarks. Set one to "" to leave it out; change the text to rename it.

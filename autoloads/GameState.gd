@@ -119,6 +119,10 @@ var game_mode: GameMode = GameMode.FRAGMENTED_REALITY
 var world_spot: Dictionary = {}
 ## Campaign: the world's simulated people (WorldSim.save_state()); empty = not populated yet.
 var world_sim: Dictionary = {}
+## Hip lantern (HipLantern): seconds of light left in it, oil flasks carried, lit or not.
+var lantern_oil := 1200.0
+var lantern_flasks := 3
+var lantern_lit := false
 
 ## The scene a character plays from: the world in the Campaign, else the Hub.
 func home_scene() -> String:
@@ -254,6 +258,9 @@ func reset_to_defaults() -> void:
 	game_mode = GameMode.FRAGMENTED_REALITY
 	world_spot = {}
 	world_sim = {}
+	lantern_oil = 1200.0
+	lantern_flasks = 3
+	lantern_lit = false
 	deaths = 0
 	kills = 0
 	pinnacle_clears = {}
