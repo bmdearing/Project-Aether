@@ -1,0 +1,531 @@
+# Overhaul Draft: Connections, Materials, Crafting, Inner World Trading
+
+Status: **draft for review** (2026-12-10). Nothing here is built. The user's
+scope is the input. Everything marked **[proposal]** is Claude's suggested
+answer to one of the open gaps, and stays unconfirmed until the user rules on it.
+`DEVELOPMENT.md` is the source of truth for what exists today.
+`Mod_Overhaul_Proposal.md` is superseded for modifiers by Part 4 below.
+
+Each proposal has an ID (C1, M3...), so rulings can be given in short form,
+for example "C4 yes, C5 change to...".
+
+---
+
+## 0. One conflict to settle first
+
+The scope says the game is "Hub plus Figments, with no overworld", and
+`DEVELOPMENT.md` agrees ("no campaign yet"). However, the last three commits
+(558b0b3, b92757f, 2edad99) built a walkable, warpable campaign world from
+world-map seed 3 in `levels/world/`. It has a clipmap, cell streaming, caves,
+`WorldSim` travellers and the hip lantern, and `DEVELOPMENT.md` doesn't
+document any of it.
+
+Connections needs somewhere to put cities, nodes and routes. There are two
+options:
+
+- **(a)** The open world is the future home of Connections. Nodes sit on the
+  seed 3 map, raids happen where the player can walk to them, and `WorldSim`
+  travellers become caravans and bandits.
+- **(b)** The open world is shelved for now. Connections runs on an abstract
+  node map screen (like the Fate Board), and raids you defend in person open
+  as instanced maps, the same way Figments do.
+
+**[proposal C0]** Use (b) as the first step and keep its data world-agnostic.
+Node positions would be stored as world-map coordinates, so the same nodes
+can drop onto the open world later without a rewrite. That way Connections
+isn't blocked by the world name or city placement.
+
+---
+
+## 1. Connections
+
+### 1.1 Points
+
+**[proposal C1] Name: Accord.** You invest Accord into a city or person to
+form a connection. Alternatives: Sway, Writ, Standing, Bonds.
+
+- **Fixed portion:** talking to named NPCs for the first time and finishing
+  quests grants Accord once per source. This is the "set number".
+- **Farmed portion:** faction kill quests ("Writs") posted on city boards.
+  A Writ gives Accord experience, not Accord directly.
+- **[proposal C2] Soft cap:** Accord ranks work like levels. Each rank grants
+  1 Accord, and the experience needed grows by x1.06 per rank, then by x1.18
+  per rank past the soft cap (rank 60 or so). Farming never stops, but past
+  the cap each point is a real project. Quest Accord is outside the curve,
+  so story progress always counts.
+- **[proposal C3] How farming is limited:** a board holds 3 Writs per faction.
+  Finishing a Figment map refreshes 1 Writ. This limit counts play, not real
+  time, so nothing depends on the wall clock.
+- **Invested, not spent:** withdrawing from a node refunds 100% of its Accord
+  after a short wind-down (1 map completion). Accord frozen by a bandit
+  stronghold can't be withdrawn.
+
+### 1.2 What Accord buys
+
+| Investment | Gives |
+|---|---|
+| Node (city, mine, grove, quarry, farm, camp) | Access and a link in the network. A node must connect to an owned node, like Black Desert's chain. |
+| Worker | Gathers at a node and gathers more with experience. Needs housing. |
+| Building slot in a city | Workshop, housing, storage yard, laboratory, smelter, guard post |
+| Access | City vendors, NPC experts, faction crafting stations |
+
+Connected cities give back a trickle of materials, trade goods for Inner
+World Trading, and use of their crafting stations.
+
+### 1.3 Buildings
+
+| Building | Purpose | Upgrades **[proposal C4]** |
+|---|---|---|
+| Workshop (per profession) | Lowers craft failure for that profession, raises salvage returns | 3 tiers |
+| Worker housing | Worker slots, and the recovery spot for injured workers | Slots |
+| Storage yard | Materials only. The hub stash stays for items. | Capacity, then a material sorter, then a transfer dock (routes deliver straight here) |
+| Laboratory | Consumables (see 1.4) | Recipe tiers |
+| **Smelter / Refinery** (new) | Raw to refined materials and alloys | Batch size, alloy recipes |
+| **Guard post** (new) | Hires guards and sets their posting | Guard capacity |
+
+**[proposal C5]** Add the smelter and the guard post. Without them there's
+no home for refining and nowhere to spend on guards.
+
+### 1.4 Laboratory output **[proposal C6]**
+
+- **Flasks:** Life and Mana recovery
+- **Elixirs:** timed buffs for one map
+- **Weapon oils:** apply an ailment or add a damage type for N hits
+- **Salves:** ailment cleanse or resistance
+- **Reagents:** crafting catalysts that lower the failure chance of one craft.
+  This is the Alchemist's tie-in to every other profession.
+
+### 1.5 Routes **[proposal C7]**
+
+- **Transfer route:** moves your own materials between your nodes, storage
+  yards and the hub. This is logistics. A route has a travel time measured in
+  map completions and an uptime, and raids interrupt it. Without a transfer
+  route, materials stay where they were gathered.
+- **Trade route:** ships trade goods between two connected cities for Gold,
+  faction reputation and rare materials. Trade routes are what feeds Inner
+  World Trading (Part 6). Longer and riskier routes pay more.
+
+### 1.6 Bandits and raids
+
+**[proposal C8] Simulation:** raids are rolled in the background once per
+"cycle" (one cycle = one map completion or 20 minutes played, whichever
+comes first; never offline). When the player is within reach, which on the
+open world means the same region, a raid turns into a real encounter instead
+of a roll.
+
+**[proposal C9] What a raid can cost:**
+
+| Outcome | Light raid | Heavy raid (stronghold-backed) |
+|---|---|---|
+| Cargo on a route | 10-25% | 30-60% |
+| Route uptime | Down 1 cycle | Down 2-4 cycles |
+| Workers | Injured, out 2 cycles at housing | Injured, or **captured** |
+
+**[proposal C10] Lost workers:** workers are never killed outright. A captured
+worker is held at the stronghold and is freed, with their experience kept,
+when the stronghold falls. If you don't want to wait, you can ransom one for
+Gold.
+
+**[proposal C11] Guards:** hired with Accord through the guard post and
+posted on a route or a node. Each guard cuts raid chance and raid severity,
+with diminishing returns, so guards alone never reach 0%. Guards **do** slow
+escalation: an undefended raid adds full Heat and a guarded one adds half.
+
+**[proposal C12] Escalation:**
+
+- Each bandit band has a Heat value from 0 to 100. Undefended raids raise it,
+  and defended or repelled raids lower it.
+- At 100, the band builds a **stronghold** on a node next to its area and
+  becomes a named faction. Its name and look come from the Unchartered
+  template.
+- A stronghold takes over that node and freezes the Accord invested in it,
+  and its raids move up to Heavy.
+- **Fighting back:** a stronghold band targets your most valuable lightly
+  guarded node, then routes that pass through its area. It never touches the
+  hub stash.
+- **Destroying a stronghold** is an assault map: a Figment-style instance with
+  a bandit warlord boss. It frees the nodes and the Accord, releases captured
+  workers, and **removes that band for good**. A new band can still rise later
+  from new Heat, with a new name.
+
+**[proposal C13] Defending in person:** the player gets the cargo saved,
+bandit gear drops (bandits carry gear like any enemy, see Part 5), Accord
+experience, and a large Heat drop for that band.
+
+### 1.7 Opting out **[proposal C14]**
+
+Connections is optional. Nothing that adds raw power is exclusive to it:
+
+- Every material can also be found while playing, through drops, gathering
+  and salvage, just at lower rates.
+- What Connections adds is volume, convenience and safety: steady material
+  income, lower failure chances and better salvage.
+- The **only** exclusives are top-tier workshop failure reduction, the
+  laboratory's highest recipe tier, and Inner World Trading itself.
+
+---
+
+## 2. Factions and reputation
+
+### 2.1 Roles **[proposal F1]**
+
+These are first-pass identities so that pacts can be drawn. Correct
+anything that's wrong.
+
+| Faction | Proposed role | Profession home |
+|---|---|---|
+| The Sovereign Directorate | The established state: law, taxes, order. Never allies with bandits. | Armorsmith |
+| Pale Caravanserai | Trade league that runs the caravan roads. Inner World Trading's anchor. | Tanner, Tailor |
+| The Aetheric Synod | Aether scholars and clergy, the golem makers | Jewelsmith, Alchemist |
+| Karvis Legion | Professional army and mercenaries. Rents guards. | Warmaster, Weaponsmith |
+| The Freeholds | Independent towns and their city watches. They hold most of the nodes. | (mixed) |
+| The New Dawn | Industrial reformers, the "cusp of industry" | Engineer |
+| Bandit factions | Unchartered template, isolated (no pacts, no puppets) | none |
+
+**Hollowed, Veilborne and Aetherials** aren't on the new list. **[proposal
+F2]** They become creatures with no reputation. They still drop materials,
+and some kill Writs target them.
+
+### 2.2 Ties **[proposal F3]**
+
+- **Pacts**, which are two-way: Directorate with Synod, and Caravanserai with
+  Freeholds.
+- **Puppet ties**, which are one-way: the Karvis Legion is the Directorate's
+  puppet (it takes Directorate contracts), and the New Dawn is a Caravanserai
+  puppet (funded by trade).
+- **Spread:** a pact partner gets 40% of any reputation gain. A puppet master
+  gets 50% of its puppet's gains, and a puppet gets 25% of its master's.
+  Losses spread the same way.
+- **Rival rule:** the only negative rule is that killing a faction's units
+  costs reputation with that faction and its pact partner. There's no
+  diplomacy layer beyond this.
+
+### 2.3 Reputation scale **[proposal F4]**
+
+| Tier | Range | Unlocks |
+|---|---|---|
+| Hostile | below -3000 | Its units attack you, its cities shut you out, its nodes can't be bought |
+| Wary | -3000 to 0 | Higher prices, no NPC experts |
+| Neutral | 0 to 3000 | Basic vendor, node purchase |
+| Trusted | 3000 to 9000 | Building slots, NPC experts (tier 1), guard hiring (Legion) |
+| Honoured | 9000 to 20000 | Faction workshop stations, tier 2 experts, trade route bonus |
+| Exalted | 20000 and up | Faction recipes and bases, tier 3 experts |
+
+**[proposal F5] Recovering from a lockout:** reputation below Neutral drifts
+back up slowly (+1% of the gap per cycle). A faction also posts **Amends**
+Writs that only appear while you're Hostile or Wary and give double
+reputation.
+
+**[proposal F6] When new factions appear:** mostly bandit bands rising from
+Heat. Another source is a Freehold town that splits off when the player
+pushes its reputation to Exalted while it's Hostile with the Directorate.
+That one is optional and can come later.
+
+---
+
+## 3. Materials and professions
+
+### 3.1 Professions **[proposal P1]**
+
+| Profession | Makes | Main materials |
+|---|---|---|
+| Armorsmith | Plate and mail armour, shields | Metals, gems for sockets |
+| Weaponsmith | Melee weapons, bows | Metals, wood |
+| Jewelsmith | Rings, amulets, jewels, gem cutting | Silver, Mithril, gems |
+| Tanner | Leather armour, belts, gloves, boots, quivers | **Hides and monster parts** (new group) |
+| Tailor | Robes, hoods, cloth armour, pouches | **Fibres** (new group) |
+| Engineer | Guns, crossbows, throwables, mechanisms | Metals, coke, sulfur, wood |
+| Warmaster | Guards' kit, fortifications, war banners (map-long aura consumables), Slates | Mixed, Accord-adjacent |
+| Alchemist | Laboratory consumables, reagents, salt and sulfur refining | Herbs, minerals, Aether materials |
+
+**[proposal P2] Can the player learn professions?** Yes, all 8. Each levels
+by use. Only **2 can be raised to Master**, and the rest cap at Journeyman.
+NPC experts hired with Accord cover the gap, so a player can still make
+anything, just at a higher failure risk.
+
+### 3.2 Material groups **[proposal M1]**
+
+The listed 21 plus four missing groups:
+
+- **Wood:** Ash, Yew, Ironwood, Heartwood (Aether-touched)
+- **Hides and monster parts:** Hide, Thick Hide, Scaled Hide, plus named parts
+  from creature families (Ghoul Sinew, Golem Core, Drake Scale...)
+- **Fibres:** Flax, Wool, Silk, Aethersilk
+- **Aether materials:** Crystallized Aether (already in the game for spell
+  levels), Aether Shard, Voidglass
+
+### 3.3 Raw vs. refined **[proposal M2]**
+
+| Raw | Refined |
+|---|---|
+| Copper Ore, Tin Ore, Iron Ore, Silver Ore, Mithril Ore | Ingots |
+| Coal | Coal Coke |
+| Rough gems | Cut gems (Jewelsmith) |
+| Hides | Leather (Tanner) |
+| Fibres | Cloth (Tailor) |
+| Logs | Planks or staves |
+
+**Alloys** (smelter):
+
+| Alloy | Recipe |
+|---|---|
+| Bronze | 3 Copper + 1 Tin |
+| Steel | 2 Iron + 1 Coal Coke |
+| Soranite | 2 Steel + 1 Silver + 1 Crystallized Aether |
+
+Soranite is the Aether-forged high-tier metal. **Mithril** is mined, not an
+alloy, and it's the rarest raw metal. Sulfur and salt are reagents in
+alloying and alchemy.
+
+### 3.4 Tiers and rarity **[proposal M3]**
+
+Each material has a **tier**, which sets the item level band it can make,
+and a **rarity**:
+
+| Tier | Metals | Rarity |
+|---|---|---|
+| 1 | Copper, Tin, Bronze | Common |
+| 2 | Iron, Silver | Common / Uncommon |
+| 3 | Steel | Uncommon |
+| 4 | Mithril | Rare |
+| 5 | Soranite | Epic |
+
+Gems run Jasper (Common) < Tourmaline < Emerald / Sapphire / Ruby (Rare) <
+Diamond (Epic). Each material also has a **quality roll** (0-20), which
+feeds the item's quality.
+
+### 3.5 Material traits: the depth **[proposal M4]**
+
+Material choice is the main source of depth, so every material carries
+**traits** that change the result, not just a tier:
+
+- A **base stat profile:** Bronze is heavier and slower, with high Composure
+  damage. Steel is balanced. Mithril is light and fast. Silver deals bonus
+  damage to Hollowed and Aether creatures.
+- An **affinity** that adds weight to some affix families when a prefix or
+  suffix rolls. For example, Ruby leans Fire, Copper leans Lightning and
+  Sulfur leans Explosive.
+- **Pairings:** some combinations unlock a third trait, for example Silver
+  with Sapphire. These pairings are what's worth discovering.
+
+### 3.6 Sources **[proposal M5]**
+
+| Source | What it gives |
+|---|---|
+| Nodes with workers | Bulk raw materials |
+| Gathering in the world | Small amounts, rarer finds |
+| Enemy drops | Monster parts, plus materials from their carried gear when salvaged |
+| Salvage | A chance per material used (see 4.6) |
+| Inner World Trading | Rare imports between cities |
+
+---
+
+## 4. Crafting and items
+
+### 4.1 Removed
+
+Siphon, residue, energy pools, `CraftingResolver` craft families, line
+limits and the Gear Shop dev MIs. See the audit in Part 7.
+
+### 4.2 A craft
+
+1. Pick a **base** (a recipe known to the profession) and a **material in
+   each slot**, for example 2 metal, 1 grip and 1 optional gem.
+2. **Rarity** = the slot-weighted average of the material rarities, rounded
+   down, plus a small chance to round up from expertise.
+3. **Quality** = the average material quality plus a profession bonus. It's
+   a **"more" multiplier on base damage and base defences** (0-20% more).
+4. The **affixes** roll: **1 prefix + 1 suffix**, with the pools weighted by
+   material affinities.
+5. A **failure roll** is made, shown up front as a percentage.
+
+**[proposal I1] Rarity multiplies modifier values:**
+
+| Rarity | Modifier multiplier |
+|---|---|
+| Common | x1.00 |
+| Uncommon | x1.15 |
+| Rare | x1.30 |
+| Epic | x1.50 |
+| Legendary | x1.75 |
+
+Uniques and Mythics stay outside this table.
+
+### 4.3 Failure **[proposal I2]**
+
+| Rarity | Base failure | On failure |
+|---|---|---|
+| Common | 0% | n/a |
+| Uncommon | 5% | Lose 25% of materials |
+| Rare | 15% | Lose 60% of materials |
+| Epic | 30% | Lose all materials. On a re-craft, the item too. |
+| Legendary | 45% | Lose all materials. On a re-craft, the item too. |
+
+- **Risk reduction:** a workshop tier gives up to -12, an NPC expert up to
+  -10, player expertise up to -15 (Master), and an Alchemist reagent -5.
+- Reductions add up but can't go below **20% of the base**, so Legendary
+  crafting is never free.
+
+### 4.4 Changing affixes **[proposal I3]**
+
+- Re-rolling or choosing the prefix or suffix costs materials of the item's
+  tier and goes up per change. This uses the existing capped escalating
+  formula, cost x min(1.12^n, 10). A per-item limit was rejected earlier and
+  isn't coming back.
+- **See other outcomes:** a change shows **N outcomes and you pick one**.
+  N is 1 base, +1 from a tier 3 workshop and +1 from Master expertise.
+  The code for this exists as `CraftSession` foresight (currently dev-only),
+  and it gets reused.
+- Corruption can use the same preview, through a rare consumable that
+  reveals 2 corruption outcomes before you commit.
+
+### 4.5 After an item is finished
+
+- **Corruption:** unchanged (`CorruptionSystem`, Shard of Tharsis).
+- **Tempering:** **[proposal I4]** retire it. Quality now comes from
+  materials, so Tempering would double up. Old Tempering stacks refund as
+  materials.
+- **Kept:** Band of Wishes (`unique_reflect_ring`, "the Mirror ring") and
+  the Slate Recombinator.
+
+### 4.6 Salvage **[proposal I5]**
+
+- Each material in the item's recipe gets its own return roll.
+- The base chance is 35%, +up to 25% from a workshop and +up to 20% from
+  expertise.
+- Dropped gear salvages into materials based on its rarity and item level.
+- Salvaging a Monster Infrequent loses its perk.
+
+### 4.7 Modifiers redesign (replaces `Mod_Overhaul_Proposal.md`)
+
+**Prefixes are conditional numbers. They ask you to play a certain way.**
+Perks own behaviour, and prefixes stay as numbers with a condition.
+**[proposal I6]** Starter set:
+
+- More damage while above 90% Life ("Poised")
+- Increased damage for 3s after an evade
+- Increased damage against Burning, Chilled or Bleeding enemies (one each)
+- Increased damage with the first shot after a reload
+- Increased damage while no enemy is within 5 m (ranged)
+- Increased damage while 3+ enemies are within 5 m (melee)
+- Increased spell damage while channelling
+- Increased damage to enemies with broken Composure
+- Increased attack speed while moving, less while standing still
+- Increased damage per Chain Bonus tier
+
+**[proposal I7] Suffixes stay unconditional:** defences, resistances, Life,
+Mana, speed and utility. A build is the pairing of one condition (the
+prefix) with the base the materials gave it (the suffix).
+
+The values are rescaled once rarity multipliers are fixed (see Part 8).
+
+### 4.8 Slates
+
+Unchanged as a system. They drop with **2-4 mods**. Higher rarity means
+better rolls and a stronger bias toward complementary pairs, using a pair
+table the same way 3.5 does.
+
+---
+
+## 5. Monsters and infrequents
+
+**[proposal E1] Carried gear:**
+
+- Every enemy carries 1-2 items generated from the bases available at its
+  item level, with material rarity weighted by level. A higher-level enemy
+  carries better gear.
+- The carried items are what can drop: Normal 8% per item, Elite 25%,
+  Champion and Ascendant 60%, boss 100% on one item.
+- **Visible gear** (the enemy wields its actual weapon) is a later step.
+
+**[proposal E2] Infrequent drop rates.** Today they're 0.4-0.6% from Normals.
+The proposed rates:
+
+| Enemy | Infrequent chance |
+|---|---|
+| Normal | 0.10% |
+| Elite | 0.4% |
+| Champion | 1.5% |
+| Ascendant | 3% |
+| Boss | 5% |
+
+Map Rarity and Quantity still apply.
+
+**Ripping out a perk:**
+
+- It's done at the Recombinator and destroys the source item.
+- A 1- or 2-perk item moves as one package.
+- If the target can't hold that many perks (2 at most), nothing happens and
+  nothing is lost.
+
+**[proposal E3] Recombinator:** it becomes **infrequents-only**. You combine
+two Infrequents of the same slot for a chance (60%, placeholder) to keep both
+perks on one item. On a miss, one perk is kept, chosen at random.
+
+---
+
+## 6. Inner World Trading **[proposal T1]**
+
+This is a first sketch, since trading hasn't been discussed yet.
+
+- An **NPC economy** between the world's cities. It isn't a player market.
+- Each city **produces** some trade goods (from its nodes) and **demands**
+  others.
+- The price of a good in a city depends on distance from where it's made,
+  that city's demand, and recent sales. Selling a lot drops the price, and
+  it recovers each cycle.
+- **Trade routes** (1.5) carry goods on their own. You can also carry them
+  yourself on the open world, at higher risk (raids, a weight limit) for a
+  better price.
+- **Pale Caravanserai** reputation lowers trade tax. The other factions'
+  reputation opens their cities' demand lists.
+- **Payouts:** Gold, materials you can't get locally (imported gems,
+  Mithril), faction reputation and Accord experience.
+
+---
+
+## 7. Keep / rework / remove audit (existing code)
+
+| System (from `DEVELOPMENT.md`) | Verdict | Notes |
+|---|---|---|
+| Residue (`Residue.gd`, `GameState.residue`, 13 files) | **Remove** | Save migration refunds residue as starter materials |
+| The Siphon (`SiphonScreen`, `CraftingResolver`, 18 files) | **Remove** | Its outcome-session plumbing moves to the new crafting screen |
+| `CraftSession` / foresight | **Rework** | Becomes "see other outcomes" (4.4) |
+| Line limits, `gear_line_scale` x1.4 | **Remove** | Replaced by 1 prefix + 1 suffix and the rarity multiplier |
+| `GearModifierPool`, `ItemRoller.AFFIX_POOL` | **Rework** | Conditional prefixes and suffix split, material affinity weights |
+| Tempering | **Remove** (I4) | Quality comes from materials |
+| Shard of Tharsis, `CorruptionSystem` | **Keep** | |
+| Monster Infrequents, `PerkCatalog` | **Keep** | Add perk ripping, rescale drops (E2) |
+| `GearRecombinator` | **Rework** | Infrequents-only (E3) |
+| `SlateRecombinator`, Slate Splitter | **Keep** | |
+| `SlateRoller` | **Rework** | 2-4 mods, pairing bias |
+| Item drops (`ItemRoller`) | **Rework** | Gear comes from what enemies carry, rarity from materials |
+| Uniques, Band of Wishes | **Keep** | |
+| Jewels and sockets | **Keep** | Jewelsmith makes them, and gems are a material too |
+| Gear Shop dev MIs | **Remove** | |
+| Stash, inventory grid | **Keep** | The storage yard is a separate store, for materials only |
+| `Constants.ENEMY_PACKS_*` faction ids | **Rework** | Map to the new faction list (F1/F2) |
+| Campaign world (`levels/world/`) | **Depends on C0** | |
+
+---
+
+## 8. Suggested build order
+
+1. **Rulings** on this draft.
+2. **Materials data:** definitions, traits, tiers, refining and alloy recipes,
+   and a material store. A debug screen grants materials.
+3. **New crafting core:** recipes, material slots, rarity and quality,
+   1 prefix + 1 suffix, failure, salvage. The Siphon and residue are removed
+   in the same step, with save migration, so the game is never without
+   crafting.
+4. **Modifier redesign:** conditional prefixes and value rescale.
+5. **Loot rework:** carried enemy gear, Infrequent rates, perk ripping,
+   infrequents-only Recombinator, Slates 2-4.
+6. **Professions and expertise**, and NPC experts.
+7. **Connections v1:** Accord, nodes, workers, buildings, transfer routes,
+   abstract map (C0).
+8. **Factions and reputation**, Writs.
+9. **Bandits:** raids, guards, Heat, strongholds, assault maps.
+10. **Trade routes and Inner World Trading.**
+
+Each step leaves the game playable and is committed on its own.

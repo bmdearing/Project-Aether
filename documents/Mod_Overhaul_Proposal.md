@@ -1,5 +1,7 @@
 # Mod Overhaul Proposal (draft)
 
+> **Out of date (2026-12-10):** modifiers are being redesigned in `Overhaul_Connections_Crafting_Trading.md` (Part 4). Keep this file for history only.
+
 Implemented in v5.5 (2026-10-16). Where the code differed from this draft:
 
 - **Weapon `min_item_level` is not a gate.** It sets the item level of a weapon mod's Tier 1, and lower tiers roll from level 1. So the "ilvl gates" change in Part 2 was dropped.
