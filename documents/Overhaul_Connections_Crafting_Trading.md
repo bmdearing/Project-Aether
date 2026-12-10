@@ -30,10 +30,10 @@ options:
   node map screen (like the Fate Board), and raids you defend in person open
   as instanced maps, the same way Figments do.
 
-**[proposal C0]** Use (b) as the first step and keep its data world-agnostic.
-Node positions would be stored as world-map coordinates, so the same nodes
-can drop onto the open world later without a rewrite. That way Connections
-isn't blocked by the world name or city placement.
+**Ruled (2026-12-10): (a), on the World Map screen.** Connections lives on
+the campaign world. Nodes, workers, routes and buildings are managed from
+the **World Map screen** (M), which is being rebuilt as a tilted, interactive
+3D map in the style of Black Desert's node map. See Part 9.
 
 ---
 
@@ -244,6 +244,11 @@ NPC experts hired with Accord cover the gap, so a player can still make
 anything, just at a higher failure risk.
 
 ### 3.2 Material groups **[proposal M1]**
+
+**Ruled (2026-12-10): the 21 materials are not the final list.** Many more
+are coming. Materials are therefore data, not code: one definition file per
+material (group, tier, rarity, traits, sources, refines into), so adding one
+never needs a code change. The tables below are examples of the shape.
 
 The listed 21 plus four missing groups:
 
@@ -505,7 +510,8 @@ This is a first sketch, since trading hasn't been discussed yet.
 | Gear Shop dev MIs | **Remove** | |
 | Stash, inventory grid | **Keep** | The storage yard is a separate store, for materials only |
 | `Constants.ENEMY_PACKS_*` faction ids | **Rework** | Map to the new faction list (F1/F2) |
-| Campaign world (`levels/world/`) | **Depends on C0** | |
+| Campaign world (`levels/world/`) | **Keep** (C0) | Home of Connections. Needs a DEVELOPMENT.md section. |
+| `WorldMapScreen` (flat 2D map, click to warp) | **Rework** | Becomes the 3D node map (Part 9). Warping stays. |
 
 ---
 
@@ -522,10 +528,67 @@ This is a first sketch, since trading hasn't been discussed yet.
 5. **Loot rework:** carried enemy gear, Infrequent rates, perk ripping,
    infrequents-only Recombinator, Slates 2-4.
 6. **Professions and expertise**, and NPC experts.
-7. **Connections v1:** Accord, nodes, workers, buildings, transfer routes,
-   abstract map (C0).
-8. **Factions and reputation**, Writs.
-9. **Bandits:** raids, guards, Heat, strongholds, assault maps.
-10. **Trade routes and Inner World Trading.**
+7. **3D World Map screen** (Part 9), first as a viewer, then with node
+   interaction.
+8. **Connections v1:** Accord, nodes, workers, buildings, transfer routes,
+   all on the World Map.
+9. **Factions and reputation**, Writs.
+10. **Bandits:** raids, guards, Heat, strongholds, assault maps.
+11. **Trade routes and Inner World Trading.**
 
 Each step leaves the game playable and is committed on its own.
+
+---
+
+## 9. World Map screen (3D, interactive)
+
+The user's reference is Black Desert's node map, from three screenshots.
+What they show:
+
+- **3D terrain** seen from a tilted, orbiting camera, with real relief,
+  forests, rivers and sea. It zooms out to a whole-world overview and in to a
+  single region.
+- **Node icons** on the terrain by type (city, village, gathering node,
+  trade post, guard camp, monster zone, danger), each with a level badge
+  ([1], [2], [3]) and a name.
+- **Connection lines** between nodes. Owned links glow, and unowned ones are
+  faint.
+- **Range rings** around the selected city.
+- A **search and filter panel** (node, crafted item, purpose, owner), a
+  **layer toggle**, and the **Contribution counter** (Accord here,
+  for example 254 / 350).
+- Icons on the horizon stay readable, so the map works as a navigator, not
+  just a picture.
+
+**What the project already has:**
+
+- `data/world/height.bin`, `surface.bin`, `water.bin` and `map.png` at
+  4000 x 2000 (32 m per pixel).
+- `WorldMapScreen` is a flat 2D panel today. It zooms, pans and warps on
+  click.
+
+**[proposal W1] How to build it:**
+
+- A `SubViewport` holding its own small 3D scene. The terrain is one mesh
+  built from the height data, downsampled to about 500 x 250 vertices, with
+  exaggerated vertical scale so the relief reads from above. `map.png` is
+  its colour.
+- Water is a flat plane using a simpler version of the world water shader.
+- Forests are **instanced tree billboards** placed from `surface.bin`
+  forest layers, so the map has the "living" look of the screenshots.
+- **Camera:** right-drag orbits, wheel zooms (tilt flattens toward top-down
+  as you zoom out), left-drag pans, and a double-click flies to a node.
+- **Nodes** are 3D-anchored icons drawn as screen-space controls, so they
+  stay crisp and clickable at any zoom. Icons are culled and labels hidden by
+  zoom level.
+- **Links** are ribbon meshes that follow the terrain.
+- **Panels:** clicking a node opens its panel (invest Accord, workers,
+  buildings, routes, owner faction, raid state). The left panel holds search
+  and filters plus the Accord total, and the right one holds layers.
+- The player marker and warp-on-click stay.
+
+**[proposal W2] Node data:** nodes are data files with an id, a type, world
+coordinates, links, a level (the Accord cost), an owner faction and node
+yields. That way the user can place cities and nodes as the world gets named.
+A placeholder set gets generated from seed 3 (towns on coasts and rivers,
+mines in hills) until the real names exist.
