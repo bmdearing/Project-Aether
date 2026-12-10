@@ -893,6 +893,11 @@ m = blur(landf, px(10), 2)
 for lvl, strength in [(0.30, 0.14), (0.14, 0.09), (0.06, 0.05)]:
     band = (np.abs(m - lvl) < 0.006) & sea & (ice < 0.5) & (lat < 0.8)
     img[band] = img[band] * (1 - strength) + strength
+# the game's world map: no graticule, vignette or frame, so its edges are the real terrain
+game_img = None
+if S.get("export_fields"):
+    _l = img.mean(-1, keepdims=True)
+    game_img = np.where(sea[..., None], img, np.clip(_l + (img - _l) * 1.12, 0, 1))
 for gxl in np.linspace(0, W, 13)[1:-1]:
     img[:, int(gxl)] = img[:, int(gxl)] * 0.92 + 0.08 * 0.9
 for gyl in np.linspace(0, H, 7)[1:-1]:
@@ -924,6 +929,8 @@ png_path = os.path.join(OUTDIR, "world_clean.png")
 write_png(png_path, img)
 
 # raw fields for the game world (export_game.py turns them into game data)
+if game_img is not None:
+    write_png(os.path.join(OUTDIR, "world_game.png"), game_img)
 if S.get("export_fields"):
     lake_lvl = pad(up_sample(np.where(lake, filled, -1.0), DS))
     np.savez_compressed(os.path.join(OUTDIR, "fields.npz"),

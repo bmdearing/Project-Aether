@@ -117,6 +117,8 @@ enum GameMode { CAMPAIGN, FRAGMENTED_REALITY }
 var game_mode: GameMode = GameMode.FRAGMENTED_REALITY
 ## Campaign: where the player stands in the world, {"x", "y", "z", "yaw"}; empty = the start.
 var world_spot: Dictionary = {}
+## Campaign: the world's simulated people (WorldSim.save_state()); empty = not populated yet.
+var world_sim: Dictionary = {}
 
 ## The scene a character plays from: the world in the Campaign, else the Hub.
 func home_scene() -> String:
@@ -251,6 +253,7 @@ func reset_to_defaults() -> void:
 	player_name = ""
 	game_mode = GameMode.FRAGMENTED_REALITY
 	world_spot = {}
+	world_sim = {}
 	deaths = 0
 	kills = 0
 	pinnacle_clears = {}

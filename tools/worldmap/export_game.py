@@ -20,6 +20,7 @@ PEAK_METRES = 1500.0       # relief 1.0 (the 99.5th percentile of land) -> metre
 SEA_FLOOR_METRES = 70.0    # deepest open ocean
 RIVER_DEPTH = (0.5, 1.3)   # bed below the water surface: smallest stream, widest trunk
 LAKE_DEPTH = 4.0
+SEAM_BAND = 64              # map pixels each side of the east-west edge blended to meet
 SHORE_FALL = 6.0           # metres the water surface drops per map pixel away from water
 
 # Ground layers the terrain shader knows, by generator biome key -> MapTileset style id.
@@ -47,6 +48,19 @@ def blur(a, r):
         c = np.cumsum(np.pad(out, ((r + 1, r), (0, 0)), mode="edge"), 0)
         out = (c[2 * r + 1:] - c[:-2 * r - 1]) / (2 * r + 1)
     return out
+
+
+def seam_blend(a, band, k):
+    a = a.copy()
+    d = a[:, 0] - a[:, -1]
+    if k:
+        d = np.convolve(np.pad(d, k, mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), mode="same")[k:-k]
+    for i in range(band):
+        t = 1.0 - i / band
+        t = t * t * (3 - 2 * t)
+        a[:, i] -= d * t * 0.5
+        a[:, -1 - i] += d * t * 0.5
+    return a
 
 
 def _neigh(a, r, fn):
@@ -118,6 +132,13 @@ def main():
     # sea floor: shelves hug the coast, open ocean is deep; pack ice sits on water
     ground = np.where(sea, -(1.5 + depth * SEA_FLOOR_METRES), ground)
 
+    # east and west meet: the generator's terrain doesn't wrap, so bend both sides
+    # toward their average across a band (the coast moves with it)
+    ground = seam_blend(ground, SEAM_BAND, 9)
+    ground = seam_blend(ground, 12, 0)          # what the smoothed pass left, closed exactly
+    sea = ground <= 0.0
+    land = ~sea
+
     # rivers: water a little below the smoothed banks, bed cut below that
     rv = np.clip(blur(river, 1) * 1.6, 0, 1) * land
     # the river's water sits at the lowest ground around it, so it never stands above its banks
@@ -188,9 +209,13 @@ def main():
         "water": write_bin(os.path.join(a.out, "water.bin"), water.astype("<f2")),
         "surface": write_bin(os.path.join(a.out, "surface.bin"), surface.astype(np.uint8)),
     }
-    pic = read_png_rgb(os.path.join(a.seed_dir, "world_clean.png"))
+    pic_path = os.path.join(a.seed_dir, "world_game.png")
+    pic = read_png_rgb(pic_path if os.path.exists(pic_path) else os.path.join(a.seed_dir, "world_clean.png"))
     half = pic[: pic.shape[0] // 2 * 2, : pic.shape[1] // 2 * 2].reshape(pic.shape[0] // 2, 2, pic.shape[1] // 2, 2, 3).mean((1, 3))
-    write_png(os.path.join(a.out, "map.png"), half.astype(np.uint8))
+    # the picture meets itself at the east-west edge like the ground does
+    for ch in range(3):
+        half[..., ch] = seam_blend(seam_blend(half[..., ch], SEAM_BAND // 2, 5), 6, 0)
+    write_png(os.path.join(a.out, "map.png"), np.clip(half, 0, 255).astype(np.uint8))
     meta = {
         "width": W, "height": H, "metres_per_pixel": METRES_PER_PIXEL,
         "bytes": sizes,

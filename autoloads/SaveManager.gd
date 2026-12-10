@@ -147,6 +147,7 @@ func save_game() -> void:
 		"covenants": GameState.covenants,
 		"bounties": GameState.bounties,
 		"world_spot": GameState.world_spot,
+		"world_sim": GameState.world_sim,
 	}
 	_write_atomic(JSON.stringify(data), _path())
 	_write_atomic(JSON.stringify(GameState.stash.to_dict()), stash_path())
@@ -281,6 +282,8 @@ func load_game() -> void:
 	GameState.bounties = parsed.get("bounties", [])
 	var spot: Variant = parsed.get("world_spot", {})
 	GameState.world_spot = spot if spot is Dictionary else {}
+	var people: Variant = parsed.get("world_sim", {})
+	GameState.world_sim = people if people is Dictionary else {}
 	GameState.figment_completions = {}
 	var completions: Variant = parsed.get("figment_completions", {})
 	if completions is Dictionary:

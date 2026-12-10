@@ -33,6 +33,14 @@ uniform float rock_metres = 10.0;
 uniform vec4 rock_tint : source_color = vec4(0.62, 0.6, 0.58, 1.0);
 uniform vec4 sea_floor_tint : source_color = vec4(0.55, 0.6, 0.58, 1.0);
 
+// Cave mouths (CaveSystem.hole()): the ground is cut away inside each mouth
+// tunnel, above its floor. Local coordinates; WorldClipmap.set_holes().
+const int MAX_HOLES = 8;
+uniform int hole_count = 0;
+uniform vec4 hole_a[MAX_HOLES];      // xyz start, w radius
+uniform vec4 hole_b[MAX_HOLES];      // xyz end
+uniform vec2 hole_floor[MAX_HOLES];  // floor height at start, end
+
 varying vec3 v_world;
 varying vec2 v_abs;
 varying vec3 v_normal;
@@ -82,6 +90,14 @@ void fragment() {
 	if (has_inner) {
 		vec2 d = abs(v_world.xz - inner_center);
 		if (max(d.x, d.y) < inner_half - 0.02) {
+			discard;
+		}
+	}
+	for (int i = 0; i < hole_count; i++) {
+		vec3 a = hole_a[i].xyz;
+		vec3 ab = hole_b[i].xyz - a;
+		float t = clamp(dot(v_world - a, ab) / dot(ab, ab), 0.0, 1.0);
+		if (length(v_world - a - ab * t) < hole_a[i].w && v_world.y > mix(hole_floor[i].x, hole_floor[i].y, t) + 0.05) {
 			discard;
 		}
 	}

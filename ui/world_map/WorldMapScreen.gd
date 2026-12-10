@@ -1,11 +1,10 @@
 class_name WorldMapScreen
 extends CanvasLayer
 ## M in the Campaign world: the whole world map (data/world/map.png) with you
-## on it. Wheel zooms, drag pans (east-west wraps), clicking land warps you
-## there. Joins "map_screen" so the pause menu's M key and tab open it.
+## on it. It opens fitted to the panel and centred on the map; wheel zooms,
+## drag pans within the map, clicking land warps you there. Joins "map_screen" so the pause menu's M key and tab open it.
 
 const MAP_TEX := "res://data/world/map.png"
-const MIN_ZOOM := 0.35
 const MAX_ZOOM := 8.0
 
 var world_node: CampaignWorld
@@ -52,7 +51,7 @@ func open() -> void:
 	visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_view.centre_on_player.call_deferred()
+	_view.fit.call_deferred()
 
 func close() -> void:
 	_is_open = false
@@ -65,9 +64,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		close()
-		get_viewport().set_input_as_handled()
-	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_SPACE:
-		_view.centre_on_player()
 		get_viewport().set_input_as_handled()
 
 func set_status(text: String) -> void:
@@ -98,23 +94,25 @@ class _MapView extends Control:
 	func _scale() -> float:
 		return zoom * float(tex.get_width()) / _world().width if tex else zoom
 
-	func centre_on_player() -> void:
+	## The whole map in the panel, centred.
+	func fit() -> void:
 		if tex == null:
 			return
-		zoom = maxf(zoom, size.x / float(tex.get_width()))
-		var p := screen.world_node.player_pixel()
-		origin = size * 0.5 - p * _scale()
+		zoom = 0.0
 		_clamp()
 		queue_redraw()
 
-	## North-south the map stays in view: centred when it is shorter than the
-	## panel, otherwise no empty band above or below.
+	## The map stays in view: centred on an axis where it is smaller than the
+	## panel, otherwise no empty band at either edge. Never smaller than fitted.
 	func _clamp() -> void:
-		var h := _world().height * _scale()
-		if h <= size.y:
-			origin.y = (size.y - h) * 0.5
-		else:
-			origin.y = clampf(origin.y, size.y - h, 0.0)
+		var fit_zoom := minf(size.x / float(tex.get_width()), size.y / float(tex.get_height()))
+		zoom = clampf(zoom, fit_zoom, WorldMapScreen.MAX_ZOOM)
+		var dims := Vector2(_world().width, _world().height) * _scale()
+		for axis in 2:
+			if dims[axis] <= size[axis]:
+				origin[axis] = (size[axis] - dims[axis]) * 0.5
+			else:
+				origin[axis] = clampf(origin[axis], size[axis] - dims[axis], 0.0)
 
 	func _process(_delta: float) -> void:
 		if is_visible_in_tree():
@@ -126,24 +124,17 @@ class _MapView extends Control:
 		var s := _scale()
 		var w := _world().width * s
 		var h := _world().height * s
-		var x0 := fposmod(origin.x, w) - w
-		while x0 < size.x:
-			draw_texture_rect(tex, Rect2(x0, origin.y, w, h), false)
-			x0 += w
+		draw_texture_rect(tex, Rect2(origin, Vector2(w, h)), false)
 		# You: an arrow along your facing.
-		var p := screen.world_node.player_pixel()
-		var yaw := screen.world_node.player_yaw()
-		var at := Vector2(fposmod(origin.x + p.x * s, w), origin.y + p.y * s)
-		for dx in [-w, 0.0, w]:
-			_arrow(at + Vector2(dx, 0), yaw)
+		_arrow(origin + screen.world_node.player_pixel() * s, screen.world_node.player_yaw())
 		var px := _pixel_at(get_local_mouse_position())
 		var world := _world()
-		if px.y >= 0 and px.y < world.height and Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()):
+		if Rect2(Vector2.ZERO, Vector2(world.width, world.height)).has_point(px) and Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()):
 			var wp := world.from_pixel(px)
 			var g := world.ground_at(wp.x, wp.z)
 			var wet := world.water_at(wp.x, wp.z) - g > CampaignWorld.WADE_DEPTH
 			var style := MapTileset.display_name_of(world.style_at(wp))
-			screen.set_status("%s   ·   %d m   ·   %s      Wheel zoom  ·  drag pan  ·  Space find yourself  ·  Esc close" % [
+			screen.set_status("%s   ·   %d m   ·   %s      Wheel zoom  ·  drag pan  ·  Esc close" % [
 				"Deep water" if wet else (style if style != "" else "Land"), roundi(g),
 				"can't warp here" if wet else "click to warp here"])
 		AetherStyle.corner_frame(self, Rect2(Vector2.ZERO, size), AetherStyle.GOLD_DIM, 0.08, 2.0)
@@ -156,8 +147,7 @@ class _MapView extends Control:
 		draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0, 0, 0, 0.8), 1.5)
 
 	func _pixel_at(local: Vector2) -> Vector2:
-		var px := (local - origin) / _scale()
-		return Vector2(fposmod(px.x, _world().width), px.y)
+		return (local - origin) / _scale()
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
@@ -165,7 +155,7 @@ class _MapView extends Control:
 			if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 				if mb.pressed:
 					var f := 1.2 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.2
-					var nz := clampf(zoom * f, WorldMapScreen.MIN_ZOOM, WorldMapScreen.MAX_ZOOM)
+					var nz := clampf(zoom * f, 0.01, WorldMapScreen.MAX_ZOOM)
 					origin = mb.position - (mb.position - origin) * (nz / zoom)
 					zoom = nz
 					_clamp()
@@ -188,7 +178,7 @@ class _MapView extends Control:
 
 	func _click(local: Vector2) -> void:
 		var px := _pixel_at(local)
-		if px.y < 0 or px.y >= _world().height:
+		if px.y < 0 or px.y >= _world().height or px.x < 0 or px.x >= _world().width:
 			return
 		var wp := _world().from_pixel(px)
 		if _world().water_at(wp.x, wp.z) - _world().ground_at(wp.x, wp.z) > CampaignWorld.WADE_DEPTH:

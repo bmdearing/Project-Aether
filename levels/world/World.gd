@@ -32,6 +32,8 @@ const WADE_DEPTH := 1.3
 const SHIFT_AT := 1024.0
 const SHIFT_STEP := 1024
 const FOG_DENSITY := 0.00028
+## Mid-morning.
+const START_TIME := 0.33
 const CAMERA_FAR := 30000.0
 
 var world: WorldData
@@ -39,6 +41,12 @@ var clipmap: WorldClipmap
 var collision: WorldCollision
 var player: Player
 var atmosphere: MapAtmosphere
+var streamer: WorldStreamer
+var sim: WorldSim
+## A soft light you carry, up only underground.
+var lantern: OmniLight3D
+var _underground := 0.0
+var _caves: Array = []
 var offset := Vector2i.ZERO
 var _last_safe := Vector3.ZERO
 var _spot_timer := 0.0
@@ -59,6 +67,15 @@ func _ready() -> void:
 	clipmap.setup(world, ground["albedo"], ground["normal"], ground["params"])
 	collision = WorldCollision.new(world)
 	add_child(collision)
+	streamer = WorldStreamer.new(world)
+	streamer.providers.append(CaveProvider.new(_cave_material(ground)))
+	streamer.piece_loaded.connect(_on_piece.bind(true))
+	streamer.piece_unloaded.connect(_on_piece.bind(false))
+	add_child(streamer)
+	sim = WorldSim.new(world)
+	if not sim.load_state(GameState.world_sim):
+		sim.populate(0x5EED)
+	add_child(sim)
 
 	var spot := _start_spot()
 	_set_offset(_shift_for(spot))
@@ -71,8 +88,57 @@ func _ready() -> void:
 	player.global_position = local
 	player.rotation.y = float(GameState.world_spot.get("yaw", 0.0))
 	player.camera.far = CAMERA_FAR
+	lantern = OmniLight3D.new()
+	lantern.name = "Lantern"
+	lantern.position = Vector3(0.3, 1.5, 0.0)
+	lantern.omni_range = 15.0
+	lantern.light_color = Color(1.0, 0.82, 0.6)
+	lantern.light_energy = 0.0
+	lantern.visible = false
+	player.add_child(lantern)
 	_last_safe = local
 	_spawn_ui()
+
+func _cave_material(ground: Dictionary) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/world_cave.gdshader")
+	mat.set_shader_parameter("ground_albedo", ground["albedo"])
+	mat.set_shader_parameter("rock_layer", ground["params"]["rock_layer"])
+	return mat
+
+func _on_piece(piece: RefCounted, loaded: bool) -> void:
+	if not piece is CaveSystem:
+		return
+	if loaded:
+		_caves.append(piece)
+	else:
+		_caves.erase(piece)
+	var holes: Array = []
+	for cave: CaveSystem in _caves:
+		holes.append(cave.hole())
+	collision.set_holes(holes)
+	_refresh_holes()
+
+## Cave mouths for the ground shader, in local coordinates.
+func _refresh_holes() -> void:
+	var w := world.size_m().x
+	var local: Array = []
+	for cave: CaveSystem in _caves:
+		var h := cave.hole()
+		var a: Vector3 = h["a"]
+		var b: Vector3 = h["b"]
+		var la := Vector3(wrapf(a.x - offset.x, -w * 0.5, w * 0.5), a.y, a.z - offset.y)
+		h["a"] = la
+		h["b"] = la + (b - a)
+		local.append(h)
+	clipmap.set_holes(local, player.global_position if player else Vector3.ZERO)
+
+## The cave you are in, if any.
+func cave_at(abs_p: Vector3) -> CaveSystem:
+	for cave: CaveSystem in _caves:
+		if cave.contains(abs_p):
+			return cave
+	return null
 
 func _apply_style() -> void:
 	var style := MapTileset.load_style(STYLE)
@@ -87,7 +153,33 @@ func _apply_style() -> void:
 	atmosphere.fog_density_override = FOG_DENSITY
 	atmosphere.setup(style, env_node.environment, sun, randi())
 	atmosphere.base_ambience = style.ambience_id
+	# The clock carries on from the save; a new world starts on a clear morning.
+	atmosphere.time_of_day = float(GameState.world_spot.get("time", START_TIME))
+	atmosphere.weather = MapAtmosphere.Weather.CLEAR
 	add_child(atmosphere)
+	_open_world_render(env_node.environment, sun)
+
+## The dungeon styles are tuned for a few dozen metres; the world sees for kilometres.
+func _open_world_render(env: Environment, sun: DirectionalLight3D) -> void:
+	# Ambient from the sky shades slopes by which way they face, not one flat colour.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.5
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# Water picks up the shore, hills and sky around it.
+	env.ssr_enabled = true
+	env.ssr_max_steps = 96
+	env.ssr_fade_in = 0.15
+	env.ssr_fade_out = 2.0
+	env.ssr_depth_tolerance = 0.5
+	env.ssao_radius = 2.5
+	# AgX keeps the gradient across sunlit slopes that Filmic flattens into one bright green.
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 0.9
+	env.volumetric_fog_enabled = false
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.5
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_blend_splits = true
 
 func _spawn_ui() -> void:
 	for scene in UI_SCENES:
@@ -122,6 +214,9 @@ func _set_offset(o: Vector2i) -> void:
 	offset = o
 	collision.offset = o
 	clipmap.set_offset(Vector2(o))
+	streamer.set_offset(o)
+	sim.set_offset(o)
+	_refresh_holes()
 
 ## Where the player is in world metres.
 func player_world_position() -> Vector3:
@@ -141,17 +236,28 @@ func _physics_process(delta: float) -> void:
 	var abs_p := p + _offset3()
 	# Deep water: back to the last place you could stand.
 	var ground := world.ground_at(abs_p.x, abs_p.z)
-	if world.water_at(abs_p.x, abs_p.z) - ground > WADE_DEPTH:
+	var in_cave := cave_at(abs_p) != null
+	if in_cave:
+		_last_safe = p
+	elif world.water_at(abs_p.x, abs_p.z) - ground > WADE_DEPTH:
 		player.global_position = Vector3(_last_safe.x, maxf(p.y, _last_safe.y), _last_safe.z)
 		player.velocity.x = 0.0
 		player.velocity.z = 0.0
 	else:
 		_last_safe = p
 	# Never under the ground (a fast fall through a patch seam).
-	if p.y < ground - 2.0:
+	if p.y < ground - 2.0 and not in_cave:
 		player.global_position.y = ground + 0.5
 		player.velocity.y = 0.0
 	collision.follow(player.global_position)
+	streamer.update(abs_p)
+	sim.update(abs_p, delta)
+	# Underground the daylight fades and your lantern comes up.
+	var depth := ground - p.y if in_cave else 0.0
+	_underground = move_toward(_underground, smoothstep(1.5, 9.0, depth), delta * 0.6)
+	atmosphere.cave_dim = _underground
+	lantern.light_energy = _underground * 2.2
+	lantern.visible = _underground > 0.01
 	if absf(p.x) > SHIFT_AT or absf(p.z) > SHIFT_AT:
 		_recentre()
 	_spot_timer -= delta
@@ -170,7 +276,7 @@ func _recentre() -> void:
 		new_offset.x -= signi(new_offset.x) * world_w
 	var moved := Vector3(shift.x, 0.0, shift.y)
 	for child in get_children():
-		if child is Node3D and child != clipmap and child != collision and not child is DirectionalLight3D and child != atmosphere:
+		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and not child is DirectionalLight3D and child != atmosphere:
 			(child as Node3D).global_position -= moved
 	_last_safe -= moved
 	collision.shift(shift, new_offset)
@@ -179,7 +285,10 @@ func _recentre() -> void:
 
 func _store_spot() -> void:
 	var a := player_world_position()
-	GameState.world_spot = {"x": world.wrap_x(a.x), "y": a.y, "z": a.z, "yaw": player.rotation.y}
+	GameState.world_spot = {"x": world.wrap_x(a.x), "y": a.y, "z": a.z, "yaw": player.rotation.y,
+		"time": atmosphere.time_of_day if atmosphere else START_TIME}
+	if sim:
+		GameState.world_sim = sim.save_state()
 
 func _exit_tree() -> void:
 	if player and world:

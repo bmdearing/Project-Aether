@@ -49,8 +49,9 @@ func setup(data: WorldData, albedo: Texture2DArray, normal: Texture2DArray, laye
 		var mat := ShaderMaterial.new()
 		mat.shader = WATER_SHADER
 		mat.set_shader_parameter("world_water", data.water_tex)
-		mat.set_shader_parameter("world_px", Vector2(data.width, data.height))
-		mat.set_shader_parameter("world_mpp", data.mpp)
+		_world_params(mat)
+		mat.set_shader_parameter("world_surface", data.surface_tex)
+		mat.set_shader_parameter("cut_under_ground", s <= 8.0)
 		mat.set_shader_parameter("spacing", s)
 		mat.set_shader_parameter("level_half", WATER_GRID * 0.5 * s)
 		var last := k == LEVELS - 1
@@ -70,6 +71,36 @@ func set_offset(offset: Vector2) -> void:
 		var mat := mi.material_override as ShaderMaterial
 		mat.set_shader_parameter("world_offset", offset)
 		mat.set_shader_parameter("tex_offset", tex)
+
+## Cave mouths cut out of the ground: CaveSystem.hole() dictionaries in local
+## coordinates (World converts them). The nearest MAX_HOLES win.
+const MAX_HOLES := 8
+
+func set_holes(holes: Array, near: Vector3) -> void:
+	var sorted := holes.duplicate()
+	sorted.sort_custom(func(x, y): return (x["a"] as Vector3).distance_squared_to(near) < (y["a"] as Vector3).distance_squared_to(near))
+	var ha := PackedVector4Array()
+	var hb := PackedVector4Array()
+	var hf := PackedVector2Array()
+	for i in MAX_HOLES:
+		if i < sorted.size():
+			var h: Dictionary = sorted[i]
+			var a: Vector3 = h["a"]
+			var b: Vector3 = h["b"]
+			# A hair inside the cave wall, so the ground laps over its rim.
+			ha.append(Vector4(a.x, a.y, a.z, float(h["r"]) - 0.15))
+			hb.append(Vector4(b.x, b.y, b.z, 0.0))
+			hf.append(Vector2(h["fa"], h["fb"]))
+		else:
+			ha.append(Vector4.ZERO)
+			hb.append(Vector4(0.0, 0.0, 1.0, 0.0))
+			hf.append(Vector2.ZERO)
+	for mi in _terrain:
+		var mat := mi.material_override as ShaderMaterial
+		mat.set_shader_parameter("hole_count", mini(sorted.size(), MAX_HOLES))
+		mat.set_shader_parameter("hole_a", ha)
+		mat.set_shader_parameter("hole_b", hb)
+		mat.set_shader_parameter("hole_floor", hf)
 
 func _world_params(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("world_height", world.height_tex)

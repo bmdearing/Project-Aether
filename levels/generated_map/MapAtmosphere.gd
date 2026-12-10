@@ -104,6 +104,8 @@ var _sun: DirectionalLight3D
 var _base_fog: float
 ## Set before setup() to replace the style's fog density (the open world sees for kilometres).
 var fog_density_override := -1.0
+## 0 outdoors, 1 deep underground: the sky's ambient light fades out.
+var cave_dim := 0.0
 var _base_volumetric := 0.0
 var _motes: CPUParticles3D
 ## Flocks crossing the sky by day (null in families without birds).
@@ -253,7 +255,7 @@ func _apply() -> void:
 	sky = (sky * NIGHT_TINT * 1.2).lerp(sky, day)
 	_env.background_color = sky.lerp(Color(0.75, 0.78, 0.9), _flash * 0.6)
 	_env.ambient_light_color = _style.ambient_color.lerp(_style.ambient_color * NIGHT_TINT * 2.4, 1.0 - day)
-	_env.ambient_light_energy = _style.ambient_energy * lerpf(NIGHT_AMBIENT, 1.0, day) * lerpf(1.0, 0.85, tint.a) + _flash
+	_env.ambient_light_energy = _style.ambient_energy * lerpf(NIGHT_AMBIENT, 1.0, day) * lerpf(1.0, 0.85, tint.a) * (1.0 - cave_dim * 0.95) + _flash * (1.0 - cave_dim)
 	_env.fog_light_color = sky
 	MapFog.apply(_env, minf(_base_fog * float(look["fog"]), MAX_FOG_DENSITY) * lerpf(NIGHT_FOG, 1.0, day))
 	if _base_volumetric > 0.0:
