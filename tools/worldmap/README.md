@@ -1,0 +1,53 @@
+# World map generator
+
+Concept topography for the world: plates, mountain building, river erosion, climate, the 23 nature
+tilesets as regions, and story landmarks. It makes a picture, not game content.
+
+## Run it
+
+```powershell
+.\tools\worldmap\worldmap.ps1                       # the seed in settings.toml, full size (~2 min)
+.\tools\worldmap\worldmap.ps1 --seeds 1-8           # preview sheet of 8 seeds, half size (~2 min, in parallel)
+.\tools\worldmap\worldmap.ps1 --seed 27             # one other seed, full size
+.\tools\worldmap\worldmap.ps1 --set land=0.4 mountains=1.3 "landmarks.churn="
+```
+
+The script finds a Python with numpy: `$env:WORLDMAP_PYTHON`, then `python` on PATH, then Blender's bundled Python.
+
+The usual loop: preview a sheet of seeds, pick a number off the sheet, set `seed` in `settings.toml`,
+then run once at full size.
+
+## Settings
+
+Everything is in `settings.toml`, with comments for each setting. `--set key=value` overrides a
+setting for one run, including nested ones such as `landmarks.crater=The Godfall`. Leave a landmark
+blank to turn it off.
+
+## Output
+
+`out/seed_<n>/` (previews go to `out/seed_<n>_preview/`):
+
+- `world_labeled.svg`: the map with labels.
+- `world_clean.png`: relief only.
+- `report.json`: what the checks found.
+- `settings_used.json`: the exact settings, so the map can be rebuilt.
+
+Sheets go to `out/sheet_<seeds>.png`, each tile stamped with its seed. `out/` is git-ignored.
+
+## Checks
+
+Every run checks for:
+
+- broken terrain numbers (stops with an error);
+- land far from the target;
+- tilesets that found no room;
+- landmarks that found no spot;
+- labels that still overlap after automatic placement.
+
+Notes are printed per seed. A note isn't a failure: for example, The Churn needs a second strait
+away from the land bridge, and many layouts don't have one.
+
+## Files
+
+- `worldmap.py`: command line, settings, parallel runs, sheets and reports.
+- `gen.py`: the generator for one seed.

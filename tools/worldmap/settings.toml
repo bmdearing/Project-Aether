@@ -1,0 +1,34 @@
+# World map generator settings.
+# Edit this file, then run:   .\tools\worldmap\worldmap.ps1
+# Any value can also be overridden for one run:   .\tools\worldmap\worldmap.ps1 --set land=0.4 mountains=1.3
+
+seed = 20               # which world; every seed is a different layout
+size = 1.0              # 1.0 = 2000x1000 picture (~2 min). Seed sheets default to 0.5 (~1 min, run in parallel)
+
+land = 0.45             # fraction of the map that is land (Earth is about 0.29)
+
+# Continents: one entry per continent, each the share of the whole map it grows to.
+# Five entries = five continents. Their sum caps how much land the plates can hold,
+# so raise these together with `land`.
+continents = [0.155, 0.125, 0.10, 0.08, 0.07]
+plates = 34             # tectonic plates the continents are built from; more = finer, more broken shapes
+
+mountains = 1.0         # strength of the ranges along plate collisions and continent edges (1.3 = more, 0.7 = fewer)
+uplands = 1.0           # old worn highlands inside continents
+island_chains = 5       # volcanic island chains in the open ocean
+polar_continent = true  # ice-sheet continent around the south pole
+
+# Story landmarks. Set one to "" to leave it out; change the text to rename it.
+[landmarks]
+bridge = "The Pilgrim's Neck"     # narrow land bridge between two landmasses
+churn = "The Churn"               # whirlpool in a strait (needs a second strait away from the bridge)
+crater = "Starfall Crater"        # old impact crater with a breached rim
+spire = "The Lone Spire"          # giant lone peak on a lowland plain
+rift = "The Sundering"            # long rift gorge with lakes along its floor
+crown = "The Drowned Crown"       # broken ring of islets far out at sea
+inland_sea = "The Mirror Sea"     # sea sealed inside a continent, with an island
+salt_flat = "The White Waste"     # salt flat in the driest lowland
+
+[labels]
+tilesets = true         # tileset region, coast and ocean names
+landmarks = true        # landmark names
