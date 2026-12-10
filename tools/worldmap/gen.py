@@ -735,7 +735,7 @@ for i, (key, name, *_r) in enumerate(BIOMES):
     fit = blur(np.where(sea | (cls >= len(BIOMES)), -60.0, np.maximum(scores[i] - best_sc, -60.0)), px(10), 2)
     fit = np.where(sea, -1e9, fit)
     j = np.argmax(fit)
-    dd = np.hypot(NX - NX.flat[j], NY - NY.flat[j]) + z(fbm(PX * 7, PY * 7, 4, 4)) * 0.018
+    dd = np.hypot(NX - NX.flat[j], NY - NY.flat[j]) + z(fbm(PX * 4, PY * 4, 4, 4)) * 0.022 + z(fbm(PX * 14, PY * 14, 75, 3)) * 0.008
     cls = np.where((dd < 0.035) & ~sea & (cls < len(BIOMES)), i, cls)
     pass
 
@@ -749,7 +749,7 @@ butte = smoothstep(0.55, 0.58, fbm(PX * 26.0, PY * 26.0, 13, 3))
 hf_r = fbm(PX * 70.0, PY * 70.0, 12, 4, ridged=True)
 gx_i = np.floor(PX * 60).astype(int); gy_i = np.floor(PY * 60).astype(int)
 blocks = np.floor(TABLES[23][gy_i & 255, gx_i & 255] * 4)
-hr = hn + wk("dunes") * ripple * 0.012 + wk("mesa") * butte * 0.04 + wk("badlands") * hf_r * 0.05 + wk("unbuilt") * blur(blocks, px(2), 1) * 0.006
+hr = hn + wk("dunes") * ripple * 0.005 + wk("mesa") * butte * 0.04 + wk("badlands") * hf_r * 0.05 + wk("unbuilt") * blur(blocks, px(2), 1) * 0.006
 
 # ---------- colour ----------------------------------------------------
 wide = {k: blur((cls == i).astype(float), px(12), 2) for i, k in enumerate(KEYS)}
@@ -774,6 +774,11 @@ if dry.max() > 0.3 and LMN.get("salt_flat"):
 scr = (np.abs(fbm(PX * 160, PY * 160, 56, 2) - 0.5) < 0.02)
 land_col = land_col * (1 - salt[..., None]) + (np.array([238, 234, 222]) / 255.0 * (1 - 0.12 * scr[..., None])) * salt[..., None]
 land_col *= (1 - 0.15 * cracks)[..., None]
+# the blight reads as wrong ground: fractured, mottled, faintly violet
+pale = np.clip(wk("unbuilt") + wk("boneflats") * 0.6, 0, 1)
+fract = (np.abs(fbm(PX * 32, PY * 32, 76, 3) - 0.5) < 0.018) | (np.abs(fbm(PX * 80, PY * 80, 77, 2) - 0.5) < 0.01)
+mottle = z(fbm(PX * 18, PY * 18, 78, 4))
+land_col = land_col * (1 - (0.30 * fract + 0.07 * mottle) * pale)[..., None] + np.array([150, 136, 170]) / 255.0 * (0.12 * pale)[..., None]
 # snow by temperature
 snow_amt = np.clip(smoothstep(0.08, -0.06, T + (fbm(PX * 40, PY * 40, 9, 3) - 0.5) * 0.12), 0, 1)
 snow_amt = np.maximum(snow_amt, wk("glacier") * 0.85)
@@ -794,7 +799,12 @@ def ramp(x, stops):
 q = -np.quantile(e[sea], 0.15)
 q = -np.quantile(e[sea], 0.55)
 depth = np.clip(-e / q, 0, 1) ** 0.8 * 0.85 + np.clip(1 - blur(landf, px(6), 2) * 2.4, 0, 1) * 0.15
-sea_col = ramp(depth, [(0.0, (98, 164, 186)), (0.18, (66, 132, 166)), (0.5, (40, 96, 142)), (1.0, (20, 48, 92))])
+# depth follows distance from shore too: shelves hug coasts, open ocean reads deep
+near1 = blur(landf, px(5), 2); near2 = blur(landf, px(22), 2); near3 = blur(landf, px(70), 2)
+shelf_d = np.clip(1 - near1 * 3.0 - near2 * 1.3 - near3 * 0.6, 0, 1)
+depth = np.clip(0.6 * shelf_d + 0.4 * blur(depth, px(6), 1), 0, 1)
+depth = np.clip(depth * (1 + z(fbm(PX * 6, PY * 6, 71, 4)) * 0.05), 0, 1)
+sea_col = ramp(depth, [(0.0, (120, 188, 196)), (0.07, (80, 158, 180)), (0.25, (46, 108, 154)), (0.6, (28, 68, 120)), (1.0, (16, 38, 80))])
 warm_sea = smoothstep(0.45, 0.15, lat)[..., None] * (1 - depth[..., None])
 sea_col = sea_col * (1 - 0.35 * warm_sea) + np.array([90, 200, 200]) / 255.0 * 0.35 * warm_sea
 floes = fbm(PX * 50, PY * 50, 2, 4)
@@ -802,22 +812,45 @@ floes = fbm(PX * 50, PY * 50, 2, 4)
 edge_n = z(fbm(PX * 1.5, PY * 1.5, 41, 4)) * 0.035 + z(fbm(PX * 6.0, PY * 6.0, 42, 3)) * 0.012
 near_l = blur(landf, px(10), 2)
 ilat = lat + edge_n + near_l * 0.06 * smoothstep(0.7, 0.85, lat)
-ice = smoothstep(0.93, 0.95, ilat + (floes - 0.5) * 0.03) * (1 - smoothstep(0.75, 0.85, 0*lat))
-ice = np.maximum(ice, smoothstep(0.86, 0.93, ilat) * smoothstep(0.62, 0.70, floes) * 0.85)
-sea_col = sea_col * (1 - ice[..., None]) + np.array([214, 226, 236]) / 255.0 * ice[..., None]
+# pack ice: solid near the pole, breaking into floes with open leads toward its edge
+pack = smoothstep(0.85, 0.95, ilat)
+cell = fbm(PX * 70, PY * 70, 72, 3) * 0.65 + floes * 0.35
+leads = np.abs(fbm(PX * 40, PY * 40, 73, 3) - 0.5) < 0.012 + 0.02 * (1 - pack)
+ice = smoothstep(1.0 - pack * 0.75, 1.02 - pack * 0.75, cell) * ~leads
+ice = np.maximum(ice, smoothstep(0.94, 0.955, ilat + (floes - 0.5) * 0.02)).astype(float)
+ice = np.maximum(ice, ((blur(landf, px(8), 2) > 0.55) & (lat > 0.8)).astype(float))   # polar pockets freeze over
+ice_tone = (np.array([226, 234, 242]) / 255.0) * (0.93 + 0.07 * floes[..., None])
+sea_col = sea_col * (1 - ice[..., None]) + ice_tone * ice[..., None]
 
 # ---------- hillshade + compose ---------------------------------------
 Z = 110.0 * SCALE
-reliefmap = np.where(sea, -depth * 0.06 + ice * 0.004 * floes, hr)
+# ice sheets get flow streaks so they read as ice, not blur
+flow = fbm(PX * 10, PY * 40, 74, 4)
+crev = fbm(PX * 45, PY * 45, 79, 3, ridged=True)
+hr = hr + ice_cap * ((flow - 0.5) * 0.03 + crev * 0.006)
+hr_s = hr * 0.75 + blur(hr, 1, 1) * 0.25
+reliefmap = np.where(sea, -blur(depth, px(3), 1) * 0.06 + ice * 0.006 * floes, hr_s)
+# frozen pockets inside the polar ice sit level with the ice around them instead of reading as pits
+lw = blur(landf, px(8), 2)
+hfill = blur(np.where(sea, 0, hr_s), px(8), 2) / np.maximum(lw, 1e-3)
+icy = sea & (ice > 0.5) & (lat > 0.8)
+wfill = smoothstep(0.05, 0.45, lw) * icy
+reliefmap = reliefmap * (1 - wfill) + hfill * wfill
+reliefmap = np.where(lat > 0.82, blur(reliefmap, px(2), 1), reliefmap)
+sea_col = np.where(icy[..., None], sea_col * (1 - wfill[..., None]) + np.array([228, 236, 244]) / 255.0 * wfill[..., None], sea_col)
 gy, gx = np.gradient(reliefmap * Z)
-az, alt = np.radians(315), np.radians(42)
-lx, ly, lz = np.cos(alt) * np.cos(az), -np.cos(alt) * np.sin(az), np.sin(alt)
 nz = 1.0 / np.sqrt(gx * gx + gy * gy + 1)
-shade = np.clip((-gx * nz * lx - gy * nz * ly + nz * lz) / lz, 0, 1.6)
-shade = shade * 0.7 + blur(shade, 1, 1) * 0.3
+def lambert(az_d, alt_d):
+    az, alt = np.radians(az_d), np.radians(alt_d)
+    lx, ly, lz = np.cos(alt) * np.cos(az), -np.cos(alt) * np.sin(az), np.sin(alt)
+    return np.clip((-gx * nz * lx - gy * nz * ly + nz * lz) / lz, 0, 1.6)
+# main light from the northwest plus two soft fill lights: less grain, more form
+shade = lambert(315, 42) * 0.62 + lambert(270, 55) * 0.22 + lambert(0, 55) * 0.16
+shade = shade * 0.8 + blur(shade, 1, 1) * 0.2
+ao = np.clip((blur(hr, px(5), 2) - hr) * 7.0, -0.25, 0.35) * (~sea)   # valleys darker, crests lighter
 
-img = np.where(sea[..., None], sea_col * (0.82 + 0.18 * shade[..., None]),
-               land_col * (0.32 + 0.74 * shade - 0.12 * snow_amt * (1 - np.clip(shade, 0, 1)))[..., None])
+img = np.where(sea[..., None], sea_col * (0.82 + 0.18 * shade[..., None]) * (1 - wfill[..., None]) + sea_col * (0.32 + 0.74 * shade[..., None]) * wfill[..., None],
+               land_col * ((0.32 + 0.74 * shade - 0.12 * snow_amt * (1 - np.clip(shade, 0, 1))) * (1 - 0.55 * ao))[..., None])
 img = np.where(lake_f[..., None], np.array([70, 128, 168]) / 255.0 * (0.9 + 0.1 * shade[..., None]), img)
 pools = (fbm(PX * 120, PY * 120, 15, 3) > 0.66) & (wk("bayou") > 0.6) & ~sea
 img = np.where(pools[..., None], np.array([70, 96, 84]) / 255.0, img)
@@ -847,19 +880,22 @@ for kind_, _, cu0, cv0, _o in LM:
     core = np.exp(-(rr / 0.18) ** 2) * sea
     img = img * (1 - 0.55 * foam[..., None]) + np.array([200, 222, 232]) / 255.0 * 0.55 * foam[..., None]
     img = img * (1 - 0.6 * core[..., None]) + np.array([8, 20, 40]) / 255.0 * 0.6 * core[..., None]
-rv = (river_soft * 0.9 * (1 - snow_amt * 0.5))[..., None]
-img = img * (1 - rv) + np.array([48, 100, 146]) / 255.0 * rv
-coast = (blur(landf, 1, 1) > 0.05) & sea & (ice < 0.4)
+trunk = blur((river > 0.55).astype(float), px(1.6), 1) * 1.6 + blur((river > 0.8).astype(float), px(2.4), 1) * 1.4
+rv = (np.clip(river_soft + trunk, 0, 1) * 0.9 * (1 - snow_amt * 0.5))[..., None]
+img = img * (1 - rv) + np.array([52, 108, 152]) / 255.0 * rv
+coast = (blur(landf, 1, 1) > 0.05) & sea & (ice < 0.4) & (lat < 0.8)
 img[coast] = img[coast] * 0.55 + np.array([40, 60, 70]) / 255.0 * 0.45
 m = blur(landf, px(10), 2)
 for lvl, strength in [(0.30, 0.14), (0.14, 0.09), (0.06, 0.05)]:
-    band = (np.abs(m - lvl) < 0.006) & sea & (ice < 0.5)
+    band = (np.abs(m - lvl) < 0.006) & sea & (ice < 0.5) & (lat < 0.8)
     img[band] = img[band] * (1 - strength) + strength
 for gxl in np.linspace(0, W, 13)[1:-1]:
     img[:, int(gxl)] = img[:, int(gxl)] * 0.92 + 0.08 * 0.9
 for gyl in np.linspace(0, H, 7)[1:-1]:
     img[int(gyl), :] = img[int(gyl), :] * 0.92 + 0.08 * 0.9
 img[H // 2, :] = img[H // 2, :] * 0.8 + 0.2 * 0.95
+lum = img.mean(-1, keepdims=True)
+img = np.where(sea[..., None], img, np.clip(lum + (img - lum) * 1.12, 0, 1))
 vig = 1 - 0.16 * (((U - 0.5) * 1.6) ** 2 + ((V - 0.5) * 1.6) ** 2)
 img *= vig[..., None]
 F = px(14)
