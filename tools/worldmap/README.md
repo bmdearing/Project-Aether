@@ -25,14 +25,25 @@ blank to turn it off.
 
 ## Output
 
-`out/seed_<n>/` (previews go to `out/seed_<n>_preview/`):
+Each run gets its own dated folder in `out/`, so running again never replaces earlier results:
+
+```
+out/2026-12-10_120233_seeds_1-8_preview/   a preview sheet run
+    sheet.png                              all seeds side by side, each stamped with its number
+    seed_1/ ... seed_8/
+out/2026-12-10_121510_seed_20/             a full-size run
+    seed_20/
+```
+
+Every seed folder has:
 
 - `world_labeled.svg`: the map with labels.
 - `world_clean.png`: relief only.
 - `report.json`: what the checks found.
 - `settings_used.json`: the exact settings, so the map can be rebuilt.
 
-Sheets go to `out/sheet_<seeds>.png`, each tile stamped with its seed. `out/` is git-ignored.
+The run prints its folder when it starts and again when it ends. `out/` is git-ignored, so delete old runs
+whenever you like. Godot doesn't show this folder (it has a `.gdignore`), so browse it in Explorer.
 
 ## Checks
 

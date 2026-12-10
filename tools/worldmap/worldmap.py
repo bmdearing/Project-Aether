@@ -5,7 +5,8 @@
   python worldmap.py --seeds 3,9,14 --size 1 full-size renders of several seeds
   python worldmap.py --set land=0.4 mountains=1.3 "landmarks.churn="
                                              override settings for this run only
-Output goes to out/ next to this file unless --out is given.
+Each run gets its own dated folder under out/ (next to this file unless --out is given),
+so a rerun never replaces an earlier one.
 """
 import argparse, json, os, subprocess, sys, tomllib, zlib, struct, time
 from concurrent.futures import ThreadPoolExecutor
@@ -147,7 +148,17 @@ def main():
     validate(settings)
 
     print(f"rendering {len(seeds)} seed(s) at size {settings['size']} ...", flush=True)
-    dirs = {sd: os.path.join(a.out, f"seed_{sd}" + ("" if settings["size"] >= 1 else "_preview")) for sd in seeds}
+    what = f"seed_{seeds[0]}" if len(seeds) == 1 else f"seeds_{a.seeds.replace(',', '_')}"
+    run_dir = os.path.join(a.out, time.strftime("%Y-%m-%d_%H%M%S") + f"_{what}" + ("" if settings["size"] >= 1 else "_preview"))
+    base, n = run_dir, 2
+    while True:                      # two runs started in the same second get -2, -3 ...
+        try:
+            os.makedirs(run_dir)
+            break
+        except FileExistsError:
+            run_dir = f"{base}-{n}"; n += 1
+    print(f"writing to: {run_dir}", flush=True)
+    dirs = {sd: os.path.join(run_dir, f"seed_{sd}") for sd in seeds}
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
         reports = list(ex.map(lambda sd: run_seed(settings, sd, dirs[sd]), seeds))
 
@@ -156,16 +167,17 @@ def main():
         sd = rep["seed"]
         status = "FAILED" if rep["errors"] else ("ok, with notes" if rep["warnings"] else "ok")
         land = f"land {rep['land']}%" if "land" in rep else ""
-        print(f"seed {sd}: {status}  {land}  ({rep['time']:.0f}s)  -> {dirs[sd]}")
+        print(f"seed {sd}: {status}  {land}  ({rep['time']:.0f}s)")
         for e in rep["errors"]:
             print(f"   error: {e}")
         for w in rep["warnings"]:
             print(f"   note: {w}")
         bad += bool(rep["errors"])
     if len(seeds) > 1:
-        sheet = make_sheet(os.path.join(a.out, f"sheet_{a.seeds.replace(',', '_')}.png"), [(dirs[s], s) for s in seeds])
+        sheet = make_sheet(os.path.join(run_dir, "sheet.png"), [(dirs[s], s) for s in seeds])
         if sheet:
             print(f"sheet: {sheet}")
+    print(f"saved to: {run_dir}")
     sys.exit(1 if bad else 0)
 
 
