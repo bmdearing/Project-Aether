@@ -518,9 +518,13 @@ if p:
     chasm = np.exp(-(perp / wdt) ** 2) * inside
     shoulder = np.exp(-(perp / (wdt * 5)) ** 2) * inside
     efull = efull + shoulder * hmax * 0.12
-    wet = smoothstep(-0.6, -0.2, z(fbm(along * 22 + 7, along * 0 + 4.0, 67, 2)))
-    efull = efull * (1 - chasm) + chasm * hmax * (0.02 - 0.07 * wet)
-    keep_wet |= (chasm > 0.45) & (wet > 0.5)
+    # lakes along the floor: each one swells and tapers to a point, like real rift lakes
+    wet = smoothstep(-0.7, 0.4, z(fbm(along * 18 + 7, along * 0 + 4.0, 67, 3))) * inside
+    lake_hw = wdt * 1.15 * np.sqrt(wet) * (0.85 + 0.3 * smoothstep(-1, 1, lmn1))
+    lake_m = np.exp(-(perp * np.clip(1 + 0.18 * lmn2, 0.6, None) / np.maximum(lake_hw, 1e-6)) ** 2) * (wet > 0.01)
+    efull = efull * (1 - chasm) + chasm * hmax * 0.02
+    efull = efull * (1 - lake_m) + lake_m * (-0.05 * hmax)
+    keep_wet |= lake_m > 0.5
     LM.append(("rift", LMN["rift"], cu, cv, 0.03))
 
 # drowned caldera: a broken ring of islets far out at sea
