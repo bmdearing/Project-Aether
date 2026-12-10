@@ -69,3 +69,8 @@ We'll be adding fantasy biome elements to the map alongside the natural ones. Th
 **enchanted forest**, starting with the island in the middle of The Mirror Sea (the inland sea with
 an island, in the northwest on seed 3). More fantasy biomes may follow in other suitable areas.
 Nothing for this exists in the generator yet.
+
+## Planned: your own region names
+
+The names on the map are placeholders. Landmark names can already be changed in `settings.toml`;
+the region names (continents, seas, areas) will be the user's own, chosen later.
