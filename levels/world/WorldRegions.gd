@@ -194,8 +194,10 @@ func remove_region(index: int) -> void:
 			cells[c] = 0
 
 ## Paints a disc of radius `radius` map pixels around `pixel` with `index`
-## (0 erases). True if any cell changed.
-func paint(pixel: Vector2, radius: float, index: int) -> bool:
+## (0 erases). With `wet` (one byte per cell, 1 = water) and `surface` 0 or 1,
+## only cells of that surface change. True if any cell changed.
+func paint(pixel: Vector2, radius: float, index: int, wet := PackedByteArray(), surface := -1) -> bool:
+	var masked := surface >= 0 and wet.size() == cells.size()
 	var cx := pixel.x / CELL
 	var cy := pixel.y / CELL
 	var r := maxf(radius / CELL, 0.5)
@@ -213,6 +215,8 @@ func paint(pixel: Vector2, radius: float, index: int) -> bool:
 			if dx * dx + dy2 > r2:
 				continue
 			var c := row + posmod(x, w)
+			if masked and wet[c] != surface:
+				continue
 			if cells[c] != index:
 				cells[c] = index
 				changed = true

@@ -37,6 +37,9 @@ var _pal_tex: ImageTexture
 var _centres := {}
 var _stroke := false
 var _stroke_index := 0
+## Surface the stroke paints: 0 land, 1 water (where it started), -1 any (erasing).
+var _stroke_surface := -1
+var _wet := PackedByteArray()
 var _last_px := Vector2.INF
 var _fac_tex: ImageTexture
 var _fac_pal: ImageTexture
@@ -85,6 +88,8 @@ func _upload_factions() -> void:
 ## Shows or hides the tint and the painting tools.
 func set_active(on: bool) -> void:
 	active = on
+	if on and view != null and data != null:
+		view.wet_cells(WorldRegions.CELL, data.w, data.h)  # built now, not on the first stroke
 	sync(true)
 	queue_redraw()
 
@@ -186,8 +191,10 @@ func handle_input(event: InputEvent) -> bool:
 		data.checkpoint()
 		_stroke = true
 		_stroke_index = 0 if mb.shift_pressed else brush
+		_wet = view.wet_cells(WorldRegions.CELL, data.w, data.h)
+		_stroke_surface = -1 if _stroke_index == 0 else int(_wet[_cell_of(px)])
 		_last_px = px
-		if data.paint(px, brush_radius_px(), _stroke_index):
+		if data.paint(px, brush_radius_px(), _stroke_index, _wet, _stroke_surface):
 			sync()
 		return true
 	if event is InputEventMouseMotion and _stroke:
@@ -202,13 +209,18 @@ func handle_input(event: InputEvent) -> bool:
 		var n := maxi(1, ceili(from.distance_to(px) / step))
 		var changed := false
 		for i in range(1, n + 1):
-			if data.paint(from.lerp(px, float(i) / n), brush_radius_px(), _stroke_index):
+			if data.paint(from.lerp(px, float(i) / n), brush_radius_px(), _stroke_index, _wet, _stroke_surface):
 				changed = true
 		_last_px = px
 		if changed:
 			sync()
 		return true
 	return false
+
+func _cell_of(px: Vector2) -> int:
+	var x := posmod(floori(px.x / WorldRegions.CELL), data.w)
+	var y := clampi(floori(px.y / WorldRegions.CELL), 0, data.h - 1)
+	return y * data.w + x
 
 func _pick(local: Vector2) -> Vector2:
 	var px := view.pick(local)

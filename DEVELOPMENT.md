@@ -1577,7 +1577,9 @@ the Hub (`GameState.WORLD_SCENE`).
     owns the nodes.
     - **Editor:** the Map editor panel's Regions tab switches the mouse to
       `ui/world_map/WorldMapRegionLayer.gd`. Left-drag paints the chosen
-      region with a brush of 0.5-20 km, and Shift+drag erases. Ctrl+click
+      region with a brush of 0.5-20 km. A stroke keeps to the surface it
+      starts on: begun on land it skips water, begun on water it skips land.
+      Shift+drag erases both. Ctrl+click
       flood-fills the joined land (or sea) that shares one region, stopping
       at coasts and other regions. Alt+click picks the region under the
       cursor. Ctrl+Z undoes (40 steps). Wheel, right-drag and WASD still
