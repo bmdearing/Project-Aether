@@ -1560,7 +1560,7 @@ the Hub (`GameState.WORLD_SCENE`).
       (diamond, circle, square, triangle, with a level badge and a blue port
       dot) and links that follow the ground (sea links dashed blue).
       Settlement names stay visible further out than the others.
-    - **Editor (Dev mode only):** the Node editor button or F6 shows the side
+    - **Editor (Dev mode only):** the Map editor button or F6 shows the side
       panel `ui/world_map/NodeEditorPanel.gd`. Ctrl+click on land places a
       node of the chosen type. Click selects, and dragging moves. Shift+click
       on a second node links or unlinks the pair; a link starts as sea if
@@ -1569,11 +1569,33 @@ the Hub (`GameState.WORLD_SCENE`).
       map also saves. Clicks don't warp while the editor is on. The editor
       gets mouse input first through `WorldMapView.input_hook`, and WASD
       doesn't pan while a text field has focus.
+  - **Regions** (2026-12-11): `levels/world/WorldRegions.gd` keeps a painted
+    mask, one byte per 4x4 map pixels (128 m), 0 = none, else a region
+    index. It's stored deflated in `data/world/regions.bin`, with the region
+    list (index, id, name, colour) in `regions.json`. Both files are missing
+    until the first save. Faction territory isn't stored; it comes from who
+    owns the nodes.
+    - **Editor:** the Map editor panel's Regions tab switches the mouse to
+      `ui/world_map/WorldMapRegionLayer.gd`. Left-drag paints the chosen
+      region with a brush of 0.5-20 km, and Shift+drag erases. Ctrl+click
+      flood-fills the joined land (or sea) that shares one region, stopping
+      at coasts and other regions. Alt+click picks the region under the
+      cursor. Ctrl+Z undoes (40 steps). Wheel, right-drag and WASD still
+      move the map.
+    - **Drawing:** while the tab is open, the terrain shader tints the land
+      by region (`map_region`, `region_palette` and `region_tint` in
+      `shaders/world_map_terrain.gdshader`), with borders on land only, and
+      names are written at each region's middle. The hover line shows the
+      region name everywhere, in play too.
+    - **Nodes** take the id of the region painted under them on save; the
+      node panel shows that region read-only.
 - **Tests:** `tests/world/test_world.tscn` (headless checks) and
-  `capture_world.tscn` / `capture_world_map.tscn` / `capture_node_editor.tscn`
+  `capture_world.tscn` / `capture_world_map.tscn` / `capture_node_editor.tscn` /
+  `capture_region_editor.tscn`
   (windowed look checks, which save PNGs to the folder given after `--`; the
   node editor one also checks links, undo, id renames and the save round
-  trip in user://, never the real nodes.json).
+  trip in user://, never the real nodes.json; the region one checks paint,
+  sea fill, undo and the region save round trip the same way).
 
 ## Controls (current bindings)
 

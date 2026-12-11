@@ -1,14 +1,18 @@
 class_name NodeEditorPanel
 extends PanelContainer
-## The World Map's node editor side panel (Dev mode): the type the next
-## Ctrl+click places, and every field of the selected node. Edits write
-## straight into WorldNodes; WorldMapScreen saves to data/world/nodes.json
+## The World Map editor's side panel (Dev mode), in two modes:
+##   Nodes: the type the next Ctrl+click places, and every field of the selected node.
+##   Regions: the brush, and the region list (name, colour, add, remove).
+## Edits write straight into WorldNodes / WorldRegions; WorldMapScreen saves
 ## on Ctrl+S, the Save button, or when the map or editor closes.
 
 signal save_requested
+signal mode_changed(regions: bool)
 
 var layer: WorldMapNodeLayer
 var data: WorldNodes
+var region_layer: WorldMapRegionLayer
+var regions: WorldRegions
 
 var _box: VBoxContainer
 var _status: Label
@@ -31,7 +35,18 @@ func refresh() -> void:
 		_box.remove_child(c)
 		c.queue_free()
 	_armed = false
-	_box.add_child(AetherStyle.section_header("Node editor"))
+	_box.add_child(AetherStyle.section_header("Map editor"))
+	var modes := HBoxContainer.new()
+	for m in [["Nodes", false], ["Regions", true]]:
+		var b := Button.new()
+		b.text = m[0]
+		b.toggle_mode = true
+		b.button_pressed = region_layer.active == m[1]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var to_regions: bool = m[1]
+		b.pressed.connect(func() -> void: mode_changed.emit(to_regions))
+		modes.add_child(b)
+	_box.add_child(modes)
 	_status = Label.new()
 	_status.add_theme_color_override("font_color", AetherStyle.TEXT_DIM)
 	_status.add_theme_font_size_override("font_size", 14)
@@ -41,6 +56,9 @@ func refresh() -> void:
 	save.text = "Save  (Ctrl+S)"
 	save.pressed.connect(func() -> void: save_requested.emit())
 	_box.add_child(save)
+	if region_layer.active:
+		_region_fields()
+		return
 	var place := _option(WorldNodes.TYPES, WorldNodes.TYPE_NAMES, layer.new_type, func(v: String) -> void: layer.new_type = v)
 	_row("Ctrl+click places", place)
 	_hint("Click a node to select it, drag to move it. Shift+click another node to link or unlink it. Delete removes, Ctrl+Z undoes.")
@@ -53,7 +71,7 @@ func refresh() -> void:
 
 func _update_status() -> void:
 	if _status != null:
-		_status.text = "Unsaved changes" if data.dirty else "Saved to %s" % WorldNodes.PATH.get_file()
+		_status.text = "Unsaved changes" if data.dirty or regions.dirty else "Saved"
 
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
@@ -99,7 +117,11 @@ func _node_fields(n: Dictionary) -> void:
 		data.checkpoint()
 		n.owner = v
 		_changed(false)))
-	_row("Region", _text(n.region, func(v: String) -> void: n.region = v))
+	var painted := regions.region_at(WorldNodes.pixel_of(n, layer.view.world.mpp))
+	var region_label := Label.new()
+	region_label.text = str(painted.get("name", "(none)")) if not painted.is_empty() else "(none: paint one in Regions)"
+	region_label.add_theme_font_size_override("font_size", 15)
+	_row("Region", region_label)
 	match n.type:
 		"settlement":
 			var names := {}
@@ -223,6 +245,92 @@ func delete_selected() -> void:
 	data.remove_node(layer.selected)
 	layer.select("")
 	refresh.call_deferred()
+
+# --- Regions ---------------------------------------------------------------
+
+func _region_fields() -> void:
+	_hint("Left-drag paints, Shift+drag erases. Ctrl+click fills the joined land (or sea) of one region. Alt+click picks a region. Ctrl+Z undoes.")
+	var size_label := Label.new()
+	size_label.add_theme_font_size_override("font_size", 15)
+	size_label.text = "Brush  %.1f km" % region_layer.brush_km
+	_box.add_child(size_label)
+	var slider := HSlider.new()
+	slider.min_value = WorldMapRegionLayer.MIN_KM
+	slider.max_value = WorldMapRegionLayer.MAX_KM
+	slider.step = 0.5
+	slider.value = region_layer.brush_km
+	slider.value_changed.connect(func(v: float) -> void:
+		region_layer.brush_km = v
+		size_label.text = "Brush  %.1f km" % v)
+	_box.add_child(slider)
+	_box.add_child(AetherStyle.section_divider())
+	_box.add_child(AetherStyle.section_header("Regions (%d)" % regions.regions.size(), 15))
+	var eraser := Button.new()
+	eraser.text = "Eraser"
+	eraser.toggle_mode = true
+	eraser.button_pressed = region_layer.brush == 0
+	eraser.pressed.connect(func() -> void:
+		region_layer.brush = 0
+		refresh.call_deferred())
+	_box.add_child(eraser)
+	for r in regions.regions:
+		var row := HBoxContainer.new()
+		var pick := Button.new()
+		pick.toggle_mode = true
+		pick.button_pressed = region_layer.brush == r.index
+		pick.text = "Paint" if region_layer.brush != r.index else "Painting"
+		pick.custom_minimum_size = Vector2(92, 0)
+		pick.tooltip_text = "id: %s" % r.id
+		var index: int = r.index
+		pick.pressed.connect(func() -> void:
+			region_layer.brush = index
+			refresh.call_deferred())
+		row.add_child(pick)
+		var col := ColorPickerButton.new()
+		col.color = r.color
+		col.edit_alpha = false
+		col.custom_minimum_size = Vector2(40, 0)
+		for st in ["normal", "hover", "pressed", "focus"]:
+			col.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		col.pressed.connect(func() -> void: regions.checkpoint())
+		col.color_changed.connect(func(c: Color) -> void:
+			r.color = c
+			regions.dirty = true
+			region_layer.sync())
+		row.add_child(col)
+		var name_edit := LineEdit.new()
+		name_edit.text = r.name
+		name_edit.placeholder_text = "Region name"
+		name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_edit.focus_entered.connect(func() -> void: _armed = true)
+		name_edit.text_changed.connect(func(t: String) -> void:
+			if _armed:
+				regions.checkpoint()
+				_armed = false
+			r.name = t
+			regions.dirty = true)
+		row.add_child(name_edit)
+		var rm := Button.new()
+		rm.text = "x"
+		rm.tooltip_text = "Remove the region and clear its painting"
+		rm.pressed.connect(func() -> void:
+			regions.remove_region(index)
+			if region_layer.brush == index:
+				region_layer.brush = 0
+			region_layer.sync(true)
+			refresh.call_deferred())
+		row.add_child(rm)
+		_box.add_child(row)
+	var add := Button.new()
+	add.text = "Add region"
+	add.pressed.connect(func() -> void:
+		var r := regions.add_region()
+		if not r.is_empty():
+			region_layer.brush = r.index
+		region_layer.sync()
+		refresh.call_deferred())
+	_box.add_child(add)
+	_hint("Nodes take the region painted under them when you save.")
 
 # --- Widgets ---------------------------------------------------------------
 

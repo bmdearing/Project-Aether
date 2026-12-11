@@ -1,0 +1,168 @@
+class_name WorldMapRegionLayer
+extends Control
+## The World Map editor's Regions mode (Dev mode): tints the terrain by
+## painted region (WorldRegions), writes region names at their middles and
+## paints with the mouse through WorldMapView.input_hook:
+##   left-drag paints the brush region, Shift+left-drag erases,
+##   Ctrl+click fills the joined land (or water) of one region,
+##   Alt+click picks the region under the cursor as the brush.
+## Wheel zoom, right-drag turn and WASD pan still move the map.
+
+signal data_changed
+signal brush_changed
+
+const TINT := 0.45
+const MIN_KM := 0.5
+const MAX_KM := 20.0
+
+var view: WorldMapView
+var data: WorldRegions
+var active := false
+## Region index the brush paints (0 erases).
+var brush := 0
+var brush_km := 4.0
+
+var _mask_tex: ImageTexture
+var _pal_tex: ImageTexture
+var _centres := {}
+var _stroke := false
+var _stroke_index := 0
+var _last_px := Vector2.INF
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _process(_delta: float) -> void:
+	if is_visible_in_tree() and active:
+		queue_redraw()
+
+## Shows or hides the tint and the painting tools.
+func set_active(on: bool) -> void:
+	active = on
+	sync(true)
+	queue_redraw()
+
+## Uploads the mask and palette to the map; `centres` also re-finds where to
+## write each region's name.
+func sync(centres := false) -> void:
+	if view == null or data == null:
+		return
+	var img := data.image()
+	if _mask_tex == null or _mask_tex.get_width() != img.get_width():
+		_mask_tex = ImageTexture.create_from_image(img)
+	else:
+		_mask_tex.update(img)
+	var pal := data.palette_image()
+	if _pal_tex == null:
+		_pal_tex = ImageTexture.create_from_image(pal)
+	else:
+		_pal_tex.update(pal)
+	view.set_regions(_mask_tex, _pal_tex, TINT if active else 0.0)
+	if centres:
+		_centres = data.centres()
+
+func brush_radius_px() -> float:
+	return brush_km * 1000.0 / view.world.mpp
+
+# --- Drawing ---------------------------------------------------------------
+
+func _draw() -> void:
+	if not active or view == null or view.camera == null or data == null:
+		return
+	var serif := AetherStyle.serif()
+	for index in _centres:
+		var r := data.by_index(index)
+		if r.is_empty():
+			continue
+		var at := view.screen_of(_centres[index])
+		if at == Vector2.INF or not Rect2(Vector2.ZERO, size).has_point(at):
+			continue
+		var label: String = r.name if r.name != "" else r.id
+		var wpx := AetherStyle.text_width(serif, label, 20)
+		AetherStyle.text_outlined(self, serif, at - Vector2(wpx * 0.5, 0.0), label, 20, (r.color as Color).lightened(0.55))
+	var mouse := get_local_mouse_position()
+	if not Rect2(Vector2.ZERO, size).has_point(mouse):
+		return
+	var px := view.pick(mouse)
+	if px == Vector2.INF:
+		return
+	var rad := brush_radius_px()
+	var pts := PackedVector2Array()
+	for i in 41:
+		var a := TAU * i / 40.0
+		var s := view.screen_of(px + Vector2(cos(a), sin(a)) * rad)
+		if s == Vector2.INF:
+			return
+		pts.append(s)
+	var c := Color(1, 1, 1, 0.9)
+	if brush > 0 and not Input.is_key_pressed(KEY_SHIFT):
+		c = (data.by_index(brush).get("color", Color.WHITE) as Color).lightened(0.4)
+	draw_polyline(pts, Color(0, 0, 0, 0.6), 4.0, true)
+	draw_polyline(pts, c, 2.0, true)
+
+# --- Painting --------------------------------------------------------------
+
+## WorldMapView.input_hook while this mode is on: true when it used the event.
+func handle_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		get_viewport().gui_release_focus()
+	if not active or data == null:
+		return false
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index != MOUSE_BUTTON_LEFT:
+			return false
+		if not mb.pressed:
+			if _stroke:
+				_stroke = false
+				sync(true)
+				data_changed.emit()
+			return true
+		var px := _pick(mb.position)
+		if px == Vector2.INF:
+			return true
+		if mb.alt_pressed:
+			brush = data.index_at(px)
+			brush_changed.emit()
+			return true
+		if mb.ctrl_pressed:
+			if brush == 0 and data.index_at(px) == 0:
+				return true
+			data.checkpoint()
+			data.fill(px, 0 if mb.shift_pressed else brush, view.wet_cells(WorldRegions.CELL, data.w, data.h))
+			sync(true)
+			data_changed.emit()
+			return true
+		data.checkpoint()
+		_stroke = true
+		_stroke_index = 0 if mb.shift_pressed else brush
+		_last_px = px
+		if data.paint(px, brush_radius_px(), _stroke_index):
+			sync()
+		return true
+	if event is InputEventMouseMotion and _stroke:
+		var px := _pick((event as InputEventMouseMotion).position)
+		if px == Vector2.INF:
+			return true
+		# Dabs along the move, a third of the brush apart, the short way across the seam.
+		var wpx := float(view.world.width)
+		var from := _last_px
+		from.x += roundf((px.x - from.x) / wpx) * wpx
+		var step := maxf(brush_radius_px() / 3.0, 1.0)
+		var n := maxi(1, ceili(from.distance_to(px) / step))
+		var changed := false
+		for i in range(1, n + 1):
+			if data.paint(from.lerp(px, float(i) / n), brush_radius_px(), _stroke_index):
+				changed = true
+		_last_px = px
+		if changed:
+			sync()
+		return true
+	return false
+
+func _pick(local: Vector2) -> Vector2:
+	var px := view.pick(local)
+	if px == Vector2.INF or px.y < 0.0 or px.y >= view.world.height:
+		return Vector2.INF
+	px.x = fposmod(px.x, view.world.width)
+	return px

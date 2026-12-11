@@ -4,7 +4,8 @@ extends CanvasLayer
 ## it, opening centred on you. Clicking land warps you there. _Overlay draws
 ## your marker and the hover readout over the 3D view. Joins "map_screen" so the pause menu's
 ## M key and tab open it. WorldMapNodeLayer draws the Connections nodes; in
-## Dev mode the Node editor button (or F6) turns on placing and editing them.
+## Dev mode the Map editor button (or F6) turns on editing them, and its
+## Regions mode (WorldMapRegionLayer) paints and names regions.
 
 const OPEN_DIST := 700.0
 
@@ -14,6 +15,7 @@ var _view: WorldMapView
 var _overlay: _Overlay
 var _status: Label
 var _nodes: WorldMapNodeLayer
+var _regions: WorldMapRegionLayer
 var _panel: NodeEditorPanel
 var _edit_btn: Button
 
@@ -47,15 +49,24 @@ func _ready() -> void:
 	for side in ["offset_top", "offset_bottom", "offset_left", "offset_right"]:
 		_overlay.set(side, _view.get(side))
 	add_child(_overlay)
+	_regions = WorldMapRegionLayer.new()
+	_regions.view = _view
+	_regions.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["offset_top", "offset_bottom", "offset_left", "offset_right"]:
+		_regions.set(side, _view.get(side))
+	add_child(_regions)
 	_nodes = WorldMapNodeLayer.new()
 	_nodes.view = _view
 	_nodes.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["offset_top", "offset_bottom", "offset_left", "offset_right"]:
 		_nodes.set(side, _view.get(side))
 	add_child(_nodes)
-	_view.input_hook = _nodes.handle_input
+	_view.input_hook = func(event: InputEvent) -> bool:
+		return _regions.handle_input(event) if _regions.active else _nodes.handle_input(event)
 	_panel = NodeEditorPanel.new()
 	_panel.layer = _nodes
+	_panel.region_layer = _regions
+	_panel.mode_changed.connect(set_region_mode)
 	_panel.visible = false
 	_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_panel.offset_left = -420
@@ -66,8 +77,9 @@ func _ready() -> void:
 	add_child(_panel)
 	_nodes.selection_changed.connect(func(_id: String) -> void: _panel.refresh(), CONNECT_DEFERRED)
 	_nodes.data_changed.connect(func() -> void: _panel.refresh(), CONNECT_DEFERRED)
+	_regions.brush_changed.connect(func() -> void: _panel.refresh(), CONNECT_DEFERRED)
 	_edit_btn = Button.new()
-	_edit_btn.text = "Node editor  (F6)"
+	_edit_btn.text = "Map editor  (F6)"
 	_edit_btn.toggle_mode = true
 	_edit_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_edit_btn.offset_left = -260
@@ -97,12 +109,16 @@ func open() -> void:
 	if _nodes.data == null:
 		_nodes.data = WorldNodes.load_file()
 		_panel.data = _nodes.data
+	if _regions.data == null:
+		_regions.data = WorldRegions.load_file(world_node.world.width, world_node.world.height)
+		_panel.regions = _regions.data
+		_regions.sync(true)
 	_edit_btn.visible = Dev.enabled
 	if not Dev.enabled:
 		set_editing(false)
 
 func close() -> void:
-	if _nodes.editing and _nodes.data.dirty:
+	if _nodes.editing and (_nodes.data.dirty or _regions.data.dirty):
 		save_nodes()
 	_is_open = false
 	visible = false
@@ -123,8 +139,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_edit_btn.button_pressed = not _nodes.editing
 	elif not _nodes.editing:
 		return
-	elif key.physical_keycode == KEY_DELETE:
+	elif key.physical_keycode == KEY_DELETE and not _regions.active:
 		_panel.delete_selected()
+	elif key.physical_keycode == KEY_Z and key.ctrl_pressed and _regions.active:
+		if _regions.data.undo():
+			_regions.sync(true)
+			_panel.refresh()
 	elif key.physical_keycode == KEY_Z and key.ctrl_pressed:
 		if _nodes.data.undo():
 			if _nodes.data.find(_nodes.selected) < 0:
@@ -141,8 +161,10 @@ func editing() -> bool:
 
 ## Turns the Dev-mode node editor on or off. Turning it off saves.
 func set_editing(on: bool) -> void:
-	if not on and _nodes.editing and _nodes.data != null and _nodes.data.dirty:
+	if not on and _nodes.editing and _nodes.data != null and (_nodes.data.dirty or _regions.data.dirty):
 		save_nodes()
+	if not on:
+		set_region_mode(false)
 	_nodes.editing = on
 	_panel.visible = on
 	_edit_btn.set_pressed_no_signal(on)
@@ -151,10 +173,38 @@ func set_editing(on: bool) -> void:
 	elif _panel.data != null:
 		_panel.refresh()
 
+## The editor's Regions mode (painting) or Nodes mode.
+func set_region_mode(on: bool) -> void:
+	if _regions.data == null:
+		return
+	_regions.set_active(on)
+	if on:
+		_nodes.select("")
+	if _panel.data != null:
+		_panel.refresh()
+
+## Saves nodes and regions. Each node takes the id of the region painted under it.
 func save_nodes() -> void:
-	var err := _nodes.data.save()
-	if err != OK:
-		push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldNodes.PATH, error_string(err)])
+	var mpp := world_node.world.mpp
+	for n in _nodes.data.nodes:
+		var region := str(_regions.data.region_at(WorldNodes.pixel_of(n, mpp)).get("id", ""))
+		if n.region != region:
+			n.region = region
+			_nodes.data.dirty = true
+	if _nodes.data.dirty or not FileAccess.file_exists(WorldNodes.PATH):
+		var err := _nodes.data.save()
+		if err != OK:
+			push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldNodes.PATH, error_string(err)])
+	if _regions.data.dirty:
+		var err := _regions.data.save()
+		if err != OK:
+			push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldRegions.JSON_PATH, error_string(err)])
+
+func regions() -> WorldRegions:
+	return _regions.data
+
+func region_mode() -> bool:
+	return _regions.active
 
 func set_status(text: String) -> void:
 	_status.text = text
@@ -200,7 +250,9 @@ class _Overlay extends Control:
 		var world := screen.world_node.world
 		var px := v.pick(mouse) if Rect2(Vector2.ZERO, size).has_point(mouse) else Vector2.INF
 		var hint := "Wheel zoom  ·  drag / WASD pan  ·  right-drag turn  ·  Esc close"
-		if screen.editing():
+		if screen.region_mode():
+			hint = "Drag paint  ·  Shift+drag erase  ·  Ctrl+click fill  ·  Alt+click pick  ·  Ctrl+Z undo  ·  Ctrl+S save  ·  Wheel zoom  ·  WASD pan  ·  right-drag turn"
+		elif screen.editing():
 			hint = "Ctrl+click place  ·  Shift+click link  ·  Del delete  ·  Ctrl+Z undo  ·  Ctrl+S save  ·  " + hint
 		if px == Vector2.INF or px.y < 0.0 or px.y >= world.height:
 			screen.set_status(hint)
@@ -210,8 +262,12 @@ class _Overlay extends Control:
 			# Secret land reads as sea here, like the painted map.
 			var wet := world.water_at(wp.x, wp.z) - g > CampaignWorld.WADE_DEPTH or v.painted_water(px)
 			var style := MapTileset.display_name_of(world.style_at(wp))
+			var place := "Deep water" if wet else (style if style != "" else "Land")
+			var region: Dictionary = screen.regions().region_at(px) if screen.regions() != null else {}
+			if not region.is_empty() and str(region.name) != "":
+				place = "%s   ·   %s" % [region.name, place]
 			screen.set_status("%s   ·   %d m   ·   %s      %s" % [
-				"Deep water" if wet else (style if style != "" else "Land"), 0 if wet and g > 0.0 else roundi(g),
+				place, 0 if wet and g > 0.0 else roundi(g),
 				"" if screen.editing() else ("can't warp here" if wet else "click to warp here"), hint])
 		AetherStyle.corner_frame(self, Rect2(Vector2.ZERO, size), AetherStyle.GOLD_DIM, 0.08, 2.0)
 

@@ -1,0 +1,260 @@
+class_name WorldRegions
+extends RefCounted
+## Painted regions of the campaign world. The mask is one byte per CELL x CELL
+## map pixels (0 = no region, else a region's index), stored deflated in
+## regions.bin; the region list (index, id, name, colour) is regions.json.
+## The user paints and names regions with the World Map editor (Dev mode).
+## Faction territory isn't stored: it comes from who owns the nodes.
+
+const JSON_PATH := "res://data/world/regions.json"
+const MASK_PATH := "res://data/world/regions.bin"
+const VERSION := 1
+## Map pixels per mask cell (128 m at 32 m per pixel).
+const CELL := 4
+const MAX_UNDO := 40
+const PALETTE: Array[Color] = [
+	Color("#e0603a"), Color("#3f8fd8"), Color("#62b84a"), Color("#d8b33a"), Color("#9a5bd0"),
+	Color("#3ec0b0"), Color("#d84f8c"), Color("#8a9a3a"), Color("#5a6ae0"), Color("#c08040"),
+	Color("#40a070"), Color("#b04040"),
+]
+
+var w := 0
+var h := 0
+## The mask, w * h bytes, row by row from the north-west corner.
+var cells := PackedByteArray()
+## [{index, id, name, color: Color}]
+var regions: Array[Dictionary] = []
+var dirty := false
+var _undo: Array[Dictionary] = []
+
+static func load_file(map_w: int, map_h: int, json_path := JSON_PATH, mask_path := MASK_PATH) -> WorldRegions:
+	var r := WorldRegions.new()
+	r.w = ceili(map_w / float(CELL))
+	r.h = ceili(map_h / float(CELL))
+	r.cells.resize(r.w * r.h)
+	if FileAccess.file_exists(json_path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path))
+		if parsed is Dictionary:
+			r._list_from(parsed.get("regions", []))
+		else:
+			push_warning("WorldRegions: %s didn't parse" % json_path)
+	var packed := FileAccess.get_file_as_bytes(mask_path)
+	if not packed.is_empty():
+		var raw := packed.decompress(r.w * r.h, FileAccess.COMPRESSION_DEFLATE)
+		if raw.size() == r.w * r.h:
+			r.cells = raw
+		else:
+			push_warning("WorldRegions: %s doesn't match the world size; starting blank" % mask_path)
+	return r
+
+func save(json_path := JSON_PATH, mask_path := MASK_PATH) -> Error:
+	var f := FileAccess.open(json_path, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(JSON.stringify({"version": VERSION, "cell": CELL, "regions": _list_out()}, "\t", false) + "\n")
+	f.close()
+	var m := FileAccess.open(mask_path, FileAccess.WRITE)
+	if m == null:
+		return FileAccess.get_open_error()
+	m.store_buffer(cells.compress(FileAccess.COMPRESSION_DEFLATE))
+	m.close()
+	dirty = false
+	return OK
+
+func _list_out() -> Array:
+	var out: Array = []
+	for r in regions:
+		out.append({"index": r.index, "id": r.id, "name": r.name, "color": "#" + (r.color as Color).to_html(false)})
+	return out
+
+func _list_from(raw: Array) -> void:
+	regions.clear()
+	for e in raw:
+		if e is Dictionary and int(e.get("index", 0)) in range(1, 256):
+			regions.append({"index": int(e.index), "id": str(e.get("id", "")), "name": str(e.get("name", "")),
+				"color": Color.from_string(str(e.get("color", "#ffffff")), Color.WHITE)})
+
+# --- Queries ---------------------------------------------------------------
+
+func by_index(index: int) -> Dictionary:
+	for r in regions:
+		if r.index == index:
+			return r
+	return {}
+
+func index_at(pixel: Vector2) -> int:
+	if w == 0:
+		return 0
+	var cx := posmod(int(floor(pixel.x / CELL)), w)
+	var cy := clampi(int(floor(pixel.y / CELL)), 0, h - 1)
+	return cells[cy * w + cx]
+
+func region_at(pixel: Vector2) -> Dictionary:
+	var i := index_at(pixel)
+	return by_index(i) if i > 0 else {}
+
+## The mask as an R8 image, for the map shader.
+func image() -> Image:
+	return Image.create_from_data(w, h, false, Image.FORMAT_R8, cells)
+
+## 256 x 1 colours by index (alpha 0 where there is no region).
+func palette_image() -> Image:
+	var img := Image.create(256, 1, false, Image.FORMAT_RGBA8)
+	for r in regions:
+		img.set_pixel(r.index, 0, r.color)
+	return img
+
+## Map pixel at the middle of each region with any cells, by index. X uses a
+## circular mean so a region over the east-west seam centres on the seam.
+func centres() -> Dictionary:
+	var count := PackedInt32Array()
+	var sx := PackedFloat64Array()
+	var sy := PackedFloat64Array()
+	var sz := PackedFloat64Array()
+	count.resize(256)
+	sx.resize(256)
+	sy.resize(256)
+	sz.resize(256)
+	var ang := PackedFloat64Array()
+	ang.resize(w)
+	for x in w:
+		ang[x] = TAU * (x + 0.5) / w
+	var cosx := PackedFloat64Array()
+	var sinx := PackedFloat64Array()
+	cosx.resize(w)
+	sinx.resize(w)
+	for x in w:
+		cosx[x] = cos(ang[x])
+		sinx[x] = sin(ang[x])
+	for y in h:
+		var row := y * w
+		for x in w:
+			var i := cells[row + x]
+			if i == 0:
+				continue
+			count[i] += 1
+			sx[i] += cosx[x]
+			sy[i] += sinx[x]
+			sz[i] += y
+	var out := {}
+	for i in range(1, 256):
+		if count[i] > 0:
+			var a := fposmod(atan2(sy[i], sx[i]), TAU)
+			out[i] = Vector2(a / TAU * w, sz[i] / count[i] + 0.5) * CELL
+	return out
+
+# --- Edits -----------------------------------------------------------------
+
+func checkpoint() -> void:
+	_undo.append({"cells": cells.duplicate(), "list": _list_out()})
+	if _undo.size() > MAX_UNDO:
+		_undo.pop_front()
+	dirty = true
+
+func undo() -> bool:
+	if _undo.is_empty():
+		return false
+	var s: Dictionary = _undo.pop_back()
+	cells = s.cells
+	_list_from(s.list)
+	dirty = true
+	return true
+
+func add_region() -> Dictionary:
+	checkpoint()
+	var index := 1
+	while not by_index(index).is_empty():
+		index += 1
+	if index > 255:
+		return {}
+	var k := index
+	var id := "region_%03d" % k
+	while _has_id(id):
+		k += 1
+		id = "region_%03d" % k
+	var r := {"index": index, "id": id, "name": "New region", "color": PALETTE[(index - 1) % PALETTE.size()]}
+	regions.append(r)
+	return r
+
+func _has_id(id: String) -> bool:
+	for r in regions:
+		if r.id == id:
+			return true
+	return false
+
+## Removes a region and clears its cells.
+func remove_region(index: int) -> void:
+	checkpoint()
+	for i in regions.size():
+		if regions[i].index == index:
+			regions.remove_at(i)
+			break
+	for c in cells.size():
+		if cells[c] == index:
+			cells[c] = 0
+
+## Paints a disc of radius `radius` map pixels around `pixel` with `index`
+## (0 erases). True if any cell changed.
+func paint(pixel: Vector2, radius: float, index: int) -> bool:
+	var cx := pixel.x / CELL
+	var cy := pixel.y / CELL
+	var r := maxf(radius / CELL, 0.5)
+	var r2 := r * r
+	var changed := false
+	for y in range(maxi(0, floori(cy - r)), mini(h - 1, ceili(cy + r)) + 1):
+		var dy := y + 0.5 - cy
+		var dy2 := dy * dy
+		if dy2 > r2:
+			continue
+		var half := sqrt(r2 - dy2)
+		var row := y * w
+		for x in range(floori(cx - half), ceili(cx + half) + 1):
+			var dx := x + 0.5 - cx
+			if dx * dx + dy2 > r2:
+				continue
+			var c := row + posmod(x, w)
+			if cells[c] != index:
+				cells[c] = index
+				changed = true
+	if changed:
+		dirty = true
+	return changed
+
+## Flood-fills the cells joined to `pixel` that share its index and its
+## land/water (`wet`, one byte per cell, 1 = water) with `index`.
+## Returns how many cells changed.
+func fill(pixel: Vector2, index: int, wet: PackedByteArray) -> int:
+	var sx := posmod(int(floor(pixel.x / CELL)), w)
+	var sy := clampi(int(floor(pixel.y / CELL)), 0, h - 1)
+	var start := sy * w + sx
+	var from := cells[start]
+	if from == index:
+		return 0
+	var water := wet[start] if wet.size() == cells.size() else 0
+	var match_wet := wet.size() == cells.size()
+	var stack := PackedInt32Array([start])
+	cells[start] = index
+	var n := 1
+	while not stack.is_empty():
+		var c := stack[stack.size() - 1]
+		stack.resize(stack.size() - 1)
+		var x := c % w
+		var y := floori(c / float(w))
+		for k in 4:
+			var nx := x
+			var ny := y
+			match k:
+				0: nx = (x + 1) % w
+				1: nx = (x + w - 1) % w
+				2: ny = y + 1
+				3: ny = y - 1
+			if ny < 0 or ny >= h:
+				continue
+			var nc := ny * w + nx
+			if cells[nc] != from or (match_wet and wet[nc] != water):
+				continue
+			cells[nc] = index
+			stack.append(nc)
+			n += 1
+	dirty = true
+	return n

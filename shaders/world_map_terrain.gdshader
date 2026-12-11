@@ -6,9 +6,20 @@ shader_type spatial;
 #include "res://shaders/world_map_common.gdshaderinc"
 
 uniform sampler2D map_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// Painted regions (WorldRegions): an index per cell, and colours by index.
+uniform sampler2D map_region : filter_nearest, repeat_enable;
+uniform sampler2D region_palette : source_color, filter_nearest;
+uniform float region_tint = 0.0;
 
 varying float v_depth;
 varying vec2 v_px;
+
+int region_index(vec2 uv, ivec2 rs) {
+	ivec2 c = ivec2(floor(uv * vec2(rs)));
+	c.x = ((c.x % rs.x) + rs.x) % rs.x;
+	c.y = clamp(c.y, 0, rs.y - 1);
+	return int(texelFetch(map_region, c, 0).r * 255.0 + 0.5);
+}
 
 void vertex() {
 	v_px = UV * map_px;
@@ -43,6 +54,29 @@ void fragment() {
 		vec3 ripple = vec3(a - 0.5, 0.0, b - 0.5) * 0.06;
 		n = normalize(mix(n, normalize(vec3(0.0, 1.0, 0.0) + ripple), wet));
 		col = mix(col, col * vec3(0.85, 0.93, 1.05), wet);
+	}
+	if (region_tint > 0.0) {
+		ivec2 rs = textureSize(map_region, 0);
+		int r = region_index(UV, rs);
+		vec4 rc = texelFetch(region_palette, ivec2(r, 0), 0);
+		if (r > 0) {
+			col = mix(col, rc.rgb, region_tint * mix(1.0, 0.75, wet));
+		}
+		// Borders on land: a land neighbour a couple of screen pixels away is
+		// another region (coasts get none, so the coarse mask doesn't stair-step them).
+		if (wet < 0.5 && !map_painted_water(v_px)) {
+			vec2 d = fwidth(UV) * 1.5;
+			bool edge = false;
+			for (int k = 0; k < 4; k++) {
+				vec2 o = k == 0 ? vec2(d.x, 0.0) : k == 1 ? vec2(-d.x, 0.0) : k == 2 ? vec2(0.0, d.y) : vec2(0.0, -d.y);
+				if (region_index(UV + o, rs) != r && !map_painted_water((UV + o) * map_px)) {
+					edge = true;
+				}
+			}
+			if (edge) {
+				col = r > 0 ? mix(rc.rgb, vec3(1.0), 0.35) : vec3(0.08);
+			}
+		}
 	}
 	ALBEDO = col;
 	ROUGHNESS = mix(0.95, 0.6, wet);
