@@ -1605,9 +1605,25 @@ the Hub (`GameState.WORLD_SCENE`).
       regions. Its legend lists nodes and km² per faction. Nodes stay
       editable in this tab, and the territory is redone a moment after any
       owner, level, size or position change (not mid-drag).
+- **Place banners** (2026-12-11): `levels/world/WorldPlaceTracker.gd`
+  (child of CampaignWorld as `places`) checks the player's map pixel 4 times
+  a second and shows `ui/place_banner/PlaceBanner.gd`: a centred Cinzel
+  title, a gold rule and an italic subtitle.
+  - **Region:** shown on arriving and after a new region holds for 1 s.
+    There's no subtitle yet (a country line could go there).
+  - **Place:** shown inside a named node's grounds. Settlements cover
+    260/450/700 m (village/town/city) +20 m per level, holdings 200 m,
+    outposts 160 m and hunting grounds 400 m. You leave a place only past
+    1.4x its radius. The subtitle is the kind plus the owner, e.g.
+    "Village · The Freeholds". Nodes without a name are skipped.
+  - **Discovery:** the first visit is bigger and stays longer (3.6 s, against
+    2 s later). Seen ids are saved in `GameState.world_discovered`. The same
+    banner won't repeat within 90 s.
+  - The map editor shares the tracker's node and region data, so renames
+    show at once. These numbers are unconfirmed.
 - **Tests:** `tests/world/test_world.tscn` (headless checks) and
   `capture_world.tscn` / `capture_world_map.tscn` / `capture_node_editor.tscn` /
-  `capture_region_editor.tscn`
+  `capture_region_editor.tscn` / `capture_place_banner.tscn`
   (windowed look checks, which save PNGs to the folder given after `--`; the
   node editor one also checks links, undo, id renames and the save round
   trip in user://, never the real nodes.json; the region one checks paint,

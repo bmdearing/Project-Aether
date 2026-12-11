@@ -44,6 +44,7 @@ var atmosphere: MapAtmosphere
 var streamer: WorldStreamer
 var sim: WorldSim
 var lantern: HipLantern
+var places: WorldPlaceTracker
 var _underground := 0.0
 var _caves: Array = []
 var offset := Vector2i.ZERO
@@ -178,6 +179,8 @@ func _spawn_ui() -> void:
 	for scene in UI_SCENES:
 		add_child(scene.instantiate())
 	add_child(WorldMapScreen.new(self))
+	places = WorldPlaceTracker.new(self)
+	add_child(places)
 	var pause := PAUSE_MENU.instantiate()
 	pause.show_return_to_hub = false
 	add_child(pause)

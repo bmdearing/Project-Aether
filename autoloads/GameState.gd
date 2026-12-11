@@ -123,6 +123,8 @@ enum GameMode { CAMPAIGN, FRAGMENTED_REALITY }
 var game_mode: GameMode = GameMode.FRAGMENTED_REALITY
 ## Campaign: where the player stands in the world, {"x", "y", "z", "yaw"}; empty = the start.
 var world_spot: Dictionary = {}
+## Campaign: regions and places already announced ("region:<id>", "place:<id>").
+var world_discovered: Array = []
 ## Campaign: the world's simulated people (WorldSim.save_state()); empty = not populated yet.
 var world_sim: Dictionary = {}
 ## Hip lantern (HipLantern): seconds of light left in it, oil flasks carried, lit or not.
@@ -263,6 +265,7 @@ func reset_to_defaults() -> void:
 	player_name = ""
 	game_mode = GameMode.FRAGMENTED_REALITY
 	world_spot = {}
+	world_discovered = []
 	world_sim = {}
 	lantern_oil = 1200.0
 	lantern_flasks = 3

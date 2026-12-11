@@ -108,11 +108,13 @@ func open() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_view.build(world_node.world)
 	_view.look_at_pixel(world_node.player_pixel(), OPEN_DIST)
+	# Shares the place tracker's copies, so editor changes reach the banners.
+	var places: WorldPlaceTracker = world_node.get("places")
 	if _nodes.data == null:
-		_nodes.data = WorldNodes.load_file()
+		_nodes.data = places.nodes if places else WorldNodes.load_file()
 		_panel.data = _nodes.data
 	if _regions.data == null:
-		_regions.data = WorldRegions.load_file(world_node.world.width, world_node.world.height)
+		_regions.data = places.regions if places else WorldRegions.load_file(world_node.world.width, world_node.world.height)
 		_panel.regions = _regions.data
 		_regions.sync(true)
 	_edit_btn.visible = Dev.enabled

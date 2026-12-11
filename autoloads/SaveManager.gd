@@ -147,6 +147,7 @@ func save_game() -> void:
 		"covenants": GameState.covenants,
 		"bounties": GameState.bounties,
 		"world_spot": GameState.world_spot,
+		"world_discovered": GameState.world_discovered,
 		"world_sim": GameState.world_sim,
 		"lantern": {"oil": GameState.lantern_oil, "flasks": GameState.lantern_flasks, "lit": GameState.lantern_lit},
 	}
@@ -284,6 +285,8 @@ func load_game() -> void:
 	GameState.bounties = parsed.get("bounties", [])
 	var spot: Variant = parsed.get("world_spot", {})
 	GameState.world_spot = spot if spot is Dictionary else {}
+	var seen: Variant = parsed.get("world_discovered", [])
+	GameState.world_discovered = seen if seen is Array else []
 	var people: Variant = parsed.get("world_sim", {})
 	GameState.world_sim = people if people is Dictionary else {}
 	var lantern: Variant = parsed.get("lantern")
