@@ -12,8 +12,9 @@ extends SceneTree
 ## picture's resolution. Then paint the secret pixels over with sea (Godot
 ## can't write a PNG this size):
 ##   python tools/worldmap/export_game.py --paint-secrets
-## Islands already in secret_islands.json stay secret even where the picture
-## paints them as land (their dry ground inside the listed bbox is hidden).
+## Islands already in secret_islands.json stay secret: their dry ground is
+## hidden, and painted land around them with no ground under it reads as sea.
+## Real painted land in or near their bbox is left alone.
 ## Run after any world export:
 ##   Godot --headless --path . --script res://tools/find_secret_islands.gd
 
@@ -138,7 +139,7 @@ func _init() -> void:
 	quit()
 
 ## Dry ground inside each island already listed in OUT counts as hidden land,
-## and painted land in and just around its bbox as sea.
+## and painted land with no ground under it, in and just around its bbox, as sea.
 static func _keep_listed_islands(mask: PackedByteArray, hts: PackedFloat32Array, wat: PackedFloat32Array, W: int, H: int) -> void:
 	if not FileAccess.file_exists(OUT):
 		return
@@ -157,10 +158,11 @@ static func _keep_listed_islands(mask: PackedByteArray, hts: PackedFloat32Array,
 			for xx in range(x0 - KEEP_MARGIN, x1 + KEEP_MARGIN):
 				var i := y * W + posmod(xx, W)
 				var inside := xx >= x0 and xx < x1 and y >= y0 and y < y1
-				if inside and hts[i] > 1.0 and hts[i] > maxf(wat[i], 0.0) + 0.5:
+				var dry := hts[i] > 1.0 and hts[i] > maxf(wat[i], 0.0) + 0.5
+				if mask[i] == 2 and not dry:
+					mask[i] = 0  # painted beach with no ground under it reads as sea
+				elif inside and dry and mask[i] != 2:
 					mask[i] = 1
-				elif mask[i] == 2:
-					mask[i] = 0  # the painted beach around it reads as sea
 
 ## Per map pixel RGB of the picture box-averaged over 2x2 blocks.
 static func _half_average(src: PackedByteArray, W: int, H: int) -> PackedByteArray:

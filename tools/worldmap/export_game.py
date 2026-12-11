@@ -1,6 +1,8 @@
 """Turns one generator run's fields.npz into the Campaign world's game data (data/world/).
 
     python export_game.py <seed folder with fields.npz and world_clean.png> [--out data/world]
+    python export_game.py --add-secret-islands [--out data/world]
+        puts the 5 secret islands (secret_islands_patch.npz) into an exported world's sea
     python export_game.py --paint-secrets [--out data/world]
         after tools/find_secret_islands.gd: paints the secret land in map.png over with sea
 
@@ -47,6 +49,47 @@ def write_map_picture(src, out):
     write_png(os.path.join(out, "map.png"), np.clip(pic, 0, 255).astype(np.uint8))
 
 
+ISLAND_FADE = 24    # map pixels past an island's bbox over which its shelf blends into the sea floor
+
+
+def add_secret_islands(out):
+    """Raises the 5 secret islands out of the sea: terrain, shelf, ponds and ground layers saved from
+    the 2026-12-10 seam stitch, which made them. Ground only goes up, so land already there stays."""
+    meta = json.load(open(os.path.join(out, "world.json")))
+    H, W = meta["height"], meta["width"]
+    def load(name, dt, ch=1):
+        a = np.frombuffer(zlib.decompress(open(os.path.join(out, name), "rb").read()), dt).copy()
+        return a.reshape(H, W, ch) if ch > 1 else a.reshape(H, W)
+    h = load("height.bin", "<f2").astype(np.float32)
+    w = load("water.bin", "<f2").astype(np.float32)
+    s = load("surface.bin", np.uint8, 4)
+    patch = np.load(os.path.join(HERE, "secret_islands_patch.npz"))
+    k = 0
+    while f"i{k}_origin" in patch:
+        ox, oy, bw, bh = (int(v) for v in patch[f"i{k}_origin"])
+        hs = patch[f"i{k}_h"].astype(np.float32)
+        ws = patch[f"i{k}_w"].astype(np.float32)
+        ph, pw_ = hs.shape
+        ys = np.arange(oy, oy + ph)
+        xs = np.arange(ox, ox + pw_)
+        box = np.ix_(ys, xs % W)
+        f = ISLAND_FADE
+        dx = np.maximum(np.maximum(f - (xs - ox), (xs - ox) - (f + bw - 1)), 0)[None, :]
+        dy = np.maximum(np.maximum(f - (ys - oy), (ys - oy) - (f + bh - 1)), 0)[:, None]
+        t = np.clip(1.0 - np.hypot(dx, dy) / f, 0, 1)
+        t = t * t * (3 - 2 * t)
+        h[box] = np.maximum(h[box], h[box] + (hs - h[box]) * t)
+        dry = (hs > 1.0) & (hs > np.maximum(ws, 0) + 0.5) & (t > 0.999)
+        pond = (ws > hs + 0.5) & (ws > 0.5) & (t > 0.999)
+        wb = w[box]; wb[pond] = ws[pond]; w[box] = wb
+        sb = s[box]; sb[dry | pond] = patch[f"i{k}_s"][dry | pond]; s[box] = sb
+        k += 1
+    write_bin(os.path.join(out, "height.bin"), h.astype("<f2"))
+    write_bin(os.path.join(out, "water.bin"), w.astype("<f2"))
+    write_bin(os.path.join(out, "surface.bin"), s)
+    print(f"added {k} secret islands")
+
+
 def painted_water(pic):
     """The World Map's test for sea in the picture (WorldMapView.painted_water_rgb)."""
     r, g, b = pic[..., 0], pic[..., 1], pic[..., 2]
@@ -59,8 +102,8 @@ SECRET_TINT = 3     # colour difference from the open sea around it that still c
 
 def paint_secrets(out):
     """Covers secret land in map.png with the sea around it, ring by ring inward: every
-    pixel of secret_mask.bin, and around each secret island everything the picture draws
-    for it (beach, shallows, contour rings), found as colour that differs from the open
+    pixel of secret_mask.bin, and around each secret island the picture draws as land
+    everything it draws for it (beach, shallows, contour rings), found as colour that differs from the open
     sea at the edge of a box SECRET_HALO pixels wider than the island."""
     pic = read_png_rgb(os.path.join(out, "map.png")).astype(np.float64)
     H, W, _ = pic.shape
@@ -73,6 +116,9 @@ def paint_secrets(out):
         ys = np.arange(max(y0 - SECRET_HALO, 0), min(y0 + bh + SECRET_HALO, H))
         xs = np.arange(x0 - SECRET_HALO, x0 + bw + SECRET_HALO) % W
         box = np.ix_(ys, xs)
+        # only an island the picture actually draws has art to cover
+        if (mask[box] & ~painted_water(pic[box])).sum() < 0.5 * mask[box].sum():
+            continue
         region = pic[box]
         edge = np.concatenate([region[0], region[-1], region[:, 0], region[:, -1]])
         sea = np.median(edge, 0)
@@ -198,7 +244,11 @@ def main():
     ap.add_argument("seed_dir", nargs="?")
     ap.add_argument("--out", default=os.path.join(ROOT, "data", "world"))
     ap.add_argument("--paint-secrets", action="store_true")
+    ap.add_argument("--add-secret-islands", action="store_true")
     a = ap.parse_args()
+    if a.add_secret_islands:
+        add_secret_islands(a.out)
+        return
     if a.paint_secrets:
         paint_secrets(a.out)
         return

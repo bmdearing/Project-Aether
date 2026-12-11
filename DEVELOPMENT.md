@@ -1526,14 +1526,22 @@ the Hub (`GameState.WORLD_SCENE`).
     click there won't warp. They're still walkable in the world.
     `tools/find_secret_islands.gd` lists them in
     `data/world/secret_islands.json` (5 islands out at sea, about 0.3-1.3 km²,
-    near the east-west seam, plus 53 hidden shore strips) and writes
+    near the east-west seam, plus 55 hidden shore strips) and writes
     `secret_mask.bin`, which the map reads. It judges coasts on the picture
     averaged to half size, and islands already on the list stay secret even
     where the picture draws them. `export_game.py --paint-secrets` then
     paints each island, its shallows and contour rings over with the sea
     around it (Godot can't write a PNG that size). **Run both after any
-    world export.** The seam stitch had drawn the 5 islands on the picture;
-    the mask from 2026-12-10 came from a stale import of the older picture.
+    world export,** after `export_game.py --add-secret-islands`: the 5 islands
+    came from a seam stitch the world no longer uses (see below), so they're
+    kept in `tools/worldmap/secret_islands_patch.npz` (terrain, shelf, ground
+    layers) and put back into the sea by that command.
+  - **Seam (2026-12-11, user):** the world is seed 3's own export
+    (`out/2026-12-10_164706_seed_3`), whose east and west edges meet through
+    `export_game.py`'s 2 km blend. A stitch with a wrapped render (`stitch_wrap.py`,
+    commit 044ab0e) was undone because it replaced the land around the seam,
+    including the land bridge between the west and the northeast. The blend
+    leaves a visible line in some places (forest cover, mountain shading).
   - **Overlay:** `_Overlay` draws your arrow over the 3D view. Connections
     nodes, links and panels are planned on this screen (see
     `documents/Overhaul_Connections_Crafting_Trading.md`, Part 9).
