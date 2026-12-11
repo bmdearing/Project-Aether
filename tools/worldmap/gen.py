@@ -56,15 +56,19 @@ SEAM_BAND = 0.08   # share of the width, at the east edge, where noise fades int
 def fbm(x, y, ti, octaves=6, gain=0.5, lac=2.03, ridged=False):
     # wrap_noise: over the last SEAM_BAND of the width the noise fades into the
     # same noise one world-width to the west, so the east edge carries on into
-    # the west edge. Off by default: it reshapes the whole world (feature
-    # placement reacts to it), so existing seeds would change.
+    # the west edge; only on map grids running west to east (not angle or
+    # along-a-line grids). It reshapes the whole world: stitch_wrap.py keeps an
+    # unwrapped run's landmarks and takes only the edges from a wrapped one.
     out = _fbm(x, y, ti, octaves, gain, lac, ridged)
     x = np.asarray(x, dtype=np.float64)
     if not S.get("wrap_noise") or x.ndim != 2 or x.shape[1] < 16:
         return out
+    span = x[:, -1] - x[:, 0]
+    if span.min() <= 0 or span.std() > 0.05 * abs(span.mean()):
+        return out
     y = np.broadcast_to(np.asarray(y, dtype=np.float64), x.shape)
     w = x.shape[1]
-    period = float(np.median(x[:, -1] - x[:, 0])) * w / (w - 1)
+    period = float(np.median(span)) * w / (w - 1)
     c0 = int(w * (1 - SEAM_BAND))
     t = smoothstep(c0, w - 1, np.arange(c0, w, dtype=np.float64))[None, :]
     other = _fbm(x[:, c0:] - period, y[:, c0:], ti, octaves, gain, lac, ridged)

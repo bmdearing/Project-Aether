@@ -18,6 +18,7 @@ var _pending_centre: Vector2i
 var _pending: PackedFloat32Array
 ## Cave mouths (CaveSystem.hole(), world metres): no ground inside them.
 var _holes: Array = []
+var _holes_stale := false   # the holes changed while a patch was being sampled
 
 func _init(data: WorldData) -> void:
 	world = data
@@ -40,6 +41,9 @@ func follow(p: Vector3) -> void:
 			WorkerThreadPool.wait_for_task_completion(_task)
 			_task = -1
 			_apply(_pending_centre, _pending)
+			if _holes_stale:
+				_holes_stale = false
+				_centre = Vector2i(1 << 30, 1 << 30)
 		return
 	if absf(p.x - _centre.x) < RECENTRE and absf(p.z - _centre.y) < RECENTRE:
 		return
@@ -60,6 +64,7 @@ func shift(moved: Vector2i, new_offset: Vector2i) -> void:
 func set_holes(holes: Array) -> void:
 	_holes = holes
 	_centre = Vector2i(1 << 30, 1 << 30)
+	_holes_stale = _task >= 0
 
 func _sample(c: Vector2i, holes: Array) -> PackedFloat32Array:
 	var n := SIZE + 1

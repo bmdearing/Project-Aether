@@ -105,6 +105,35 @@ func _caves(w: CampaignWorld) -> void:
 		if c.origin == cave.origin:
 			loaded = c
 	print("cave tris ", loaded.triangle_count(), " prims ", loaded.prims.size())
+	# Walk in: from outside the mouth, hold forward.
+	var into: Vector3 = (loaded.prims[0]["b"] as Vector3) - (loaded.prims[0]["a"] as Vector3)
+	into.y = 0.0
+	into = into.normalized()
+	var lm := loaded.origin + loaded.mouth
+	var outside := lm - into * 12.0
+	before = w.player_world_position()
+	p.global_position += Vector3(outside.x - before.x, 0.0, outside.z - before.z)
+	p.global_position.y = w.world.ground_at(outside.x, outside.z) + 0.3
+	p.velocity = Vector3.ZERO
+	p.rotation.y = atan2(-into.x, -into.z)
+	p.head.rotation.x = 0.0
+	for i in 20:
+		await get_tree().physics_frame
+	Input.action_press("move_forward")
+	var walked_in := false
+	var t2 := Time.get_ticks_msec()
+	var deepest_reached := 0.0
+	while Time.get_ticks_msec() - t2 < 15000:
+		await get_tree().physics_frame
+		var q := w.player_world_position()
+		var under := w.world.ground_at(q.x, q.z) - q.y
+		deepest_reached = maxf(deepest_reached, under)
+		if w.cave_at(q) != null and under > 3.0:
+			walked_in = true
+			break
+	Input.action_release("move_forward")
+	print("walked from %s, deepest under ground %.1f m, now %s" % [outside, deepest_reached, w.player_world_position()])
+	_check(walked_in, "you can walk into the cave from outside")
 	# Down into the deepest chamber.
 	var deepest: Dictionary = loaded.prims[0]
 	for prim: Dictionary in loaded.prims:

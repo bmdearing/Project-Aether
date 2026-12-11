@@ -221,6 +221,9 @@ func _sdf(p: Vector3, near: Array) -> float:
 	if nw > 0.0:
 		walls += (_noise3(p * 0.21) * NOISE_AMP + _noise3(p * 0.63) * 0.5) * nw
 		flr += _noise3(p * 0.33 + Vector3(7.1, 0.0, 3.3)) * 0.3 * nw
+	if nw < 1.0:
+		# Near the mouth the floor never stands above the ground (no ledge to climb onto).
+		flr = minf(flr, _ground(p) - 0.3)
 	return maxf(walls, flr - p.y)
 
 ## Surface nets over the bricks that can hold the surface. Worker thread.
@@ -334,19 +337,13 @@ func prepare() -> void:
 							idx.append_array(PackedInt32Array([c0, c1, c2, c0, c2, c3]))
 	_build_arrays(verts, idx)
 
-## Drops walls standing above the ground at the mouth, then normals, openness and collision.
+## Cuts the walls off at the ground around the mouth (clipping the triangles that
+## cross it, so no ragged slabs stand above the ground), then normals, daylight
+## and collision. Collision is cut lower, under the ground: the terrain carries you
+## there, and any sliver of cave poking up would stop you like a wall.
 func _build_arrays(verts: PackedVector3Array, idx: PackedInt32Array) -> void:
-	var above := PackedByteArray()
-	above.resize(verts.size())
-	for vi in verts.size():
-		var v := verts[vi]
-		if Vector2(v.x - mouth.x, v.z - mouth.z).length() < 30.0 and v.y > _ground(v) + 0.4:
-			above[vi] = 1
-	var tris := PackedInt32Array()
-	for t in range(0, idx.size(), 3):
-		if above[idx[t]] and above[idx[t + 1]] and above[idx[t + 2]]:
-			continue
-		tris.append_array(PackedInt32Array([idx[t], idx[t + 1], idx[t + 2]]))
+	var tris := _clip(verts, idx, 0.1)
+	var col_tris := _clip(verts, idx, -0.15)
 	var normals := PackedVector3Array()
 	normals.resize(verts.size())
 	for t in range(0, tris.size(), 3):
@@ -369,9 +366,45 @@ func _build_arrays(verts: PackedVector3Array, idx: PackedInt32Array) -> void:
 	_arrays[Mesh.ARRAY_NORMAL] = normals
 	_arrays[Mesh.ARRAY_COLOR] = colors
 	_arrays[Mesh.ARRAY_INDEX] = tris
-	_faces.resize(tris.size())
-	for t in tris.size():
-		_faces[t] = verts[tris[t]]
+	_faces.resize(col_tris.size())
+	for t in col_tris.size():
+		_faces[t] = verts[col_tris[t]]
+
+## Triangles kept below `lift` metres over the ground near the mouth; crossing ones
+## are cut at that height (new vertices appended to verts).
+func _clip(verts: PackedVector3Array, idx: PackedInt32Array, lift: float) -> PackedInt32Array:
+	var over := PackedFloat32Array()
+	over.resize(verts.size())
+	for vi in verts.size():
+		var v := verts[vi]
+		over[vi] = v.y - _ground(v) - lift if Vector2(v.x - mouth.x, v.z - mouth.z).length() < 30.0 else -1.0
+	var tris := PackedInt32Array()
+	for t in range(0, idx.size(), 3):
+		var ids := [idx[t], idx[t + 1], idx[t + 2]]
+		var n_over := 0
+		for k in 3:
+			if over[ids[k]] > 0.0:
+				n_over += 1
+		if n_over == 0:
+			tris.append_array(PackedInt32Array(ids))
+			continue
+		if n_over == 3:
+			continue
+		var poly: Array[int] = []
+		for k in 3:
+			var ia: int = ids[k]
+			var ib: int = ids[(k + 1) % 3]
+			var da := over[ia]
+			var db := over[ib]
+			if da <= 0.0:
+				poly.append(ia)
+			if (da <= 0.0) != (db <= 0.0):
+				verts.append(verts[ia].lerp(verts[ib], da / (da - db)))
+				over.append(0.0)
+				poly.append(verts.size() - 1)
+		for k in range(1, poly.size() - 1):
+			tris.append_array(PackedInt32Array([poly[0], poly[k], poly[k + 1]]))
+	return tris
 
 func triangle_count() -> int:
 	return _faces.size() / 3
