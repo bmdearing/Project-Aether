@@ -664,3 +664,87 @@ yields. That way the user can place cities and nodes as the world gets named.
 **Ruled (2026-12-10): the user designs all node placements.** No generated
 or placeholder node set. Node work is on hold until the user brings their
 placements.
+
+### 9.1 Node design (2026-12-11)
+
+Building waits until the map upscale is finished. Placements are still the
+user's own.
+
+**Ruled (2026-12-11): no workers at Hunting Grounds.** Monster parts come only
+from going there and fighting. Workers never produce them.
+
+**Ruled (2026-12-11): Hunting Grounds as below** (map reveal and spawn
+weighting), confirmed by the user.
+
+**Proposed (user's idea): the Pale Caravanserai roam.** They don't own nodes.
+Caravans move along links between settlements and outposts once per cycle
+and camp at a node alongside its owner. Detailed rules are still proposals:
+
+- A camp gives that node a caravan market: trade goods, lower trade tax with
+  good Caravanserai standing, rare imports. Trade posts are dropped.
+- Faction relations steer where they go. They visit New Dawn nodes more,
+  because of the pact, and avoid factions hostile to them. An optional
+  `caravan_stop` flag marks favourite stops.
+- Caravans on links are raid targets, and defending one counts as defending
+  in person (C13). Nearby, they can be real WorldSim travellers.
+
+**[proposal N1] Four node types:**
+
+| Type | Purpose |
+|---|---|
+| Settlement | Hub with a size (city, town or village). Building slots, vendors, NPC experts, worker housing, storage yard, trade supply and demand. Holdings report to a settlement. |
+| Holding | Worker gathering node, flagged by the material group it produces (below). Its `yields` list names the exact materials. |
+| Outpost | Yields nothing. It continues the chain through empty country and lowers raid chance on nearby links and nodes. |
+| Hunting Ground | Placed over a monster family's area. See below. |
+
+**[proposal N2] Holding flags.** Each flag is a material group, so new
+materials slot in as data:
+
+| Flag | Shown as | Produces |
+|---|---|---|
+| `ore` | Mine | Ores, coal, rough gems |
+| `stone` | Quarry | Stone, salt, sulfur |
+| `timber` | Lumber camp | Logs |
+| `fibre` | Farm | Flax, wool, silk |
+| `herb` | Herb garden | Alchemy herbs |
+| `hide` | Hunting lodge | Animal hides (worker-gathered) |
+| `aether` | Aether well | Aether materials (rare or hidden) |
+
+**Hunting Grounds:**
+
+- A ground names a monster family and has a radius. The region sets the
+  general spawn mix and Area Level, and the ground weights that mix heavily
+  toward its family, so the map shows what really spawns there.
+- Investing raises monster-part and material drops in its radius, makes
+  city Writs target that family with bonus Accord experience, and links the
+  chain like an outpost.
+- Map reveal: an undiscovered ground shows "?" and its danger level.
+  Walking in reveals the family, Area Level and icon. Each monster type killed
+  there is listed with its parts, as a small bestiary, and the search panel
+  can answer "where does this part drop?".
+- Aetherial and Maw grounds stay "?" until fought, or stay hidden.
+- Later idea: deep investment raises champion or named-hunt chance.
+
+**[proposal N3] Flags and layers instead of types:** `port` (settlement; only
+if there's sea trade, which is still open), `waypoint` (replaces free warping),
+`hidden` (secret islands), bandit stronghold as a node state, danger as map
+markers, and bandit areas on their own layer.
+
+**[proposal N4] Regions and factions:**
+
+- Regions are painted once as their own mask layer and named by the user.
+  They set Area Level, sky and weather, spawn pools, bandit bands and the raid
+  "same region" check (C8).
+- Faction territory isn't painted. It comes from each node's `owner`
+  (coloured areas around nodes, cut at coastlines), so borders move when
+  nodes are taken. Each region has a home faction that is the default owner
+  and decides which patrols spawn there.
+
+**[proposal N5] Authoring:** a Dev-mode editor on the World Map. Click to
+place a node, drag to link, edit fields in a side panel, and paint regions in
+another mode. Nodes save to `data/world/nodes.json`, with positions in map
+pixels and links drawn by hand.
+
+**Open:** sea trade and ports, Holding as the final name, whether nodes must
+be discovered on foot before investing, what a node's level means, and
+whether a node needs anything built in the world.
