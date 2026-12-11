@@ -820,3 +820,43 @@ not the first Connections build.
   ruling still applies.
 - **Open (user thinking):** a stocked population sometimes breaks out and
   raids the nearest Holding.
+
+**Ruled (2026-12-11, user): some nodes are locked behind a clearing quest.**
+A nearby settlement gives you the quest. Then you go in and clear what holds
+the node: monsters, the Directorate, or an enemy faction. Until it's cleared
+you can't invest in it, even after reaching it on foot.
+
+- **Open, my reading:** "(Or the Directorate or enemy faction)" I've read as
+  who occupies the node, not who gives the quest. The quest always comes from
+  a settlement.
+
+**[proposal N10] Locked nodes:**
+
+- **Authored, not rolled.** A node's data gets an optional `lock`: who holds
+  it (a monster family, or a faction id) and which settlement gives the
+  quest. Which nodes are locked is part of your placements.
+- **On the map:** a locked node shows a padlock over its icon. Hovering names
+  the settlement to ask, once you've reached that settlement. Before then it
+  reads "Held. Someone nearby may know more."
+- **The quest:** talking to the settlement's quest NPC grants it. It's a
+  normal quest, so it pays quest Accord once (fixed portion, 1.1) plus
+  reputation with the settlement's faction.
+- **The clear:** the occupation is a camp inside the node's radius at the
+  region's Area Level, with a leader (a Rare or champion, or a faction
+  captain). Clearing means killing the leader and the camp around it. Before
+  the quest is taken, the camp is there and can be fought, but clearing it
+  doesn't unlock the node: the quest gives you the claim.
+- **Monster-held:** the camp is a nest or lair. On a Hunting Ground, the
+  leader is an alpha of the ground's family. Killing it unlocks the ground,
+  and the family keeps spawning there as normal.
+- **Faction-held:** the camp is that faction's soldiers. The rival rule (F3)
+  applies, so clearing it costs reputation with that faction and its pact
+  partner. Taking a Directorate-held node therefore costs Directorate and
+  Synod standing.
+- **Locked vs. owned:** a locked node isn't part of anyone's network. It's
+  occupied, so it's different from taking a hostile faction's owned node
+  (F3 "taking nodes"), which goes through that faction's own defences.
+- **Stays cleared:** once unlocked, a node never re-locks. Raids and bandit
+  strongholds can still hit it afterwards, as for any node.
+- **Quest givers:** the quest settlement should be the nearest one by link,
+  so the quests pull you through the network in order.
