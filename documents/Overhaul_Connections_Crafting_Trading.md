@@ -590,5 +590,7 @@ What they show:
 **[proposal W2] Node data:** nodes are data files with an id, a type, world
 coordinates, links, a level (the Accord cost), an owner faction and node
 yields. That way the user can place cities and nodes as the world gets named.
-A placeholder set gets generated from seed 3 (towns on coasts and rivers,
-mines in hills) until the real names exist.
+
+**Ruled (2026-12-10): the user designs all node placements.** No generated
+or placeholder node set. Node work is on hold until the user brings their
+placements.
