@@ -57,9 +57,9 @@ const ITEM_BORDER_WIDTH := 2
 const SLATE_BORDER_WIDTH := 4
 const ABILITY_BORDER_WIDTH := 2
 
-const ITEM_BG := Color(0.085, 0.068, 0.052, 0.97)
+const ITEM_BG := Color(0.078, 0.074, 0.07, 0.97)
 const SLATE_BG := Color(0.10, 0.08, 0.13, 0.97)
-const ABILITY_BG := Color(0.075, 0.062, 0.05, 0.97)
+const ABILITY_BG := Color(0.07, 0.066, 0.062, 0.97)
 
 ## Which of these is non-null decides what Alt Info shows, and what a
 ## post-Alt-release re-render falls back to.

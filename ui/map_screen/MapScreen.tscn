@@ -36,7 +36,7 @@ clip_contents = true
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.03, 0.024, 0.018, 0.95)
+color = Color(0.03, 0.029, 0.027, 0.95)
 
 [node name="MapView" type="Control" parent="CenterContainer/VBox/Body/MapPanel"]
 clip_contents = true

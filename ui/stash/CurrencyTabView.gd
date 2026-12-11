@@ -148,7 +148,7 @@ func _draw() -> void:
 	draw_rect(rect.grow(-3), Color(AetherStyle.GOLD_DIM, 0.6), false, 1.5)
 	draw_rect(rect.grow(-7), Color(AetherStyle.GOLD_FAINT, 0.35), false, 1.0)
 	for frame in _frames:
-		draw_rect(frame, Color(0.07, 0.056, 0.044, 0.9))
+		draw_rect(frame, Color(0.066, 0.063, 0.059, 0.9))
 		draw_rect(frame, Color(AetherStyle.GOLD_FAINT, 0.5), false, 1.0)
 	# Filigree corners.
 	for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:

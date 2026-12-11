@@ -12,7 +12,7 @@ signal drop_failed
 ## A left click on a cell no item covers.
 signal empty_clicked(view: InventoryGridView)
 
-const CELL_COLOR := Color(0.035, 0.028, 0.022, 0.88)
+const CELL_COLOR := Color(0.033, 0.031, 0.029, 0.88)
 const LINE_COLOR := Color(0.55, 0.45, 0.28, 0.28)
 const CURRENCY_COLOR := Color(0.62, 0.5, 0.22)
 

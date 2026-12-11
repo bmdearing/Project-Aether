@@ -65,7 +65,7 @@ static func sections() -> Array:
 
 func _section(section: Dictionary) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(HEAD_COLOR, 0.35), Color(0.06, 0.048, 0.038, 0.85), 1, 8.0))
+	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(HEAD_COLOR, 0.35), Color(0.057, 0.054, 0.051, 0.85), 1, 8.0))
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	box.add_child(ModifierWiki._text(section["title"], 17, HEAD_COLOR))

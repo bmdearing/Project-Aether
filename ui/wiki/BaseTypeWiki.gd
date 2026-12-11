@@ -78,7 +78,7 @@ func show_type(type: String) -> void:
 
 func _row(base: Item) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(GROUP_COLOR, 0.25), Color(0.06, 0.048, 0.038, 0.85), 1, 6.0))
+	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(GROUP_COLOR, 0.25), Color(0.057, 0.054, 0.051, 0.85), 1, 6.0))
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	var head := HBoxContainer.new()

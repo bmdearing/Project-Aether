@@ -312,7 +312,7 @@ class HudConsole extends Control:
 			Vector2(mid - outer, floor_y), Vector2(mid - inner - orb_radius * 0.6, top),
 			Vector2(mid + inner + orb_radius * 0.6, top), Vector2(mid + outer, floor_y)])
 		var top_col := AetherStyle.IRON.lightened(0.06)
-		var bottom_col := Color(0.03, 0.024, 0.018)
+		var bottom_col := Color(0.028, 0.027, 0.025)
 		draw_polygon(shape, PackedColorArray([Color(bottom_col, 0.97), Color(top_col, 0.95), Color(top_col, 0.95), Color(bottom_col, 0.97)]))
 		var rim := PackedVector2Array([shape[0], shape[1], shape[2], shape[3]])
 		draw_polyline(rim, AetherStyle.BRONZE_DARK, 5.0, true)
@@ -327,7 +327,7 @@ class HudConsole extends Control:
 		# Housings: a heavy bronze collar behind each globe.
 		for side in [-1.0, 1.0]:
 			var c := Vector2(mid + side * orb_centre_x, floor_y + below - orb_centre_y)
-			draw_circle(c, orb_radius + 22.0, Color(0.035, 0.027, 0.02, 0.96))
+			draw_circle(c, orb_radius + 22.0, Color(0.032, 0.03, 0.028, 0.96))
 			draw_arc(c, orb_radius + 22.0, 0, TAU, 72, AetherStyle.BRONZE_DARK, 5.0, true)
 			draw_arc(c, orb_radius + 22.0, 0, TAU, 72, AetherStyle.GOLD, 1.5, true)
 			draw_arc(c, orb_radius + 14.0, 0, TAU, 72, AetherStyle.BRONZE_DARK, 1.0, true)

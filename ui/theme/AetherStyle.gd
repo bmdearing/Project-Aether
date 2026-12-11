@@ -11,17 +11,17 @@ const GOLD_DIM := Color(0.58, 0.44, 0.25, 0.9)
 const GOLD_FAINT := Color(0.58, 0.44, 0.25, 0.45)
 ## The GLASS names are kept from the old smoked-glass style; they are warm
 ## iron tones now.
-const GLASS := Color(0.07, 0.056, 0.044, 0.86)
-const GLASS_LIGHT := Color(0.12, 0.096, 0.072, 0.92)
-const GLASS_SOLID := Color(0.06, 0.048, 0.038, 0.97)
-const IRON := Color(0.105, 0.084, 0.064)
+const GLASS := Color(0.062, 0.059, 0.055, 0.86)
+const GLASS_LIGHT := Color(0.108, 0.103, 0.096, 0.92)
+const GLASS_SOLID := Color(0.054, 0.051, 0.048, 0.97)
+const IRON := Color(0.098, 0.093, 0.087)
 ## Recesses set into a plate: item slots, grid cells, bar tracks.
-const IRON_DEEP := Color(0.04, 0.032, 0.026, 0.92)
+const IRON_DEEP := Color(0.036, 0.034, 0.032, 0.92)
 const BRONZE := Color(0.66, 0.48, 0.26)
 const BRONZE_DARK := Color(0.24, 0.165, 0.09)
 ## Full-screen veil behind menus.
-const VEIL := Color(0.025, 0.018, 0.012, 0.86)
-const HOVER_BG := Color(0.17, 0.13, 0.085, 0.95)
+const VEIL := Color(0.02, 0.019, 0.018, 0.86)
+const HOVER_BG := Color(0.16, 0.135, 0.1, 0.95)
 const PRESSED_BG := Color(0.26, 0.19, 0.1, 0.96)
 const AETHER := Color(0.76, 0.6, 1.0)
 ## Ward bars and numbers (enemy, boss and player).
@@ -236,22 +236,227 @@ static func bar(ci: CanvasItem, rect: Rect2, fraction: float, fill: Color, trail
 
 static var _boxes: Dictionary = {}
 
-## The large-panel look: grained iron in a bevelled bronze frame. The
-## project theme stores the baked box, so screens reuse that copy instead of
-## baking again.
-static func panel_box(margin := 14.0) -> StyleBoxTexture:
+const IronPlateBox := preload("res://ui/theme/IronPlateBox.gd")
+## Multiplies the grey grain texture into warm iron.
+const IRON_GRAIN_TINT := Color(0.125, 0.12, 0.115)
+
+static var _grain: ImageTexture
+static var _pitting: ImageTexture
+static var _tooling: ImageTexture
+static var _light: GradientTexture2D
+static var _frame: ImageTexture
+
+## The large-panel look: layered iron (see IronPlateBox) in a bevelled
+## bronze frame.
+static func panel_box(margin := 14.0) -> StyleBox:
 	var key := "panel_%d" % int(margin)
 	if not _boxes.has(key):
-		var base: StyleBoxTexture = null
-		var theme := ThemeDB.get_project_theme()
-		if theme and theme.has_stylebox("panel", "PanelContainer"):
-			base = theme.get_stylebox("panel", "PanelContainer") as StyleBoxTexture
-		if base == null:
-			base = _plate_box(_bake_plate(140, IRON, BRONZE, BRONZE_DARK, GOLD_FAINT, 0.022, 0.0, 0.97), 12, true)
-		var box := base.duplicate() as StyleBoxTexture
+		var box: StyleBox = IronPlateBox.new()
 		box.set_content_margin_all(margin)
 		_boxes[key] = box
 	return _boxes[key]
+
+## Seamless grey iron grain: broad mottling with fine pitting, low contrast.
+static func iron_grain() -> Texture2D:
+	if _grain == null:
+		var noise := FastNoiseLite.new()
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		noise.frequency = 0.012
+		noise.fractal_octaves = 6
+		noise.fractal_lacunarity = 2.3
+		noise.fractal_gain = 0.6
+		noise.seed = 11
+		var img := noise.get_seamless_image(256, 256)
+		img.convert(Image.FORMAT_RGBA8)
+		img.adjust_bcs(1.45, 0.42, 1.0)
+		_grain = ImageTexture.create_from_image(img)
+	return _grain
+
+## Fine seamless speckle laid over the grain at low alpha, so the plate
+## reads as worked metal rather than smoke.
+static func pitting() -> Texture2D:
+	if _pitting == null:
+		var noise := FastNoiseLite.new()
+		noise.noise_type = FastNoiseLite.TYPE_VALUE
+		noise.frequency = 0.45
+		noise.fractal_octaves = 2
+		noise.seed = 3
+		var img := noise.get_seamless_image(128, 128)
+		img.convert(Image.FORMAT_RGBA8)
+		_pitting = ImageTexture.create_from_image(img)
+	return _pitting
+
+## A faint embossed diamond lattice with a stud at each crossing, like
+## tooled leather; mostly transparent.
+static func tooling() -> Texture2D:
+	if _tooling == null:
+		var n := 40
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var light := Color(1.0, 0.85, 0.6, 0.05)
+		var dark := Color(0, 0, 0, 0.16)
+		for y in n:
+			for x in n:
+				var a := posmod(x + y, n)
+				var b := posmod(x - y, n)
+				var c := Color(0, 0, 0, 0)
+				if a == 0 or b == 0:
+					c = light
+				elif a == 1 or b == n - 1:
+					c = dark
+				var stud := Vector2(x, y).distance_to(Vector2(n / 2.0, n / 2.0))
+				if stud < 1.6:
+					c = Color(1.0, 0.85, 0.55, 0.1)
+				elif stud < 2.6:
+					c = dark
+				img.set_pixel(x, y, c)
+		_tooling = ImageTexture.create_from_image(img)
+	return _tooling
+
+## Warm light from the top centre fading to darkened edges, stretched over
+## the plate (a smooth gradient survives stretching).
+static func plate_light() -> Texture2D:
+	if _light == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1.0, 0.72, 0.4, 0.075))
+		g.set_color(1, Color(0, 0, 0, 0.5))
+		g.add_point(0.5, Color(0.3, 0.2, 0.1, 0.0))
+		_light = GradientTexture2D.new()
+		_light.gradient = g
+		_light.fill = GradientTexture2D.FILL_RADIAL
+		_light.fill_from = Vector2(0.5, 0.12)
+		_light.fill_to = Vector2(1.15, 1.05)
+		_light.width = 128
+		_light.height = 128
+	return _light
+
+# --- Parchment (record screens) -------------------------------------------------
+
+## Vellum colour the grey parchment grain is multiplied into.
+const PARCHMENT := Color(0.96, 0.9, 0.76)
+## Body text on parchment; coloured text keeps its hue as darker ink (ink()).
+const INK := Color(0.14, 0.09, 0.045)
+
+static var _parchment_grain: ImageTexture
+static var _parchment_burn: GradientTexture2D
+
+## Aged vellum in the iron frame. Put it on a record screen's frame and call
+## ink_tree() on its content so the text turns to ink.
+static func parchment_box(margin := 14.0) -> StyleBox:
+	var key := "parchment_%d" % int(margin)
+	if not _boxes.has(key):
+		var box: StyleBox = IronPlateBox.new()
+		box.set("parchment", true)
+		box.set_content_margin_all(margin)
+		_boxes[key] = box
+	return _boxes[key]
+
+## Seamless grey blotching for vellum: mostly light, soft stains.
+static func parchment_grain() -> Texture2D:
+	if _parchment_grain == null:
+		var noise := FastNoiseLite.new()
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		noise.frequency = 0.018
+		noise.fractal_octaves = 6
+		noise.fractal_gain = 0.55
+		noise.seed = 29
+		var img := noise.get_seamless_image(256, 256)
+		img.convert(Image.FORMAT_RGBA8)
+		# adjust_bcs applies brightness before contrast, so flatten first, then lift.
+		img.adjust_bcs(1.0, 0.13, 1.0)
+		img.adjust_bcs(1.72, 1.0, 1.0)
+		_parchment_grain = ImageTexture.create_from_image(img)
+	return _parchment_grain
+
+## Darkened, browned edges like old vellum, stretched over the plate.
+static func parchment_burn() -> Texture2D:
+	if _parchment_burn == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1.0, 0.97, 0.9, 0.06))
+		g.set_color(1, Color(0.3, 0.16, 0.05, 0.5))
+		g.add_point(0.72, Color(0.5, 0.32, 0.14, 0.0))
+		_parchment_burn = GradientTexture2D.new()
+		_parchment_burn.gradient = g
+		_parchment_burn.fill = GradientTexture2D.FILL_RADIAL
+		_parchment_burn.fill_from = Vector2(0.5, 0.45)
+		_parchment_burn.fill_to = Vector2(1.12, 1.12)
+		_parchment_burn.width = 128
+		_parchment_burn.height = 128
+	return _parchment_burn
+
+## A colour as ink on parchment: near-white text becomes INK, coloured text
+## keeps its hue as a dark, saturated ink.
+static func ink(c: Color) -> Color:
+	if c.s < 0.22:
+		return Color(INK, maxf(c.a, 0.92))
+	return Color(Color.from_hsv(c.h, clampf(c.s * 1.25, 0.0, 1.0), 0.24), maxf(c.a, 0.92))
+
+## Turns everything under `root` into ink-on-parchment, now and as pages add
+## nodes later: labels get ink colours and no shadow, dark flat panels become
+## faint stained washes. Buttons, inputs and their text stay iron.
+static func ink_tree(root: Control) -> void:
+	root.set_meta("parchment", true)
+	for node in root.find_children("*", "Control", true, false):
+		_ink_node(node as Control, root)
+	var tree := root.get_tree()
+	if tree and not root.has_meta("ink_hooked"):
+		root.set_meta("ink_hooked", true)
+		var hook := _on_node_added.bind(root)
+		tree.node_added.connect(hook)
+		root.tree_exiting.connect(func() -> void:
+			root.remove_meta("ink_hooked")
+			if tree.node_added.is_connected(hook):
+				tree.node_added.disconnect(hook))
+
+static func _on_node_added(node: Node, root: Control) -> void:
+	if is_instance_valid(root) and node is Control and root.is_ancestor_of(node):
+		# Deferred: builders often set colours right after add_child.
+		_ink_node.call_deferred(node, root)
+
+static func _ink_node(node: Control, root: Control) -> void:
+	if not is_instance_valid(node) or node.has_meta("inked") or _in_iron(node, root):
+		return
+	node.set_meta("inked", true)
+	if node is Label:
+		var label := node as Label
+		label.add_theme_color_override("font_color", ink(label.get_theme_color("font_color")))
+		label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+		label.add_theme_constant_override("outline_size", 0)
+		if not label.has_theme_font_override("font"):
+			label.add_theme_font_override("font", serif_text())
+		if label.label_settings:
+			var settings := label.label_settings.duplicate() as LabelSettings
+			settings.font_color = ink(settings.font_color)
+			settings.shadow_color = Color(0, 0, 0, 0)
+			settings.outline_size = 0
+			label.label_settings = settings
+	elif node is PanelContainer or node is Panel:
+		var box := node.get_theme_stylebox("panel") as StyleBoxFlat
+		if box and node.has_theme_stylebox_override("panel"):
+			var washed := box.duplicate() as StyleBoxFlat
+			if washed.bg_color.v < 0.25:
+				washed.bg_color = Color(0.42, 0.28, 0.14, 0.12)
+			else:
+				washed.bg_color = Color(ink(washed.bg_color), washed.bg_color.a)
+			washed.border_color = Color(ink(washed.border_color), maxf(washed.border_color.a, 0.45))
+			node.add_theme_stylebox_override("panel", washed)
+	elif node is HSeparator or node is VSeparator:
+		node.modulate = Color(0.45, 0.3, 0.15)
+
+## True for nodes that keep the iron look on parchment: buttons, inputs,
+## popups and anything inside them.
+static func _in_iron(node: Node, root: Node) -> bool:
+	var n := node
+	while n and n != root:
+		if n is BaseButton or n is LineEdit or n is TextEdit or n is Popup:
+			return true
+		n = n.get_parent()
+	return false
+
+## The bronze frame with an inner shadow and a see-through centre.
+static func plate_frame() -> Texture2D:
+	if _frame == null:
+		_frame = _bake_plate(40, IRON, BRONZE, BRONZE_DARK, GOLD_FAINT, 0.0, 0.0, 0.0, true)
+	return _frame
 
 ## Raised button faces: `state` is normal, hover, pressed or disabled.
 static func button_face(state: String) -> StyleBoxTexture:
@@ -260,13 +465,13 @@ static func button_face(state: String) -> StyleBoxTexture:
 		var tex: ImageTexture
 		match state:
 			"hover":
-				tex = _bake_plate(48, Color(0.2, 0.155, 0.1), GOLD, BRONZE_DARK, Color(GOLD, 0.35), 0.0, 0.07, 0.97)
+				tex = _bake_plate(48, Color(0.19, 0.16, 0.12), GOLD, BRONZE_DARK, Color(GOLD, 0.35), 0.0, 0.07, 0.97)
 			"pressed":
 				tex = _bake_plate(48, Color(0.27, 0.2, 0.105), GOLD_BRIGHT, Color(0.4, 0.28, 0.12), Color(GOLD_BRIGHT, 0.5), 0.0, -0.05, 0.98)
 			"disabled":
-				tex = _bake_plate(48, Color(0.07, 0.058, 0.047), Color(0.36, 0.28, 0.17), Color(0.14, 0.1, 0.06), Color(0, 0, 0, 0), 0.0, 0.02, 0.9)
+				tex = _bake_plate(48, Color(0.068, 0.065, 0.061), Color(0.36, 0.28, 0.17), Color(0.14, 0.1, 0.06), Color(0, 0, 0, 0), 0.0, 0.02, 0.9)
 			_:
-				tex = _bake_plate(48, Color(0.135, 0.105, 0.078), BRONZE, BRONZE_DARK, Color(GOLD, 0.16), 0.0, 0.06, 0.96)
+				tex = _bake_plate(48, Color(0.125, 0.119, 0.111), BRONZE, BRONZE_DARK, Color(GOLD, 0.16), 0.0, 0.06, 0.96)
 		var box := _plate_box(tex, 8, false)
 		box.content_margin_left = 16
 		box.content_margin_right = 16
@@ -293,7 +498,8 @@ static func _plate_box(tex: Texture2D, slice: int, tile: bool) -> StyleBoxTextur
 ## an inner shadow over a grained fill. The grain repeats every
 ## (size - 24) pixels from the 12px slice line, so a tiled centre is seamless.
 ## `gradient` lightens the top and darkens the bottom (raised buttons).
-static func _bake_plate(size_px: int, fill: Color, lit: Color, shade: Color, inner: Color, grain: float, gradient: float, alpha: float) -> ImageTexture:
+## `frame_only` leaves the inside clear apart from the shadow and gold line.
+static func _bake_plate(size_px: int, fill: Color, lit: Color, shade: Color, inner: Color, grain: float, gradient: float, alpha: float, frame_only := false) -> ImageTexture:
 	var img := Image.create(size_px, size_px, false, Image.FORMAT_RGBA8)
 	var period := size_px - 24
 	var noise_img: Image = null
@@ -322,6 +528,12 @@ static func _bake_plate(size_px: int, fill: Color, lit: Color, shade: Color, inn
 					c = c.darkened(0.25)
 			elif d == 3:
 				c = groove
+			elif frame_only:
+				c = Color(0, 0, 0, 0.6 * exp(-float(d - 4) / 2.5) if d < 12 else 0.0)
+				if d == 6 and inner.a > 0.0:
+					c = Color(inner, inner.a + 0.25)
+				img.set_pixel(x, y, c)
+				continue
 			else:
 				c = fill
 				if noise_img:

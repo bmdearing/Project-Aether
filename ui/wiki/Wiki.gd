@@ -23,6 +23,13 @@ var current_page: String = "Uniques"
 var _tabs: HBoxContainer
 var _holder: Control
 
+## A record screen: parchment in the iron frame it sits in, ink for text.
+func _enter_tree() -> void:
+	var frame := get_parent() as PanelContainer
+	if frame:
+		frame.add_theme_stylebox_override("panel", AetherStyle.parchment_box(28))
+	AetherStyle.ink_tree.call_deferred(self)
+
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	var title := Label.new()

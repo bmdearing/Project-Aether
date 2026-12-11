@@ -175,7 +175,7 @@ func listed_ids() -> Array:
 func _entry(def: Dictionary) -> PanelContainer:
 	var color: Color = Constants.ITEM_RARITY_COLOR.get(def["rarity"], Color.WHITE)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.45), Color(0.06, 0.048, 0.038, 0.85), 1, 12.0))
+	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.45), Color(0.057, 0.054, 0.051, 0.85), 1, 12.0))
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 18)
 	panel.add_child(columns)
@@ -280,7 +280,7 @@ static func slate_chance(id: String, rarity_mult: float) -> float:
 func _slate_entry(def: Dictionary) -> PanelContainer:
 	var color: Color = Constants.ITEM_RARITY_COLOR.get(Constants.ItemRarity.UNIQUE, Color.WHITE)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.45), Color(0.06, 0.048, 0.038, 0.85), 1, 12.0))
+	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.45), Color(0.057, 0.054, 0.051, 0.85), 1, 12.0))
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 18)
 	panel.add_child(columns)
@@ -321,7 +321,7 @@ func _slate_entry(def: Dictionary) -> PanelContainer:
 func _lens_entry(lens: Lens) -> PanelContainer:
 	var color: Color = Constants.ITEM_RARITY_COLOR.get(lens.rarity, Color.WHITE)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.45), Color(0.06, 0.048, 0.038, 0.85), 1, 12.0))
+	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.45), Color(0.057, 0.054, 0.051, 0.85), 1, 12.0))
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 18)
 	panel.add_child(columns)

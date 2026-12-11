@@ -33,7 +33,7 @@ func _draw() -> void:
 		return
 	var heading := heading_of(player.global_rotation.y)
 	var rect := Rect2(Vector2.ZERO, size)
-	draw_rect(rect, Color(0.045, 0.034, 0.024, 0.62))
+	draw_rect(rect, Color(0.04, 0.038, 0.035, 0.62))
 	draw_line(Vector2(0, size.y), Vector2(size.x, size.y), AetherStyle.GOLD_DIM, 1.0)
 	var font := AetherStyle.title()
 	var numbers := AetherStyle.numbers()

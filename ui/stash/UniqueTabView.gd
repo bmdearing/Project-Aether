@@ -58,7 +58,7 @@ class UniqueSlot extends Control:
 		var color: Color = Constants.ITEM_RARITY_COLOR.get(def["rarity"], Color.WHITE)
 		var rect := Rect2(Vector2.ZERO, size)
 		var filled := item != null
-		draw_rect(rect, Color(color, 0.16) if filled else Color(0.045, 0.036, 0.028, 0.85))
+		draw_rect(rect, Color(color, 0.16) if filled else Color(0.042, 0.04, 0.037, 0.85))
 		draw_rect(rect, Color(color, 0.9) if filled else Color(color, 0.25), false, 2.0 if filled else 1.0)
 		var font := AetherStyle.serif()
 		AetherStyle.text(self, font, Vector2(8, 24), def["name"], 13, color if filled else Color(color, 0.4), HORIZONTAL_ALIGNMENT_LEFT, size.x - 16)

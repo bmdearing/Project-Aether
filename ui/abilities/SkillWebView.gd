@@ -129,7 +129,7 @@ func _draw_node(node: SkillWeb.WebNode, font: Font) -> void:
 	var open := SkillWeb.why_not_allocate(ability, node.id) == ""
 	var radius := TWIST_RADIUS if node.is_twist() else NODE_RADIUS
 	var accent := AetherStyle.AETHER if node.is_twist() else AetherStyle.GOLD
-	var fill := Color(accent, 0.55) if have > 0 else (Color(AetherStyle.GLASS_LIGHT, 0.95) if open else Color(0.05, 0.04, 0.032, 0.95))
+	var fill := Color(accent, 0.55) if have > 0 else (Color(AetherStyle.GLASS_LIGHT, 0.95) if open else Color(0.048, 0.046, 0.043, 0.95))
 	if node.id == _hover_id:
 		draw_circle(p, radius + 5.0, Color(accent, 0.25))
 	if node.is_twist():
