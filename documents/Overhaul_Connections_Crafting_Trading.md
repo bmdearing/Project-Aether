@@ -801,3 +801,22 @@ Settlements and Holdings: each level is one structure slot.
   the network only by sea.
 - Caravanserai caravans stay on land at first. Ships for them are a later
   option.
+
+**[proposal N9] Capturing monsters (accepted in principle, 2026-12-11).** The
+user flagged this as possible scope creep, so it belongs to a later phase,
+not the first Connections build.
+
+- Bring a monster below a Life threshold, then use a capture tool on it
+  (nets, chains or cages, made by the Engineer or Tanner, stronger for
+  bigger monsters). Bosses, named monsters and champions can't be caught,
+  and neither can Aetherials or the Maw.
+- The cage travels home as cargo on a transfer route, where raids can hit
+  it, or the player escorts it.
+- Releasing it at an owned Hunting Ground adds it there as a transplanted
+  type. It spawns there and can be lured, starting at low density, and each
+  further capture raises the density up to a cap.
+- Capturing never creates nodes. A monster in the wrong biome thins out
+  unless it's restocked. Pens never produce parts, because the no-worker-parts
+  ruling still applies.
+- **Open (user thinking):** a stocked population sometimes breaks out and
+  raids the nearest Holding.
