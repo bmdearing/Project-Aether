@@ -399,7 +399,7 @@ func _update_slot_hint() -> void:
 		_slot_hint.text = ("Click a slot to put %s there, or drag its icon. Click it again to take it out." % _web_ability.display_name) if _web_ability else "Drag spells onto the slots, or drag slots onto each other to swap. Click a slot to empty it."
 
 func _refresh_currency() -> void:
-	_currency_label.text = "Gold: %d    %s: %d%s" % [GameState.gold, CurrencyText.name_of(Ability.AETHER_CURRENCY), _aether_available(), " (with stash)" if _in_hub() else ""]
+	_currency_label.text = "Coin: %s    %s: %d%s" % [Coin.format(GameState.coin), CurrencyText.name_of(Ability.AETHER_CURRENCY), _aether_available(), " (with stash)" if _in_hub() else ""]
 
 ## ---- Spell page (skill web) -----------------------------------------------
 

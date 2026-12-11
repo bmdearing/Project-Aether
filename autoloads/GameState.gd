@@ -94,8 +94,14 @@ var fate_board_layout: int = FateBoard.LAYOUT_VERSION
 ## Star index (String) -> ItemSerializer data of the Lens set in that Star.
 var fate_board_star_lenses: Dictionary = {}
 
-## Dropped by enemies, spent at the Hub's GearShop.
-var gold: int = 0
+## All money, in Copper (Coin.gd: 100 Copper = 1 Silver, 100 Silver = 1 Gold).
+var coin: int = 0
+## Whole Gold on top of `coin`; setting it keeps the Silver and Copper.
+var gold: int:
+	get:
+		return floori(coin / float(Coin.COPPER_PER_GOLD))
+	set(value):
+		coin = value * Coin.COPPER_PER_GOLD + posmod(coin, Coin.COPPER_PER_GOLD)
 ## Crafting residue per pool (Residue.gd ids), and the bosses killed at least
 ## once (definition file names), which open their Vestige crafts.
 var residue: Dictionary = {}
@@ -249,7 +255,7 @@ func reset_to_defaults() -> void:
 	fate_board_star_lenses = {}
 	inventory = GridInventory.new()
 	stash = Stash.create_default()
-	gold = 0
+	coin = 0
 	play_time = 0.0
 	shop_stock = null
 	shop_stock_level = 0
@@ -283,7 +289,7 @@ func initialize_standalone() -> void:
 	if game_started:
 		return
 	player_level = 5
-	gold = 0
+	coin = 0
 	game_started = true
 
 ## Scans the whole instances directory (not a fixed list) since a Tome-

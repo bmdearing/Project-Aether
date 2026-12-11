@@ -206,7 +206,7 @@ func _stow(content: Resource) -> void:
 
 func _refresh() -> void:
 	_inventory_view.refresh()
-	_gold.text = "Your Gold: %d" % GameState.gold
+	_gold.text = "Your coin: %s" % Coin.format(GameState.coin)
 	var error := craft_error()
 	_craft_button.text = "%s (%d Gold)" % ["Split" if mode == Mode.SPLIT else "Recombine", cost()]
 	_craft_button.disabled = error != ""

@@ -178,7 +178,7 @@ func _on_buy_pressed(entry: Dictionary, buy_button: Button, cost_label: Label) -
 		buy_button.text = "Bought" if cost > 0 else "Taken"
 
 func _refresh_gold_label() -> void:
-	gold_label.text = "Your Gold: %d" % GameState.gold
+	gold_label.text = "Your coin: %s" % Coin.format(GameState.coin)
 
 func _build_action(action: Dictionary) -> void:
 	if action_button.pressed.is_connected(_on_action_pressed):

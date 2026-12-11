@@ -197,11 +197,13 @@ anything that's wrong.
 
 **Ruled (2026-12-11):**
 
-- **Veilborne Choir doesn't appear in the game.** Its units, packs and
-  sources need removing (see the audit in Part 7).
+- **Veilborne Choir doesn't appear in the game.** Removed 2026-12-11.
 - **Aetherials are the branching faction.** **Open, my reading:** new
   factions (other than bandits) branch off from the Aetherials. Confirm, or
   tell me if it means the Aetherials split into sub-factions.
+- **The Aetherials and the Maw stay secretive.** No reputation, no cities,
+  no open lore. Their cosmology may become an expansion later. The baseline
+  world comes first.
 - **[proposal F2, Hollowed]** Hollowed stay creatures with no reputation.
   They still drop materials, and some kill Writs target them.
 
@@ -572,9 +574,9 @@ This is a first sketch, since trading hasn't been discussed yet.
 | Uniques, Band of Wishes | **Keep** | |
 | Jewels and sockets | **Keep** | Jewelsmith makes them, and gems are a material too |
 | Gear Shop dev MIs | **Remove** | |
-| Veilborne Choir (14 files: definitions, `Constants` packs, the Ascendant `veilborne_cantor`, perk sources such as Faerie Dragon's Phase Shift) | **Remove** (ruled) | Packs and Ascendants are re-pointed to other units; perks sourced from Veilborne enemies get new sources |
+| Veilborne Choir (14 files: definitions, `Constants` packs, the Ascendant `veilborne_cantor`, perk sources such as Faerie Dragon's Phase Shift) | **Removed** (2026-12-11) | Packs and Ascendants are re-pointed to other units; perks sourced from Veilborne enemies get new sources |
 | Tempering | **Keep** (ruled) | Still the source of quality |
-| `GameState.gold` | **Rework** | Copper / Silver / Gold coin (6.0) |
+| `GameState.gold` | **Reworked** (2026-12-11) | Copper / Silver / Gold coin (6.0); prices still in whole Gold |
 | Stash, inventory grid | **Keep** | The storage yard is a separate store, for materials only |
 | `Constants.ENEMY_PACKS_*` faction ids | **Rework** | Map to the new faction list (F1/F2) |
 | Campaign world (`levels/world/`) | **Keep** (C0) | Home of Connections. Needs a DEVELOPMENT.md section. |
@@ -585,7 +587,7 @@ This is a first sketch, since trading hasn't been discussed yet.
 ## 8. Suggested build order
 
 1. **Rulings** on this draft.
-   - **Standalone now:** remove the Veilborne Choir, and add Copper/Silver/Gold coin.
+   - **Done 2026-12-11:** the Veilborne Choir is removed, and Copper/Silver/Gold coin is in.
 2. **Materials data:** definitions, traits, tiers, refining and alloy recipes,
    and a material store. A debug screen grants materials.
 3. **New crafting core:** recipes, material slots, rarity and quality,

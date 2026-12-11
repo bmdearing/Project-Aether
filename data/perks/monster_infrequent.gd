@@ -69,6 +69,7 @@ static func is_mi(item: Item) -> bool:
 static func is_fused(item: Item) -> bool:
 	return item != null and item.perks.size() >= 2
 
+## "Veilborne" stays for MI names on old saves (the Choir is gone from the game).
 const FACTIONS := ["Unchartered", "Directorate", "Legion", "Synod", "Veilborne", "Hollowed"]
 
 ## A source's name without its faction: "Unchartered Brigand" -> "Brigand".

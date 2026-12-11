@@ -600,7 +600,7 @@ func _test_maw_arena() -> void:
 	var hollow := herald.boss_brain.find("call_the_hollow")
 	var full: Array[Node] = []
 	for i in BossBrain.SUMMON_CAP:
-		var dummy := EnemyRoster.create_unit("veilborne_mindbender")
+		var dummy := EnemyRoster.create_unit("maw_touched_soldier")
 		arena.add_child(dummy)
 		dummy.process_mode = Node.PROCESS_MODE_DISABLED
 		dummy.global_position = maw.to_global(Vector3(0, 0.1, -15.0))
@@ -683,8 +683,8 @@ func _test_maw_arena() -> void:
 	herald.status_effects.clear_all_effects()
 	_check(Pinnacle.maw_lens_chance(4) > Pinnacle.maw_lens_chance(3) and Pinnacle.maw_lens_chance(0) > 0.0, "each standing pylon raises the Lens chance")
 
-	# A summoned Mindbender walks to a pylon and shatters it with a channel.
-	var unit := EnemyRoster.create_unit("veilborne_mindbender")
+	# A summoned Maw-touched soldier walks to a pylon and shatters it with a channel.
+	var unit := EnemyRoster.create_unit("maw_touched_soldier")
 	arena.add_child(unit)
 	unit.global_position = maw.to_global(Vector3(0, 0.1, -15.0))
 	await _frames(2)
@@ -692,15 +692,16 @@ func _test_maw_arena() -> void:
 	herald.on_unit_summoned(unit)
 	var channels := unit.get_children().filter(func(c): return c is MawChannel)
 	var ash: MawPylon = maw.pylons[0]
-	_check(channels.size() == 1 and channels[0].pylon == ash and unit.move_target == ash, "a Mindbender heads for the nearest pylon")
-	_check(not unit.get_node("RangedAttack").is_physics_processing(), "and doesn't fight on the way")
+	_check(channels.size() == 1 and channels[0].pylon == ash and unit.move_target == ash, "a Maw-touched soldier heads for the nearest pylon")
+	var attack: Node = unit.get_node_or_null("MeleeAttack") if unit.has_node("MeleeAttack") else unit.get_node_or_null("RangedAttack")
+	_check(attack != null and not attack.is_physics_processing(), "and doesn't fight on the way")
 	if channels.size() == 1:
 		channels[0].progress = 0.95
 		await _seconds(0.6)
 	_check(not ash.alive and maw.pylons_standing() == 3, "a finished channel shatters the pylon")
 	_check(maw.outer_plates[0].state == MawPlate.State.FALLING and maw.outer_plates[7].state == MawPlate.State.FALLING, "the plates beside it give way")
 	await _frames(2)
-	_check(unit.move_target == maw.pylons[3] or unit.move_target == maw.pylons[1], "the Mindbender moves on to another pylon")
+	_check(unit.move_target == maw.pylons[3] or unit.move_target == maw.pylons[1], "the soldier moves on to another pylon")
 	unit.health.apply_damage(unit.health.max_health * 10.0)
 	await _frames(2)
 

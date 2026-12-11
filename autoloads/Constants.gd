@@ -344,7 +344,7 @@ const ENEMY_PACK_RARITY_WEIGHTS := {
 	EnemyRarity.CHAMPION: 8.0,
 	EnemyRarity.ASCENDANT: 2.0,
 }
-const ASCENDANT_UNITS := ["synod_vindicator", "legion_dreadknight", "veilborne_cantor", "synod_gilded_sentinel"]
+const ASCENDANT_UNITS := ["synod_vindicator", "legion_dreadknight", "synod_gilded_sentinel"]
 const ASCENDANT_ESCORTS := 2
 
 ## Placeholder pack tables for GeneratedMap, rolled by EnemyRoster.roll_pack().
@@ -359,7 +359,6 @@ const ENEMY_PACKS_NORMAL := [
 	{"weight": 1.0, "units": [[UNCHARTERED_RAIDERS, 2, 3]]},
 	{"weight": 0.8, "units": [["hollowed_shambler", 3, 5]]},
 	{"weight": 0.6, "units": [[SYNOD_GOLEMS, 1, 1], ["hollowed_shambler", 0, 2]]},
-	{"weight": 0.6, "units": [["veilborne_mindbender", 2, 3]]},
 	{"weight": 0.8, "units": [["hollowed_ghoul", 3, 5]]},
 	{"weight": 0.6, "units": [["hollowed_abomination", 1, 1], ["hollowed_ghoul", 2, 3]]},
 	{"weight": 0.6, "units": [["hollowed_crypt_fiend", 1, 2], [["hollowed_ghoul", "hollowed_shambler"], 1, 3]]},
@@ -368,10 +367,7 @@ const ENEMY_PACKS_NORMAL := [
 	{"weight": 0.7, "units": [["directorate_rifleman", 2, 3]]},
 	{"weight": 0.4, "units": [["legion_infernal", 1, 1], ["hollowed_ghoul", 1, 3]]},
 	{"weight": 0.3, "units": [["legion_doom_guard", 1, 1], ["legion_infernal", 0, 1]]},
-	{"weight": 0.6, "units": [["veilborne_faerie_dragon", 2, 4]]},
-	{"weight": 0.4, "units": [["veilborne_destroyer", 1, 1], ["veilborne_faerie_dragon", 1, 2]]},
 	{"weight": 0.7, "units": [["unchartered_sea_dog", 2, 3], ["unchartered_javelineer", 0, 1]]},
-	{"weight": 0.6, "units": [["veilborne_satyr_heretic", 2, 3], ["veilborne_mindbender", 0, 1]]},
 	{"weight": 0.3, "units": [["synod_gilded_sentinel", 1, 1], [SYNOD_GOLEMS, 0, 1]]},
 	{"weight": 0.9, "units": [["directorate_legionary", 2, 3], ["directorate_pikeman", 1, 2]]},
 	{"weight": 0.6, "units": [["directorate_captain", 1, 1], [DIRECTORATE_LINE, 2, 3]]},
@@ -395,7 +391,6 @@ const ENEMY_PACKS_NORMAL := [
 	{"weight": 0.4, "units": [["maw_hound", 2, 3], ["maw_touched_soldier", 0, 1]]},
 	{"weight": 0.25, "units": [["maw_gape", 1, 1], ["maw_hound", 1, 2]]},
 	{"weight": 0.4, "units": [["crystal_wolf", 2, 3], ["aether_touched_bandit", 0, 2]]},
-	{"weight": 0.3, "units": [["veilborne_chorister", 1, 1], ["veil_touched_guard", 1, 2]]},
 	{"weight": 0.35, "units": [["clockwork_tripod", 1, 1], ["directorate_soldier", 1, 2]]},
 	{"weight": 0.6, "units": [["orc_runt", 3, 5], ["orc_grunt", 0, 1], ["orc_archer", 0, 1]]},
 	{"weight": 0.5, "units": [["orc_grunt", 1, 2], ["orc_blade_dancer", 1, 2], ["orc_archer", 1, 2]]},

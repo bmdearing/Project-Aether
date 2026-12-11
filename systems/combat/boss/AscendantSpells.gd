@@ -33,17 +33,6 @@ const SPELLBOOKS := {
 			"cooldown": 9.0, "damage_mult": 1.3, "min_range": 5.0, "max_range": 16.0,
 			"description": "Charges straight at you, knocking you back."},
 	],
-	"veilborne_cantor": [
-		{"id": "pale_litany", "display_name": "Pale Litany", "kind": BossAbility.Kind.VOLLEY, "count": 5, "spread_degrees": 50.0,
-			"telegraph": 0.8, "cooldown": 7.0, "damage_mult": 0.8, "min_range": 4.0, "max_range": 18.0,
-			"description": "Sings a fan of five Pale bolts at you."},
-		{"id": "hollow_choir", "display_name": "Hollow Choir", "kind": BossAbility.Kind.BLAST, "radius": 3.0, "telegraph": 1.3,
-			"cooldown": 9.0, "damage_mult": 1.4, "status": "pallid", "max_range": 20.0,
-			"description": "A burst of Pale sound where you stand. Inflicts Pallid."},
-		{"id": "call_the_veil", "display_name": "Call the Veil", "kind": BossAbility.Kind.SUMMON, "count": 2, "unit_id": "veilborne_mindbender",
-			"telegraph": 1.2, "cooldown": 20.0, "max_range": 20.0,
-			"description": "Summons two Veilborne Mindbenders."},
-	],
 	"synod_gilded_sentinel": [
 		{"id": "vault_seal", "display_name": "Vault Seal", "kind": BossAbility.Kind.SHOCKWAVE, "count": 2, "radius": 12.0, "speed": 8.5,
 			"telegraph": 1.0, "cooldown": 9.0, "damage_mult": 1.3, "max_range": 9.0,

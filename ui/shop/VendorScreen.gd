@@ -262,7 +262,7 @@ func _build_action() -> void:
 		_refresh_gold())
 
 func _refresh_gold() -> void:
-	_gold.text = "Your Gold: %d" % GameState.gold
+	_gold.text = "Your coin: %s" % Coin.format(GameState.coin)
 
 func _set_hint(text: String) -> void:
 	_hint.text = text

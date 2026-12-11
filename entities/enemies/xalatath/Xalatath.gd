@@ -12,7 +12,7 @@ class_name Xalatath
 ##   a Riposte window.
 ##   Her own attacks wear pylons down (MawPylon.wear()): a beam held on one,
 ##   a Lunge into one, ground hits and Void Rifts on one.
-##   Phase 2 (66%): Mindbenders (three at a time) go for the pylons and shatter them;
+##   Phase 2 (66%): Maw-touched soldiers (three at a time) go for the pylons and shatter them;
 ##   Entropic Volley; from here a Lunge that misses the pylons ends in a
 ##   spin slash. Every pylon you save anchors you against Unmaking, stays a
 ##   stun wall, raises her Lens chance and weakens the Maw's opening.
@@ -82,7 +82,7 @@ func abilities() -> Array:
 		{"id": "shadow_lunge", "display_name": "Shadow Lunge", "kind": BossAbility.Kind.CHARGE, "cooldown": 8.0, "telegraph": 0.9, "damage_mult": 1.5, "min_range": 5.0, "max_range": 16.0, "damage_type": entropic},
 		{"id": "void_beam", "display_name": "Void Beam", "kind": BossAbility.Kind.CUSTOM, "cooldown": 16.0, "telegraph": 1.0, "damage_mult": 0.3, "min_range": 6.0, "max_range": 28.0,
 			"description": "She channels a beam of the void that slowly turns to follow you. Break line of sight behind an Anchor pylon."},
-		{"id": "call_the_hollow", "display_name": "Call the Hollow", "kind": BossAbility.Kind.SUMMON, "cooldown": 24.0, "telegraph": 1.2, "count": 3, "unit_id": "veilborne_mindbender", "min_phase": 2},
+		{"id": "call_the_hollow", "display_name": "Call the Touched", "kind": BossAbility.Kind.SUMMON, "cooldown": 24.0, "telegraph": 1.2, "count": 3, "unit_id": "maw_touched_soldier", "min_phase": 2},
 		{"id": "entropic_volley", "display_name": "Entropic Volley", "kind": BossAbility.Kind.VOLLEY, "cooldown": 8.0, "telegraph": 0.9, "count": 7, "spread_degrees": 70.0, "damage_mult": 0.8, "min_range": 4.0, "max_range": 24.0, "min_phase": 2, "damage_type": entropic},
 		{"id": "unmaking", "display_name": "Unmaking", "kind": BossAbility.Kind.PULL, "cooldown": 14.0, "telegraph": 1.1, "radius": MawArena.MAW_RADIUS + 3.5, "pull_stop": MawArena.MAW_RADIUS + 1.5, "max_drag": 99.0, "damage_mult": 2.0, "max_range": MawArena.OUTER_RADIUS + 4.0, "min_phase": 3, "damage_type": entropic},
 		{"id": "collapse", "display_name": "Collapse", "kind": BossAbility.Kind.BLAST, "cooldown": 12.0, "telegraph": 1.2, "radius": 3.0, "count": 5, "damage_mult": 1.3, "max_range": 24.0, "min_phase": 3, "damage_type": entropic},
@@ -135,7 +135,7 @@ func blocks_charge(direction: Vector3) -> bool:
 		composure.enter_broken_state()
 	return true
 
-## Her Mindbenders go for the pylons while any stand.
+## Her Maw-touched soldiers go for the pylons while any stand.
 func on_unit_summoned(unit: Enemy) -> void:
 	var a := arena()
 	if a == null or a.pylons_standing() == 0:

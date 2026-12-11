@@ -319,8 +319,6 @@ Health and damage come from `archetype_category` + `mob_level` through
 | Hollowed Shambler (Zombie Footman model) | hollowed | standard 1 | Kinetic | melee, packs of 3-5 |
 | Legion Dreadknight (Nathrezim) | karvis_legion | elite 5 | Entropic | melee, 15% Ward |
 | Synod Warden / Ember / Aether Golem (Arcane Golems) | synod | heavy 3 | Kinetic / Fire / Aetheric | melee, armored, Ward |
-| Veilborne Mindbender | veilborne | standard 2 | Entropic | ranged (kites) |
-| Veilborne Cantor (Priestess of the Damned) | veilborne | elite 4 | Pale | ranged (kites), 25% Ward |
 
 Xalatath (`entities/enemies/xalatath/`) is a second Pinnacle boss:
 melee up close, Entropic bolts beyond 5 m (`EnemyRangedAttack.min_range`).
@@ -329,8 +327,8 @@ melee up close, Entropic bolts beyond 5 m (`EnemyRangedAttack.min_range`).
 Only basic attacks exist: no pack roles, synergies, status riders, blocks,
 spells or channels yet. `GeneratedMap` spawns packs from
 `Constants.ENEMY_PACKS_NORMAL` (Unchartered, Hollowed, Synod golem and
-Veilborne packs); the boss room holds only its FigmentBoss. The Vindicator,
-Dreadknight and Cantor spawn as Ascendants (Enemy Rarity, below). `TestArena` has one
+other packs); the boss room holds only its FigmentBoss. The Vindicator,
+Dreadknight and Gilded Sentinel spawn as Ascendants (Enemy Rarity, below). `TestArena` has one
 of each unit in a row. `directorate_soldier.tres` has no model and isn't
 spawned.
 
@@ -858,7 +856,7 @@ direction 2026-10-09): drives drop rolls, drop item level and Aether drops
     50% chance of a second Champion affix (Dreamer, Bulwark or another aura).
     ×3 Life, ×1.6 damage.
   - **Ascendant** (orange): a Synod Vindicator, Legion Dreadknight or
-    Veilborne Cantor (`ASCENDANT_UNITS`) with up to two Normal escorts and
+    Gilded Sentinel (`ASCENDANT_UNITS`) with up to two Normal escorts and
     two affixes from its own pool: Unyielding, Juggernaut (ignores slows,
     stuns, staggers, knockback), Arcane Shell (Ward that refills), Empowered,
     Soul Eater (stronger as enemies die nearby), Blink Strike (teleports
@@ -870,9 +868,14 @@ direction 2026-10-09): drives drop rolls, drop item level and Aether drops
     run by a phaseless `BossBrain` with `require_sight`: only in combat,
     only with a clear line to you, 3.5 s between spells). Vindicator
     (Aetheric): Judgement, Consecrate, Vindicate. Dreadknight (Entropic):
-    Dread Grasp, Blight Pool, Death March. Cantor (Pale): Pale Litany,
-    Hollow Choir, Call the Veil (two Mindbenders). Listed on the Monsters
-    wiki page.
+    Dread Grasp, Blight Pool, Death March. Listed on the Monsters wiki page.
+  - **Veilborne Choir removed (2026-12-11):** its seven units, models,
+    packs, the Veil Destroyer Figment boss and the Cantor Ascendant are gone.
+    Its five perks moved to other sources (Dread Matron, Synod Arcanist,
+    Hollowed Hush, Gilded Sentinel, Aether Golem) and were renamed after
+    them. The Herald of the Maw now summons Maw-touched soldiers to break
+    her pylons. The Figment Tree's Veilborne fork is now a Directorate fork,
+    and saved points in it carry over.
 Affixes are data: stat lines (more damage/Life, move/attack speed, damage
 taken, regeneration, Ward, leech, on-hit status, unstoppable), an optional
 aura, and a `mechanic` id the component runs. Health bars list each rare
@@ -920,7 +923,7 @@ node; a refund is free as long as everything else still reaches the root;
 "Refund All" clears it. 83 nodes in six sectors (small nodes 1 point,
 notables 2-3): **Terrain** (style family weights for dropped Figments, plus
 notables that add Quantity in that family), **Factions** (pack weights for
-Unchartered/Hollowed/Synod/Veilborne packs, plus notables that add Rarity
+Unchartered/Hollowed/Synod/Directorate packs, plus notables that add Rarity
 against that faction), **Monsters** (Pack Size and Elite/Champion/Ascendant
 weights; Ascendancy gives them an extra drop roll), **Rewards** (drop chance
 per category: currency, Slates, jewels/Lenses, uniques, gear), **Encounters**
@@ -973,7 +976,12 @@ different things (Gold, Gear, a Skill Tome, a Brand, a crafting
 consumable, or a Slate — first match wins, "one drop max per kill" per
 the existing convention). **Gold**: `Enemy.gold_reward` (per-archetype, invented)
 spawns as a visible `GoldPickup` — a small spinning coin, auto-picked-up
-on touch — rather than being granted instantly. **Gear**: invented `35%`
+on touch — rather than being granted instantly.
+**Coin (2026-12-11):** money is Copper, Silver and Gold, 100 to the next
+(`systems/economy/Coin.gd`). It's stored as one Copper total,
+`GameState.coin`, and shown as "12g 4s 50c" on the HUD and shops.
+`GameState.gold` still reads and writes whole Gold on top of it, so every
+existing price is in Gold for now. Old saves convert their Gold. **Gear**: invented `35%`
 base chance, scaled by the active Map's `loot_quantity_multiplier`
 (previously tracked but inert, now real) — `ItemRoller.roll()` duplicates
 one of the existing hand-authored base items (a real weapon, armor piece,
@@ -1469,7 +1477,7 @@ formulas).
   (`Enemy._wall_between()`), which had carried enemies up and over walls.
 - **Body size overrides**: `EnemyDefinition.body_height_override` /
   `body_radius_override` for models whose rest pose doesn't match how they
-  stand (the Veilborne Mindbender floats; its model is also raised 0.45 m).
+  stand.
 
 **Campaign world** (`levels/world/`, `World.tscn` / `CampaignWorld`): New Game
 unlocks Campaign, and Campaign characters start in an open world instead of

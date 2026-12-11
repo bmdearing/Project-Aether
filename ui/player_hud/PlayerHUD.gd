@@ -98,7 +98,7 @@ var _xp_last_needed: float = -1.0
 var _level_badge: LevelBadge
 var _weapon_icon: ItemSlotButton
 var _weapon_plate: WeaponPlate
-var _last_gold: int = -1
+var _last_coin: int = -1
 var _status_row: PlayerStatusRow
 var _hit_marker: HitMarker
 var _throwable_icon: TextureRect
@@ -435,10 +435,10 @@ func _on_enemy_count_changed(remaining: int, total: int) -> void:
 
 func _process(_delta: float) -> void:
 	visible = not AetherStyle.menu_open(get_tree())
-	# Gold changes in many unrelated places, so it's polled.
-	if GameState.gold != _last_gold:
-		_last_gold = GameState.gold
-		_weapon_plate.gold = GameState.gold
+	# Coin changes in many unrelated places, so it's polled.
+	if GameState.coin != _last_coin:
+		_last_coin = GameState.coin
+		_weapon_plate.coin = GameState.coin
 		_weapon_plate.queue_redraw()
 	_update_enemy_health_bars()
 	_update_vignette(_delta)
@@ -659,7 +659,7 @@ class WeaponPlate extends Control:
 	var weapon_type: String = ""
 	var name_color: Color = AetherStyle.TEXT
 	var set_text: String = ""
-	var gold: int = 0
+	var coin: int = 0
 
 	func _draw() -> void:
 		AetherStyle.plate(self, Rect2(Vector2.ZERO, size))
@@ -671,7 +671,7 @@ class WeaponPlate extends Control:
 		AetherStyle.text(self, serif, Vector2(14, 28), weapon_name, 17, name_color, HORIZONTAL_ALIGNMENT_LEFT, text_width)
 		AetherStyle.text(self, serif, Vector2(14, 47), weapon_type, 13, AetherStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT, text_width)
 		AetherStyle.text(self, numbers, Vector2(14, size.y - 10.0), set_text, 13, AetherStyle.GOLD_DIM)
-		AetherStyle.text(self, numbers, Vector2(14, size.y - 10.0), "Gold  %s" % _thousands(gold), 13, AetherStyle.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 28.0)
+		AetherStyle.text(self, numbers, Vector2(14, size.y - 10.0), Coin.format(coin), 13, AetherStyle.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 28.0)
 
 	static func _thousands(n: int) -> String:
 		var s := str(absi(n))
@@ -887,7 +887,7 @@ func _refresh_weapon_indicator() -> void:
 	_weapon_plate.weapon_type = weapon.weapon_type if weapon else ""
 	_weapon_plate.name_color = weapon.display_color() if weapon else AetherStyle.TEXT_DIM
 	_weapon_plate.set_text = "Set %s" % ("A" if _player.equipment.active_weapon_set == 0 else "B")
-	_weapon_plate.gold = GameState.gold
+	_weapon_plate.coin = GameState.coin
 	_weapon_plate.queue_redraw()
 
 func _play_swap_flash() -> void:

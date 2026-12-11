@@ -23,7 +23,7 @@ class_name FigmentTree
 ##   figment_drop [% chance]  figment_tier_up [% chance]  figment_extra_mod [mods]
 
 const ROOT_ID := "engine_core"
-const FACTIONS: Array[String] = ["unchartered", "hollowed", "synod", "veilborne"]
+const FACTIONS: Array[String] = ["unchartered", "hollowed", "synod", "directorate"]
 
 static var _nodes: Array[FigmentTreeNode] = []
 static var _by_id: Dictionary = {}
@@ -134,7 +134,7 @@ static func _build() -> void:
 		_faction_fork("unchartered", "Unchartered", "Debts Collected"),
 		_faction_fork("hollowed", "Hollowed", "The Threshold Crowd"),
 		_faction_fork("synod", "Synod", "Relic Hunters"),
-		_faction_fork("veilborne", "Veilborne", "Choir of Thieves"),
+		_faction_fork("directorate", "Directorate", "Under Orders"),
 	])
 	_sector("Monsters", 30.0, [
 		["monsters_trunk_1", "Crowded Memory", "+4% Pack Size", {"pack_size": 4.0}],

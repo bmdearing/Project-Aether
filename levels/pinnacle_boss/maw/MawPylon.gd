@@ -7,7 +7,7 @@ class_name MawPylon
 ##   - stuns the Herald when her Shadow Lunge runs into it,
 ##   - anchors a player within SHELTER_RADIUS against Unmaking's pull,
 ##   - raises the Herald's Lens drop chance (Pinnacle.maw_lens_chance()).
-## Mindbenders channel at it; a finished channel shatters it. The Herald's
+## Maw-touched soldiers channel at it; a finished channel shatters it. The Herald's
 ## own attacks wear its integrity down too (wear()): blocking her Void Beam,
 ## her Lunge slamming into it, and her ground hits landing on it.
 
@@ -23,7 +23,7 @@ const CRYSTAL_HEIGHT := HEIGHT + 0.9
 var fragment_id: StringName = &""
 var color := Color(0.6, 0.35, 0.9)
 var alive := true
-## Channel progress from Mindbenders (0..1), shown as flicker and strain.
+## Channel progress from Maw-touched soldiers (0..1), shown as flicker and strain.
 var strain := 0.0
 ## 1 when whole; the Herald's attacks wear it down and it shatters at 0.
 var integrity := 1.0

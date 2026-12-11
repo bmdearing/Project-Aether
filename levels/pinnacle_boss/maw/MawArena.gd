@@ -293,7 +293,7 @@ func pylon_in_path(pos: Vector3, dir: Vector3, reach: float) -> MawPylon:
 			return p
 	return null
 
-## The standing pylon fewest Mindbenders are already after, nearest first.
+## The standing pylon fewest Maw-touched soldiers are already after, nearest first.
 func pylon_for_channeler(point: Vector3) -> MawPylon:
 	var best: MawPylon
 	var best_score := INF

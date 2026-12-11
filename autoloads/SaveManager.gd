@@ -118,7 +118,7 @@ func save_game() -> void:
 		"skill_webs": GameState.skill_webs,
 		"player_level": GameState.player_level,
 		"player_xp": GameState.player_xp,
-		"gold": GameState.gold,
+		"coin": GameState.coin,
 		"residue": GameState.residue,
 		"killed_bosses": GameState.killed_bosses,
 		"foresight_outcomes": GameState.foresight_outcomes,
@@ -234,7 +234,8 @@ func load_game() -> void:
 				GameState.ability_levels[id] = int(ranks[id]) + 1
 	GameState.player_level = int(parsed.get("player_level", GameState.player_level))
 	GameState.player_xp = float(parsed.get("player_xp", GameState.player_xp))
-	GameState.gold = int(parsed.get("gold", GameState.gold))
+	# Older saves kept whole Gold only.
+	GameState.coin = int(parsed["coin"]) if parsed.has("coin") else Coin.of(int(parsed.get("gold", 0)))
 	GameState.residue = {}
 	var residue_raw: Variant = parsed.get("residue", {})
 	if residue_raw is Dictionary:
@@ -299,8 +300,10 @@ func load_game() -> void:
 	var tree_raw: Variant = parsed.get("figment_tree_nodes", [])
 	if tree_raw is Array:
 		for id in tree_raw:
-			if FigmentTree.get_node_by_id(str(id)):
-				tree_nodes.append(str(id))
+			# The Veilborne fork became the Directorate fork; keep its allocations.
+			var nid := str(id).replace("veilborne_", "directorate_")
+			if FigmentTree.get_node_by_id(nid) and not tree_nodes.has(nid):
+				tree_nodes.append(nid)
 	GameState.figment_tree_unlocked_nodes = tree_nodes
 
 	var placements_raw = parsed.get("fate_board_placements", [])

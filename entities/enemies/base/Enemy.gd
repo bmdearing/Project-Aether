@@ -611,7 +611,7 @@ func get_outgoing_damage_multiplier() -> float:
 ## enemy through walls.
 var _pull := Vector3.ZERO
 ## When set, the enemy walks to and faces this node instead of the player
-## (a Herald's Mindbender heading for an Anchor pylon).
+## (a Herald's Maw-touched soldier heading for an Anchor pylon).
 var move_target: Node3D = null
 
 func apply_pull(pull_velocity: Vector3) -> void:

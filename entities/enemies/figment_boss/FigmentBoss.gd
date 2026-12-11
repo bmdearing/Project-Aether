@@ -102,19 +102,6 @@ const PROFILES := {
 		],
 		"range_answer": {"id": "doomfall", "display_name": "Doomfall", "kind": BossAbility.Kind.LEAP, "telegraph": 1.3, "radius": 4.5, "damage_mult": 1.7, "status": "ignite"},
 	},
-	"destroyer": {
-		"name": "The Veil Destroyer", "definition": "veilborne_destroyer", "scale": 1.35,
-		"damage_type": Constants.DamageType.AETHERIC, "move_speed": 2.6, "stop_distance": 9.0, "ranged": true,
-		"opener": "drink_the_veil",
-		"abilities": [
-			{"id": "arcane_volley", "display_name": "Arcane Volley", "kind": BossAbility.Kind.VOLLEY, "cooldown": 5.0, "telegraph": 0.7, "count": 5, "spread_degrees": 30.0, "damage_mult": 0.75, "min_range": 4.0, "max_range": 24.0},
-			{"id": "star_of_unmaking", "display_name": "Star of Unmaking", "kind": BossAbility.Kind.RAYS, "cooldown": 10.0, "telegraph": 1.1, "radius": 1.0, "reach": 20.0, "count": 5, "waves": 2, "damage_mult": 1.3, "max_range": 18.0},
-			{"id": "annihilation_orbs", "display_name": "Annihilation Orbs", "kind": BossAbility.Kind.MINES, "cooldown": 12.0, "telegraph": 0.8, "radius": 1.8, "count": 4, "duration": 10.0, "damage_mult": 1.3, "max_range": 24.0, "status": "aetherburn"},
-			{"id": "drink_the_veil", "display_name": "Drink the Veil", "kind": BossAbility.Kind.BARRIER, "cooldown": 24.0, "duration": 6.0, "radius": 10.0, "shield_share": 0.08, "damage_mult": 2.0, "min_phase": 2},
-			{"id": "unmaking", "display_name": "Unmaking", "kind": BossAbility.Kind.RAYS, "cooldown": 14.0, "telegraph": 1.0, "radius": 1.0, "reach": 20.0, "count": 7, "waves": 3, "damage_mult": 1.3, "max_range": 18.0, "min_phase": 2},
-		],
-		"range_answer": {"id": "annihilation_beam", "display_name": "Annihilation Beam", "kind": BossAbility.Kind.LANCE, "telegraph": 1.0, "radius": 1.2, "damage_mult": 2.0}, "answer_distance": 22.0,
-	},
 }
 
 ## Which PROFILES entry this boss is; empty picks one at random in _ready().

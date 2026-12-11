@@ -16,7 +16,6 @@ const BY_FACTION := {
 	"hollowed": UNDEAD,
 	"karvis_legion": DEMON,
 	"refined_aetherial": AETHERIAL,
-	"veilborne": AETHERIAL,
 	"directorate": HUMANOID,
 	"synod": HUMANOID,
 	"unchartered": HUMANOID,

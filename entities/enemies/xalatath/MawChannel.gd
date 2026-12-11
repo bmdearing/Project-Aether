@@ -1,9 +1,9 @@
 extends Node
 class_name MawChannel
-## Added to a Mindbender the Herald of the Maw summons (Xalatath.
+## Added to a Maw-touched soldier the Herald of the Maw summons (Xalatath.
 ## on_unit_summoned()). It walks the unit to an Anchor pylon instead of
 ## fighting, then channels a beam at it; after CHANNEL_SEC the pylon
-## shatters. Killing the Mindbender stops it. If no pylon is left standing,
+## shatters. Killing the Maw-touched soldier stops it. If no pylon is left standing,
 ## the unit goes back to fighting normally.
 
 const CHANNEL_RANGE := 4.0
