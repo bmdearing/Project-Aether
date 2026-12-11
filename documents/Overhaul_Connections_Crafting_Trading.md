@@ -770,8 +770,19 @@ World Map anywhere.
   which frees the slot for another site.
 - Built structures appear in the open world at the node (camp, quarry cut,
   mine head), so the land shows what you own.
-- Outposts and Hunting Grounds: level could mean raid cover radius and drop
-  bonus, or they could have no levels. Still open.
+**Ruled (2026-12-11):** an Outpost's level widens its raid coverage. A Hunting
+Ground's levels give extra parts or extra spawns, and it can lure specific
+monster types (both the user's ideas).
+
+**[proposal N8] Hunting Ground structures.** These use the same rule as
+Settlements and Holdings: each level is one structure slot.
+
+- **Trapper's hut:** more monster parts from kills in the radius.
+- **Beater's camp:** more spawns, at a higher density.
+- **Lure pit:** pick one monster type from the ground's bestiary (one
+  you've already killed there), and it spawns much more often. Lures burn
+  bait made from that family's parts, so hunting pays for more hunting.
+  At higher levels a lure can draw champions.
 
 **Ruled (2026-12-11): sea routes and sea ports are definitely in.**
 
