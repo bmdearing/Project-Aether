@@ -50,6 +50,9 @@ var _pic: Image
 var _secret: Image
 var _drag_button := MOUSE_BUTTON_NONE
 var _drag_moved := 0.0
+## Optional func(event) -> bool that sees mouse input first; true means it
+## used the event (the node editor).
+var input_hook := Callable()
 
 func _ready() -> void:
 	stretch = true
@@ -389,6 +392,9 @@ func screen_of(pixel: Vector2) -> Vector2:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or camera == null:
 		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit:
+		return
 	var move := Vector2.ZERO
 	if Input.is_physical_key_pressed(KEY_W): move.y -= 1.0
 	if Input.is_physical_key_pressed(KEY_S): move.y += 1.0
@@ -409,6 +415,9 @@ func _units_per_pixel() -> float:
 
 func _gui_input(event: InputEvent) -> void:
 	if camera == null:
+		return
+	if input_hook.is_valid() and input_hook.call(event):
+		accept_event()
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton

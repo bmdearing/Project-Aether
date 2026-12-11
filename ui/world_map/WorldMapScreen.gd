@@ -3,7 +3,8 @@ extends CanvasLayer
 ## M in the Campaign world: the world as a 3D map (WorldMapView) with you on
 ## it, opening centred on you. Clicking land warps you there. _Overlay draws
 ## your marker and the hover readout over the 3D view. Joins "map_screen" so the pause menu's
-## M key and tab open it.
+## M key and tab open it. WorldMapNodeLayer draws the Connections nodes; in
+## Dev mode the Node editor button (or F6) turns on placing and editing them.
 
 const OPEN_DIST := 700.0
 
@@ -12,6 +13,9 @@ var _is_open := false
 var _view: WorldMapView
 var _overlay: _Overlay
 var _status: Label
+var _nodes: WorldMapNodeLayer
+var _panel: NodeEditorPanel
+var _edit_btn: Button
 
 func _init(owner_world: CampaignWorld) -> void:
 	world_node = owner_world
@@ -43,6 +47,35 @@ func _ready() -> void:
 	for side in ["offset_top", "offset_bottom", "offset_left", "offset_right"]:
 		_overlay.set(side, _view.get(side))
 	add_child(_overlay)
+	_nodes = WorldMapNodeLayer.new()
+	_nodes.view = _view
+	_nodes.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["offset_top", "offset_bottom", "offset_left", "offset_right"]:
+		_nodes.set(side, _view.get(side))
+	add_child(_nodes)
+	_view.input_hook = _nodes.handle_input
+	_panel = NodeEditorPanel.new()
+	_panel.layer = _nodes
+	_panel.visible = false
+	_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_panel.offset_left = -420
+	_panel.offset_right = -32
+	_panel.offset_top = 92
+	_panel.offset_bottom = -52
+	_panel.save_requested.connect(save_nodes)
+	add_child(_panel)
+	_nodes.selection_changed.connect(func(_id: String) -> void: _panel.refresh(), CONNECT_DEFERRED)
+	_nodes.data_changed.connect(func() -> void: _panel.refresh(), CONNECT_DEFERRED)
+	_edit_btn = Button.new()
+	_edit_btn.text = "Node editor  (F6)"
+	_edit_btn.toggle_mode = true
+	_edit_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_edit_btn.offset_left = -260
+	_edit_btn.offset_right = -24
+	_edit_btn.offset_top = -40
+	_edit_btn.offset_bottom = -6
+	_edit_btn.toggled.connect(set_editing)
+	add_child(_edit_btn)
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 16)
 	_status.add_theme_color_override("font_color", AetherStyle.TEXT_DIM)
@@ -61,8 +94,16 @@ func open() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_view.build(world_node.world)
 	_view.look_at_pixel(world_node.player_pixel(), OPEN_DIST)
+	if _nodes.data == null:
+		_nodes.data = WorldNodes.load_file()
+		_panel.data = _nodes.data
+	_edit_btn.visible = Dev.enabled
+	if not Dev.enabled:
+		set_editing(false)
 
 func close() -> void:
+	if _nodes.editing and _nodes.data.dirty:
+		save_nodes()
 	_is_open = false
 	visible = false
 	get_tree().paused = false
@@ -74,6 +115,46 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
+		return
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.physical_keycode == KEY_F6 and Dev.enabled:
+		_edit_btn.button_pressed = not _nodes.editing
+	elif not _nodes.editing:
+		return
+	elif key.physical_keycode == KEY_DELETE:
+		_panel.delete_selected()
+	elif key.physical_keycode == KEY_Z and key.ctrl_pressed:
+		if _nodes.data.undo():
+			if _nodes.data.find(_nodes.selected) < 0:
+				_nodes.select("")
+			_panel.refresh()
+	elif key.physical_keycode == KEY_S and key.ctrl_pressed:
+		save_nodes()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+func editing() -> bool:
+	return _nodes.editing
+
+## Turns the Dev-mode node editor on or off. Turning it off saves.
+func set_editing(on: bool) -> void:
+	if not on and _nodes.editing and _nodes.data != null and _nodes.data.dirty:
+		save_nodes()
+	_nodes.editing = on
+	_panel.visible = on
+	_edit_btn.set_pressed_no_signal(on)
+	if not on:
+		_nodes.select("")
+	elif _panel.data != null:
+		_panel.refresh()
+
+func save_nodes() -> void:
+	var err := _nodes.data.save()
+	if err != OK:
+		push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldNodes.PATH, error_string(err)])
 
 func set_status(text: String) -> void:
 	_status.text = text
@@ -86,6 +167,9 @@ func view() -> WorldMapView:
 	return _view
 
 func _on_clicked(pixel: Vector2) -> void:
+	if _nodes.editing:
+		_nodes.select("")
+		return
 	var world := world_node.world
 	var wp := world.from_pixel(pixel)
 	if world.water_at(wp.x, wp.z) - world.ground_at(wp.x, wp.z) > CampaignWorld.WADE_DEPTH or _view.painted_water(pixel):
@@ -116,6 +200,8 @@ class _Overlay extends Control:
 		var world := screen.world_node.world
 		var px := v.pick(mouse) if Rect2(Vector2.ZERO, size).has_point(mouse) else Vector2.INF
 		var hint := "Wheel zoom  ·  drag / WASD pan  ·  right-drag turn  ·  Esc close"
+		if screen.editing():
+			hint = "Ctrl+click place  ·  Shift+click link  ·  Del delete  ·  Ctrl+Z undo  ·  Ctrl+S save  ·  " + hint
 		if px == Vector2.INF or px.y < 0.0 or px.y >= world.height:
 			screen.set_status(hint)
 		else:
@@ -126,7 +212,7 @@ class _Overlay extends Control:
 			var style := MapTileset.display_name_of(world.style_at(wp))
 			screen.set_status("%s   ·   %d m   ·   %s      %s" % [
 				"Deep water" if wet else (style if style != "" else "Land"), 0 if wet and g > 0.0 else roundi(g),
-				"can't warp here" if wet else "click to warp here", hint])
+				"" if screen.editing() else ("can't warp here" if wet else "click to warp here"), hint])
 		AetherStyle.corner_frame(self, Rect2(Vector2.ZERO, size), AetherStyle.GOLD_DIM, 0.08, 2.0)
 
 	func _arrow(at: Vector2, fwd: Vector2) -> void:

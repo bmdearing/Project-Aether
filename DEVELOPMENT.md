@@ -1542,12 +1542,38 @@ the Hub (`GameState.WORLD_SCENE`).
     commit 044ab0e) was undone because it replaced the land around the seam,
     including the land bridge between the west and the northeast. The blend
     leaves a visible line in some places (forest cover, mountain shading).
-  - **Overlay:** `_Overlay` draws your arrow over the 3D view. Connections
-    nodes, links and panels are planned on this screen (see
-    `documents/Overhaul_Connections_Crafting_Trading.md`, Part 9).
+  - **Overlay:** `_Overlay` draws your arrow over the 3D view.
+  - **Connections nodes** (2026-12-11): `levels/world/WorldNodes.gd` loads
+    and saves `data/world/nodes.json` (missing until the first save). The
+    user places every node by hand (no generated nodes). The design is in
+    `documents/Overhaul_Connections_Crafting_Trading.md`, Part 9.1.
+    - **Types:** Settlement (city, town or village), Holding (resource
+      sites, each flagged ore, stone, timber, fibre, herb, hide or aether,
+      with material-id yields), Outpost and Hunting Ground (an enemy faction
+      as its family). Every node also has a level, an owner, a region, notes
+      and flags (port, waypoint, hidden, caravan stop). Fields that don't
+      apply to a type are left out of the file.
+    - **Positions** are metres from the map's north-west corner, not
+      pixels, so a change of map resolution doesn't move them. Links are
+      `{a, b, sea}` and are drawn by hand.
+    - **Drawing:** `ui/world_map/WorldMapNodeLayer.gd` draws node icons
+      (diamond, circle, square, triangle, with a level badge and a blue port
+      dot) and links that follow the ground (sea links dashed blue).
+      Settlement names stay visible further out than the others.
+    - **Editor (Dev mode only):** the Node editor button or F6 shows the side
+      panel `ui/world_map/NodeEditorPanel.gd`. Ctrl+click on land places a
+      node of the chosen type. Click selects, and dragging moves. Shift+click
+      on a second node links or unlinks the pair; a link starts as sea if
+      most of the straight line is painted sea. Delete removes a node,
+      Ctrl+Z undoes (200 steps), and Ctrl+S saves. Closing the editor or the
+      map also saves. Clicks don't warp while the editor is on. The editor
+      gets mouse input first through `WorldMapView.input_hook`, and WASD
+      doesn't pan while a text field has focus.
 - **Tests:** `tests/world/test_world.tscn` (headless checks) and
-  `capture_world.tscn` / `capture_world_map.tscn` (windowed look checks, which
-  save PNGs to the folder given after `--`).
+  `capture_world.tscn` / `capture_world_map.tscn` / `capture_node_editor.tscn`
+  (windowed look checks, which save PNGs to the folder given after `--`; the
+  node editor one also checks links, undo, id renames and the save round
+  trip in user://, never the real nodes.json).
 
 ## Controls (current bindings)
 
