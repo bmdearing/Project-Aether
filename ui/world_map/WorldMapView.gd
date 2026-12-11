@@ -225,15 +225,68 @@ func _apply_camera() -> void:
 	if camera == null:
 		return
 	target.x = wrapf(target.x, -world.width * 0.5, world.width * 0.5)
-	target.z = clampf(target.z, -world.height * 0.5, world.height * 0.5)
+	# Keep everything on screen between the poles: zoom in if the view is taller
+	# than the map, otherwise slide the target until no edge shows past the ice.
+	var half := world.height * 0.5
+	target.z = clampf(target.z, -half, half)
+	_place()
+	var span := _footprint_z()
+	if span.y - span.x > half * 2.0:
+		var lo := MIN_DIST
+		var hi := dist
+		for i in 12:
+			dist = (lo + hi) * 0.5
+			_place()
+			span = _footprint_z()
+			if span.y - span.x <= half * 2.0:
+				lo = dist
+			else:
+				hi = dist
+		dist = lo
+	for i in 4:
+		_place()
+		var fz := _footprint_z()
+		var shift := 0.0
+		if fz.x < -half:
+			shift = -half - fz.x
+		elif fz.y > half:
+			shift = half - fz.y
+		if absf(shift) < 0.05:
+			break
+		target.z += shift
+	_place()
+	_sun.directional_shadow_max_distance = dist * 2.2
+	_env.fog_depth_begin = dist * 1.4
+	_env.fog_depth_end = dist * 5.0
+
+func _place() -> void:
 	target.y = _surface_units(to_pixel(target))
 	var p := pitch()
 	var back := Vector3(sin(yaw) * cos(p), sin(p), cos(yaw) * cos(p))
 	camera.position = target + back * dist
 	camera.look_at(target, Vector3.UP)
-	_sun.directional_shadow_max_distance = dist * 2.2
-	_env.fog_depth_begin = dist * 1.4
-	_env.fog_depth_end = dist * 5.0
+
+## North-south extent (min z, max z) of the ground the camera sees: screen-edge
+## rays hit against sea level, capped where a ray runs out toward the horizon.
+func _footprint_z() -> Vector2:
+	var vs := Vector2(_viewport.size)
+	var cap := dist * 6.0
+	var lo := INF
+	var hi := -INF
+	for k in 12:
+		var f := k / 12.0 * 4.0
+		var side := int(f)
+		var u := f - side
+		var pt: Vector2 = [Vector2(u, 0.0), Vector2(1.0, u), Vector2(1.0 - u, 1.0), Vector2(0.0, 1.0 - u)][side] * vs
+		var o := camera.project_ray_origin(pt)
+		var d := camera.project_ray_normal(pt)
+		var t := cap
+		if d.y < -0.0001:
+			t = minf(o.y / -d.y, cap)
+		var hit := o + d * t
+		lo = minf(lo, hit.z)
+		hi = maxf(hi, hit.z)
+	return Vector2(lo, hi)
 
 ## The map pixel under a point of this control, or Vector2.INF for none (sky).
 func pick(local: Vector2) -> Vector2:

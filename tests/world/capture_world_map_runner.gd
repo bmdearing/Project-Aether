@@ -43,6 +43,14 @@ func _run() -> void:
 	v.yaw = 0.0
 	v._apply_camera()
 	await _shot("map_5_wrap.png")
+	for c in [[Vector2(2000, 0), 1500.0, 0.0, -0.35, "map_6_north_shallow.png"], [Vector2(900, 2000), 4200.0, PI * 0.5, 0.0, "map_7_south_side.png"], [Vector2(2000, 1000), 4200.0, 0.0, 0.0, "map_8_max_out.png"]]:
+		v.look_at_pixel(c[0], c[1])
+		v.yaw = c[2]
+		v.tilt_bias = c[3]
+		v._apply_camera()
+		var fz := v._footprint_z()
+		print("%s  footprint z %.0f..%.0f  dist %.0f  %s" % [c[4], fz.x, fz.y, v.dist, "PASS" if fz.x >= -1000.5 and fz.y <= 1000.5 else "FAIL"])
+		await _shot(c[4])
 	var hit := v.pick(v.size * 0.5)
 	print("pick centre -> ", hit, "  target pixel ", v.to_pixel(v.target))
 	get_tree().quit()
