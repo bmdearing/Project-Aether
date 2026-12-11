@@ -1,12 +1,14 @@
 """Turns one generator run's fields.npz into the Campaign world's game data (data/world/).
 
     python export_game.py <seed folder with fields.npz and world_clean.png> [--out data/world]
+    python export_game.py --paint-secrets [--out data/world]
+        after tools/find_secret_islands.gd: paints the secret land in map.png over with sea
 
 Writes, all row-major, one value per map pixel, x east and y south:
     height.bin   ground height in metres (float16, deflate)
     water.bin    water surface in metres (float16, deflate); below ground where there is no water
     surface.bin  RGBA8 (deflate): ground layer index, snow 0-255, detail-noise strength 0-255, river 0-255
-    map.png      the clean map picture, half size, for the in-game world map
+    map.png      the clean map picture, full size (one picture pixel per map pixel), for the in-game world map
     world.json   sizes, scale, layers and the starting spot
 """
 import argparse, json, os, struct, zlib, sys
@@ -35,6 +37,83 @@ LAYERS = [
     ("beach", "coast_beach"), ("alpine", "snow_glacier_pass"), ("ice", "snow_glacier_pass"),
 ]
 LAYER_OF = {k: i for i, (k, _) in enumerate(LAYERS)}
+
+
+def write_map_picture(src, out):
+    """The world map's picture at full size, meeting itself at the east-west edge like the ground does."""
+    pic = read_png_rgb(src).astype(np.float64)
+    for ch in range(3):
+        pic[..., ch] = seam_blend(seam_blend(pic[..., ch], SEAM_BAND, 5), 12, 0)
+    write_png(os.path.join(out, "map.png"), np.clip(pic, 0, 255).astype(np.uint8))
+
+
+def painted_water(pic):
+    """The World Map's test for sea in the picture (WorldMapView.painted_water_rgb)."""
+    r, g, b = pic[..., 0], pic[..., 1], pic[..., 2]
+    return (b > r + 51) & (b > g + 13)
+
+
+SECRET_HALO = 48    # picture pixels around a secret island searched for its shallows and contour rings
+SECRET_TINT = 3     # colour difference from the open sea around it that still counts as island art
+
+
+def paint_secrets(out):
+    """Covers secret land in map.png with the sea around it, ring by ring inward: every
+    pixel of secret_mask.bin, and around each secret island everything the picture draws
+    for it (beach, shallows, contour rings), found as colour that differs from the open
+    sea at the edge of a box SECRET_HALO pixels wider than the island."""
+    pic = read_png_rgb(os.path.join(out, "map.png")).astype(np.float64)
+    H, W, _ = pic.shape
+    mask = np.frombuffer(zlib.decompress(open(os.path.join(out, "secret_mask.bin"), "rb").read()), np.uint8)
+    mask = mask.reshape(H, W) > 0
+    cover = mask & ~painted_water(pic)
+    islands = json.load(open(os.path.join(out, "secret_islands.json")))["islands"]
+    for isle in islands:
+        x0, y0, bw, bh = (int(v) for v in isle["bbox"])
+        ys = np.arange(max(y0 - SECRET_HALO, 0), min(y0 + bh + SECRET_HALO, H))
+        xs = np.arange(x0 - SECRET_HALO, x0 + bw + SECRET_HALO) % W
+        box = np.ix_(ys, xs)
+        region = pic[box]
+        edge = np.concatenate([region[0], region[-1], region[:, 0], region[:, -1]])
+        sea = np.median(edge, 0)
+        art = np.abs(region - sea).max(-1) > SECRET_TINT
+        for _ in range(4):  # reach past the faint outer edge of the glow
+            art = art | np.roll(art, 1, 0) | np.roll(art, -1, 0) | np.roll(art, 1, 1) | np.roll(art, -1, 1)
+        art[[0, -1], :] = False
+        art[:, [0, -1]] = False
+        cover[box] |= art
+    total = int(cover.sum())
+    # work in a band of rows around what needs covering, with wrap in x via np.roll
+    rows = np.nonzero(cover.any(1))[0]
+    if total == 0:
+        print("nothing to paint")
+        return
+    y_lo, y_hi = max(rows.min() - 2, 0), min(rows.max() + 3, H)
+    col = pic[y_lo:y_hi].copy()
+    todo = cover[y_lo:y_hi].copy()
+    known = ~todo & painted_water(col)
+    while todo.any():
+        acc = np.zeros_like(col)
+        n = np.zeros(todo.shape)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dy == 0 and dx == 0:
+                    continue
+                k = np.roll(np.roll(known, dy, 0), dx, 1)
+                acc += np.roll(np.roll(col, dy, 0), dx, 1) * k[..., None]
+                n += k
+        fill = todo & (n > 0)
+        if not fill.any():
+            break
+        col[fill] = acc[fill] / n[fill][:, None]
+        known |= fill
+        todo &= ~fill
+    walled = int(todo.sum())
+    if walled:
+        col[todo] = col[known & painted_water(col)].mean(0)
+    pic[y_lo:y_hi] = col
+    write_png(os.path.join(out, "map.png"), np.clip(np.round(pic), 0, 255).astype(np.uint8))
+    print(f"painted {total} secret pixels over with sea ({walled} walled in)")
 
 
 def blur(a, r):
@@ -116,9 +195,15 @@ def read_png_rgb(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("seed_dir")
+    ap.add_argument("seed_dir", nargs="?")
     ap.add_argument("--out", default=os.path.join(ROOT, "data", "world"))
+    ap.add_argument("--paint-secrets", action="store_true")
     a = ap.parse_args()
+    if a.paint_secrets:
+        paint_secrets(a.out)
+        return
+    if not a.seed_dir:
+        ap.error("seed_dir is needed unless --paint-secrets")
     f = np.load(os.path.join(a.seed_dir, "fields.npz"))
     relief, sea, depth = f["relief"].astype(np.float64), f["sea"], f["depth"].astype(np.float64)
     cls, keys = f["cls"], [str(k) for k in f["keys"]]
@@ -210,12 +295,7 @@ def main():
         "surface": write_bin(os.path.join(a.out, "surface.bin"), surface.astype(np.uint8)),
     }
     pic_path = os.path.join(a.seed_dir, "world_game.png")
-    pic = read_png_rgb(pic_path if os.path.exists(pic_path) else os.path.join(a.seed_dir, "world_clean.png"))
-    half = pic[: pic.shape[0] // 2 * 2, : pic.shape[1] // 2 * 2].reshape(pic.shape[0] // 2, 2, pic.shape[1] // 2, 2, 3).mean((1, 3))
-    # the picture meets itself at the east-west edge like the ground does
-    for ch in range(3):
-        half[..., ch] = seam_blend(seam_blend(half[..., ch], SEAM_BAND // 2, 5), 6, 0)
-    write_png(os.path.join(a.out, "map.png"), np.clip(half, 0, 255).astype(np.uint8))
+    write_map_picture(pic_path if os.path.exists(pic_path) else os.path.join(a.seed_dir, "world_clean.png"), a.out)
     meta = {
         "width": W, "height": H, "metres_per_pixel": METRES_PER_PIXEL,
         "bytes": sizes,
