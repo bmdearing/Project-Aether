@@ -693,7 +693,7 @@ and camp at a node alongside its owner. Detailed rules are still proposals:
 | Type | Purpose |
 |---|---|
 | Settlement | Hub with a size (city, town or village). Building slots, vendors, NPC experts, worker housing, storage yard, trade supply and demand. Holdings report to a settlement. |
-| Holding | Worker gathering node, flagged by the material group it produces (below). Its `yields` list names the exact materials. |
+| Holding | Worker gathering node with one or more resource sites, each flagged by the material group it produces (below). Each site's `yields` list names the exact materials. |
 | Outpost | Yields nothing. It continues the chain through empty country and lowers raid chance on nearby links and nodes. |
 | Hunting Ground | Placed over a monster family's area. See below. |
 
@@ -748,8 +748,30 @@ pixels and links drawn by hand.
 foot before you can invest in it. After that you can manage it from the
 World Map anywhere.
 
-**Open:** what a node's level means, and whether a node needs anything built
-in the world.
+**Ruled (2026-12-11): level is size, and gathering needs a built structure.**
+
+- **Settlement:** its level is how many structures (buildings) you can buy
+  there.
+- **Holding:** a Holding can offer several resource sites, for example
+  timber, a quarry spot and a mine. Its level is how many of them you can
+  work at once. You build a structure on a site before it gathers anything,
+  and you choose which site to work first.
+
+**[proposal N7] Details:**
+
+- Holding sites are authored per node: a list of sites, each with a flag and
+  yields. The flags table (N2) now applies to sites, not whole Holdings.
+- Investing Accord gives access to the node and adds it to the chain. A
+  structure costs coin and materials (a lumber camp costs stone, a mine
+  costs timber and iron), so the first one bootstraps the next. Raising a
+  level costs Accord.
+- Each structure takes workers, and its size sets how many.
+- Switching sites: tearing a structure down refunds part of its materials,
+  which frees the slot for another site.
+- Built structures appear in the open world at the node (camp, quarry cut,
+  mine head), so the land shows what you own.
+- Outposts and Hunting Grounds: level could mean raid cover radius and drop
+  bonus, or they could have no levels. Still open.
 
 **Ruled (2026-12-11): sea routes and sea ports are definitely in.**
 
