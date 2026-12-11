@@ -19,7 +19,7 @@ var _is_open := false
 var _inputs: Array[BenchSlot] = []
 var _outputs: Array[BenchSlot] = []
 var _title: Label
-var _gold: Label
+var _gold: CoinLabel
 var _notice: Label
 var _hint: Label
 var _bench: HBoxContainer
@@ -206,7 +206,7 @@ func _stow(content: Resource) -> void:
 
 func _refresh() -> void:
 	_inventory_view.refresh()
-	_gold.text = "Your coin: %s" % Coin.format(GameState.coin)
+	_gold.set_amount("Your coin:", GameState.coin)
 	var error := craft_error()
 	_craft_button.text = "%s (%d Gold)" % ["Split" if mode == Mode.SPLIT else "Recombine", cost()]
 	_craft_button.disabled = error != ""
@@ -232,8 +232,8 @@ func _build() -> void:
 	_title.add_theme_font_override("font", AetherStyle.title())
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_title)
-	_gold = _label("", 16, AetherStyle.GOLD)
-	_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gold = CoinLabel.new()
+	_gold.align = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_gold)
 	_notice = _label("", 14, AetherStyle.TEXT_DIM)
 	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

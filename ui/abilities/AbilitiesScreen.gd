@@ -34,6 +34,7 @@ var _spell_header: Control
 var _empty_label: Label
 var _page_slots: Array[ItemSlotButton] = []
 var _currency_label: Label
+var _coin_label: CoinLabel
 var _status: Label
 
 var _web_page: VBoxContainer
@@ -172,6 +173,11 @@ func _build() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(spacer)
 	side.add_child(AetherStyle.section_header("Purse"))
+	_coin_label = CoinLabel.new()
+	_coin_label.font = AetherStyle.numbers()
+	_coin_label.font_size = 20
+	_coin_label.color = AetherStyle.GOLD_BRIGHT
+	side.add_child(_coin_label)
 	_currency_label = Label.new()
 	_currency_label.add_theme_font_override("font", AetherStyle.numbers())
 	_currency_label.add_theme_font_size_override("font_size", 20)
@@ -399,7 +405,8 @@ func _update_slot_hint() -> void:
 		_slot_hint.text = ("Click a slot to put %s there, or drag its icon. Click it again to take it out." % _web_ability.display_name) if _web_ability else "Drag spells onto the slots, or drag slots onto each other to swap. Click a slot to empty it."
 
 func _refresh_currency() -> void:
-	_currency_label.text = "Coin: %s    %s: %d%s" % [Coin.format(GameState.coin), CurrencyText.name_of(Ability.AETHER_CURRENCY), _aether_available(), " (with stash)" if _in_hub() else ""]
+	_coin_label.set_amount("", GameState.coin)
+	_currency_label.text = "%s: %d%s" % [CurrencyText.name_of(Ability.AETHER_CURRENCY), _aether_available(), " (with stash)" if _in_hub() else ""]
 
 ## ---- Spell page (skill web) -----------------------------------------------
 

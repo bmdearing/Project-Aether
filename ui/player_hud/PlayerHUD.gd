@@ -671,7 +671,7 @@ class WeaponPlate extends Control:
 		AetherStyle.text(self, serif, Vector2(14, 28), weapon_name, 17, name_color, HORIZONTAL_ALIGNMENT_LEFT, text_width)
 		AetherStyle.text(self, serif, Vector2(14, 47), weapon_type, 13, AetherStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT, text_width)
 		AetherStyle.text(self, numbers, Vector2(14, size.y - 10.0), set_text, 13, AetherStyle.GOLD_DIM)
-		AetherStyle.text(self, numbers, Vector2(14, size.y - 10.0), Coin.format(coin), 13, AetherStyle.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 28.0)
+		Coin.draw(self, numbers, Vector2(14, size.y - 10.0), coin, 13, AetherStyle.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 28.0)
 
 	static func _thousands(n: int) -> String:
 		var s := str(absi(n))

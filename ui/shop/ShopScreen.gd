@@ -11,6 +11,7 @@ class_name ShopScreen
 
 @onready var title_label: Label = $CenterContainer/VBox/TitleLabel
 @onready var gold_label: Label = $CenterContainer/VBox/GoldLabel
+var _coin: CoinLabel
 @onready var list: VBoxContainer = $CenterContainer/VBox/Scroll/List
 @onready var action_button: Button = $CenterContainer/VBox/ActionButton
 @onready var close_button: Button = $CenterContainer/VBox/CloseButton
@@ -178,7 +179,12 @@ func _on_buy_pressed(entry: Dictionary, buy_button: Button, cost_label: Label) -
 		buy_button.text = "Bought" if cost > 0 else "Taken"
 
 func _refresh_gold_label() -> void:
-	gold_label.text = "Your coin: %s" % Coin.format(GameState.coin)
+	if _coin == null:
+		_coin = CoinLabel.new()
+		_coin.align = HORIZONTAL_ALIGNMENT_CENTER
+		gold_label.add_sibling(_coin)
+		gold_label.hide()
+	_coin.set_amount("Your coin:", GameState.coin)
 
 func _build_action(action: Dictionary) -> void:
 	if action_button.pressed.is_connected(_on_action_pressed):

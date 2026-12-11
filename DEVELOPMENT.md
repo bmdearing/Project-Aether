@@ -1701,6 +1701,12 @@ files, so hand edits in Aseprite survive; `stage=draw` regenerates them from
 the scripts and overwrites those edits. `sheet=<png>` writes a contact sheet.
 Run `Godot --headless --path . --import` after adding PNGs.
 
+The coin icons are a second set: `--script-param set=coins` builds
+`tools/aseprite/coins/{gold,silver,copper}.lua` (each calls `K.coin`) into
+`assets/icons/coins/`. Their imports have mipmaps on, since they draw at text
+size. `Coin.draw()` puts an amount with its coins on any canvas (the HUD weapon
+plate); `CoinLabel` is the Control for menus (shops, Slate bench, Purse).
+
 ## Exporting
 
 `export_presets.cfg` (gitignored — machine-local, not committed) has two

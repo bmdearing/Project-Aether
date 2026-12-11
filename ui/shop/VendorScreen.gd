@@ -23,7 +23,7 @@ const INFINITE_BULK := 10
 var config: Dictionary = {}
 var _is_open := false
 var _title: Label
-var _gold: Label
+var _gold: CoinLabel
 var _notice: Label
 var _hint: Label
 var _stock_label: Label
@@ -184,8 +184,8 @@ func _build() -> void:
 	_title.add_theme_font_override("font", AetherStyle.title())
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_title)
-	_gold = _label("", 16, AetherStyle.GOLD)
-	_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gold = CoinLabel.new()
+	_gold.align = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_gold)
 	_notice = _label("", 14, AetherStyle.GOLD)
 	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -262,7 +262,7 @@ func _build_action() -> void:
 		_refresh_gold())
 
 func _refresh_gold() -> void:
-	_gold.text = "Your coin: %s" % Coin.format(GameState.coin)
+	_gold.set_amount("Your coin:", GameState.coin)
 
 func _set_hint(text: String) -> void:
 	_hint.text = text

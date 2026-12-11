@@ -42,6 +42,9 @@ K.RAMPS = {
   blink     = { "#0e1a2e", "#1d3557", "#2f5f8f", "#4f93c9", "#8cc6ff", "#d6eeff", "#ffffff" },
   warcry    = { "#2a140a", "#55260f", "#8f3f17", "#d06a25", "#f2994a", "#ffd08a", "#fff1d6" },
   gold      = { "#2e1f0a", "#5e3f12", "#9c6b1e", "#d19a34", "#eec66a", "#fff0b0", "#ffffff" },
+  coin_gold = { "#3a2204", "#6e4306", "#b07408", "#e6a812", "#ffd23a", "#fff08a", "#ffffff" },
+  silver    = { "#15171d", "#30343f", "#565c6b", "#8a91a0", "#bcc2cd", "#e6e9ef", "#ffffff" },
+  copper    = { "#1f0d08", "#4a1f12", "#7f3a1d", "#b5612e", "#d98c4f", "#f2bf8a", "#fff0dc" },
   wood      = { "#1f130b", "#3d2615", "#64401f", "#8c5d2e", "#b07d45" },
   leather   = { "#1c120c", "#3a2416", "#5c3a22", "#7d5232" },
   night     = { "#0a0a12", "#151528", "#22223d", "#33335a" },
@@ -536,6 +539,25 @@ function K.export(src, dst, scale)
   big:saveAs(dst)
   spr:close()
   return flat
+end
+
+-- Coin seen face-on with a milled edge showing below: raised rim, recessed
+-- field, and `emblem` (a shape) struck raised in the middle. No backdrop.
+function K.coin(L, ramp, emblem)
+  local cx, cy, r = 16, 15, 13
+  local field = K.disc(cx, cy, r - 2.6)
+  L.art:fill(K.disc(cx, cy + 1.6, r), function(x, y, ix) return ix % 2 == 0 and ramp[2] or ramp[3] end)
+  L.art:fill(K.disc(cx, cy, r), K.linear(cx - 9, cy - 9, cx + 9, cy + 9, { ramp[6], ramp[5], ramp[4], ramp[3] }, false))
+  L.art:fill(field, K.linear(cx - 8, cy - 8, cx + 8, cy + 8, { ramp[3], ramp[4], ramp[4], ramp[5] }, false))
+  L.art:rim(field, ramp[2], -1, -1)
+  L.art:rim(field, ramp[6], 1, 1)
+  if emblem then
+    L.art:fill(emblem, K.linear(cx - 6, cy - 6, cx + 6, cy + 6, { ramp[7], ramp[6], ramp[5] }, false))
+    L.art:rim(emblem, ramp[2], 1, 1)
+    L.art:rim(emblem, ramp[7], -1, -1)
+  end
+  L.outline_colour = ramp[1]
+  L.fx:sparkle(8.5, 7.5, 1, ramp[7], ramp[6])
 end
 
 return K

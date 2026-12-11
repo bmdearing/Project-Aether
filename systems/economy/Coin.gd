@@ -43,3 +43,45 @@ static func _thousands(n: int) -> String:
 		out = "," + s.substr(s.length() - 3) + out
 		s = s.substr(0, s.length() - 3)
 	return s + out
+
+const ICONS: Array[Texture2D] = [
+	preload("res://assets/icons/coins/gold.png"),
+	preload("res://assets/icons/coins/silver.png"),
+	preload("res://assets/icons/coins/copper.png"),
+]
+
+## [amount, icon index] for each denomination `format` would show.
+static func _pieces(copper: int) -> Array:
+	var parts := split(copper)
+	var out := []
+	for i in 3:
+		if parts[i] > 0 or (i == 2 and out.is_empty()):
+			out.append([_thousands(parts[i]) if i == 0 else str(parts[i]), i])
+	return out
+
+static func _icon_size(size_px: int) -> float:
+	return roundf(size_px * 1.15)
+
+## Width of `draw` for this amount.
+static func width(font: Font, copper: int, size_px: int) -> float:
+	var w := 0.0
+	var pieces := _pieces(copper)
+	for p in pieces:
+		w += font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x + 2.0 + _icon_size(size_px)
+	return w + (pieces.size() - 1) * roundf(size_px * 0.5)
+
+## Draws "12 (gold) 4 (silver) 50 (copper)" with the coin icons, text baseline
+## at `pos.y`. `align` places it within `box_width` starting at `pos.x`.
+static func draw(ci: CanvasItem, font: Font, pos: Vector2, copper: int, size_px: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, box_width := 0.0) -> void:
+	var x := pos.x
+	if align == HORIZONTAL_ALIGNMENT_RIGHT:
+		x += box_width - width(font, copper, size_px)
+	elif align == HORIZONTAL_ALIGNMENT_CENTER:
+		x += (box_width - width(font, copper, size_px)) * 0.5
+	var icon := _icon_size(size_px)
+	var top := pos.y - size_px * 0.36 - icon * 0.5
+	for p in _pieces(copper):
+		AetherStyle.text(ci, font, Vector2(x, pos.y), p[0], size_px, color)
+		x += font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x + 2.0
+		ci.draw_texture_rect(ICONS[p[1]], Rect2(roundf(x), roundf(top), icon, icon), false)
+		x += icon + roundf(size_px * 0.5)
