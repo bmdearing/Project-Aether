@@ -66,7 +66,9 @@ func _ready() -> void:
 	_panel = NodeEditorPanel.new()
 	_panel.layer = _nodes
 	_panel.region_layer = _regions
-	_panel.mode_changed.connect(set_region_mode)
+	_panel.mode_changed.connect(set_mode)
+	_regions.node_layer = _nodes
+	_regions.territory_changed.connect(func() -> void: _panel.update_legend())
 	_panel.visible = false
 	_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_panel.offset_left = -420
@@ -164,7 +166,7 @@ func set_editing(on: bool) -> void:
 	if not on and _nodes.editing and _nodes.data != null and (_nodes.data.dirty or _regions.data.dirty):
 		save_nodes()
 	if not on:
-		set_region_mode(false)
+		set_mode("nodes")
 	_nodes.editing = on
 	_panel.visible = on
 	_edit_btn.set_pressed_no_signal(on)
@@ -173,15 +175,21 @@ func set_editing(on: bool) -> void:
 	elif _panel.data != null:
 		_panel.refresh()
 
-## The editor's Regions mode (painting) or Nodes mode.
-func set_region_mode(on: bool) -> void:
+## The editor's mode: "nodes", "regions" (painting) or "factions" (territory
+## view, nodes still editable).
+func set_mode(mode: String) -> void:
 	if _regions.data == null:
 		return
-	_regions.set_active(on)
-	if on:
+	_regions.nodes = _nodes.data
+	_regions.set_active(mode == "regions")
+	_regions.set_factions(mode == "factions")
+	if mode == "regions":
 		_nodes.select("")
 	if _panel.data != null:
 		_panel.refresh()
+
+func set_region_mode(on: bool) -> void:
+	set_mode("regions" if on else "nodes")
 
 ## Saves nodes and regions. Each node takes the id of the region painted under it.
 func save_nodes() -> void:

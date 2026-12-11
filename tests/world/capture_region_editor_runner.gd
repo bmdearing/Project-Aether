@@ -84,6 +84,39 @@ func _run() -> void:
 	await _shot("region_editor_1.png")
 	v.look_at_pixel(centre, 2600.0)
 	await _shot("region_editor_2_far.png")
+	# Faction territory from node owners.
+	var nd := screen._nodes.data
+	var mpp := v.world.mpp
+	var city := nd.add_node("settlement", centre, mpp)
+	city.size = "city"
+	city.level = 4
+	city.owner = "freeholds"
+	var post := nd.add_node("outpost", centre + Vector2(260, 20), mpp)
+	post.level = 6
+	post.owner = "karvis_legion"
+	var hold := nd.add_node("holding", centre + Vector2(140, -40), mpp)
+	hold.owner = "directorate"
+	screen.set_mode("factions")
+	for i in 30:
+		await get_tree().process_frame
+	var fc := rl.faction_counts
+	var fi := WorldNodes.OWNERS.find("freeholds")
+	var ki := WorldNodes.OWNERS.find("karvis_legion")
+	_check(fc.size() == WorldNodes.OWNERS.size() and fc[fi] > fc[ki] and fc[ki] > 0, "territory: city holds more than the outpost")
+	_check(fc[WorldNodes.OWNERS.find("directorate")] > 0, "holding inside the city's reach keeps its core")
+	var t1 := Time.get_ticks_msec()
+	var cells := FactionTerritory.compute(nd, ceili(v.world.width / 8.0), ceili(v.world.height / 8.0), mpp, PackedByteArray())
+	print("territory compute %d ms" % (Time.get_ticks_msec() - t1))
+	_check(cells[int(centre.y / 8) * ceili(v.world.width / 8.0) + int(centre.x / 8)] == fi, "city's own cell is its faction's")
+	city.owner = "synod"
+	for i in 30:
+		await get_tree().process_frame
+	_check(rl.faction_counts[WorldNodes.OWNERS.find("synod")] > 0 and rl.faction_counts[fi] == 0, "owner change updates territory")
+	city.owner = "freeholds"
+	for i in 20:
+		await get_tree().process_frame
+	v.look_at_pixel(centre + Vector2(120, 0), 1300.0)
+	await _shot("faction_view.png")
 	data.dirty = false
 	screen._nodes.data.dirty = false
 	get_tree().quit()

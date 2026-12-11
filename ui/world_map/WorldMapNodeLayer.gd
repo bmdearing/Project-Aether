@@ -41,6 +41,10 @@ func _process(_delta: float) -> void:
 	if is_visible_in_tree():
 		queue_redraw()
 
+## A node is being dragged right now.
+func dragging() -> bool:
+	return _drag_id != "" and _drag_started
+
 func select(id: String) -> void:
 	if id == selected:
 		return

@@ -7,9 +7,12 @@ extends Control
 ##   Ctrl+click fills the joined land (or water) of one region,
 ##   Alt+click picks the region under the cursor as the brush.
 ## Wheel zoom, right-drag turn and WASD pan still move the map.
+## The Factions view (`factions`) instead tints faction territory worked out
+## from node owners (FactionTerritory), redone whenever the nodes change.
 
 signal data_changed
 signal brush_changed
+signal territory_changed
 
 const TINT := 0.45
 const MIN_KM := 0.5
@@ -21,6 +24,13 @@ var active := false
 ## Region index the brush paints (0 erases).
 var brush := 0
 var brush_km := 4.0
+## Show faction territory instead of regions (no painting).
+var factions := false
+## Read for the Factions view.
+var nodes: WorldNodes
+var node_layer: WorldMapNodeLayer
+## Faction territory cells held, by WorldNodes.OWNERS index.
+var faction_counts := PackedInt32Array()
 
 var _mask_tex: ImageTexture
 var _pal_tex: ImageTexture
@@ -28,13 +38,49 @@ var _centres := {}
 var _stroke := false
 var _stroke_index := 0
 var _last_px := Vector2.INF
+var _fac_tex: ImageTexture
+var _fac_pal: ImageTexture
+var _fac_sig := "-"
+var _fac_wait := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if is_visible_in_tree() and active:
 		queue_redraw()
+	if is_visible_in_tree() and factions and nodes != null:
+		_fac_wait -= delta
+		# Not mid-drag: a node being moved updates the territory when dropped.
+		if _fac_wait <= 0.0 and (node_layer == null or not node_layer.dragging()):
+			_fac_wait = 0.25
+			var sig := FactionTerritory.signature(nodes)
+			if sig != _fac_sig:
+				_fac_sig = sig
+				_upload_factions()
+
+## Shows or hides faction territory.
+func set_factions(on: bool) -> void:
+	factions = on
+	_fac_sig = "-"
+	_fac_wait = 0.0
+	sync()
+
+## Works out the territory now and puts it on the map.
+func _upload_factions() -> void:
+	var fw := ceili(view.world.width / float(FactionTerritory.CELL))
+	var fh := ceili(view.world.height / float(FactionTerritory.CELL))
+	var cells := FactionTerritory.compute(nodes, fw, fh, view.world.mpp, view.wet_cells(FactionTerritory.CELL, fw, fh))
+	faction_counts = FactionTerritory.counts(cells)
+	var img := Image.create_from_data(fw, fh, false, Image.FORMAT_R8, cells)
+	if _fac_tex == null:
+		_fac_tex = ImageTexture.create_from_image(img)
+		_fac_pal = ImageTexture.create_from_image(FactionTerritory.palette_image())
+	else:
+		_fac_tex.update(img)
+	if factions:
+		view.set_regions(_fac_tex, _fac_pal, TINT)
+	territory_changed.emit()
 
 ## Shows or hides the tint and the painting tools.
 func set_active(on: bool) -> void:
@@ -46,6 +92,10 @@ func set_active(on: bool) -> void:
 ## write each region's name.
 func sync(centres := false) -> void:
 	if view == null or data == null:
+		return
+	if factions:
+		if _fac_tex != null:
+			view.set_regions(_fac_tex, _fac_pal, TINT)
 		return
 	var img := data.image()
 	if _mask_tex == null or _mask_tex.get_width() != img.get_width():

@@ -1589,13 +1589,28 @@ the Hub (`GameState.WORLD_SCENE`).
       region name everywhere, in play too.
     - **Nodes** take the id of the region painted under them on save; the
       node panel shows that region read-only.
+  - **Faction territory** (2026-12-11): `levels/world/FactionTerritory.gd`
+    works it out from node owners; nothing is stored. Each owned node
+    spreads influence over a disc that fades to its edge: a settlement
+    reaches 4/7/11 km (village/town/city) +0.5 km per level, with weight
+    1/2/3 +0.25 per level. An outpost reaches 3 km +0.6 per level (weight 1),
+    a holding 2 km +0.2 per level (0.6), and a hunting ground 2 km (0.4).
+    Every node also keeps a 1.5 km core, so a foreign node shows as an
+    enclave. A 256 m land cell goes to the faction with the most influence;
+    sea stays unowned. These numbers are unconfirmed.
+    - **View:** the Map editor's Factions tab tints territory
+      (`WorldNodes.OWNER_COLORS`) through the same shader uniforms as
+      regions. Its legend lists nodes and km² per faction. Nodes stay
+      editable in this tab, and the territory is redone a moment after any
+      owner, level, size or position change (not mid-drag).
 - **Tests:** `tests/world/test_world.tscn` (headless checks) and
   `capture_world.tscn` / `capture_world_map.tscn` / `capture_node_editor.tscn` /
   `capture_region_editor.tscn`
   (windowed look checks, which save PNGs to the folder given after `--`; the
   node editor one also checks links, undo, id renames and the save round
   trip in user://, never the real nodes.json; the region one checks paint,
-  sea fill, undo and the region save round trip the same way).
+  sea fill, undo and the region save round trip the same way, plus faction
+  territory, enclave cores and owner changes).
 
 ## Controls (current bindings)
 

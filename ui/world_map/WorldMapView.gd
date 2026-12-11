@@ -49,8 +49,8 @@ var _pic: Image
 ## 255 on secret land and the ponds on it (L8, one byte per map pixel), or null.
 var _secret: Image
 var _terrain_mat: ShaderMaterial
-## One byte per region mask cell, 1 where the painted map shows water.
-var _wet_cells := PackedByteArray()
+## Per cell size: one byte per cell, 1 where the painted map shows water.
+var _wet_cells := {}
 var _drag_button := MOUSE_BUTTON_NONE
 var _drag_moved := 0.0
 ## Optional func(event) -> bool that sees mouse input first; true means it
@@ -283,16 +283,19 @@ func set_regions(mask: Texture2D, palette: Texture2D, tint: float) -> void:
 	_terrain_mat.set_shader_parameter("region_palette", palette)
 	_terrain_mat.set_shader_parameter("region_tint", tint)
 
-## painted_water() per region mask cell (sampled at each cell's middle), for
-## region fills. Built once.
+## painted_water() per `cell` x `cell` block (sampled at its middle), for
+## region fills and faction territory. Built once per cell size.
 func wet_cells(cell: int, cw: int, ch: int) -> PackedByteArray:
-	if _wet_cells.size() == cw * ch:
-		return _wet_cells
-	_wet_cells.resize(cw * ch)
+	var have: PackedByteArray = _wet_cells.get(cell, PackedByteArray())
+	if have.size() == cw * ch:
+		return have
+	var out := PackedByteArray()
+	out.resize(cw * ch)
 	for y in ch:
 		for x in cw:
-			_wet_cells[y * cw + x] = 1 if painted_water(Vector2((x + 0.5) * cell, (y + 0.5) * cell)) else 0
-	return _wet_cells
+			out[y * cw + x] = 1 if painted_water(Vector2((x + 0.5) * cell, (y + 0.5) * cell)) else 0
+	_wet_cells[cell] = out
+	return out
 
 ## Tilt from straight ahead: shallow up close, steeper zoomed out.
 func pitch() -> float:

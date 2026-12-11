@@ -29,6 +29,9 @@ const FLAG_NAMES := {"port": "Port", "waypoint": "Waypoint", "hidden": "Hidden",
 const OWNERS: Array[String] = ["", "freeholds", "directorate", "synod", "karvis_legion", "new_dawn", "unchartered"]
 const OWNER_NAMES := {"": "Unowned", "freeholds": "The Freeholds", "directorate": "Sovereign Directorate",
 	"synod": "Aetheric Synod", "karvis_legion": "Karvis Legion", "new_dawn": "New Dawn", "unchartered": "Unchartered (bandits)"}
+## Territory colours on the World Map's Factions view.
+const OWNER_COLORS := {"freeholds": Color("#5fae4e"), "directorate": Color("#4a78c8"), "synod": Color("#9a62d6"),
+	"karvis_legion": Color("#c8403a"), "new_dawn": Color("#e0a030"), "unchartered": Color("#8a6a48")}
 const MAX_LEVEL := 10
 
 var nodes: Array[Dictionary] = []

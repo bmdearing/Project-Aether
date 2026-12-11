@@ -3,11 +3,13 @@ extends PanelContainer
 ## The World Map editor's side panel (Dev mode), in two modes:
 ##   Nodes: the type the next Ctrl+click places, and every field of the selected node.
 ##   Regions: the brush, and the region list (name, colour, add, remove).
+##   Factions: territory worked out from node owners, with a legend; nodes
+##   stay editable so owner and level changes show at once.
 ## Edits write straight into WorldNodes / WorldRegions; WorldMapScreen saves
 ## on Ctrl+S, the Save button, or when the map or editor closes.
 
 signal save_requested
-signal mode_changed(regions: bool)
+signal mode_changed(mode: String)
 
 var layer: WorldMapNodeLayer
 var data: WorldNodes
@@ -16,6 +18,8 @@ var regions: WorldRegions
 
 var _box: VBoxContainer
 var _status: Label
+## Legend rows of the Factions view, by owner: [label]
+var _legend := {}
 ## The next text edit saves an undo point first (once per field focus).
 var _armed := false
 
@@ -37,14 +41,13 @@ func refresh() -> void:
 	_armed = false
 	_box.add_child(AetherStyle.section_header("Map editor"))
 	var modes := HBoxContainer.new()
-	for m in [["Nodes", false], ["Regions", true]]:
+	for m: String in ["nodes", "regions", "factions"]:
 		var b := Button.new()
-		b.text = m[0]
+		b.text = m.capitalize()
 		b.toggle_mode = true
-		b.button_pressed = region_layer.active == m[1]
+		b.button_pressed = mode() == m
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var to_regions: bool = m[1]
-		b.pressed.connect(func() -> void: mode_changed.emit(to_regions))
+		b.pressed.connect(func() -> void: mode_changed.emit(m))
 		modes.add_child(b)
 	_box.add_child(modes)
 	_status = Label.new()
@@ -56,9 +59,12 @@ func refresh() -> void:
 	save.text = "Save  (Ctrl+S)"
 	save.pressed.connect(func() -> void: save_requested.emit())
 	_box.add_child(save)
+	_legend.clear()
 	if region_layer.active:
 		_region_fields()
 		return
+	if region_layer.factions:
+		_faction_legend()
 	var place := _option(WorldNodes.TYPES, WorldNodes.TYPE_NAMES, layer.new_type, func(v: String) -> void: layer.new_type = v)
 	_row("Ctrl+click places", place)
 	_hint("Click a node to select it, drag to move it. Shift+click another node to link or unlink it. Delete removes, Ctrl+Z undoes.")
@@ -68,6 +74,9 @@ func refresh() -> void:
 		return
 	_box.add_child(AetherStyle.section_divider())
 	_node_fields(n)
+
+func mode() -> String:
+	return "regions" if region_layer.active else ("factions" if region_layer.factions else "nodes")
 
 func _update_status() -> void:
 	if _status != null:
@@ -245,6 +254,42 @@ func delete_selected() -> void:
 	data.remove_node(layer.selected)
 	layer.select("")
 	refresh.call_deferred()
+
+# --- Factions --------------------------------------------------------------
+
+func _faction_legend() -> void:
+	_hint("Territory comes from who owns each node: settlements reach furthest (by size, more with level), outposts by level, holdings a little. Sea stays unowned. Change owners here and it updates.")
+	for i in range(1, WorldNodes.OWNERS.size()):
+		var o := WorldNodes.OWNERS[i]
+		var row := HBoxContainer.new()
+		var sw := ColorRect.new()
+		sw.color = WorldNodes.OWNER_COLORS.get(o, Color.WHITE)
+		sw.custom_minimum_size = Vector2(22, 22)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(sw)
+		var l := Label.new()
+		l.add_theme_font_size_override("font_size", 15)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		_box.add_child(row)
+		_legend[o] = l
+	update_legend()
+	_box.add_child(AetherStyle.section_divider())
+
+## Fills the legend's node counts and land held (FactionTerritory cells).
+func update_legend() -> void:
+	if _legend.is_empty():
+		return
+	var cell_km := FactionTerritory.CELL * layer.view.world.mpp / 1000.0
+	for i in range(1, WorldNodes.OWNERS.size()):
+		var o := WorldNodes.OWNERS[i]
+		var n := 0
+		for node in data.nodes:
+			if node.owner == o:
+				n += 1
+		var held := region_layer.faction_counts[i] if region_layer.faction_counts.size() > i else 0
+		(_legend[o] as Label).text = "%s   ·   %d node%s   ·   %s km²" % [WorldNodes.OWNER_NAMES[o], n, "" if n == 1 else "s",
+			String.num_int64(roundi(held * cell_km * cell_km))]
 
 # --- Regions ---------------------------------------------------------------
 
