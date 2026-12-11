@@ -34,3 +34,21 @@ float map_noise(vec2 p) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(map_hash(i), map_hash(i + vec2(1.0, 0.0)), f.x), mix(map_hash(i + vec2(0.0, 1.0)), map_hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+
+// Secret land and the ponds on secret islands (tools/find_secret_islands.gd).
+uniform sampler2D map_secret : filter_nearest, repeat_enable;
+
+bool map_secret_at(vec2 px) {
+	return textureLod(map_secret, px / map_px, 0.0).r > 0.5;
+}
+
+// The painted map read raw (no sRGB conversion), for map_painted_water().
+uniform sampler2D map_paint : filter_nearest, repeat_enable;
+
+// True where the painted map shows water. Secret land (dry in the height data,
+// painted as sea) reads as water: no trees, no relief. Same test as
+// WorldMapView.painted_water_rgb().
+bool map_painted_water(vec2 px) {
+	vec3 c = textureLod(map_paint, px / map_px, 0.0).rgb;
+	return c.b > c.r + 0.2 && c.b > c.g + 0.051;
+}

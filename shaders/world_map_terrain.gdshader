@@ -14,6 +14,11 @@ void vertex() {
 	v_px = UV * map_px;
 	float g = map_ground_m(v_px);
 	float w = map_water_m(v_px);
+	// Secret land (and any pond on it) sits under the painted sea, at sea level.
+	if (map_secret_at(v_px)) {
+		w = 0.0;
+		g = -2.0;
+	}
 	v_depth = w - g;
 	VERTEX.y = map_units(max(g, w));
 }

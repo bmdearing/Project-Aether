@@ -88,7 +88,7 @@ func view() -> WorldMapView:
 func _on_clicked(pixel: Vector2) -> void:
 	var world := world_node.world
 	var wp := world.from_pixel(pixel)
-	if world.water_at(wp.x, wp.z) - world.ground_at(wp.x, wp.z) > CampaignWorld.WADE_DEPTH:
+	if world.water_at(wp.x, wp.z) - world.ground_at(wp.x, wp.z) > CampaignWorld.WADE_DEPTH or _view.painted_water(pixel):
 		return
 	warp(pixel)
 
@@ -121,10 +121,11 @@ class _Overlay extends Control:
 		else:
 			var wp := world.from_pixel(px)
 			var g := world.ground_at(wp.x, wp.z)
-			var wet := world.water_at(wp.x, wp.z) - g > CampaignWorld.WADE_DEPTH
+			# Secret land reads as sea here, like the painted map.
+			var wet := world.water_at(wp.x, wp.z) - g > CampaignWorld.WADE_DEPTH or v.painted_water(px)
 			var style := MapTileset.display_name_of(world.style_at(wp))
 			screen.set_status("%s   ·   %d m   ·   %s      %s" % [
-				"Deep water" if wet else (style if style != "" else "Land"), roundi(g),
+				"Deep water" if wet else (style if style != "" else "Land"), 0 if wet and g > 0.0 else roundi(g),
 				"can't warp here" if wet else "click to warp here", hint])
 		AetherStyle.corner_frame(self, Rect2(Vector2.ZERO, size), AetherStyle.GOLD_DIM, 0.08, 2.0)
 

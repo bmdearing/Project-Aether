@@ -1506,6 +1506,19 @@ the Hub (`GameState.WORLD_SCENE`).
   - **Picking:** `WorldMapView.pick()` ray-marches the coarse heights
     (`WorldData.coarse_ground_px` / `coarse_water_px`), which feed the hover
     readout and click-to-warp.
+  - **Poles:** the camera never sees past the north or south ice. Zooming
+    out stops once the view is as tall as the map, and near a pole the
+    target slides back toward the middle.
+  - **Secret land:** a few patches the height data has as dry land are
+    painted as sea on `map.png`. The user kept them on purpose (2026-12-10)
+    as places to hide things, so don't "fix" the picture. The map draws them
+    as sea (no relief, trees or pond levels), hover reads "Deep water", and a
+    click there won't warp. They're still walkable in the world.
+    `tools/find_secret_islands.gd` lists them in
+    `data/world/secret_islands.json` (5 islands out at sea, about 0.3-1.3 km²,
+    near the east-west seam, plus 66 hidden shore strips) and writes
+    `secret_mask.bin`, which the map reads. **Rerun it after any world
+    export.**
   - **Overlay:** `_Overlay` draws your arrow over the 3D view. Connections
     nodes, links and panels are planned on this screen (see
     `documents/Overhaul_Connections_Crafting_Trading.md`, Part 9).

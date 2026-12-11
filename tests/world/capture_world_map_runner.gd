@@ -51,6 +51,14 @@ func _run() -> void:
 		var fz := v._footprint_z()
 		print("%s  footprint z %.0f..%.0f  dist %.0f  %s" % [c[4], fz.x, fz.y, v.dist, "PASS" if fz.x >= -1000.5 and fz.y <= 1000.5 else "FAIL"])
 		await _shot(c[4])
+	v.look_at_pixel(Vector2(4000, 390), 260.0)
+	v.yaw = 0.0
+	v.tilt_bias = 0.0
+	v._apply_camera()
+	print("secret island 1 painted_water ", v.painted_water(Vector2(47.9, 350.1)), "  surface units ", snappedf(v._surface_units(Vector2(47.9, 350.1)), 0.01))
+	await _shot("map_9_secret_islands.png")
+	var sp := v.pick(Vector2(601, 527))
+	print("speck at ", sp, " painted_water ", v.painted_water(sp), " ground ", v.world.coarse_ground_px(sp), " water ", v.world.coarse_water_px(sp))
 	var hit := v.pick(v.size * 0.5)
 	print("pick centre -> ", hit, "  target pixel ", v.to_pixel(v.target))
 	get_tree().quit()

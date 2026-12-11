@@ -14,6 +14,8 @@ extends SubViewportContainer
 signal clicked(pixel: Vector2)
 
 const MAP_TEX := "res://data/world/map.png"
+## Secret land (tools/find_secret_islands.gd): drawn as sea, never warpable.
+const SECRET_MASK := "res://data/world/secret_mask.bin"
 const TERRAIN_SHADER := preload("res://shaders/world_map_terrain.gdshader")
 const TREES_SHADER := preload("res://shaders/world_map_trees.gdshader")
 const MAP_EXAG := 1.6
@@ -42,6 +44,10 @@ var _viewport: SubViewport
 var _sun: DirectionalLight3D
 var _env: Environment
 var _built := false
+## The painted map on the CPU (RGB8), for painted_water().
+var _pic: Image
+## 255 on secret land and the ponds on it (L8, one byte per map pixel), or null.
+var _secret: Image
 var _drag_button := MOUSE_BUTTON_NONE
 var _drag_moved := 0.0
 
@@ -63,9 +69,17 @@ func build(w: WorldData) -> void:
 	_built = true
 	var px := Vector2(world.width, world.height)
 	var map_tex: Texture2D = load(MAP_TEX)
+	_pic = map_tex.get_image()
+	if _pic.is_compressed():
+		_pic.decompress()
+	_pic.convert(Image.FORMAT_RGB8)
+	_secret = _load_secret_mask()
+	var secret_tex: Texture2D = ImageTexture.create_from_image(_secret) if _secret else null
 	var terrain_mat := ShaderMaterial.new()
 	terrain_mat.shader = TERRAIN_SHADER
 	terrain_mat.set_shader_parameter("map_color", map_tex)
+	terrain_mat.set_shader_parameter("map_paint", map_tex)
+	terrain_mat.set_shader_parameter("map_secret", secret_tex)
 	_share_world_params(terrain_mat)
 	var plane := PlaneMesh.new()
 	plane.size = px
@@ -83,6 +97,8 @@ func build(w: WorldData) -> void:
 	var tree_mat := ShaderMaterial.new()
 	tree_mat.shader = TREES_SHADER
 	_share_world_params(tree_mat)
+	tree_mat.set_shader_parameter("map_paint", map_tex)
+	tree_mat.set_shader_parameter("map_secret", secret_tex)
 	tree_mat.set_shader_parameter("cell", TREE_CELL)
 	tree_mat.set_shader_parameter("cols", cols)
 	tree_mat.set_shader_parameter("tree_size", 2.6)
@@ -214,7 +230,42 @@ func to_map(pixel: Vector2) -> Vector3:
 func _surface_units(pixel: Vector2) -> float:
 	var g := world.coarse_ground_px(pixel)
 	var w := world.coarse_water_px(pixel)
+	if secret_at(pixel):
+		return 0.0
 	return maxf(g, w) / world.mpp * MAP_EXAG
+
+func _load_secret_mask() -> Image:
+	var packed := FileAccess.get_file_as_bytes(SECRET_MASK)
+	if packed.is_empty():
+		return null
+	var raw := packed.decompress(world.width * world.height, FileAccess.COMPRESSION_DEFLATE)
+	if raw.size() != world.width * world.height:
+		push_warning("WorldMapView: secret_mask.bin doesn't match the world; run tools/find_secret_islands.gd")
+		return null
+	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_L8, raw)
+
+## Secret land (dry in the height data, painted as sea; listed in
+## data/world/secret_islands.json) and the ponds on secret islands.
+func secret_at(pixel: Vector2) -> bool:
+	if _secret == null:
+		return false
+	return _secret.get_pixel(posmod(int(pixel.x), world.width), clampi(int(pixel.y), 0, world.height - 1)).r > 0.5
+
+## True where this map shows water: the painted map's water, which includes
+## secret land. Hover reads it as deep water and clicks there don't warp.
+## Keep in step with map_painted_water() in shaders/world_map_common.gdshaderinc.
+func painted_water(pixel: Vector2) -> bool:
+	if secret_at(pixel):
+		return true
+	if _pic == null:
+		return false
+	var x := posmod(int(pixel.x * _pic.get_width() / world.width), _pic.get_width())
+	var y := clampi(int(pixel.y * _pic.get_height() / world.height), 0, _pic.get_height() - 1)
+	var c := _pic.get_pixel(x, y)
+	return painted_water_rgb(c.r8, c.g8, c.b8)
+
+static func painted_water_rgb(r: int, g: int, b: int) -> bool:
+	return b > r + 51 and b > g + 13
 
 ## Tilt from straight ahead: shallow up close, steeper zoomed out.
 func pitch() -> float:

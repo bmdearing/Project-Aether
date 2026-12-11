@@ -95,3 +95,7 @@ the in-game world map, and `world.json`. Its constants at the top set the scale:
 
 Up close, the terrain shader and `WorldData.gd` add the same value-noise detail on top of the
 map heights (wavelengths 400 m down to 5 m). Change both together.
+
+After exporting to `data/world/`, run `Godot --headless --path . --script res://tools/find_secret_islands.gd`.
+It rebuilds the secret-land list and mask: land the height data has but `map.png` paints as sea. These
+patches are kept on purpose as hidden places, and the World Map screen draws them as sea.
