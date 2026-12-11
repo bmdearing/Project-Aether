@@ -744,9 +744,12 @@ place a node, drag to link, edit fields in a side panel, and paint regions in
 another mode. Nodes save to `data/world/nodes.json`, with positions in map
 pixels and links drawn by hand.
 
-**Open:** Holding as the final name, whether nodes must
-be discovered on foot before investing, what a node's level means, and
-whether a node needs anything built in the world.
+**Ruled (2026-12-11):** the name Holding is final. A node must be reached on
+foot before you can invest in it. After that you can manage it from the
+World Map anywhere.
+
+**Open:** what a node's level means, and whether a node needs anything built
+in the world.
 
 **Ruled (2026-12-11): sea routes and sea ports are definitely in.**
 
