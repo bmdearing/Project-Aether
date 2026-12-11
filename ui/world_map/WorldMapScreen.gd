@@ -16,6 +16,8 @@ var _overlay: _Overlay
 var _status: Label
 var _nodes: WorldMapNodeLayer
 var _regions: WorldMapRegionLayer
+var _region_data: WorldRegions
+var _country_data: WorldRegions
 var _panel: NodeEditorPanel
 var _edit_btn: Button
 
@@ -113,16 +115,20 @@ func open() -> void:
 	if _nodes.data == null:
 		_nodes.data = places.nodes if places else WorldNodes.load_file()
 		_panel.data = _nodes.data
-	if _regions.data == null:
-		_regions.data = places.regions if places else WorldRegions.load_file(world_node.world.width, world_node.world.height)
-		_panel.regions = _regions.data
+	if _region_data == null:
+		var w := world_node.world
+		_region_data = places.regions if places else WorldRegions.load_file(w.width, w.height)
+		_country_data = places.countries if places else WorldRegions.load_countries(w.width, w.height)
+		_panel.regions = _region_data
+		_panel.countries = _country_data
+		_regions.data = _region_data
 		_regions.sync(true)
 	_edit_btn.visible = Dev.enabled
 	if not Dev.enabled:
 		set_editing(false)
 
 func close() -> void:
-	if _nodes.editing and (_nodes.data.dirty or _regions.data.dirty):
+	if _nodes.editing and _dirty():
 		save_nodes()
 	_is_open = false
 	visible = false
@@ -165,7 +171,7 @@ func editing() -> bool:
 
 ## Turns the Dev-mode node editor on or off. Turning it off saves.
 func set_editing(on: bool) -> void:
-	if not on and _nodes.editing and _nodes.data != null and (_nodes.data.dirty or _regions.data.dirty):
+	if not on and _nodes.editing and _nodes.data != null and _dirty():
 		save_nodes()
 	if not on:
 		set_mode("nodes")
@@ -177,15 +183,19 @@ func set_editing(on: bool) -> void:
 	elif _panel.data != null:
 		_panel.refresh()
 
-## The editor's mode: "nodes", "regions" (painting) or "factions" (territory
-## view, nodes still editable).
+## The editor's mode: "nodes", "regions" or "countries" (painting), or
+## "factions" (territory view, nodes still editable).
 func set_mode(mode: String) -> void:
-	if _regions.data == null:
+	if _region_data == null:
 		return
 	_regions.nodes = _nodes.data
-	_regions.set_active(mode == "regions")
+	var painted := _country_data if mode == "countries" else _region_data
+	if _regions.data != painted:
+		_regions.data = painted
+		_regions.brush = 0
+	_regions.set_active(mode == "regions" or mode == "countries")
 	_regions.set_factions(mode == "factions")
-	if mode == "regions":
+	if _regions.active:
 		_nodes.select("")
 	if _panel.data != null:
 		_panel.refresh()
@@ -193,11 +203,15 @@ func set_mode(mode: String) -> void:
 func set_region_mode(on: bool) -> void:
 	set_mode("regions" if on else "nodes")
 
-## Saves nodes and regions. Each node takes the id of the region painted under it.
+func _dirty() -> bool:
+	return _nodes.data.dirty or _region_data.dirty or _country_data.dirty
+
+## Saves nodes, regions and countries. Each node takes the id of the region
+## painted under it.
 func save_nodes() -> void:
 	var mpp := world_node.world.mpp
 	for n in _nodes.data.nodes:
-		var region := str(_regions.data.region_at(WorldNodes.pixel_of(n, mpp)).get("id", ""))
+		var region := str(_region_data.region_at(WorldNodes.pixel_of(n, mpp)).get("id", ""))
 		if n.region != region:
 			n.region = region
 			_nodes.data.dirty = true
@@ -205,13 +219,17 @@ func save_nodes() -> void:
 		var err := _nodes.data.save()
 		if err != OK:
 			push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldNodes.PATH, error_string(err)])
-	if _regions.data.dirty:
-		var err := _regions.data.save()
-		if err != OK:
-			push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldRegions.JSON_PATH, error_string(err)])
+	for painted: WorldRegions in [_region_data, _country_data]:
+		if painted.dirty:
+			var err := painted.save()
+			if err != OK:
+				push_warning("WorldMapScreen: couldn't save %s (%s)" % [painted.json_path, error_string(err)])
 
 func regions() -> WorldRegions:
-	return _regions.data
+	return _region_data
+
+func countries() -> WorldRegions:
+	return _country_data
 
 func region_mode() -> bool:
 	return _regions.active
@@ -276,6 +294,9 @@ class _Overlay extends Control:
 			var region: Dictionary = screen.regions().region_at(px) if screen.regions() != null else {}
 			if not region.is_empty() and str(region.name) != "":
 				place = "%s   ·   %s" % [region.name, place]
+			var country: Dictionary = screen.countries().region_at(px) if screen.countries() != null else {}
+			if not country.is_empty() and str(country.name) != "":
+				place = "%s   ·   %s" % [country.name, place]
 			screen.set_status("%s   ·   %d m   ·   %s      %s" % [
 				place, 0 if wet and g > 0.0 else roundi(g),
 				"" if screen.editing() else ("can't warp here" if wet else "click to warp here"), hint])

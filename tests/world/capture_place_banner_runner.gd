@@ -41,7 +41,12 @@ func _run() -> void:
 	var at := WorldNodes.pixel_of(brack, mpp)
 	var r := WorldPlaceTracker.radius(brack)
 
-	var t := WorldPlaceTracker.new(w, w.places.regions, w.places.nodes)
+	var lands := WorldRegions.load_file(w.world.width, w.world.height, "user://none_c.json", "user://none_c.bin")
+	lands.kind = "country"
+	var kingdom := lands.add_region()
+	kingdom.name = "Tressermore"
+	lands.paint(at, 60.0, kingdom.index)
+	var t := WorldPlaceTracker.new(w, w.places.regions, w.places.nodes, lands)
 	add_child(t)
 	t.set_process(false)
 	var outside := at + Vector2(-400, 0)
@@ -55,6 +60,8 @@ func _run() -> void:
 	for i in 4:
 		t.update_at(at, 0.25)
 	_check(t.region == 1, "region counts after holding")
+	var queued: Dictionary = t.banner._queue.back() if not t.banner._queue.is_empty() else {}
+	_check(queued.get("title", "") == str(korvinia.name) and queued.get("sub", "") == "Tressermore", "region banner names its country")
 	_check(t.place == "settlement_001", "entering Brack's grounds")
 	t.update_at(at + Vector2(r * 1.2 / mpp, 0), 0.25)
 	_check(t.place == "settlement_001", "still in Brack a little past its edge")
@@ -72,6 +79,7 @@ func _run() -> void:
 	w.player.global_position += Vector3(p.x - before.x, 0.0, p.z - before.z)
 	w.player.global_position.y = w.world.ground_at(p.x, p.z) + 0.1
 	w.player.velocity = Vector3.ZERO
+	w.places.countries = lands
 	w.places.region = -1
 	w.places.place = ""
 	w.places._last_shown.clear()

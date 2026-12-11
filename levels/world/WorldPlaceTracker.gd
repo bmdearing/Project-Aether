@@ -19,6 +19,7 @@ const SIZE_NAMES := {"village": "Village", "town": "Town", "city": "City"}
 ## Needs `world: WorldData` and `player_pixel() -> Vector2` (CampaignWorld).
 var host: Node
 var regions: WorldRegions
+var countries: WorldRegions
 var nodes: WorldNodes
 var banner: PlaceBanner
 var region := -1
@@ -28,15 +29,18 @@ var _pending_t := 0.0
 var _tick := 0.0
 var _last_shown := {}
 
-func _init(world_host: Node, region_data: WorldRegions = null, node_data: WorldNodes = null) -> void:
+func _init(world_host: Node, region_data: WorldRegions = null, node_data: WorldNodes = null, country_data: WorldRegions = null) -> void:
 	host = world_host
 	regions = region_data
 	nodes = node_data
+	countries = country_data
 
 func _ready() -> void:
 	var w: WorldData = host.get("world")
 	if regions == null:
 		regions = WorldRegions.load_file(w.width, w.height)
+	if countries == null:
+		countries = WorldRegions.load_countries(w.width, w.height)
 	if nodes == null:
 		nodes = WorldNodes.load_file()
 	banner = PlaceBanner.new()
@@ -55,7 +59,7 @@ func update_at(px: Vector2, dt: float) -> void:
 	var idx := regions.index_at(px)
 	if region < 0:
 		region = idx  # arriving: show it straight away
-		_announce_region(idx)
+		_announce_region(idx, px)
 	elif idx == region:
 		_pending = -1
 	elif idx != _pending:
@@ -66,18 +70,23 @@ func update_at(px: Vector2, dt: float) -> void:
 		if _pending_t >= SETTLE:
 			region = idx
 			_pending = -1
-			_announce_region(idx)
+			_announce_region(idx, px)
 	var near := _place_at(px)
 	if near != place:
 		place = near
 		if near != "":
 			_announce_place(nodes.node_by_id(near))
 
-func _announce_region(idx: int) -> void:
+## A region shows with its country under it; land with a country but no
+## region shows the country itself.
+func _announce_region(idx: int, px: Vector2) -> void:
 	var r := regions.by_index(idx)
-	if r.is_empty() or str(r.name) == "":
-		return
-	_show("region:" + str(r.id), str(r.name), "")
+	var c := countries.region_at(px)
+	var country := str(c.get("name", ""))
+	if not r.is_empty() and str(r.name) != "":
+		_show("region:" + str(r.id), str(r.name), country)
+	elif country != "":
+		_show("country:" + str(c.id), country, "")
 
 func _announce_place(n: Dictionary) -> void:
 	var kind: String = SIZE_NAMES.get(n.size, "Settlement") if n.type == "settlement" else WorldNodes.TYPE_NAMES.get(n.type, "")

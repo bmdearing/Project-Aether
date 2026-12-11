@@ -8,6 +8,9 @@ extends RefCounted
 
 const JSON_PATH := "res://data/world/regions.json"
 const MASK_PATH := "res://data/world/regions.bin"
+## Countries use the same format in their own files.
+const COUNTRY_JSON_PATH := "res://data/world/countries.json"
+const COUNTRY_MASK_PATH := "res://data/world/countries.bin"
 const VERSION := 1
 ## Map pixels per mask cell (128 m at 32 m per pixel).
 const CELL := 4
@@ -25,35 +28,48 @@ var cells := PackedByteArray()
 ## [{index, id, name, color: Color}]
 var regions: Array[Dictionary] = []
 var dirty := false
+## Where load_file read from; save() writes back there.
+var json_path := JSON_PATH
+var mask_path := MASK_PATH
+## "region" or "country": new ids and names use it.
+var kind := "region"
 var _undo: Array[Dictionary] = []
 
-static func load_file(map_w: int, map_h: int, json_path := JSON_PATH, mask_path := MASK_PATH) -> WorldRegions:
+static func load_file(map_w: int, map_h: int, json_file := JSON_PATH, mask_file := MASK_PATH) -> WorldRegions:
 	var r := WorldRegions.new()
+	r.json_path = json_file
+	r.mask_path = mask_file
 	r.w = ceili(map_w / float(CELL))
 	r.h = ceili(map_h / float(CELL))
 	r.cells.resize(r.w * r.h)
-	if FileAccess.file_exists(json_path):
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path))
+	if FileAccess.file_exists(json_file):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_file))
 		if parsed is Dictionary:
 			r._list_from(parsed.get("regions", []))
 		else:
-			push_warning("WorldRegions: %s didn't parse" % json_path)
-	var packed := FileAccess.get_file_as_bytes(mask_path)
+			push_warning("WorldRegions: %s didn't parse" % json_file)
+	var packed := FileAccess.get_file_as_bytes(mask_file)
 	if not packed.is_empty():
 		var raw := packed.decompress(r.w * r.h, FileAccess.COMPRESSION_DEFLATE)
 		if raw.size() == r.w * r.h:
 			r.cells = raw
 		else:
-			push_warning("WorldRegions: %s doesn't match the world size; starting blank" % mask_path)
+			push_warning("WorldRegions: %s doesn't match the world size; starting blank" % mask_file)
 	return r
 
-func save(json_path := JSON_PATH, mask_path := MASK_PATH) -> Error:
-	var f := FileAccess.open(json_path, FileAccess.WRITE)
+static func load_countries(map_w: int, map_h: int) -> WorldRegions:
+	var c := load_file(map_w, map_h, COUNTRY_JSON_PATH, COUNTRY_MASK_PATH)
+	c.kind = "country"
+	return c
+
+## Saves to the files it was loaded from, or to the paths given.
+func save(to_json := "", to_mask := "") -> Error:
+	var f := FileAccess.open(to_json if to_json != "" else json_path, FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
 	f.store_string(JSON.stringify({"version": VERSION, "cell": CELL, "regions": _list_out()}, "\t", false) + "\n")
 	f.close()
-	var m := FileAccess.open(mask_path, FileAccess.WRITE)
+	var m := FileAccess.open(to_mask if to_mask != "" else mask_path, FileAccess.WRITE)
 	if m == null:
 		return FileAccess.get_open_error()
 	m.store_buffer(cells.compress(FileAccess.COMPRESSION_DEFLATE))
@@ -168,11 +184,11 @@ func add_region() -> Dictionary:
 	if index > 255:
 		return {}
 	var k := index
-	var id := "region_%03d" % k
+	var id := "%s_%03d" % [kind, k]
 	while _has_id(id):
 		k += 1
-		id = "region_%03d" % k
-	var r := {"index": index, "id": id, "name": "New region", "color": PALETTE[(index - 1) % PALETTE.size()]}
+		id = "%s_%03d" % [kind, k]
+	var r := {"index": index, "id": id, "name": "New " + kind, "color": PALETTE[(index - 1 + (4 if kind == "country" else 0)) % PALETTE.size()]}
 	regions.append(r)
 	return r
 

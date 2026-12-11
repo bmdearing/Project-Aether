@@ -2,7 +2,8 @@ class_name NodeEditorPanel
 extends PanelContainer
 ## The World Map editor's side panel (Dev mode), in two modes:
 ##   Nodes: the type the next Ctrl+click places, and every field of the selected node.
-##   Regions: the brush, and the region list (name, colour, add, remove).
+##   Regions / Countries: the brush, and the region or country list (name,
+##   colour, add, remove). Both paint the same way into their own files.
 ##   Factions: territory worked out from node owners, with a legend; nodes
 ##   stay editable so owner and level changes show at once.
 ## Edits write straight into WorldNodes / WorldRegions; WorldMapScreen saves
@@ -15,6 +16,7 @@ var layer: WorldMapNodeLayer
 var data: WorldNodes
 var region_layer: WorldMapRegionLayer
 var regions: WorldRegions
+var countries: WorldRegions
 
 var _box: VBoxContainer
 var _status: Label
@@ -41,7 +43,7 @@ func refresh() -> void:
 	_armed = false
 	_box.add_child(AetherStyle.section_header("Map editor"))
 	var modes := HBoxContainer.new()
-	for m: String in ["nodes", "regions", "factions"]:
+	for m: String in ["nodes", "regions", "countries", "factions"]:
 		var b := Button.new()
 		b.text = m.capitalize()
 		b.toggle_mode = true
@@ -76,11 +78,13 @@ func refresh() -> void:
 	_node_fields(n)
 
 func mode() -> String:
-	return "regions" if region_layer.active else ("factions" if region_layer.factions else "nodes")
+	if region_layer.active:
+		return "countries" if region_layer.data.kind == "country" else "regions"
+	return ("factions" if region_layer.factions else "nodes")
 
 func _update_status() -> void:
 	if _status != null:
-		_status.text = "Unsaved changes" if data.dirty or regions.dirty else "Saved"
+		_status.text = "Unsaved changes" if data.dirty or regions.dirty or (countries != null and countries.dirty) else "Saved"
 
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
@@ -294,7 +298,10 @@ func update_legend() -> void:
 # --- Regions ---------------------------------------------------------------
 
 func _region_fields() -> void:
-	_hint("Left-drag paints, Shift+drag erases. Ctrl+click fills the joined land (or sea) of one region. Alt+click picks a region. Ctrl+Z undoes.")
+	var painted := region_layer.data
+	var kind := painted.kind
+	var plural := "Countries" if kind == "country" else "Regions"
+	_hint("Left-drag paints, Shift+drag erases. A stroke stays on the land or the water it starts on. Ctrl+click fills the joined land (or sea) of one %s. Alt+click picks one. Ctrl+Z undoes." % kind)
 	var size_label := Label.new()
 	size_label.add_theme_font_size_override("font_size", 15)
 	size_label.text = "Brush  %.1f km" % region_layer.brush_km
@@ -309,7 +316,7 @@ func _region_fields() -> void:
 		size_label.text = "Brush  %.1f km" % v)
 	_box.add_child(slider)
 	_box.add_child(AetherStyle.section_divider())
-	_box.add_child(AetherStyle.section_header("Regions (%d)" % regions.regions.size(), 15))
+	_box.add_child(AetherStyle.section_header("%s (%d)" % [plural, painted.regions.size()], 15))
 	var eraser := Button.new()
 	eraser.text = "Eraser"
 	eraser.toggle_mode = true
@@ -318,7 +325,7 @@ func _region_fields() -> void:
 		region_layer.brush = 0
 		refresh.call_deferred())
 	_box.add_child(eraser)
-	for r in regions.regions:
+	for r in painted.regions:
 		var row := HBoxContainer.new()
 		var pick := Button.new()
 		pick.toggle_mode = true
@@ -337,29 +344,29 @@ func _region_fields() -> void:
 		col.custom_minimum_size = Vector2(40, 0)
 		for st in ["normal", "hover", "pressed", "focus"]:
 			col.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		col.pressed.connect(func() -> void: regions.checkpoint())
+		col.pressed.connect(func() -> void: painted.checkpoint())
 		col.color_changed.connect(func(c: Color) -> void:
 			r.color = c
-			regions.dirty = true
+			painted.dirty = true
 			region_layer.sync())
 		row.add_child(col)
 		var name_edit := LineEdit.new()
 		name_edit.text = r.name
-		name_edit.placeholder_text = "Region name"
+		name_edit.placeholder_text = kind.capitalize() + " name"
 		name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_edit.focus_entered.connect(func() -> void: _armed = true)
 		name_edit.text_changed.connect(func(t: String) -> void:
 			if _armed:
-				regions.checkpoint()
+				painted.checkpoint()
 				_armed = false
 			r.name = t
-			regions.dirty = true)
+			painted.dirty = true)
 		row.add_child(name_edit)
 		var rm := Button.new()
 		rm.text = "x"
-		rm.tooltip_text = "Remove the region and clear its painting"
+		rm.tooltip_text = "Remove the %s and clear its painting" % kind
 		rm.pressed.connect(func() -> void:
-			regions.remove_region(index)
+			painted.remove_region(index)
 			if region_layer.brush == index:
 				region_layer.brush = 0
 			region_layer.sync(true)
@@ -367,15 +374,15 @@ func _region_fields() -> void:
 		row.add_child(rm)
 		_box.add_child(row)
 	var add := Button.new()
-	add.text = "Add region"
+	add.text = "Add " + kind
 	add.pressed.connect(func() -> void:
-		var r := regions.add_region()
+		var r := painted.add_region()
 		if not r.is_empty():
 			region_layer.brush = r.index
 		region_layer.sync()
 		refresh.call_deferred())
 	_box.add_child(add)
-	_hint("Nodes take the region painted under them when you save.")
+	_hint("Nodes take the region painted under them when you save." if kind == "region" else "The region banner names the country you stand in.")
 
 # --- Widgets ---------------------------------------------------------------
 

@@ -1591,6 +1591,13 @@ the Hub (`GameState.WORLD_SCENE`).
       region name everywhere, in play too.
     - **Nodes** take the id of the region painted under them on save; the
       node panel shows that region read-only.
+  - **Countries** (2026-12-11): the larger, looser layer above regions
+    (planned: Nagaryn, Coatlan, Tressermore; factions are smaller governments
+    inside or across them). The same WorldRegions format in
+    `data/world/countries.json` + `countries.bin` (`WorldRegions.load_countries`,
+    `kind = "country"`, ids `country_NNN`), painted in the Map editor's
+    Countries tab exactly like regions. Countries and regions are painted
+    separately, so a region can cross a country border.
   - **Faction territory** (2026-12-11): `levels/world/FactionTerritory.gd`
     works it out from node owners; nothing is stored. Each owned node
     spreads influence over a disc that fades to its edge: a settlement
@@ -1609,8 +1616,9 @@ the Hub (`GameState.WORLD_SCENE`).
   (child of CampaignWorld as `places`) checks the player's map pixel 4 times
   a second and shows `ui/place_banner/PlaceBanner.gd`: a centred Cinzel
   title, a gold rule and an italic subtitle.
-  - **Region:** shown on arriving and after a new region holds for 1 s.
-    There's no subtitle yet (a country line could go there).
+  - **Region:** shown on arriving and after a new region holds for 1 s,
+    with the country painted there as its subtitle. Land with a country but
+    no region shows the country as the title.
   - **Place:** shown inside a named node's grounds. Settlements cover
     260/450/700 m (village/town/city) +20 m per level, holdings 200 m,
     outposts 160 m and hunting grounds 400 m. You leave a place only past

@@ -32,8 +32,13 @@ func _run() -> void:
 	var v := screen.view()
 	var rl: WorldMapRegionLayer = screen._regions
 	var data := WorldRegions.load_file(v.world.width, v.world.height, "user://none.json", "user://none.bin")
+	var lands := WorldRegions.load_file(v.world.width, v.world.height, "user://none_c.json", "user://none_c.bin")
+	lands.kind = "country"
+	screen._region_data = data
+	screen._country_data = lands
 	rl.data = data
 	screen._panel.regions = data
+	screen._panel.countries = lands
 	screen._nodes.data = WorldNodes.new()
 	screen._panel.data = screen._nodes.data
 	screen.set_editing(true)
@@ -88,6 +93,22 @@ func _run() -> void:
 	await _shot("region_editor_1.png")
 	v.look_at_pixel(centre, 2600.0)
 	await _shot("region_editor_2_far.png")
+	# Countries paint the same way into their own set.
+	screen.set_mode("countries")
+	_check(rl.data == lands and rl.brush == 0 and screen._panel.mode() == "countries", "countries tab paints the country set")
+	var land := lands.add_region()
+	land.name = "Test Kingdom"
+	_check(land.id == "country_001", "country ids")
+	lands.paint(centre, 300.0, land.index, wet, 0)
+	_check(lands.index_at(centre) == land.index and data.index_at(centre) == 1, "country paint leaves regions alone")
+	rl.brush = land.index
+	rl.sync(true)
+	screen._panel.refresh()
+	v.look_at_pixel(centre, 2600.0)
+	await _shot("country_editor.png")
+	screen.set_mode("regions")
+	_check(rl.data == data and screen._panel.mode() == "regions", "back to regions")
+	lands.dirty = false
 	# Faction territory from node owners.
 	var nd := screen._nodes.data
 	var mpp := v.world.mpp
