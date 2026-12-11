@@ -725,8 +725,7 @@ materials slot in as data:
 - Aetherial and Maw grounds stay "?" until fought, or stay hidden.
 - Later idea: deep investment raises champion or named-hunt chance.
 
-**[proposal N3] Flags and layers instead of types:** `port` (settlement; only
-if there's sea trade, which is still open), `waypoint` (replaces free warping),
+**[proposal N3] Flags and layers instead of types:** `port` (settlement), `waypoint` (replaces free warping),
 `hidden` (secret islands), bandit stronghold as a node state, danger as map
 markers, and bandit areas on their own layer.
 
@@ -745,6 +744,24 @@ place a node, drag to link, edit fields in a side panel, and paint regions in
 another mode. Nodes save to `data/world/nodes.json`, with positions in map
 pixels and links drawn by hand.
 
-**Open:** sea trade and ports, Holding as the final name, whether nodes must
+**Open:** Holding as the final name, whether nodes must
 be discovered on foot before investing, what a node's level means, and
 whether a node needs anything built in the world.
+
+**Ruled (2026-12-11): sea routes and sea ports are definitely in.**
+
+**[proposal N6] Sea:**
+
+- `port` is a flag on a settlement. Sea links run port to port across water,
+  and they're drawn by hand like land links.
+- Sea routes carry more per trip and travel faster over long distances, but
+  you can only reach them through a port, so where ports sit shapes the
+  network.
+- Sea raids come from pirate bands. They are the sea version of bandit bands,
+  with their own Heat and an island stronghold. Defending in person means
+  being on the route by ship, so it stays a background roll until ships
+  exist.
+- Islands, including the Mirror Sea island and the secret islands, link to
+  the network only by sea.
+- Caravanserai caravans stay on land at first. Ships for them are a later
+  option.
