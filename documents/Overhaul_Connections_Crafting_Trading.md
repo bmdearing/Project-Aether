@@ -41,18 +41,22 @@ the **World Map screen** (M), which is being rebuilt as a tilted, interactive
 
 ### 1.1 Points
 
-**[proposal C1] Name: Accord.** You invest Accord into a city or person to
-form a connection. Alternatives: Sway, Writ, Standing, Bonds.
+**Name: Accord.** **Ruled (2026-12-11):** the name stays. You invest Accord into a city or
+person to form a connection.
 
 - **Fixed portion:** talking to named NPCs for the first time and finishing
   quests grants Accord once per source. This is the "set number".
 - **Farmed portion:** faction kill quests ("Writs") posted on city boards.
   A Writ gives Accord experience, not Accord directly.
-- **[proposal C2] Soft cap:** Accord ranks work like levels. Each rank grants
-  1 Accord, and the experience needed grows by x1.06 per rank, then by x1.18
-  per rank past the soft cap (rank 60 or so). Farming never stops, but past
-  the cap each point is a real project. Quest Accord is outside the curve,
+- **Soft cap.** **Ruled (2026-12-11):** the soft cap is **200 Accord**, and past it each
+  rank costs **x1.42** the experience of the one before. Ranks work like
+  levels, and each rank grants 1 Accord. Quest Accord is outside the curve,
   so story progress always counts.
+  - **Open, my reading:** I've read x1.42 as applying only past the cap,
+    because x1.42 from rank 1 would make rank 200 unreachable. The growth
+    below 200 still needs a number.
+  - **[proposal C2b]** Below the cap, experience grows linearly: rank n costs
+    100 + 25n.
 - **[proposal C3] How farming is limited:** a board holds 3 Writs per faction.
   Finishing a Figment map refreshes 1 Writ. This limit counts play, not real
   time, so nothing depends on the wall clock.
@@ -86,14 +90,18 @@ World Trading, and use of their crafting stations.
 **[proposal C5]** Add the smelter and the guard post. Without them there's
 no home for refining and nowhere to spend on guards.
 
-### 1.4 Laboratory output **[proposal C6]**
+### 1.4 Laboratory output
 
-- **Flasks:** Life and Mana recovery
-- **Elixirs:** timed buffs for one map
-- **Weapon oils:** apply an ailment or add a damage type for N hits
-- **Salves:** ailment cleanse or resistance
-- **Reagents:** crafting catalysts that lower the failure chance of one craft.
-  This is the Alchemist's tie-in to every other profession.
+**Ruled (2026-12-11):**
+
+- **Potions:** healing and mana.
+- **Oils:** duration-based. The timer only counts down while you're in
+  combat.
+- **Elixirs:** hour-long buffs for the character. They're niche.
+
+Salves and reagents from my proposal weren't kept. Reagents were the
+proposed Alchemist discount on failure (4.3), so that reduction is
+dropped.
 
 ### 1.5 Routes **[proposal C7]**
 
@@ -106,6 +114,9 @@ no home for refining and nowhere to spend on guards.
   World Trading (Part 6). Longer and riskier routes pay more.
 
 ### 1.6 Bandits and raids
+
+**Ruled (2026-12-11):** the numbers below get tested in play, not settled on paper. The structure
+stands as proposed, except for lost workers (C10).
 
 **[proposal C8] Simulation:** raids are rolled in the background once per
 "cycle" (one cycle = one map completion or 20 minutes played, whichever
@@ -121,10 +132,12 @@ of a roll.
 | Route uptime | Down 1 cycle | Down 2-4 cycles |
 | Workers | Injured, out 2 cycles at housing | Injured, or **captured** |
 
-**[proposal C10] Lost workers:** workers are never killed outright. A captured
-worker is held at the stronghold and is freed, with their experience kept,
-when the stronghold falls. If you don't want to wait, you can ransom one for
-Gold.
+**Lost workers.** **Ruled (2026-12-11):** raids have a **small chance to kill a worker**.
+A killed worker's Accord is refunded.
+
+**[proposal C10, rest]** Capture stays as proposed: a captured worker is held
+at the stronghold and freed, with their experience kept, when it falls. You
+can also ransom one for coin.
 
 **[proposal C11] Guards:** hired with Accord through the guard post and
 posted on a route or a node. Each guard cuts raid chance and raid severity,
@@ -182,20 +195,35 @@ anything that's wrong.
 | The New Dawn | Industrial reformers, the "cusp of industry" | Engineer |
 | Bandit factions | Unchartered template, isolated (no pacts, no puppets) | none |
 
-**Hollowed, Veilborne and Aetherials** aren't on the new list. **[proposal
-F2]** They become creatures with no reputation. They still drop materials,
-and some kill Writs target them.
+**Ruled (2026-12-11):**
+
+- **Veilborne Choir doesn't appear in the game.** Its units, packs and
+  sources need removing (see the audit in Part 7).
+- **Aetherials are the branching faction.** **Open, my reading:** new
+  factions (other than bandits) branch off from the Aetherials. Confirm, or
+  tell me if it means the Aetherials split into sub-factions.
+- **[proposal F2, Hollowed]** Hollowed stay creatures with no reputation.
+  They still drop materials, and some kill Writs target them.
 
 ### 2.2 Ties **[proposal F3]**
 
-- **Pacts**, which are two-way: Directorate with Synod, and Caravanserai with
-  Freeholds.
-- **Puppet ties**, which are one-way: the Karvis Legion is the Directorate's
-  puppet (it takes Directorate contracts), and the New Dawn is a Caravanserai
-  puppet (funded by trade).
+**Ruled (2026-12-11):**
+
+- **The Directorate is hostile to the Karvis Legion.**
+- **The New Dawn has a pact with the Caravanserai.**
+- **No puppets yet.** You may add a faction or two later as puppets.
+- **Taking nodes:** you can attack a hostile faction to take control of its
+  nodes.
+
+**[proposal F3, rest]**
+
+- **Other pacts:** the Directorate with the Synod, and the Caravanserai with
+  the Freeholds.
 - **Spread:** a pact partner gets 40% of any reputation gain. A puppet master
   gets 50% of its puppet's gains, and a puppet gets 25% of its master's.
   Losses spread the same way.
+- **Hostility:** a hostile pair has no spread. Helping one costs nothing with
+  the other, beyond the rival rule.
 - **Rival rule:** the only negative rule is that killing a faction's units
   costs reputation with that faction and its pact partner. There's no
   diplomacy layer beyond this.
@@ -204,17 +232,24 @@ and some kill Writs target them.
 
 | Tier | Range | Unlocks |
 |---|---|---|
-| Hostile | below -3000 | Its units attack you, its cities shut you out, its nodes can't be bought |
-| Wary | -3000 to 0 | Higher prices, no NPC experts |
+| Hated | -10000 to -20000 (floor) | Everything Hostile does, plus it sends **elite troops or assassins** to ambush you in the world outside cities, and in Figments. These are extremely strong units. |
+| Hostile | -3000 to -10000 | Its units attack you, its cities shut you out, its nodes can't be bought |
+| Wary | 0 to -3000 | Higher prices, no NPC experts **[proposal]** |
 | Neutral | 0 to 3000 | Basic vendor, node purchase |
 | Trusted | 3000 to 9000 | Building slots, NPC experts (tier 1), guard hiring (Legion) |
 | Honoured | 9000 to 20000 | Faction workshop stations, tier 2 experts, trade route bonus |
 | Exalted | 20000 and up | Faction recipes and bases, tier 3 experts |
 
-**[proposal F5] Recovering from a lockout:** reputation below Neutral drifts
-back up slowly (+1% of the gap per cycle). A faction also posts **Amends**
-Writs that only appear while you're Hostile or Wary and give double
-reputation.
+**Ruled (2026-12-11):**
+
+- **Hostile and Hated:** a faction that hates you throws harder challenges
+  at you.
+- **No drift:** reputation never drifts back toward Neutral.
+
+**[proposal F5, rest]** The only way back is **Amends** Writs, which appear
+only while you're Wary or worse and give double reputation.
+
+Neutral and above are still proposed.
 
 **[proposal F6] When new factions appear:** mostly bandit bands rising from
 Heat. Another source is a Freehold town that splits off when the player
@@ -238,10 +273,12 @@ That one is optional and can come later.
 | Warmaster | Guards' kit, fortifications, war banners (map-long aura consumables), Slates | Mixed, Accord-adjacent |
 | Alchemist | Laboratory consumables, reagents, salt and sulfur refining | Herbs, minerals, Aether materials |
 
-**[proposal P2] Can the player learn professions?** Yes, all 8. Each levels
-by use. Only **2 can be raised to Master**, and the rest cap at Journeyman.
-NPC experts hired with Accord cover the gap, so a player can still make
-anything, just at a higher failure risk.
+**Ruled (2026-12-11):** the professions table above is accepted so far. The player can
+learn and **master all 8**, but each profession already at Master makes the
+next one harder to reach. NPC experts cover the rest.
+
+**[proposal P2b]** Each Master you already hold multiplies the experience
+needed for the next profession's Master rank by x1.6.
 
 ### 3.2 Material groups **[proposal M1]**
 
@@ -296,10 +333,14 @@ and a **rarity**:
 | 5 | Soranite | Epic |
 
 Gems run Jasper (Common) < Tourmaline < Emerald / Sapphire / Ruby (Rare) <
-Diamond (Epic). Each material also has a **quality roll** (0-20), which
-feeds the item's quality.
+Diamond (Epic).
+
+**Ruled (2026-12-11):** materials have **no quality roll** (see 4.5).
 
 ### 3.5 Material traits: the depth **[proposal M4]**
+
+**Open (2026-12-11):** what traits are, and how they show on a crafted item,
+still needs designing together. The ideas below are a starting point only.
 
 Material choice is the main source of depth, so every material carries
 **traits** that change the result, not just a tier:
@@ -338,8 +379,9 @@ limits and the Gear Shop dev MIs. See the audit in Part 7.
    each slot**, for example 2 metal, 1 grip and 1 optional gem.
 2. **Rarity** = the slot-weighted average of the material rarities, rounded
    down, plus a small chance to round up from expertise.
-3. **Quality** = the average material quality plus a profession bonus. It's
-   a **"more" multiplier on base damage and base defences** (0-20% more).
+3. **Quality** isn't set at crafting. It still comes from the Tempering orb,
+   applied afterwards, and it's a **"more" multiplier on base damage and base
+   defences**.
 4. The **affixes** roll: **1 prefix + 1 suffix**, with the pools weighted by
    material affinities.
 5. A **failure roll** is made, shown up front as a percentage.
@@ -367,7 +409,7 @@ Uniques and Mythics stay outside this table.
 | Legendary | 45% | Lose all materials. On a re-craft, the item too. |
 
 - **Risk reduction:** a workshop tier gives up to -12, an NPC expert up to
-  -10, player expertise up to -15 (Master), and an Alchemist reagent -5.
+  -10, and player expertise up to -15 (Master).
 - Reductions add up but can't go below **20% of the base**, so Legendary
   crafting is never free.
 
@@ -387,17 +429,29 @@ Uniques and Mythics stay outside this table.
 ### 4.5 After an item is finished
 
 - **Corruption:** unchanged (`CorruptionSystem`, Shard of Tharsis).
-- **Tempering:** **[proposal I4]** retire it. Quality now comes from
-  materials, so Tempering would double up. Old Tempering stacks refund as
-  materials.
+- **Tempering:** **Ruled (2026-12-11):** kept. Quality still comes from the Tempering orb,
+  not from materials.
 - **Kept:** Band of Wishes (`unique_reflect_ring`, "the Mirror ring") and
   the Slate Recombinator.
 
 ### 4.6 Salvage **[proposal I5]**
 
-- Each material in the item's recipe gets its own return roll.
-- The base chance is 35%, +up to 25% from a workshop and +up to 20% from
-  expertise.
+**Ruled (2026-12-11):** each material in the item's recipe gets its own return roll, and
+the chance depends on that material's rarity. The higher the rarity, the
+lower the chance.
+
+**[proposal I5]**
+
+| Material rarity | Base return chance |
+|---|---|
+| Common | 60% |
+| Uncommon | 45% |
+| Rare | 30% |
+| Epic | 18% |
+| Legendary | 10% |
+
+A workshop adds up to +15 points and expertise up to +10, and a return can
+never go above 85%.
 - Dropped gear salvages into materials based on its rarity and item level.
 - Salvaging a Monster Infrequent loses its perk.
 
@@ -469,7 +523,18 @@ perks on one item. On a miss, one perk is kept, chosen at random.
 
 ---
 
-## 6. Inner World Trading **[proposal T1]**
+## 6. Coin and Inner World Trading
+
+### 6.0 Coin
+
+**Ruled (2026-12-11):** the game adds **Copper** and **Silver** coins under Gold.
+
+- 100 Copper = 1 Silver, and 100 Silver = 1 Gold.
+- **[proposal]** Coin is one stored value (in Copper) shown as
+  Gold / Silver / Copper, and change is made automatically. Existing Gold
+  amounts become Gold, so today's x1 Gold prices get rescaled later.
+
+### 6.1 Trading **[proposal T1]**
 
 This is a first sketch, since trading hasn't been discussed yet.
 
@@ -498,7 +563,6 @@ This is a first sketch, since trading hasn't been discussed yet.
 | `CraftSession` / foresight | **Rework** | Becomes "see other outcomes" (4.4) |
 | Line limits, `gear_line_scale` x1.4 | **Remove** | Replaced by 1 prefix + 1 suffix and the rarity multiplier |
 | `GearModifierPool`, `ItemRoller.AFFIX_POOL` | **Rework** | Conditional prefixes and suffix split, material affinity weights |
-| Tempering | **Remove** (I4) | Quality comes from materials |
 | Shard of Tharsis, `CorruptionSystem` | **Keep** | |
 | Monster Infrequents, `PerkCatalog` | **Keep** | Add perk ripping, rescale drops (E2) |
 | `GearRecombinator` | **Rework** | Infrequents-only (E3) |
@@ -508,6 +572,9 @@ This is a first sketch, since trading hasn't been discussed yet.
 | Uniques, Band of Wishes | **Keep** | |
 | Jewels and sockets | **Keep** | Jewelsmith makes them, and gems are a material too |
 | Gear Shop dev MIs | **Remove** | |
+| Veilborne Choir (14 files: definitions, `Constants` packs, the Ascendant `veilborne_cantor`, perk sources such as Faerie Dragon's Phase Shift) | **Remove** (ruled) | Packs and Ascendants are re-pointed to other units; perks sourced from Veilborne enemies get new sources |
+| Tempering | **Keep** (ruled) | Still the source of quality |
+| `GameState.gold` | **Rework** | Copper / Silver / Gold coin (6.0) |
 | Stash, inventory grid | **Keep** | The storage yard is a separate store, for materials only |
 | `Constants.ENEMY_PACKS_*` faction ids | **Rework** | Map to the new faction list (F1/F2) |
 | Campaign world (`levels/world/`) | **Keep** (C0) | Home of Connections. Needs a DEVELOPMENT.md section. |
@@ -518,6 +585,7 @@ This is a first sketch, since trading hasn't been discussed yet.
 ## 8. Suggested build order
 
 1. **Rulings** on this draft.
+   - **Standalone now:** remove the Veilborne Choir, and add Copper/Silver/Gold coin.
 2. **Materials data:** definitions, traits, tiers, refining and alloy recipes,
    and a material store. A debug screen grants materials.
 3. **New crafting core:** recipes, material slots, rarity and quality,
