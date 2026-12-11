@@ -826,9 +826,8 @@ A nearby settlement gives you the quest. Then you go in and clear what holds
 the node: monsters, the Directorate, or an enemy faction. Until it's cleared
 you can't invest in it, even after reaching it on foot.
 
-- **Open, my reading:** "(Or the Directorate or enemy faction)" I've read as
-  who occupies the node, not who gives the quest. The quest always comes from
-  a settlement.
+- **Confirmed (2026-12-11):** "(Or the Directorate or enemy faction)" means
+  who occupies the node. The quest always comes from a settlement.
 
 **[proposal N10] Locked nodes:**
 
