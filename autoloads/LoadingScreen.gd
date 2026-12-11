@@ -164,9 +164,9 @@ func _build() -> void:
 	_bar.custom_minimum_size = Vector2(900, 8)
 	_bar.show_percentage = false
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = AetherStyle.AETHER
+	fill.bg_color = AetherStyle.GOLD
 	var back := StyleBoxFlat.new()
-	back.bg_color = Color(AetherStyle.AETHER, 0.12)
+	back.bg_color = Color(AetherStyle.GOLD, 0.12)
 	back.border_color = AetherStyle.GOLD_DIM
 	back.set_border_width_all(1)
 	_bar.add_theme_stylebox_override("fill", fill)
@@ -195,8 +195,8 @@ class LoadingFrame extends Control:
 	func _draw() -> void:
 		var c := size / 2.0
 		AetherStyle.ticks(self, c, 260.0, 72, 6, Color(AetherStyle.GOLD_FAINT, 0.35))
-		draw_arc(c, 250.0, _t * 0.4, _t * 0.4 + TAU * 0.3, 48, Color(AetherStyle.AETHER, 0.35), 2.0, true)
-		draw_arc(c, 250.0, _t * 0.4 + PI, _t * 0.4 + PI + TAU * 0.3, 48, Color(AetherStyle.AETHER, 0.35), 2.0, true)
+		draw_arc(c, 250.0, _t * 0.4, _t * 0.4 + TAU * 0.3, 48, Color(AetherStyle.GOLD, 0.35), 2.0, true)
+		draw_arc(c, 250.0, _t * 0.4 + PI, _t * 0.4 + PI + TAU * 0.3, 48, Color(AetherStyle.GOLD, 0.35), 2.0, true)
 		var inset := 40.0
 		draw_rect(Rect2(Vector2(inset, inset), size - Vector2(inset, inset) * 2.0), AetherStyle.GOLD_FAINT, false, 1.0)
 		for p in [Vector2(inset, inset), Vector2(size.x - inset, inset), size - Vector2(inset, inset), Vector2(inset, size.y - inset)]:

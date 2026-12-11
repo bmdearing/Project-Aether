@@ -123,7 +123,7 @@ func _draw() -> void:
 		var allocated := FigmentTree.is_allocated(node.node_id)
 		var available := not allocated and points >= node.point_cost and node.links.any(FigmentTree.is_allocated)
 		var tint: Color = SECTOR_COLORS.get(node.sector, AetherStyle.GOLD)
-		var fill := Color(tint, 0.95) if allocated else (Color(tint, 0.35) if available else Color(0.08, 0.09, 0.13, 0.95))
+		var fill := Color(tint, 0.95) if allocated else (Color(tint, 0.35) if available else Color(0.09, 0.072, 0.055, 0.95))
 		var ring := AetherStyle.GOLD_BRIGHT if allocated else (tint if available else AetherStyle.GOLD_DIM)
 		if node.node_id == FigmentTree.ROOT_ID:
 			AetherStyle.diamond(self, c, r * 1.3, AetherStyle.AETHER, AetherStyle.GOLD_BRIGHT)

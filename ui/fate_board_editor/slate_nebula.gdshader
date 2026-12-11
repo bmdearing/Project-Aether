@@ -12,7 +12,7 @@ shader_type canvas_item;
 uniform sampler2D cell_data : filter_nearest;
 uniform float grid_size = 32.0;
 uniform float scroll_speed = 0.06;
-uniform vec4 field_color : source_color = vec4(0.02, 0.025, 0.05, 0.72);
+uniform vec4 field_color : source_color = vec4(0.035, 0.026, 0.018, 0.8);
 uniform vec4 line_color : source_color = vec4(0.86, 0.71, 0.42, 0.13);
 // The board is a circle of board_radius cells round the grid centre; outside it is empty space.
 uniform float board_radius = 1000.0;
@@ -86,8 +86,8 @@ void fragment() {
 		COLOR = vec4(rim_color.rgb, rim_color.a * glow * 0.6);
 	} else if (cell.a < 0.5) {
 		// Empty board: a dim star field with the grid lines on top.
-		vec3 field = field_color.rgb + vec3(0.03, 0.035, 0.06) * fbm(board_pos * 0.35 + TIME * 0.01);
-		field += vec3(0.75, 0.8, 1.0) * stars(board_pos, 3.0, 0.0) * 0.45;
+		vec3 field = field_color.rgb + vec3(0.05, 0.036, 0.022) * fbm(board_pos * 0.35 + TIME * 0.01);
+		field += vec3(1.0, 0.9, 0.72) * stars(board_pos, 3.0, 0.0) * 0.45;
 		vec2 px = fwidth(board_pos);
 		vec2 edge = min(cell_uv, 1.0 - cell_uv) / max(px, vec2(1e-4));
 		float line = 1.0 - smoothstep(0.0, 1.0, min(edge.x, edge.y));

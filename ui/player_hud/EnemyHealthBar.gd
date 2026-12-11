@@ -51,7 +51,7 @@ func _ready() -> void:
 	size = custom_minimum_size
 	_name_label = _label(AetherStyle.serif_text(), NAME_SIZE, BAR_TOP + HEIGHT + 1.0)
 	_affix_label = _label(AetherStyle.serif_italic(), AFFIX_SIZE, BAR_TOP + HEIGHT + 18.0)
-	_affix_label.add_theme_color_override("font_color", Color(0.86, 0.86, 0.95))
+	_affix_label.add_theme_color_override("font_color", AetherStyle.TEXT)
 	_affix_label.visible = false
 	_shatter = BarShatter.new()
 	_shatter.position = Vector2(0, BAR_TOP)
@@ -192,7 +192,7 @@ func _draw() -> void:
 		# A white flash, then thinning and fading to nothing.
 		draw_rect(Rect2(x0, centre_y - h / 2.0, WIDTH * c["to"] - x0, h), Color(1.0, 1.0, 1.0, 0.85 * (1.0 - k)))
 	if _has_ward and _ward_fraction > 0.0:
-		draw_rect(Rect2(bar.position, Vector2(WIDTH * _ward_fraction, WARD_HEIGHT)), AetherStyle.AETHER)
+		draw_rect(Rect2(bar.position, Vector2(WIDTH * _ward_fraction, WARD_HEIGHT)), AetherStyle.WARD)
 	AetherStyle.corner_frame(self, bar, FRAME, 0.2, 1.0)
 	var font := AetherStyle.numbers()
 	if NameplateOptions.flag("show_life_text"):

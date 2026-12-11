@@ -1,18 +1,31 @@
 extends RefCounted
 class_name AetherStyle
-## The "celestial instrument" UI style: smoked glass, thin aged-gold
-## linework, cyan for anything holding Aether. Palette, fonts and the
-## drawing helpers every HUD widget and screen shares, so they all draw the
-## same diamonds, plates, dividers and dials.
+## The "gilded iron" UI style: dark warm iron plates in bevelled bronze
+## frames, gold linework and violet for anything holding Aether. Palette,
+## fonts and the drawing helpers every HUD widget and screen shares, so they
+## all draw the same ornaments, plates, dividers and dials.
 
 const GOLD := Color(0.86, 0.71, 0.42)
 const GOLD_BRIGHT := Color(1.0, 0.86, 0.55)
-const GOLD_DIM := Color(0.55, 0.45, 0.28, 0.9)
-const GOLD_FAINT := Color(0.55, 0.45, 0.28, 0.45)
-const GLASS := Color(0.04, 0.05, 0.09, 0.82)
-const GLASS_LIGHT := Color(0.09, 0.11, 0.17, 0.88)
-const GLASS_SOLID := Color(0.035, 0.04, 0.065, 0.96)
-const AETHER := Color(0.45, 0.86, 1.0)
+const GOLD_DIM := Color(0.58, 0.44, 0.25, 0.9)
+const GOLD_FAINT := Color(0.58, 0.44, 0.25, 0.45)
+## The GLASS names are kept from the old smoked-glass style; they are warm
+## iron tones now.
+const GLASS := Color(0.07, 0.056, 0.044, 0.86)
+const GLASS_LIGHT := Color(0.12, 0.096, 0.072, 0.92)
+const GLASS_SOLID := Color(0.06, 0.048, 0.038, 0.97)
+const IRON := Color(0.105, 0.084, 0.064)
+## Recesses set into a plate: item slots, grid cells, bar tracks.
+const IRON_DEEP := Color(0.04, 0.032, 0.026, 0.92)
+const BRONZE := Color(0.66, 0.48, 0.26)
+const BRONZE_DARK := Color(0.24, 0.165, 0.09)
+## Full-screen veil behind menus.
+const VEIL := Color(0.025, 0.018, 0.012, 0.86)
+const HOVER_BG := Color(0.17, 0.13, 0.085, 0.95)
+const PRESSED_BG := Color(0.26, 0.19, 0.1, 0.96)
+const AETHER := Color(0.76, 0.6, 1.0)
+## Ward bars and numbers (enemy, boss and player).
+const WARD := Color(0.55, 0.85, 1.0)
 const LIFE := Color(0.78, 0.12, 0.14)
 const MANA := Color(0.16, 0.36, 0.86)
 const TEXT := Color(0.93, 0.9, 0.84)
@@ -148,16 +161,33 @@ static func divider(ci: CanvasItem, x: float, y: float, width: float, inset := 1
 	ci.draw_line(c + Vector2(9, 0), Vector2(x + width - inset, y), GOLD_FAINT, 1.0, true)
 	diamond(ci, c, 4.0, GLASS, GOLD_DIM)
 
-## Glass panel with a double gold frame and diamonds on the corners.
+## An iron plate in a bevelled bronze frame with ornaments on the corners.
+## `bg` other than GLASS tints the plate (for rarity-coloured cards).
 static func plate(ci: CanvasItem, rect: Rect2, corner := 4.0, bg: Color = GLASS) -> void:
-	var box := StyleBoxFlat.new()
-	box.bg_color = bg
-	box.set_corner_radius_all(2)
-	ci.draw_style_box(box, rect)
-	ci.draw_rect(rect, GOLD_DIM, false, 1.2)
-	ci.draw_rect(rect.grow(-4), GOLD_FAINT, false, 1.0)
-	for p in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
-		diamond(ci, p, corner, GLASS, GOLD)
+	ci.draw_style_box(panel_box(), rect)
+	if bg != GLASS:
+		ci.draw_rect(rect.grow(-6), Color(bg, bg.a * 0.35))
+	corners(ci, rect, corner + 1.0)
+
+## Ornaments on all four corners of `rect`.
+static func corners(ci: CanvasItem, rect: Rect2, r := 5.0) -> void:
+	corner_ornament(ci, rect.position, Vector2(1, 1), r)
+	corner_ornament(ci, Vector2(rect.end.x, rect.position.y), Vector2(-1, 1), r)
+	corner_ornament(ci, rect.end, Vector2(-1, -1), r)
+	corner_ornament(ci, Vector2(rect.position.x, rect.end.y), Vector2(1, -1), r)
+
+## A bronze corner piece: a gold-rimmed diamond with a short bracket running
+## along both edges into the plate (`inward` points into the rect).
+static func corner_ornament(ci: CanvasItem, p: Vector2, inward: Vector2, r := 5.0) -> void:
+	var reach := r * 3.6
+	for axis in [Vector2(inward.x, 0), Vector2(0, inward.y)]:
+		var a: Vector2 = axis
+		ci.draw_line(p + a * r, p + a * reach, BRONZE_DARK, 3.0)
+		ci.draw_line(p + a * r, p + a * reach, GOLD, 1.2, true)
+		diamond(ci, p + a * reach, 1.8, GOLD_BRIGHT, Color(0, 0, 0, 0))
+	diamond(ci, p, r + 1.5, BRONZE_DARK, Color(0, 0, 0, 0))
+	diamond(ci, p, r, IRON, GOLD)
+	diamond(ci, p, r * 0.4, GOLD_BRIGHT, Color(0, 0, 0, 0))
 
 ## Clock sweep for the unrecovered fraction (from 12 o'clock), with a gold
 ## hand; clipped to rect so it works on square tiles and round dials alike.
@@ -192,7 +222,7 @@ static func outline(ci: CanvasItem, pts: PackedVector2Array, color: Color, width
 
 ## A thin bar in a glass track with a gold frame and diamond end caps.
 static func bar(ci: CanvasItem, rect: Rect2, fraction: float, fill: Color, trail := 0.0) -> void:
-	ci.draw_rect(rect, GLASS)
+	ci.draw_rect(rect, IRON_DEEP)
 	if trail > fraction:
 		ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x * trail, rect.size.y)), fill.lightened(0.45))
 	if fraction > 0.0:
@@ -201,6 +231,113 @@ static func bar(ci: CanvasItem, rect: Rect2, fraction: float, fill: Color, trail
 	ci.draw_rect(rect, GOLD_DIM, false, 1.0)
 	diamond(ci, rect.position + Vector2(0, rect.size.y / 2.0), 4.5, GLASS, GOLD)
 	diamond(ci, rect.position + Vector2(rect.size.x, rect.size.y / 2.0), 4.5, GLASS, GOLD)
+
+# --- Baked plate textures ------------------------------------------------------
+
+static var _boxes: Dictionary = {}
+
+## The large-panel look: grained iron in a bevelled bronze frame. The
+## project theme stores the baked box, so screens reuse that copy instead of
+## baking again.
+static func panel_box(margin := 14.0) -> StyleBoxTexture:
+	var key := "panel_%d" % int(margin)
+	if not _boxes.has(key):
+		var base: StyleBoxTexture = null
+		var theme := ThemeDB.get_project_theme()
+		if theme and theme.has_stylebox("panel", "PanelContainer"):
+			base = theme.get_stylebox("panel", "PanelContainer") as StyleBoxTexture
+		if base == null:
+			base = _plate_box(_bake_plate(140, IRON, BRONZE, BRONZE_DARK, GOLD_FAINT, 0.022, 0.0, 0.97), 12, true)
+		var box := base.duplicate() as StyleBoxTexture
+		box.set_content_margin_all(margin)
+		_boxes[key] = box
+	return _boxes[key]
+
+## Raised button faces: `state` is normal, hover, pressed or disabled.
+static func button_face(state: String) -> StyleBoxTexture:
+	var key := "button_" + state
+	if not _boxes.has(key):
+		var tex: ImageTexture
+		match state:
+			"hover":
+				tex = _bake_plate(48, Color(0.2, 0.155, 0.1), GOLD, BRONZE_DARK, Color(GOLD, 0.35), 0.0, 0.07, 0.97)
+			"pressed":
+				tex = _bake_plate(48, Color(0.27, 0.2, 0.105), GOLD_BRIGHT, Color(0.4, 0.28, 0.12), Color(GOLD_BRIGHT, 0.5), 0.0, -0.05, 0.98)
+			"disabled":
+				tex = _bake_plate(48, Color(0.07, 0.058, 0.047), Color(0.36, 0.28, 0.17), Color(0.14, 0.1, 0.06), Color(0, 0, 0, 0), 0.0, 0.02, 0.9)
+			_:
+				tex = _bake_plate(48, Color(0.135, 0.105, 0.078), BRONZE, BRONZE_DARK, Color(GOLD, 0.16), 0.0, 0.06, 0.96)
+		var box := _plate_box(tex, 8, false)
+		box.content_margin_left = 16
+		box.content_margin_right = 16
+		box.content_margin_top = 6
+		box.content_margin_bottom = 6
+		_boxes[key] = box
+	return _boxes[key]
+
+static func _plate_box(tex: Texture2D, slice: int, tile: bool) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = tex
+	box.texture_margin_left = slice
+	box.texture_margin_right = slice
+	box.texture_margin_top = slice
+	box.texture_margin_bottom = slice
+	if tile:
+		box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.set_content_margin_all(14)
+	return box
+
+## A square plate image: outer black edge, a two-pixel bronze bevel (lit
+## top-left, shaded bottom-right), a dark groove, a faint inner gold line and
+## an inner shadow over a grained fill. The grain repeats every
+## (size - 24) pixels from the 12px slice line, so a tiled centre is seamless.
+## `gradient` lightens the top and darkens the bottom (raised buttons).
+static func _bake_plate(size_px: int, fill: Color, lit: Color, shade: Color, inner: Color, grain: float, gradient: float, alpha: float) -> ImageTexture:
+	var img := Image.create(size_px, size_px, false, Image.FORMAT_RGBA8)
+	var period := size_px - 24
+	var noise_img: Image = null
+	if grain > 0.0:
+		var noise := FastNoiseLite.new()
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		noise.frequency = 0.045
+		noise.fractal_octaves = 4
+		noise.seed = 7
+		noise_img = noise.get_seamless_image(period, period)
+	var edge_black := Color(0.015, 0.011, 0.008, 1.0)
+	var groove := Color(0.025, 0.018, 0.012, 1.0)
+	for y in size_px:
+		for x in size_px:
+			var dl := x
+			var dt := y
+			var dr := size_px - 1 - x
+			var db := size_px - 1 - y
+			var d := mini(mini(dl, dt), mini(dr, db))
+			var c: Color
+			if d == 0:
+				c = edge_black
+			elif d <= 2:
+				c = lit if (dl == d or dt == d) and not (dr == d or db == d) else shade
+				if d == 2:
+					c = c.darkened(0.25)
+			elif d == 3:
+				c = groove
+			else:
+				c = fill
+				if noise_img:
+					var n := noise_img.get_pixel(posmod(x - 12, period), posmod(y - 12, period)).r
+					c = c.lightened(maxf(0.0, n - 0.5) * grain * 4.0).darkened(maxf(0.0, 0.5 - n) * grain * 6.0)
+				if gradient != 0.0:
+					var t := float(y) / float(size_px - 1)
+					c = c.lightened(gradient * (1.0 - t)) if gradient > 0.0 else c.darkened(-gradient * (1.0 - t))
+					c = c.darkened(absf(gradient) * t)
+				if d < 12:
+					c = c.darkened(0.55 * exp(-float(d - 4) / 2.5))
+				if d == 6 and inner.a > 0.0:
+					c = c.lerp(Color(inner, 1.0), inner.a)
+			c.a = 1.0 if d <= 3 else alpha
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
 
 # --- StyleBoxes for ordinary Controls -----------------------------------------
 
@@ -258,7 +395,7 @@ static func key_hint(key: String, action: String) -> HBoxContainer:
 ## A key cap: bright numerals in a small framed plate.
 static func key_badge(key: String) -> PanelContainer:
 	var badge := PanelContainer.new()
-	var box := glass_box(GOLD, Color(0.16, 0.13, 0.08, 0.95), 1, 7.0)
+	var box := glass_box(GOLD, Color(0.19, 0.14, 0.08, 0.96), 1, 7.0)
 	box.content_margin_top = 1
 	box.content_margin_bottom = 1
 	box.border_width_bottom = 2
@@ -278,7 +415,7 @@ static func key_badge(key: String) -> PanelContainer:
 ## Item/slot buttons: dark glass with the rarity (or damage type) as border
 ## and a faint inner tint, instead of a flat colour fill.
 static func slot_box(accent: Color, hovered := false) -> StyleBoxFlat:
-	var box := glass_box(accent.lightened(0.2) if hovered else accent, GLASS_LIGHT.lerp(accent, 0.16 if hovered else 0.1), 2, 4.0)
+	var box := glass_box(accent.lightened(0.2) if hovered else accent, IRON_DEEP.lerp(accent, 0.18 if hovered else 0.1), 2, 4.0)
 	box.shadow_color = Color(accent, 0.35) if hovered else Color(0, 0, 0, 0)
 	box.shadow_size = 6 if hovered else 0
 	return box
@@ -306,14 +443,14 @@ static func build_theme() -> Theme:
 	t.set_constant("shadow_offset_x", "Label", 1)
 	t.set_constant("shadow_offset_y", "Label", 1)
 
-	# Normal: dim frame. Hover: lit frame with a soft glow. Pressed or toggled
-	# on: heavier bright frame on warm gold-tinted glass.
+	# Raised iron faces in bronze bevels. Hover: warmer face, gold bevel.
+	# Pressed or toggled on: a bright gold bevel on gilded iron.
 	for type in ["Button", "OptionButton", "MenuButton"]:
-		t.set_stylebox("normal", type, button_box(GOLD_DIM, GLASS_LIGHT))
-		t.set_stylebox("hover", type, button_box(GOLD, Color(0.15, 0.15, 0.2, 0.94), 1, Color(GOLD, 0.22)))
-		t.set_stylebox("pressed", type, button_box(GOLD_BRIGHT, Color(0.24, 0.19, 0.1, 0.96), 2))
-		t.set_stylebox("hover_pressed", type, button_box(GOLD_BRIGHT, Color(0.28, 0.22, 0.12, 0.96), 2, Color(GOLD, 0.28)))
-		t.set_stylebox("disabled", type, button_box(GOLD_FAINT, GLASS))
+		t.set_stylebox("normal", type, button_face("normal"))
+		t.set_stylebox("hover", type, button_face("hover"))
+		t.set_stylebox("pressed", type, button_face("pressed"))
+		t.set_stylebox("hover_pressed", type, button_face("pressed"))
+		t.set_stylebox("disabled", type, button_face("disabled"))
 		t.set_stylebox("focus", type, StyleBoxEmpty.new())
 		t.set_font_size("font_size", type, BUTTON_FONT)
 		t.set_color("font_color", type, TEXT)
@@ -332,18 +469,18 @@ static func build_theme() -> Theme:
 		t.set_color("font_hover_color", type, GOLD_BRIGHT)
 		t.set_color("font_pressed_color", type, GOLD)
 
-	var panel := glass_box(GOLD_DIM, GLASS_SOLID, 1, 14.0)
+	var panel := panel_box(14.0)
 	t.set_stylebox("panel", "Panel", panel)
 	t.set_stylebox("panel", "PanelContainer", panel)
-	t.set_stylebox("panel", "PopupPanel", glass_box(GOLD, GLASS_SOLID, 1, 10.0))
-	t.set_stylebox("panel", "TooltipPanel", glass_box(GOLD, GLASS_SOLID, 1, 10.0))
+	t.set_stylebox("panel", "PopupPanel", panel_box(10.0))
+	t.set_stylebox("panel", "TooltipPanel", panel_box(10.0))
 	t.set_color("font_color", "TooltipLabel", TEXT)
 	t.set_font("font", "TooltipLabel", serif())
 	t.set_font_size("font_size", "TooltipLabel", MENU_FONT_SMALL)
 
 	for type in ["LineEdit", "TextEdit", "SpinBox"]:
-		t.set_stylebox("normal", type, glass_box(GOLD_DIM, Color(0.02, 0.025, 0.04, 0.9), 1, 8.0))
-		t.set_stylebox("focus", type, glass_box(GOLD, Color(0.02, 0.025, 0.04, 0.9), 1, 8.0))
+		t.set_stylebox("normal", type, glass_box(GOLD_DIM, IRON_DEEP, 1, 8.0))
+		t.set_stylebox("focus", type, glass_box(GOLD, IRON_DEEP, 1, 8.0))
 		t.set_color("font_color", type, TEXT)
 		t.set_color("caret_color", type, GOLD_BRIGHT)
 		t.set_color("selection_color", type, Color(GOLD, 0.35))
@@ -375,7 +512,7 @@ static func build_theme() -> Theme:
 			t.set_stylebox(state, type, grab)
 
 	var slider := StyleBoxFlat.new()
-	slider.bg_color = Color(0.02, 0.025, 0.04, 0.9)
+	slider.bg_color = IRON_DEEP
 	slider.border_color = GOLD_DIM
 	slider.set_border_width_all(1)
 	slider.content_margin_top = 3
@@ -388,12 +525,10 @@ static func build_theme() -> Theme:
 	t.set_stylebox("grabber_area", "HSlider", slider_fill)
 	t.set_stylebox("grabber_area_highlight", "HSlider", slider_fill)
 
-	var tab_on := button_box(GOLD_BRIGHT, Color(0.24, 0.19, 0.1, 0.96), 2)
-	var tab_off := button_box(GOLD_FAINT, GLASS)
 	for type in ["TabContainer", "TabBar"]:
-		t.set_stylebox("tab_selected", type, tab_on)
-		t.set_stylebox("tab_unselected", type, tab_off)
-		t.set_stylebox("tab_hovered", type, button_box(GOLD, Color(0.15, 0.15, 0.2, 0.94)))
+		t.set_stylebox("tab_selected", type, button_face("pressed"))
+		t.set_stylebox("tab_unselected", type, button_face("disabled"))
+		t.set_stylebox("tab_hovered", type, button_face("hover"))
 		t.set_font_size("font_size", type, BUTTON_FONT)
 		t.set_color("font_selected_color", type, GOLD_BRIGHT)
 		t.set_color("font_unselected_color", type, TEXT_DIM)
@@ -403,29 +538,29 @@ static func build_theme() -> Theme:
 	t.set_stylebox("panel", "ItemList", glass_box(GOLD_DIM, GLASS, 1, 6.0))
 	t.set_color("font_color", "ItemList", TEXT)
 	t.set_color("font_selected_color", "ItemList", GOLD_BRIGHT)
-	t.set_stylebox("selected", "ItemList", glass_box(GOLD, Color(0.18, 0.15, 0.09, 0.9), 1, 4.0))
-	t.set_stylebox("selected_focus", "ItemList", glass_box(GOLD, Color(0.18, 0.15, 0.09, 0.9), 1, 4.0))
+	t.set_stylebox("selected", "ItemList", glass_box(GOLD, PRESSED_BG, 1, 4.0))
+	t.set_stylebox("selected_focus", "ItemList", glass_box(GOLD, PRESSED_BG, 1, 4.0))
 
 	t.set_color("default_color", "RichTextLabel", TEXT)
 	return t
 
 ## Per-screen touches the theme can't infer from type alone: labels named
 ## "...Title"/"TitleLabel" become gold serif headings, a "DimBackground"
-## ColorRect becomes a deep blue-black veil.
+## ColorRect becomes the warm black veil.
 static func style_screen(root: Node) -> void:
 	for node in root.find_children("*", "Label", true, false):
 		var n := String(node.name)
 		if n == "TitleLabel" or n.ends_with("Title"):
 			title_label(node, 26 if n == "TitleLabel" else 20)
 	for node in root.find_children("DimBackground", "ColorRect", true, false):
-		(node as ColorRect).color = Color(0.01, 0.015, 0.03, 0.84)
+		(node as ColorRect).color = VEIL
 
-## Moves `node` into a glass PanelContainer (gold frame, corner diamonds)
-## in its place, for screens whose content floats on the veil.
+## Moves `node` into an iron plate PanelContainer (bronze frame, corner
+## ornaments) in its place, for screens whose content floats on the veil.
 static func wrap_in_plate(node: Control, margin := 20) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.name = "Plate"
-	panel.add_theme_stylebox_override("panel", glass_box(GOLD_DIM, GLASS_SOLID, 1, margin))
+	panel.add_theme_stylebox_override("panel", panel_box(margin))
 	var parent := node.get_parent()
 	var index := node.get_index()
 	panel.size_flags_horizontal = node.size_flags_horizontal
@@ -444,10 +579,7 @@ class PlateCorners extends Control:
 	var margin: float = 20.0
 
 	func _draw() -> void:
-		var rect := Rect2(Vector2.ZERO, size).grow(margin)
-		draw_rect(rect.grow(-5), GOLD_FAINT, false, 1.0)
-		for p in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
-			AetherStyle.diamond(self, p, 5.0, GLASS_SOLID, GOLD)
+		AetherStyle.corners(self, Rect2(Vector2.ZERO, size).grow(margin), 6.0)
 
 ## Gives a full-rect MarginContainer the shared tabbed-menu frame.
 static func menu_margins(box: MarginContainer) -> void:

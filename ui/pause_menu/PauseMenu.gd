@@ -112,12 +112,7 @@ func _build_wiki(menu: Node, after: Button) -> void:
 	_wiki_center.visible = false
 	add_child(_wiki_center)
 	var frame := PanelContainer.new()
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.03, 0.035, 0.05, 0.95)
-	box.border_color = AetherStyle.GOLD_DIM
-	box.set_border_width_all(1)
-	box.set_content_margin_all(28)
-	frame.add_theme_stylebox_override("panel", box)
+	frame.add_theme_stylebox_override("panel", AetherStyle.panel_box(28))
 	_wiki_center.add_child(frame)
 	_wiki = Wiki.new()
 	_wiki.back_pressed.connect(_show_wiki.bind(false))

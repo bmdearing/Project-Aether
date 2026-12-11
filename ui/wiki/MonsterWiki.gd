@@ -40,7 +40,7 @@ func _ready() -> void:
 
 func _affix_row(affix: EnemyAffix, color: Color) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.3), Color(0.05, 0.05, 0.08, 0.85), 1, 8.0))
+	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.3), Color(0.06, 0.048, 0.038, 0.85), 1, 8.0))
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	var head := HBoxContainer.new()
@@ -58,7 +58,7 @@ func _affix_row(affix: EnemyAffix, color: Color) -> PanelContainer:
 
 func _spellbook_row(book: Dictionary, color: Color) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.3), Color(0.05, 0.05, 0.08, 0.85), 1, 8.0))
+	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.3), Color(0.06, 0.048, 0.038, 0.85), 1, 8.0))
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	box.add_child(ModifierWiki._text("%s  ·  Spells" % book["name"], 16, color.lightened(0.25)))

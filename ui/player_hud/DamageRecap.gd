@@ -32,7 +32,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var rows := DamageMeter.sorted(DamageMeter.by_source).slice(0, TOP_SOURCES)
 	var h := 34.0 + rows.size() * LINE + 18.0
-	draw_rect(Rect2(0, 0, WIDTH, h), Color(0.03, 0.035, 0.06, 0.55))
+	draw_rect(Rect2(0, 0, WIDTH, h), Color(0.04, 0.03, 0.022, 0.6))
 	draw_rect(Rect2(0, 0, WIDTH, h), AetherStyle.GOLD_FAINT, false, 1.0)
 	var numbers := AetherStyle.numbers()
 	var serif := AetherStyle.serif_text()

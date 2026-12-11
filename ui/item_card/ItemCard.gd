@@ -57,9 +57,9 @@ const ITEM_BORDER_WIDTH := 2
 const SLATE_BORDER_WIDTH := 4
 const ABILITY_BORDER_WIDTH := 2
 
-const ITEM_BG := Color(0.08, 0.08, 0.10, 0.97)
+const ITEM_BG := Color(0.085, 0.068, 0.052, 0.97)
 const SLATE_BG := Color(0.10, 0.08, 0.13, 0.97)
-const ABILITY_BG := Color(0.07, 0.09, 0.12, 0.97)
+const ABILITY_BG := Color(0.075, 0.062, 0.05, 0.97)
 
 ## Which of these is non-null decides what Alt Info shows, and what a
 ## post-Alt-release re-render falls back to.
@@ -526,7 +526,7 @@ func _render_ability(ability: Ability, stat_sheet: StatSheet) -> void:
 		_content().add_child(hint)
 
 const SpellEffectText := preload("res://data/abilities/spell_effect_text.gd")
-const TAG_COLOR := Color(0.62, 0.66, 0.74)
+const TAG_COLOR := Color(0.72, 0.67, 0.6)
 const OVERCAP_COLOR := Color(1.0, 0.78, 0.35)
 
 ## "Level 7" or "Level 22 (20 +2)" when gear adds levels.
@@ -1198,7 +1198,7 @@ func _set_card_style(accent: Color, bg_color: Color, corner_radius: int, border_
 	_accent = accent
 	_frame = frame if frame.a > 0.0 else accent
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(bg_color.r * 0.6, bg_color.g * 0.6, bg_color.b * 0.75, 0.9)
+	box.bg_color = Color(bg_color.r * 0.6, bg_color.g * 0.6, bg_color.b * 0.6, 0.9)
 	box.border_color = _frame
 	box.set_border_width_all(maxi(border_width - 1, 1) if corner_radius <= ITEM_CORNER_RADIUS else border_width)
 	box.set_corner_radius_all(corner_radius)

@@ -120,6 +120,7 @@ func _ready() -> void:
 
 	var orb_box := StatOrb.box_size(ORB_RADIUS)
 	var orb_offset := AbilityBar.plate_size().x / 2.0 + ORB_GAP
+	_build_console(orb_offset + StatOrb.FRAME_PAD + ORB_RADIUS)
 	_life_orb = _build_orb(AetherStyle.LIFE, "Life", -orb_offset - orb_box.x, -orb_offset)
 	_mana_orb = _build_orb(AetherStyle.MANA, "Mana", orb_offset, orb_offset + orb_box.x)
 
@@ -272,6 +273,70 @@ func _build_orb(color: Color, prefix: String, offset_left: float, offset_right: 
 	add_child(orb)
 	return orb
 
+## The iron plinth the orbs and skill plate sit on, resting on the XP bar.
+## Added before the orbs so their globes and ticks draw over its housings.
+func _build_console(orb_centre_x: float) -> void:
+	var console := HudConsole.new()
+	console.orb_centre_x = orb_centre_x
+	console.orb_radius = ORB_RADIUS
+	console.orb_centre_y = AbilityBar.CENTRE_FROM_BOTTOM
+	console.below = XP_BAR_HEIGHT - XP_BAR_BOTTOM_OFFSET
+	console.anchor_left = 0.5
+	console.anchor_right = 0.5
+	console.anchor_top = 1.0
+	console.anchor_bottom = 1.0
+	var half := orb_centre_x + ORB_RADIUS + 60.0
+	console.offset_left = -half
+	console.offset_right = half
+	console.offset_top = -AbilityBar.CENTRE_FROM_BOTTOM - ORB_RADIUS - 24.0
+	console.offset_bottom = XP_BAR_BOTTOM_OFFSET - XP_BAR_HEIGHT
+	console.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(console)
+
+class HudConsole extends Control:
+	const PLINTH_TOP := 60.0  # above the XP bar; stays under the skill plate's key numbers
+	var orb_centre_x := 0.0
+	var orb_centre_y := 0.0
+	var orb_radius := 64.0
+	## Distance from the console's bottom edge down to the screen bottom.
+	var below := 0.0
+
+	func _draw() -> void:
+		var mid := size.x / 2.0
+		var floor_y := size.y
+		var top := floor_y - PLINTH_TOP
+		var inner := orb_centre_x
+		var outer := orb_centre_x + orb_radius + 56.0
+		# Stepped plinth: flat under the skill plate, sloping down past each orb.
+		var shape := PackedVector2Array([
+			Vector2(mid - outer, floor_y), Vector2(mid - inner - orb_radius * 0.6, top),
+			Vector2(mid + inner + orb_radius * 0.6, top), Vector2(mid + outer, floor_y)])
+		var top_col := AetherStyle.IRON.lightened(0.06)
+		var bottom_col := Color(0.03, 0.024, 0.018)
+		draw_polygon(shape, PackedColorArray([Color(bottom_col, 0.97), Color(top_col, 0.95), Color(top_col, 0.95), Color(bottom_col, 0.97)]))
+		var rim := PackedVector2Array([shape[0], shape[1], shape[2], shape[3]])
+		draw_polyline(rim, AetherStyle.BRONZE_DARK, 5.0, true)
+		draw_polyline(rim, AetherStyle.GOLD, 1.5, true)
+		# A second, fainter rule inset under the rim, and rivets along it.
+		draw_line(Vector2(mid - inner, top + 7.0), Vector2(mid + inner, top + 7.0), AetherStyle.GOLD_FAINT, 1.0)
+		var step := 46.0
+		var x := mid - inner + step * 0.5
+		while x < mid + inner:
+			AetherStyle.diamond(self, Vector2(x, top + 7.0), 2.2, AetherStyle.BRONZE, Color(0, 0, 0, 0))
+			x += step
+		# Housings: a heavy bronze collar behind each globe.
+		for side in [-1.0, 1.0]:
+			var c := Vector2(mid + side * orb_centre_x, floor_y + below - orb_centre_y)
+			draw_circle(c, orb_radius + 22.0, Color(0.035, 0.027, 0.02, 0.96))
+			draw_arc(c, orb_radius + 22.0, 0, TAU, 72, AetherStyle.BRONZE_DARK, 5.0, true)
+			draw_arc(c, orb_radius + 22.0, 0, TAU, 72, AetherStyle.GOLD, 1.5, true)
+			draw_arc(c, orb_radius + 14.0, 0, TAU, 72, AetherStyle.BRONZE_DARK, 1.0, true)
+			for i in 8:
+				var a := TAU * i / 8.0 + PI / 8.0
+				AetherStyle.diamond(self, c + Vector2(cos(a), sin(a)) * (orb_radius + 18.0), 3.0, AetherStyle.BRONZE, AetherStyle.GOLD)
+			AetherStyle.diamond(self, Vector2(c.x, c.y - orb_radius - 22.0), 7.0, AetherStyle.IRON, AetherStyle.GOLD)
+			AetherStyle.diamond(self, Vector2(c.x, c.y - orb_radius - 22.0), 2.8, AetherStyle.GOLD_BRIGHT, Color(0, 0, 0, 0))
+
 ## Edge-to-edge along the very bottom (Guild Wars 2 style): a glass track
 ## with the animated gold fill, notches every 5% (heavier every 20%), the
 ## XP count just above its centre and the level in a diamond above its
@@ -290,10 +355,19 @@ func _build_xp_bar() -> void:
 	add_child(root)
 
 	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.025, 0.04, 0.9)
+	bg.color = AetherStyle.IRON_DEEP
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(bg)
+	# Bronze lip along the top edge, so the bar reads as the console's base.
+	for lip in [[-3.0, AetherStyle.BRONZE_DARK], [-1.0, AetherStyle.GOLD_DIM]]:
+		var line := ColorRect.new()
+		line.color = lip[1]
+		line.anchor_right = 1.0
+		line.offset_top = lip[0]
+		line.offset_bottom = lip[0] + (2.0 if lip[0] == -3.0 else 1.0)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(line)
 
 	var bar_width: float = get_viewport().get_visible_rect().size.x
 

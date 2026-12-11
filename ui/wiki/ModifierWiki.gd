@@ -166,7 +166,7 @@ func _show_item() -> void:
 func _modifier_row(row: Dictionary) -> PanelContainer:
 	var locked: bool = row["chance"] <= 0.0
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(AetherStyle.GOLD, 0.25), Color(0.05, 0.05, 0.07, 0.8), 1, 8.0))
+	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(AetherStyle.GOLD, 0.25), Color(0.06, 0.048, 0.038, 0.8), 1, 8.0))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
 	panel.add_child(box)
@@ -211,7 +211,7 @@ func _show_index() -> void:
 	_summary.text = "%d modifiers%s. Icons are the base types each one rolls on; hover for the name." % [rows.size(), " matching \"%s\"" % query if query != "" else ""]
 	for row in rows.slice(0, 120):
 		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(AetherStyle.GOLD, 0.25), Color(0.05, 0.05, 0.07, 0.8), 1, 8.0))
+		panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(AetherStyle.GOLD, 0.25), Color(0.06, 0.048, 0.038, 0.8), 1, 8.0))
 		var box := VBoxContainer.new()
 		panel.add_child(box)
 		var head := HBoxContainer.new()

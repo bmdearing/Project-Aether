@@ -92,12 +92,12 @@ func _ready() -> void:
 	_tag = _make_label(AetherStyle.title(), 11, HORIZONTAL_ALIGNMENT_CENTER, 3)
 	_label = _make_label(AetherStyle.title(), 22, HORIZONTAL_ALIGNMENT_CENTER, 5)
 	_ward_back = ColorRect.new()
-	_ward_back.color = Color(AetherStyle.AETHER, 0.18)
+	_ward_back.color = Color(AetherStyle.WARD, 0.18)
 	_ward_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ward_back.visible = false
 	add_child(_ward_back)
 	_ward_fill = ColorRect.new()
-	_ward_fill.color = AetherStyle.AETHER
+	_ward_fill.color = AetherStyle.WARD
 	_ward_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ward_back.add_child(_ward_fill)
 
@@ -234,7 +234,7 @@ func set_status_source(source: StatusEffectComponent) -> void:
 ## Greyed out while hits can't hurt the boss (phase transitions, Earth Wheel).
 func set_unhittable(unhittable: bool) -> void:
 	_shader_mat.set_shader_parameter("grey", 1.0 if unhittable else 0.0)
-	_ward_fill.color = Color(0.6, 0.6, 0.62) if unhittable else AetherStyle.AETHER
+	_ward_fill.color = Color(0.6, 0.6, 0.62) if unhittable else AetherStyle.WARD
 
 ## The bar shatters while the boss can be riposted.
 func set_riposte_ready(can_riposte: bool) -> void:

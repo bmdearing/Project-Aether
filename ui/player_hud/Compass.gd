@@ -33,7 +33,7 @@ func _draw() -> void:
 		return
 	var heading := heading_of(player.global_rotation.y)
 	var rect := Rect2(Vector2.ZERO, size)
-	draw_rect(rect, Color(0, 0, 0, 0.55))
+	draw_rect(rect, Color(0.045, 0.034, 0.024, 0.62))
 	draw_line(Vector2(0, size.y), Vector2(size.x, size.y), AetherStyle.GOLD_DIM, 1.0)
 	var font := AetherStyle.title()
 	var numbers := AetherStyle.numbers()
@@ -58,4 +58,4 @@ func _draw() -> void:
 			draw_string(numbers, Vector2(x - w / 2.0, 12.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(AetherStyle.TEXT_DIM, 0.85 * fade))
 	# Centre pointer.
 	var c := size.x / 2.0
-	draw_colored_polygon(PackedVector2Array([Vector2(c - 5, size.y), Vector2(c + 5, size.y), Vector2(c, size.y - 6)]), AetherStyle.AETHER)
+	draw_colored_polygon(PackedVector2Array([Vector2(c - 5, size.y), Vector2(c + 5, size.y), Vector2(c, size.y - 6)]), AetherStyle.GOLD_BRIGHT)

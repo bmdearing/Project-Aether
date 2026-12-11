@@ -183,28 +183,16 @@ func _style_menu_button(b: Button, delay: float) -> void:
 	create_tween().tween_property(b, "modulate:a", 1.0, 0.5).set_delay(delay)
 
 func _style_plain_button(b: Button) -> void:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.1, 0.09, 0.08, 0.9)
-	box.border_color = GOLD_DIM
-	box.set_border_width_all(1)
-	box.set_content_margin_all(8)
-	b.add_theme_stylebox_override("normal", box)
-	var hover := box.duplicate() as StyleBoxFlat
-	hover.border_color = GOLD
-	b.add_theme_stylebox_override("hover", hover)
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var face := AetherStyle.button_face(state).duplicate() as StyleBoxTexture
+		face.set_content_margin_all(8)
+		b.add_theme_stylebox_override(state, face)
 	b.add_theme_color_override("font_hover_color", GOLD)
 
 ## Wraps a centred panel's content in a dark gold-edged frame.
 func _framed(center: Control, content: Control) -> void:
 	var frame := PanelContainer.new()
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.03, 0.035, 0.05, 0.92)
-	box.border_color = GOLD_DIM
-	box.set_border_width_all(1)
-	box.set_content_margin_all(28)
-	box.shadow_color = Color(0, 0, 0, 0.6)
-	box.shadow_size = 18
-	frame.add_theme_stylebox_override("panel", box)
+	frame.add_theme_stylebox_override("panel", AetherStyle.panel_box(28))
 	if content.get_parent():
 		content.get_parent().remove_child(content)
 	center.add_child(frame)

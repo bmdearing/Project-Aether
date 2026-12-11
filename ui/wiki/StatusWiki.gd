@@ -38,7 +38,7 @@ func _ready() -> void:
 func _row(row: Dictionary) -> PanelContainer:
 	var color: Color = AILMENT_COLOR if row["ailment"] else EFFECT_COLOR
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.35), Color(0.05, 0.05, 0.08, 0.85), 1, 8.0))
+	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(Color(color, 0.35), Color(0.06, 0.048, 0.038, 0.85), 1, 8.0))
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	var head := HBoxContainer.new()
