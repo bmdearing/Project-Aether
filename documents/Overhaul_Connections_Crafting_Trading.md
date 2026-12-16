@@ -697,6 +697,13 @@ and camp at a node alongside its owner. Detailed rules are still proposals:
 | Outpost | Yields nothing. It continues the chain through empty country and lowers raid chance on nearby links and nodes. |
 | Hunting Ground | Placed over a monster family's area. See below. |
 
+**Ruled (2026-12-16): node types.** Settlements come in tiers: Camp,
+Village, Town, City, Capital. Holdings come in kinds, each with a map colour:
+Hunting Ground (dark red), Quarry (light grey), Mine (dark grey), Lumber Camp
+(light brown), Farm (straw yellow), Greenhouse (light green), Hunting Lodge
+(dark brown). Hunting Grounds are now a kind of Holding. The Aether well is
+removed. Outposts are unchanged.
+
 **[proposal N2] Holding flags.** Each flag is a material group, so new
 materials slot in as data:
 

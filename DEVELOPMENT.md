@@ -1547,18 +1547,31 @@ the Hub (`GameState.WORLD_SCENE`).
     and saves `data/world/nodes.json` (missing until the first save). The
     user places every node by hand (no generated nodes). The design is in
     `documents/Overhaul_Connections_Crafting_Trading.md`, Part 9.1.
-    - **Types:** Settlement (city, town or village), Holding (resource
-      sites, each flagged ore, stone, timber, fibre, herb, hide or aether,
-      with material-id yields), Outpost and Hunting Ground (an enemy faction
-      as its family). Every node also has a level, an owner, a region, notes
+    - **Types** (2026-12-16, the user's list): Settlement with a tier (camp,
+      village, town, city, capital); Holding with a kind (Hunting Ground,
+      Quarry, Mine, Lumber Camp, Farm, Greenhouse, Hunting Lodge); Outpost.
+      A Holding's kind sets its symbol and the site it starts with; it can
+      hold other sites too (stone, ore, timber, fibre, herb, hide, each with
+      material-id yields). A Hunting Ground has no sites, only an enemy
+      faction as its family. Aether wells were removed. Older files load:
+      the old Hunting Ground type becomes a holding kind, and a Holding
+      without a kind takes it from its first site. Every node also has a level, an owner, a region, notes
       and flags (port, waypoint, hidden, caravan stop). Fields that don't
       apply to a type are left out of the file.
     - **Positions** are metres from the map's north-west corner, not
       pixels, so a change of map resolution doesn't move them. Links are
       `{a, b, sea}` and are drawn by hand.
-    - **Drawing:** `ui/world_map/WorldMapNodeLayer.gd` draws node icons
-      (diamond, circle, square, triangle, with a level badge and a blue port
-      dot) and links that follow the ground (sea links dashed blue).
+    - **Drawing:** `ui/world_map/NodeSymbols.gd` draws the symbols in vector
+      calls: settlements are round iron plates with ivory buildings that
+      grow with the tier (tent, house, house and tower, walled city, the
+      capital crowned and gold-rimmed), with an owner-coloured ring when
+      owned. Holdings are hexagons in their kind's colour
+      (`WorldNodes.KIND_COLORS`: dark red, light grey, dark grey, light brown,
+      straw, light green, dark brown) with a glyph (claws, cut stones, pick,
+      pine, wheat, leaf, arrow) and a pip per other kind of site. Outposts
+      are iron diamonds with a watchtower. Each has a level badge and a blue
+      port dot. The editor panel shows a symbol legend when nothing is
+      selected. `WorldMapNodeLayer.gd` draws them and links that follow the ground (sea links dashed blue).
       Settlement names stay visible further out than the others.
     - **Editor (Dev mode only):** the Map editor button or F6 shows the side
       panel `ui/world_map/NodeEditorPanel.gd`. Ctrl+click on land places a
@@ -1601,9 +1614,9 @@ the Hub (`GameState.WORLD_SCENE`).
   - **Faction territory** (2026-12-11): `levels/world/FactionTerritory.gd`
     works it out from node owners; nothing is stored. Each owned node
     spreads influence over a disc that fades to its edge: a settlement
-    reaches 4/7/11 km (village/town/city) +0.5 km per level, with weight
-    1/2/3 +0.25 per level. An outpost reaches 3 km +0.6 per level (weight 1),
-    a holding 2 km +0.2 per level (0.6), and a hunting ground 2 km (0.4).
+    reaches 2.5/4/7/11/15 km (camp to capital) +0.5 km per level, with weight
+    0.6/1/2/3/4 +0.25 per level. An outpost reaches 3 km +0.6 per level (weight 1),
+    and any holding 2 km +0.2 per level (0.6).
     Every node also keeps a 1.5 km core, so a foreign node shows as an
     enclave. A 256 m land cell goes to the faction with the most influence;
     sea stays unowned. These numbers are unconfirmed.
@@ -1620,8 +1633,8 @@ the Hub (`GameState.WORLD_SCENE`).
     with the country painted there as its subtitle. Land with a country but
     no region shows the country as the title.
   - **Place:** shown inside a named node's grounds. Settlements cover
-    260/450/700 m (village/town/city) +20 m per level, holdings 200 m,
-    outposts 160 m and hunting grounds 400 m. You leave a place only past
+    160/260/450/700/1000 m (camp to capital) +20 m per level, holdings
+    200 m, Hunting Grounds 400 m and outposts 160 m. You leave a place only past
     1.4x its radius. The subtitle is the kind plus the owner, e.g.
     "Village · The Freeholds". Nodes without a name are skipped.
   - **Discovery:** the first visit is bigger and stays longer (3.6 s, against

@@ -67,12 +67,23 @@ func refresh() -> void:
 		return
 	if region_layer.factions:
 		_faction_legend()
-	var place := _option(WorldNodes.TYPES, WorldNodes.TYPE_NAMES, layer.new_type, func(v: String) -> void: layer.new_type = v)
+	var keys: Array[String] = []
+	var names := {}
+	for s in WorldNodes.SIZES:
+		keys.append("settlement:" + s)
+		names["settlement:" + s] = WorldNodes.SIZE_NAMES[s]
+	for k in WorldNodes.HOLDING_KINDS:
+		keys.append("holding:" + k)
+		names["holding:" + k] = WorldNodes.KIND_NAMES[k]
+	keys.append("outpost")
+	names["outpost"] = "Outpost"
+	var place := _option(keys, names, layer.new_type, func(v: String) -> void: layer.new_type = v)
 	_row("Ctrl+click places", place)
 	_hint("Click a node to select it, drag to move it. Shift+click another node to link or unlink it. Delete removes, Ctrl+Z undoes.")
 	var n := data.node_by_id(layer.selected)
 	if n.is_empty():
 		_hint("%d nodes, %d links." % [data.nodes.size(), data.links.size()])
+		_symbol_legend()
 		return
 	_box.add_child(AetherStyle.section_divider())
 	_node_fields(n)
@@ -94,8 +105,8 @@ func _node_fields(n: Dictionary) -> void:
 	_row("Type", _option(WorldNodes.TYPES, WorldNodes.TYPE_NAMES, n.type, func(v: String) -> void:
 		data.checkpoint()
 		n.type = v
-		if v == "holding" and n.sites.is_empty():
-			n.sites.append({"flag": "timber", "yields": []})
+		if v == "holding" and not WorldNodes.HOLDING_KINDS.has(n.kind):
+			WorldNodes.set_kind(n, "lumber_camp")
 		_changed(true)))
 	_row("Name", _text(n.name, func(v: String) -> void: n.name = v))
 	var id_edit := LineEdit.new()
@@ -122,10 +133,12 @@ func _node_fields(n: Dictionary) -> void:
 		n.level = int(v)
 		_changed(false))
 	_row("Level", level)
-	_hint({"settlement": "Level: how many structures can be bought here.",
-		"holding": "Level: how many sites can be worked at once.",
-		"outpost": "Level: how far its raid coverage reaches.",
-		"hunting_ground": "Level: structure slots (trapper's hut, beater's camp, lure pit)."}.get(n.type, ""))
+	if n.type == "holding" and n.kind == "hunting_ground":
+		_hint("Level: extra parts and spawns, and lures for specific types.")
+	else:
+		_hint({"settlement": "Level: how many structures can be bought here.",
+			"holding": "Level: how many sites can be worked at once.",
+			"outpost": "Level: how far its raid coverage reaches."}.get(n.type, ""))
 	_row("Owner", _option(WorldNodes.OWNERS, WorldNodes.OWNER_NAMES, n.owner, func(v: String) -> void:
 		data.checkpoint()
 		n.owner = v
@@ -137,25 +150,19 @@ func _node_fields(n: Dictionary) -> void:
 	_row("Region", region_label)
 	match n.type:
 		"settlement":
-			var names := {}
-			for s in WorldNodes.SIZES:
-				names[s] = s.capitalize()
-			_row("Size", _option(WorldNodes.SIZES, names, n.size, func(v: String) -> void:
+			_row("Tier", _option(WorldNodes.SIZES, WorldNodes.SIZE_NAMES, n.size, func(v: String) -> void:
 				data.checkpoint()
 				n.size = v
 				_changed(false)))
 		"holding":
-			_sites(n)
-		"hunting_ground":
-			var fams: Array[String] = [""]
-			var fam_names := {"": "(none)"}
-			for f in CreatureType.BY_FACTION:
-				fams.append(str(f))
-				fam_names[str(f)] = str(f).capitalize()
-			_row("Family", _option(fams, fam_names, n.family, func(v: String) -> void:
+			_row("Kind", _option(WorldNodes.HOLDING_KINDS, WorldNodes.KIND_NAMES, n.kind, func(v: String) -> void:
 				data.checkpoint()
-				n.family = v
-				_changed(false)))
+				WorldNodes.set_kind(n, v)
+				_changed(true)))
+			if n.kind == "hunting_ground":
+				_family(n)
+			else:
+				_sites(n)
 	var flags := GridContainer.new()
 	flags.columns = 2
 	for f in WorldNodes.FLAGS:
@@ -189,6 +196,38 @@ func _node_fields(n: Dictionary) -> void:
 	del.pressed.connect(func() -> void: delete_selected())
 	_box.add_child(del)
 
+## Every symbol with its name, two columns.
+func _symbol_legend() -> void:
+	_box.add_child(AetherStyle.section_header("Symbols", 15))
+	var samples: Array[Dictionary] = []
+	for s in WorldNodes.SIZES:
+		samples.append({"type": "settlement", "size": s, "level": 1, "label": WorldNodes.SIZE_NAMES[s]})
+	for k in WorldNodes.HOLDING_KINDS:
+		samples.append({"type": "holding", "kind": k, "level": 1, "label": WorldNodes.KIND_NAMES[k]})
+	samples.append({"type": "outpost", "level": 1, "label": "Outpost"})
+	var rows := ceili(samples.size() / 2.0)
+	var legend := Control.new()
+	legend.custom_minimum_size = Vector2(0, rows * 48.0 + 10.0)
+	legend.draw.connect(func() -> void:
+		var col_w := legend.size.x * 0.5
+		for i in samples.size():
+			var s := samples[i]
+			var at := Vector2(26.0 + col_w * floorf(float(i) / rows), 30.0 + 48.0 * (i % rows))
+			NodeSymbols.draw(legend, s, at, 1.0, false, false)
+			AetherStyle.text_outlined(legend, AetherStyle.serif(), at + Vector2(30, 6), str(s.label), 16, AetherStyle.TEXT))
+	_box.add_child(legend)
+
+func _family(n: Dictionary) -> void:
+	var fams: Array[String] = [""]
+	var fam_names := {"": "(none)"}
+	for f in CreatureType.BY_FACTION:
+		fams.append(str(f))
+		fam_names[str(f)] = str(f).capitalize()
+	_row("Family", _option(fams, fam_names, n.family, func(v: String) -> void:
+		data.checkpoint()
+		n.family = v
+		_changed(false)))
+
 func _sites(n: Dictionary) -> void:
 	_box.add_child(AetherStyle.section_header("Sites", 15))
 	_hint("Works %d of %d at once." % [mini(n.level, n.sites.size()), n.sites.size()])
@@ -219,7 +258,7 @@ func _sites(n: Dictionary) -> void:
 	add.text = "Add site"
 	add.pressed.connect(func() -> void:
 		data.checkpoint()
-		n.sites.append({"flag": "ore", "yields": []})
+		n.sites.append({"flag": WorldNodes.KIND_SITE.get(n.kind, "ore"), "yields": []})
 		_changed(true))
 	_box.add_child(add)
 

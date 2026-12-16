@@ -12,9 +12,9 @@ const LEAVE := 1.4
 const REPEAT_AFTER := 90.0
 const TICK := 0.25
 ## Grounds radius in metres: settlements by size (+ per level), others by type.
-const SETTLEMENT_RADIUS := {"village": 260.0, "town": 450.0, "city": 700.0}
-const TYPE_RADIUS := {"holding": 200.0, "outpost": 160.0, "hunting_ground": 400.0}
-const SIZE_NAMES := {"village": "Village", "town": "Town", "city": "City"}
+const SETTLEMENT_RADIUS := {"camp": 160.0, "village": 260.0, "town": 450.0, "city": 700.0, "capital": 1000.0}
+const TYPE_RADIUS := {"holding": 200.0, "outpost": 160.0}
+const HUNTING_GROUND_RADIUS := 400.0
 
 ## Needs `world: WorldData` and `player_pixel() -> Vector2` (CampaignWorld).
 var host: Node
@@ -89,8 +89,7 @@ func _announce_region(idx: int, px: Vector2) -> void:
 		_show("country:" + str(c.id), country, "")
 
 func _announce_place(n: Dictionary) -> void:
-	var kind: String = SIZE_NAMES.get(n.size, "Settlement") if n.type == "settlement" else WorldNodes.TYPE_NAMES.get(n.type, "")
-	var sub := kind
+	var sub := WorldNodes.kind_name(n)
 	if n.owner != "":
 		sub += "  ·  " + str(WorldNodes.OWNER_NAMES.get(n.owner, n.owner))
 	_show("place:" + str(n.id), str(n.name), sub)
@@ -126,4 +125,6 @@ func _place_at(px: Vector2) -> String:
 static func radius(n: Dictionary) -> float:
 	if n.type == "settlement":
 		return float(SETTLEMENT_RADIUS.get(n.size, 260.0)) + 20.0 * (int(n.level) - 1)
+	if n.get("kind", "") == "hunting_ground":
+		return HUNTING_GROUND_RADIUS
 	return float(TYPE_RADIUS.get(n.type, 200.0))

@@ -46,7 +46,7 @@ func _run() -> void:
 	hold.level = 2
 	hold.sites.append({"flag": "ore", "yields": ["iron_ore"]})
 	var post := data.add_node("outpost", centre + Vector2(-10, 12), mpp)
-	var hunt := data.add_node("hunting_ground", centre + Vector2(4, -14), mpp)
+	var hunt := data.add_node("holding", centre + Vector2(4, -14), mpp, "hunting_ground")
 	hunt.family = "hollowed"
 	data.toggle_link(city.id, hold.id, false)
 	data.toggle_link(city.id, post.id, false)
@@ -66,11 +66,37 @@ func _run() -> void:
 	var raw_city: Dictionary = (raw.nodes as Array).filter(func(n: Dictionary) -> bool: return n.id == "test_city")[0]
 	_check(not raw_city.has("sites") and raw_city.size == "city", "file drops fields that don't apply")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+	var old := WorldNodes._fill({"type": "hunting_ground", "family": "hollowed"})
+	_check(old.type == "holding" and old.kind == "hunting_ground" and old.sites.is_empty(), "old Hunting Ground type loads as a holding kind")
+	var well := WorldNodes._fill({"type": "holding", "sites": [{"flag": "aether"}, {"flag": "ore"}]})
+	_check(well.kind == "mine" and well.sites.size() == 1, "Aether well sites dropped, kind from first site")
+	var m := data.node_by_id(hold.id)
+	WorldNodes.set_kind(m, "quarry")
+	_check(m.sites[0].flag == "stone" and m.sites[1].flag == "ore", "changing kind swaps its own site only")
+	WorldNodes.set_kind(m, "lumber_camp")
+	# Every tier and kind in a row, for the look check.
+	var row_at := centre + Vector2(-60, 40)
+	var k := 0
+	for s in WorldNodes.SIZES:
+		var sn := data.add_node("settlement", row_at + Vector2(14 * k, 0), mpp, s)
+		sn.name = WorldNodes.SIZE_NAMES[s]
+		sn.level = k + 1
+		k += 1
+	k = 0
+	for kind in WorldNodes.HOLDING_KINDS:
+		var hn := data.add_node("holding", row_at + Vector2(14 * k, 16), mpp, kind)
+		hn.name = WorldNodes.KIND_NAMES[kind]
+		k += 1
+	var owned := data.add_node("settlement", row_at + Vector2(84, 0), mpp, "town")
+	owned.owner = "freeholds"
+	owned.name = "Owned town"
 	v.look_at_pixel(centre, 160.0)
 	layer.select("test_city")
 	await _shot("node_editor_1.png")
-	v.look_at_pixel(centre, 1400.0)
+	v.look_at_pixel(row_at + Vector2(42, 8), 300.0)
 	layer.select("")
+	await _shot("node_symbols.png")
+	v.look_at_pixel(centre, 1400.0)
 	await _shot("node_editor_2_far.png")
 	data.dirty = false
 	get_tree().quit()

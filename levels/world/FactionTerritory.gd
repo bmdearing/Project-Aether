@@ -19,7 +19,8 @@ static func reach(n: Dictionary) -> Vector2:
 	var lv := float(n.level)
 	match n.type:
 		"settlement":
-			var base: Vector2 = {"city": Vector2(11.0, 3.0), "town": Vector2(7.0, 2.0)}.get(n.size, Vector2(4.0, 1.0))
+			var base: Vector2 = {"capital": Vector2(15.0, 4.0), "city": Vector2(11.0, 3.0), "town": Vector2(7.0, 2.0),
+				"camp": Vector2(2.5, 0.6)}.get(n.size, Vector2(4.0, 1.0))
 			return base + Vector2(0.5, 0.25) * lv
 		"outpost":
 			return Vector2(3.0 + 0.6 * lv, 1.0)

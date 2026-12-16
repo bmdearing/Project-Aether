@@ -11,14 +11,10 @@ extends Control
 signal selection_changed(id: String)
 signal data_changed
 
-const HIT_RADIUS := 13.0
+const HIT_RADIUS := 16.0
 ## Zoom (camera distance) under which each kind of node shows its name.
-const LABEL_DIST := {"city": 3000.0, "town": 1300.0, "village": 800.0, "other": 600.0}
+const LABEL_DIST := {"capital": 4500.0, "city": 3000.0, "town": 1300.0, "village": 800.0, "camp": 600.0, "other": 600.0}
 const LINK_STEPS := 24
-const TYPE_COLORS := {
-	"settlement": Color(1.0, 0.86, 0.55), "holding": Color(0.55, 0.85, 0.45),
-	"outpost": Color(0.75, 0.78, 0.85), "hunting_ground": Color(0.95, 0.38, 0.3),
-}
 const SEA_COLOR := Color(0.45, 0.75, 1.0)
 const LAND_COLOR := Color(0.86, 0.71, 0.42)
 
@@ -26,8 +22,8 @@ var view: WorldMapView
 var data: WorldNodes
 var editing := false
 var selected := ""
-## Type the next Ctrl+click places.
-var new_type := "settlement"
+## What the next Ctrl+click places: "settlement:village", "holding:mine", "outpost".
+var new_type := "settlement:village"
 
 var _screen_pos := {}
 var _drag_id := ""
@@ -111,41 +107,14 @@ func _flush(pts: PackedVector2Array, sea: bool, lit: bool) -> void:
 		draw_polyline(pts, c, width, true)
 
 func _draw_node(n: Dictionary, at: Vector2, is_selected: bool) -> void:
-	var c: Color = TYPE_COLORS.get(n.type, Color.WHITE)
-	if n.flags.has("hidden"):
-		c = c.darkened(0.45)
-	var r := 9.0
-	if n.type == "settlement":
-		r = {"city": 12.0, "town": 10.0, "village": 8.0}.get(n.size, 9.0)
-	var edge := Color.WHITE if is_selected else Color(0, 0, 0, 0.9)
-	if is_selected:
-		draw_arc(at, r + 7.0, 0.0, TAU, 32, AetherStyle.GOLD_BRIGHT, 2.0, true)
-	match n.type:
-		"settlement":
-			var pts := PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)])
-			_shape(pts, c, edge)
-		"holding":
-			draw_circle(at, r, c)
-			draw_arc(at, r, 0.0, TAU, 24, edge, 2.0, true)
-		"outpost":
-			var s := r * 0.8
-			_shape(PackedVector2Array([at + Vector2(-s, -s), at + Vector2(s, -s), at + Vector2(s, s), at + Vector2(-s, s)]), c, edge)
-		_:
-			_shape(PackedVector2Array([at + Vector2(0, -r * 1.15), at + Vector2(r, r * 0.8), at + Vector2(-r, r * 0.8)]), c, edge)
-	if n.flags.has("port"):
-		draw_circle(at + Vector2(r * 0.9, r * 0.9), 4.0, SEA_COLOR)
-	var font := AetherStyle.numbers()
-	AetherStyle.text_outlined(self, font, at + Vector2(-4, 5), str(n.level), 13, Color(0.08, 0.06, 0.04))
+	NodeSymbols.draw(self, n, at, 1.0, is_selected)
+	var r := NodeSymbols.radius(n)
 	var label_key: String = n.size if n.type == "settlement" else "other"
 	if is_selected or view.dist < float(LABEL_DIST.get(label_key, 600.0)):
 		var label: String = n.name if n.name != "" else n.id
 		var serif := AetherStyle.serif()
 		var wpx := AetherStyle.text_width(serif, label, 15)
-		AetherStyle.text_outlined(self, serif, at + Vector2(-wpx * 0.5, r + 18.0), label, 15, AetherStyle.GOLD_BRIGHT if is_selected else AetherStyle.TEXT)
-
-func _shape(pts: PackedVector2Array, fill: Color, edge: Color) -> void:
-	draw_colored_polygon(pts, fill)
-	draw_polyline(pts + PackedVector2Array([pts[0]]), edge, 2.0, true)
+		AetherStyle.text_outlined(self, serif, at + Vector2(-wpx * 0.5, r + 22.0), label, 15, AetherStyle.GOLD_BRIGHT if is_selected else AetherStyle.TEXT)
 
 # --- Editing ---------------------------------------------------------------
 
@@ -189,7 +158,8 @@ func handle_input(event: InputEvent) -> bool:
 			if px == Vector2.INF or px.y < 0.0 or px.y >= view.world.height:
 				return true
 			px.x = fposmod(px.x, view.world.width)
-			var n := data.add_node(new_type, px, view.world.mpp)
+			var parts := new_type.split(":")
+			var n := data.add_node(parts[0], px, view.world.mpp, parts[1] if parts.size() > 1 else "")
 			select(n.id)
 			data_changed.emit()
 			return true
