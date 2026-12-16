@@ -11,7 +11,7 @@ extends Control
 signal selection_changed(id: String)
 signal data_changed
 
-const HIT_RADIUS := 16.0
+const HIT_RADIUS := 20.0
 ## Zoom (camera distance) under which each kind of node shows its name.
 const LABEL_DIST := {"capital": 4500.0, "city": 3000.0, "town": 1300.0, "village": 800.0, "camp": 600.0, "other": 600.0}
 const LINK_STEPS := 24

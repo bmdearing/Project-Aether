@@ -18,7 +18,7 @@ const RADIUS := {"camp": 9.0, "village": 10.5, "town": 12.0, "city": 13.5, "capi
 const HOLDING_RADIUS := 10.5
 const OUTPOST_RADIUS := 10.5
 ## Everything above is multiplied by this.
-const SCALE := 1.3
+const SCALE := 1.6
 
 ## Radius of a node's symbol in pixels at scale 1.
 static func radius(n: Dictionary) -> float:
@@ -113,12 +113,12 @@ static func _site_pips(ci: CanvasItem, n: Dictionary, at: Vector2, r: float, dim
 		var f := str(s.flag)
 		if f != own and not others.has(f):
 			others.append(f)
-	var step := 7.0
+	var step := 9.0
 	var x0 := -step * (others.size() - 1) * 0.5
 	for i in others.size():
-		var p := at + Vector2(x0 + step * i, r + 5.0)
-		ci.draw_circle(p, 3.6, Color(0, 0, 0, 0.85))
-		ci.draw_circle(p, 2.6, _dim(WorldNodes.site_color(others[i]), dim))
+		var p := at + Vector2(x0 + step * i, r + 6.0)
+		ci.draw_circle(p, 4.5, Color(0, 0, 0, 0.85))
+		ci.draw_circle(p, 3.3, _dim(WorldNodes.site_color(others[i]), dim))
 
 static func _outpost(ci: CanvasItem, at: Vector2, r: float, dim: bool) -> void:
 	var d := PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)])

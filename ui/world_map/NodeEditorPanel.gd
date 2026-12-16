@@ -207,14 +207,14 @@ func _symbol_legend() -> void:
 	samples.append({"type": "outpost", "level": 1, "label": "Outpost"})
 	var rows := ceili(samples.size() / 2.0)
 	var legend := Control.new()
-	legend.custom_minimum_size = Vector2(0, rows * 48.0 + 10.0)
+	legend.custom_minimum_size = Vector2(0, rows * 56.0 + 14.0)
 	legend.draw.connect(func() -> void:
 		var col_w := legend.size.x * 0.5
 		for i in samples.size():
 			var s := samples[i]
-			var at := Vector2(26.0 + col_w * floorf(float(i) / rows), 30.0 + 48.0 * (i % rows))
+			var at := Vector2(30.0 + col_w * floorf(float(i) / rows), 34.0 + 56.0 * (i % rows))
 			NodeSymbols.draw(legend, s, at, 1.0, false, false)
-			AetherStyle.text_outlined(legend, AetherStyle.serif(), at + Vector2(30, 6), str(s.label), 16, AetherStyle.TEXT))
+			AetherStyle.text_outlined(legend, AetherStyle.serif(), at + Vector2(34, 6), str(s.label), 16, AetherStyle.TEXT))
 	_box.add_child(legend)
 
 func _family(n: Dictionary) -> void:
