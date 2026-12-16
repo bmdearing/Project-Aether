@@ -516,6 +516,11 @@ func _process(_delta: float) -> void:
 		_weapon_plate.queue_redraw()
 	_update_enemy_health_bars()
 	_update_vignette(_delta)
+	# The lit lantern's gauge sits on the weapon plate; the ammo counter rides above it.
+	var ammo_bottom := -WEAPON_PLATE_BOTTOM - WEAPON_PLATE_SIZE.y - 6.0 - HipLantern.gauge_space
+	if _ammo_box.offset_bottom != ammo_bottom:
+		_ammo_box.offset_top = ammo_bottom - 104.0
+		_ammo_box.offset_bottom = ammo_bottom
 
 ## Floating plates within ENEMY_BAR_RANGE: Ascendants always; anything
 ## lesser only while in combat or near the crosshair (every one in range

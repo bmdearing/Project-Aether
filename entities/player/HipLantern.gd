@@ -5,7 +5,7 @@ extends Node3D
 ## when the oil runs dry; lighting it again with an empty lantern pours in a
 ## flask of oil (GameState.lantern_flasks) if you carry one. It swings as you
 ## move and its light dips and gutters when the oil is low.
-## A small gauge (bottom left) shows the oil and flasks.
+## A gauge above the weapon plate shows the oil and flasks while it burns.
 
 ## Seconds of light in a full lantern.
 const FULL := 1200.0
@@ -25,6 +25,9 @@ var _swing_v := Vector2.ZERO
 var _last_vel := Vector3.ZERO
 var _flicker := 0.0
 var _gauge: _Gauge
+## Height the gauge takes above the weapon plate while it shows (0 when
+## hidden), so PlayerHUD can lift the ammo counter clear of it.
+static var gauge_space := 0.0
 
 func _init(p: CharacterBody3D) -> void:
 	player = p
@@ -93,6 +96,11 @@ func _box(size: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pivot.add_child(mi)
 	return mi
+
+## "14:32" of light left in the lantern.
+static func time_left_text() -> String:
+	var t := int(ceilf(GameState.lantern_oil))
+	return "%d:%02d" % [floori(t / 60.0), t % 60]
 
 func is_lit() -> bool:
 	return GameState.lantern_lit
@@ -172,17 +180,21 @@ func _swing_step(delta: float) -> void:
 	_pivot.rotation = Vector3(_swing.x, 0.0, _swing.y)
 
 
-## Oil gauge: a lantern glyph, a bar of oil, and your flasks.
+## Oil gauge: an iron plate just above the weapon plate (bottom right) with
+## the lantern, its oil and time left, and your flasks. Shows only while the
+## lantern burns, or for a moment to carry a message ("Lantern out").
 class _Gauge extends Control:
+	const HEIGHT := 42.0
+	## Gap between this plate and the weapon plate below it.
+	const GAP := 10.0
 	var lantern: HipLantern
 	var _msg := ""
 	var _msg_time := 0.0
 
 	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-		position = Vector2(64, -58)
-		size = Vector2(210, 40)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(PlayerHUD.WEAPON_PLATE_SIZE.x, HEIGHT)
+		visible = false
 
 	func say(text: String) -> void:
 		_msg = text
@@ -190,30 +202,44 @@ class _Gauge extends Control:
 		queue_redraw()
 
 	func _process(delta: float) -> void:
-		position = Vector2(64, get_viewport_rect().size.y - 62)
 		if _msg_time > 0.0:
 			_msg_time -= delta
-		if lantern.is_lit() or _msg_time > 0.0:
-			queue_redraw()
+		var showing := lantern.is_lit() or _msg_time > 0.0
+		HipLantern.gauge_space = size.y + GAP if showing else 0.0
+		visible = showing and not AetherStyle.menu_open(get_tree())
+		if not visible:
+			return
+		var vp := get_viewport_rect().size
+		position = Vector2(vp.x - PlayerHUD.WEAPON_PLATE_MARGIN - size.x,
+			vp.y - PlayerHUD.WEAPON_PLATE_BOTTOM - PlayerHUD.WEAPON_PLATE_SIZE.y - GAP - size.y)
+		queue_redraw()
 
 	func _draw() -> void:
 		var share := lantern.oil_share()
 		var lit := lantern.is_lit()
-		var gold := Color(0.85, 0.72, 0.45)
-		var dim := Color(0.5, 0.45, 0.38)
-		# Lantern glyph.
-		var c := Vector2(14, 20)
-		draw_rect(Rect2(c + Vector2(-7, -10), Vector2(14, 3)), dim)
-		draw_rect(Rect2(c + Vector2(-6, -7), Vector2(12, 14)), Color(1.0, 0.65, 0.3, 0.9) if lit else Color(0.2, 0.18, 0.16, 0.9))
-		draw_rect(Rect2(c + Vector2(-6, -7), Vector2(12, 14)), dim, false, 1.5)
-		draw_rect(Rect2(c + Vector2(-7, 7), Vector2(14, 3)), dim)
-		# Oil bar.
-		var bar := Rect2(Vector2(30, 14), Vector2(120, 10))
-		draw_rect(bar, Color(0.05, 0.05, 0.06, 0.75))
-		var fill := Color(0.95, 0.6, 0.25) if share >= HipLantern.LOW else Color(0.85, 0.25, 0.15)
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), fill)
-		draw_rect(bar, gold, false, 1.0)
-		var font := get_theme_default_font()
-		draw_string(font, Vector2(158, 24), "x%d" % GameState.lantern_flasks, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, gold)
+		AetherStyle.plate(self, Rect2(Vector2.ZERO, size))
+		if lit:
+			draw_circle(Vector2(26, size.y / 2.0), 15.0, Color(1.0, 0.6, 0.25, 0.12))
+		IconArt.draw(self, &"lantern", Rect2(6, 1, 40, 40))
+		var serif := AetherStyle.serif()
+		var numbers := AetherStyle.numbers()
+		var bar_x := 50.0
+		var bar_w := size.x - bar_x - 52.0
+		AetherStyle.text(self, serif, Vector2(bar_x - 2, 19), "Lantern" if lit else "Unlit", 13, AetherStyle.TEXT_DIM)
+		AetherStyle.text(self, numbers, Vector2(bar_x, 19), HipLantern.time_left_text(), 13,
+			AetherStyle.DANGER if share < HipLantern.LOW else AetherStyle.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, bar_w)
+		var fill := Color(0.95, 0.6, 0.25) if share >= HipLantern.LOW else AetherStyle.DANGER
+		AetherStyle.bar(self, Rect2(bar_x, 26, bar_w, 6), share, fill)
+		# Flasks: a little oil flask and how many you carry.
+		var fx := size.x - 34.0
+		var fc := Vector2(fx, size.y / 2.0 + 1.0)
+		draw_rect(Rect2(fc + Vector2(-2, -10), Vector2(4, 4)), AetherStyle.BRONZE)
+		draw_circle(fc + Vector2(0, 1), 6.0, AetherStyle.BRONZE_DARK)
+		draw_circle(fc + Vector2(0, 2), 4.5, Color(0.95, 0.6, 0.25, 0.9) if GameState.lantern_flasks > 0 else AetherStyle.IRON)
+		draw_arc(fc + Vector2(0, 1), 6.0, 0, TAU, 16, AetherStyle.GOLD_DIM, 1.0, true)
+		AetherStyle.text(self, numbers, Vector2(fx + 9, fc.y + 6), str(GameState.lantern_flasks), 16,
+			AetherStyle.TEXT if GameState.lantern_flasks > 0 else AetherStyle.DANGER)
 		if _msg_time > 0.0:
-			draw_string(font, Vector2(30, 6), _msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.95, 0.85, clampf(_msg_time, 0.0, 1.0)))
+			var a := clampf(_msg_time, 0.0, 1.0)
+			var w := AetherStyle.text_width(serif, _msg, 15)
+			AetherStyle.text_outlined(self, serif, Vector2(size.x - w - 4.0, -8.0), _msg, 15, Color(AetherStyle.TEXT, a), 3, Color(0, 0, 0, 0.85 * a))

@@ -1494,7 +1494,11 @@ the Hub (`GameState.WORLD_SCENE`).
   (`WorldCollision`) under a floating origin. Deep water can't be waded into.
   `WorldStreamer` streams cells, caves come from `caves/CaveSystem`, and
   `WorldSim` runs simulated travellers.
-- **Hip lantern:** N lights it. It burns `GameState.lantern_oil`.
+- **Hip lantern:** N lights it. It burns `GameState.lantern_oil`. While lit, a
+  gauge sits on the weapon plate (oil, time left, flasks) and the ammo counter
+  moves above it. The paper doll has a lantern slot (`ui/inventory/LanternSlot.gd`)
+  whose card is `ItemCard.display_lantern()`. Lanterns and oil are not items
+  yet; buying them is planned.
 - **Saving:** the player's spot saves to `GameState.world_spot`.
 - **World Map screen** (M, `ui/world_map/WorldMapScreen.gd` with
   `WorldMapView.gd`): a 3D map in its own `SubViewport` world.

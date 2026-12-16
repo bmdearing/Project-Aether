@@ -158,6 +158,27 @@ func display_currency(id: StringName, count: int, hint: String = "") -> void:
 		_add_separator()
 		_add_mod_line(hint, HINT_COLOR)
 
+const LANTERN_COLOR := Color(0.95, 0.65, 0.3)
+
+## The hip lantern (paper doll): oil left, flasks carried and how to light it.
+func display_lantern() -> void:
+	_current_item = null
+	_current_slate = null
+	_current_ability = null
+	_clear()
+	_set_card_style(LANTERN_COLOR, ITEM_BG, ITEM_CORNER_RADIUS, ITEM_BORDER_WIDTH, AetherStyle.GOLD)
+	_add_type_badge("LANTERN", LANTERN_COLOR)
+	_add_title("Hip Lantern", LANTERN_COLOR)
+	_add_subtitle("Lit" if GameState.lantern_lit else "Unlit")
+	_add_separator()
+	var share := clampf(GameState.lantern_oil / HipLantern.FULL, 0.0, 1.0)
+	_add_mod_line("Oil: %s of light left (%d%%)" % [HipLantern.time_left_text(), roundi(share * 100.0)], STAT_COLOR)
+	_add_mod_line("Oil flasks: %d" % GameState.lantern_flasks, STAT_COLOR)
+	_add_mod_line("A full lantern burns for %d minutes" % roundi(HipLantern.FULL / 60.0), STAT_COLOR)
+	_add_separator()
+	_add_mod_line("Lights the dark around you and burns oil only while lit. Lighting an empty lantern pours in a flask.", AetherStyle.TEXT_DIM)
+	_add_mod_line("Press %s to light it or put it out." % GameSettings.key_name("toggle_lantern"), HINT_COLOR)
+
 ## Alt is a hold: while it's down the card shows Alt Info in place, release
 ## swaps back. Polled, not read from input events: a tooltip popup never has
 ## keyboard focus, so a card inside one never receives key events.

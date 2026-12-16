@@ -49,6 +49,9 @@ var _behaviors_panel: VBoxContainer
 var _is_open: bool = false
 var _equipment: EquipmentComponent
 var _doll_rows: Array[Dictionary] = []
+## The hip lantern's slot, below the main hand beside the gloves.
+const LANTERN_CELLS := Rect2i(0, 4, 1, 2)
+var _lantern_slot: LanternSlot
 
 
 ## Currency picked up with right-click; the next item clicked receives it.
@@ -213,6 +216,12 @@ func _layout_doll() -> void:
 		button.size = Vector2(cells.size * pitch - Vector2i(DOLL_GAP, DOLL_GAP))
 		button.ghost_key = row["ghost"]
 		extent = extent.max(cells.end)
+	if _lantern_slot == null:
+		_lantern_slot = LanternSlot.new()
+		paper_doll.add_child(_lantern_slot)
+	_lantern_slot.position = Vector2(LANTERN_CELLS.position * pitch)
+	_lantern_slot.size = Vector2(LANTERN_CELLS.size * pitch - Vector2i(DOLL_GAP, DOLL_GAP))
+	extent = extent.max(LANTERN_CELLS.end)
 	paper_doll.custom_minimum_size = Vector2(extent * pitch - Vector2i(DOLL_GAP, DOLL_GAP))
 
 ## Label and toggle showing which weapon set is active.
