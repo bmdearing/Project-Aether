@@ -44,14 +44,14 @@ static func build(style: StyleDef, definition: EnemyDefinition, level: int, lean
 		if allowed.has(&"trophy") and not trophies.is_empty() and rng.randf() < Constants.ENEMY_GEAR_TROPHY_CHANCE:
 			key = MaterialCatalog.stack_key(trophies[rng.randi() % trophies.size()], Trophies.roll_grade(level, rng, trophy_rarity), Trophies.source_id(definition))
 		else:
-			key = pick_material(allowed, level, lean, rng)
+			key = pick_material(allowed, level, lean, rng, slot["role"])
 		if key == &"":
 			return null
 		plan.picks[slot["role"]] = key
 	var gems: Array[StringName] = []
 	for i in CraftResolver.socket_count(style, level):
 		if rng.randf() < Constants.ENEMY_GEAR_GEM_CHANCE:
-			gems.append(pick_material([&"gem"], level, lean, rng))
+			gems.append(pick_material([&"gem"], level, lean, rng, CraftResolver.ENHANCEMENT))
 	plan.gems = gems
 	return CraftResolver.build_item(plan, rng)
 
@@ -60,11 +60,11 @@ static func material_level(def: MaterialDef) -> int:
 
 ## A non-Trophy material of an allowed category carried at this level (the
 ## cheapest ones when none are), weighted toward higher values by lean.
-static func pick_material(allowed: Array, level: int, lean: float, rng: RandomNumberGenerator) -> StringName:
+static func pick_material(allowed: Array, level: int, lean: float, rng: RandomNumberGenerator, role: StringName = &"") -> StringName:
 	var pool: Array[MaterialDef] = []
 	var fallback: Array[MaterialDef] = []
 	for def in MaterialCatalog.all():
-		if def.is_trophy() or not allowed.has(def.category_key()):
+		if def.is_trophy() or not allowed.has(def.category_key()) or (role != &"" and not def.fits_part(role)):
 			continue
 		if material_level(def) <= level:
 			pool.append(def)

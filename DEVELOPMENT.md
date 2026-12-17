@@ -1098,7 +1098,15 @@ is refused.
   is the band its `rarity_value` falls in (`MaterialCatalog.tier_of`), on the
   same eight-tier ladder as crafted items; values sit inside their band
   (`documents/reports/Material_Rarity_Ladder.md`). Master's materials are all
-  Arcana or higher; the picker dims them without the workbench. Crafted weapons take their dominant damage type's range.
+  Arcana or higher; the picker dims them without the workbench. **Part
+  rules:** `MaterialDef.role_benefits` lists the parts a material goes in
+  (`fits_part`, enforced by `StyleDef.allows`, so picker, craft check and
+  `EnemyLoadout` all follow it; `all` = any part; no benefits = any part).
+  A benefit line with `on: weapon|armour` only applies to that item kind
+  (`StyleDef.is_weapon`). Values come from `tools/crafting/material_parts.py`
+  (category templates x 1 + 0.1 per tier, extra main line at Epic+,
+  elemental resist lines); see `documents/reports/Material_Part_Rules.md`.
+  Crafted weapons take their dominant damage type's range.
   `ProcessingRecipes` (Smelter, Tannery, Refinery + Rime Tar Condenser),
   `Salvage` (per-unit returns, capped). `GameState.crafting`
   (`CraftingProgress`: known styles, expertise XP, upgrades, nonce) saves

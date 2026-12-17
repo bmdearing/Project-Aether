@@ -9,6 +9,7 @@ category = 4
 group = 3
 line = 4
 rarity_value = 3.0
+role_benefits = {&"all": [{"stat_key": "flat_armor", "value": 10.0, "on": "armour"}, {"stat_key": "local_increased_crit_chance", "value": 5.0, "on": "weapon"}]}
 broad_lean = 5
 affinity = &""
 icon_color = Color(0.831, 0.800, 0.690, 1)

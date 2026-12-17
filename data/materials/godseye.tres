@@ -9,6 +9,7 @@ category = 5
 group = 3
 line = 4
 rarity_value = 93.5
+role_benefits = {&"enhancement": [{"stat_key": "flat_strength", "value": 6.8}, {"stat_key": "flat_agility", "value": 6.8}, {"stat_key": "flat_intellect", "value": 6.8}]}
 master = true
 broad_lean = 4
 affinity = &"attributes"

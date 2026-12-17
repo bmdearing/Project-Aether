@@ -9,6 +9,7 @@ category = 2
 group = 3
 line = 4
 rarity_value = 18.5
+role_benefits = {&"trim": [{"stat_key": "ailment_chance_ignite", "value": 11.0}]}
 broad_lean = 5
 affinity = &""
 icon_color = Color(0.878, 0.816, 0.314, 1)

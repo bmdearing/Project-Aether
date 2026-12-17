@@ -21,8 +21,11 @@ const ROLES: Array[StringName] = [&"main", &"secondary", &"liner", &"trim"]
 @export var broad_lean: BroadLean = BroadLean.NONE
 ## Mod family this material steers (MaterialAffinity); &"" for none.
 @export var affinity: StringName = &""
-## Role (main, secondary, liner, trim) -> Array of {stat_key, value}. An
-## "all" list applies to every role without its own.
+## Part rules. Role (main, secondary, liner, trim, enhancement) -> Array of
+## {stat_key, value, on?}; "on" is "weapon" or "armour" to limit a line to
+## that kind of item. An "all" list applies to every part without its own.
+## A material only goes in the parts listed here (or any, with "all"); one
+## with no benefits set yet goes anywhere its category is allowed.
 @export var role_benefits: Dictionary = {}
 ## Constants.DamageType for damage-line materials, -1 otherwise.
 @export var damage_type: int = -1
@@ -36,6 +39,18 @@ func category_key() -> StringName:
 
 func benefits_for(role: StringName) -> Array:
 	return role_benefits.get(role, role_benefits.get(&"all", []))
+
+func fits_part(role: StringName) -> bool:
+	return role_benefits.is_empty() or role_benefits.has(role) or role_benefits.has(&"all")
+
+## The parts it goes in, for cards: [] when any part.
+func parts() -> Array[StringName]:
+	var result: Array[StringName] = []
+	if role_benefits.is_empty() or role_benefits.has(&"all"):
+		return result
+	for role in role_benefits:
+		result.append(StringName(role))
+	return result
 
 func is_trophy() -> bool:
 	return category == Category.TROPHY

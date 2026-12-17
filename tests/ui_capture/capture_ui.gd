@@ -593,8 +593,8 @@ func _stand_in_style(bench: StringName) -> Dictionary:
 			def.id = &"signet_ring"
 			def.category = &"jewellery"
 			def.profession = &"jewelsmith"
-			def.slots = [_slot(&"main", [&"metal", &"alloy"]), _slot(&"secondary", [&"gem"]), _slot(&"trim", [&"metal", &"alloy", &"gem"])]
-			picks = {&"main": &"silver", &"secondary": &"ruby", &"trim": &"palladium"}
+			def.slots = [_slot(&"main", [&"metal", &"alloy"]), _slot(&"secondary", [&"metal", &"alloy"]), _slot(&"trim", [&"metal", &"alloy"])]
+			picks = {&"main": &"silver", &"secondary": &"copper", &"trim": &"palladium"}
 		&"engineering_bench":
 			def.id = &"clockwork_bracer"
 			def.category = &"gadgets"

@@ -9,6 +9,7 @@ category = 10
 group = 3
 line = 4
 rarity_value = 71.0
+role_benefits = {&"main": [{"stat_key": "flat_ward", "value": 45.0, "on": "armour"}, {"stat_key": "local_increased_spell_damage", "value": 12.0, "on": "weapon"}, {"stat_key": "mana_increased", "value": 9.0, "on": "armour"}, {"stat_key": "local_increased_cast_speed", "value": 6.0, "on": "weapon"}, {"stat_key": "esoteric_resistance", "value": 12.0, "on": "armour"}], &"secondary": [{"stat_key": "flat_ward", "value": 15.0, "on": "armour"}, {"stat_key": "local_increased_cast_speed", "value": 4.5, "on": "weapon"}], &"liner": [{"stat_key": "flat_life", "value": 45.0}], &"trim": [{"stat_key": "flat_intellect", "value": 15.0}]}
 master = true
 broad_lean = 5
 affinity = &""

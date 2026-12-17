@@ -9,6 +9,7 @@ category = 5
 group = 3
 line = 4
 rarity_value = 3.0
+role_benefits = {&"enhancement": [{"stat_key": "flat_armor", "value": 10.0, "on": "armour"}, {"stat_key": "local_increased_weapon_damage", "value": 5.0, "on": "weapon"}]}
 broad_lean = 0
 affinity = &"kinetic"
 icon_color = Color(0.690, 0.353, 0.227, 1)

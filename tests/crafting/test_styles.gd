@@ -77,6 +77,8 @@ func _test_stats() -> void:
 	MaterialCatalog.get_def(&"iron").role_benefits = {&"all": [{"stat_key": "flat_armor", "value": 100.0}]}
 	MaterialCatalog.get_def(&"copper").role_benefits = {&"secondary": [{"stat_key": "flat_armor", "value": 50.0}], &"main": [{"stat_key": "flat_armor", "value": 999.0}]}
 	MaterialCatalog.get_def(&"linen").role_benefits = {&"liner": [{"stat_key": "flat_life", "value": 30.0}]}
+	var granite_benefits := MaterialCatalog.get_def(&"granite").role_benefits
+	MaterialCatalog.get_def(&"granite").role_benefits = {&"trim": []}
 	var plan := _plate(10)
 	var mult := 1.0 + 2.0 * pow(0.5, 1.6)
 	_check(is_equal_approx(RarityScore.multiplier(CraftResolver.score(plan)), mult), "score 50 gives the hand-worked multiplier")
@@ -88,6 +90,19 @@ func _test_stats() -> void:
 	_check(item.crafted_rarity == Constants.CraftedRarity.EPIC, "score 50 makes an Epic item")
 	var line := item.affixes.filter(func(a: ItemAffix) -> bool: return a.stat_key == "flat_armor")
 	_check(line.size() == 1 and is_equal_approx(line[0].value, 100.0 * mult), "the stats become item lines")
+	MaterialCatalog.get_def(&"granite").role_benefits = granite_benefits
+	# Part rules: a material only goes in its parts; "on" lines follow the item kind.
+	var plate := StyleCatalog.get_def(&"plate")
+	var blade := StyleCatalog.get_def(&"blade")
+	_check(plate.allows(&"secondary", MaterialCatalog.get_def(&"steel")) and not plate.allows(&"trim", MaterialCatalog.get_def(&"steel")), "an alloy goes in main and secondary, not trim")
+	_check(plate.allows(&"trim", MaterialCatalog.get_def(&"salt")) and not plate.allows(&"secondary", MaterialCatalog.get_def(&"salt")), "salt only goes in trim")
+	_check(plate.allows(&"secondary", MaterialCatalog.get_def(&"granite")) and plate.allows(&"trim", MaterialCatalog.get_def(&"granite")), "stone goes in any part")
+	var tin := MaterialCatalog.get_def(&"tin")
+	var saved := tin.role_benefits
+	tin.role_benefits = {&"main": [{"stat_key": "flat_armor", "value": 10.0, "on": "armour"}, {"stat_key": "local_increased_weapon_damage", "value": 10.0, "on": "weapon"}]}
+	var on_blade := CraftResolver.stats(CraftPlan.make(blade, 10, {&"main": &"tin", &"secondary": &"granite", &"trim": &"granite"}))
+	_check(on_blade.has("local_increased_weapon_damage") and not on_blade.has("flat_armor"), "a weapon takes only the weapon lines")
+	tin.role_benefits = saved
 	_check(int(item.craft_materials.get(&"iron", 0)) == 3 and not item.craft_materials.has(&"coal"), "the item records its materials")
 	var gem_plan := _plate(10)
 	gem_plan.gems = [&"ruby"]

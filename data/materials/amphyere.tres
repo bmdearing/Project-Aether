@@ -9,6 +9,7 @@ category = 5
 group = 3
 line = 4
 rarity_value = 80.5
+role_benefits = {&"enhancement": [{"stat_key": "esoteric_resistance", "value": 12.8}, {"stat_key": "esoteric_dmg_increased", "value": 9.6}]}
 master = true
 broad_lean = 2
 affinity = &"aetheric"

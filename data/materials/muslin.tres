@@ -9,6 +9,7 @@ category = 10
 group = 3
 line = 4
 rarity_value = 21.8
+role_benefits = {&"main": [{"stat_key": "flat_ward", "value": 33.0, "on": "armour"}, {"stat_key": "local_increased_spell_damage", "value": 8.8, "on": "weapon"}], &"secondary": [{"stat_key": "flat_ward", "value": 11.0, "on": "armour"}, {"stat_key": "local_increased_cast_speed", "value": 3.3, "on": "weapon"}], &"liner": [{"stat_key": "flat_life", "value": 33.0}], &"trim": [{"stat_key": "flat_intellect", "value": 11.0}]}
 broad_lean = 5
 affinity = &""
 icon_color = Color(0.925, 0.910, 0.863, 1)

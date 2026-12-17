@@ -82,12 +82,15 @@ static func tier(plan: CraftPlan) -> int:
 ## stat_key -> value: role benefits x share x rarity multiplier (x fold ceiling).
 static func stats(plan: CraftPlan) -> Dictionary:
 	var mult := RarityScore.multiplier(score(plan))
+	var kind := "weapon" if plan.style.is_weapon() else "armour"
 	var totals := {}
 	for layer in layers(plan):
 		var def := MaterialCatalog.def_of(layer["key"])
 		if def == null:
 			continue
 		for benefit in def.benefits_for(layer["role"]):
+			if String(benefit.get("on", kind)) != kind:
+				continue
 			var k := String(benefit["stat_key"])
 			totals[k] = float(totals.get(k, 0.0)) + float(benefit["value"]) * float(layer["share"]) * mult * float(layer["ceiling"])
 	return totals

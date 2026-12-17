@@ -44,4 +44,7 @@ static func count_for(slot: Dictionary, level: int) -> int:
 
 func allows(role: StringName, def: MaterialDef) -> bool:
 	var slot := get_slot(role)
-	return not slot.is_empty() and def != null and (slot["allowed_categories"] as Array).has(def.category_key())
+	return not slot.is_empty() and def != null and (slot["allowed_categories"] as Array).has(def.category_key()) and (role == &"fuel" or def.fits_part(role))
+
+func is_weapon() -> bool:
+	return equipment_slot == Constants.EquipmentSlot.PRIMARY_WEAPON

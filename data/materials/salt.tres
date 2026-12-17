@@ -9,6 +9,7 @@ category = 2
 group = 3
 line = 4
 rarity_value = 6.0
+role_benefits = {&"trim": [{"stat_key": "flat_life", "value": 25.0}]}
 broad_lean = 5
 affinity = &""
 icon_color = Color(0.925, 0.922, 0.894, 1)

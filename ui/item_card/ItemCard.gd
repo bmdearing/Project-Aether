@@ -335,22 +335,23 @@ func _add_material_lines(key: StringName) -> void:
 		_add_mod_line("Catalyst: needed by some processing recipes.", STAT_LABEL_COLOR, SMALL_FONT)
 	if def.category in [MaterialDef.Category.FUEL]:
 		return
-	_add_section_heading("Benefits by role")
-	var any := false
-	var roles: Array[StringName] = []
-	roles.append_array(MaterialDef.ROLES)
-	if def.category == MaterialDef.Category.GEM:
-		roles = [&"enhancement"]
+	_add_section_heading("Benefits by part")
+	if def.role_benefits.is_empty():
+		_add_mod_line("None set yet (placeholder data). Goes in any part.", STAT_LABEL_COLOR, SMALL_FONT)
+		return
+	var roles: Array = def.role_benefits.keys()
 	for role in roles:
 		var lines: Array[String] = []
-		for b in def.benefits_for(role):
-			lines.append(StatText.describe(b["stat_key"], float(b["value"])))
-		if lines.is_empty():
-			continue
-		any = true
-		_add_mod_line("%s: %s" % [StyleText.role_name(role), "; ".join(lines)], AFFIX_COLOR, SMALL_FONT)
-	if not any:
-		_add_mod_line("None set yet (placeholder data).", STAT_LABEL_COLOR, SMALL_FONT)
+		for b in def.role_benefits[role]:
+			var on := String(b.get("on", ""))
+			lines.append(StatText.describe(b["stat_key"], float(b["value"])) + ("" if on == "" else " (%s)" % ("weapons" if on == "weapon" else "armour")))
+		var part := "Any part" if StringName(role) == &"all" else StyleText.role_name(StringName(role))
+		_add_mod_line("%s: %s" % [part, "; ".join(lines)], AFFIX_COLOR, SMALL_FONT)
+	if not def.role_benefits.has(&"all") and def.category != MaterialDef.Category.GEM:
+		var names: Array[String] = []
+		for role in def.parts():
+			names.append(StyleText.role_name(role))
+		_add_mod_line("Only goes in: %s." % ", ".join(names), STAT_LABEL_COLOR, SMALL_FONT)
 
 ## Monster Infrequent perks: a green section under the modifiers.
 func _add_perk_lines(item: Item) -> void:

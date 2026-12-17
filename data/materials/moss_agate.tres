@@ -9,6 +9,7 @@ category = 5
 group = 3
 line = 4
 rarity_value = 9.0
+role_benefits = {&"enhancement": [{"stat_key": "life_regen_flat", "value": 1.0}]}
 broad_lean = 5
 affinity = &""
 icon_color = Color(0.416, 0.541, 0.353, 1)

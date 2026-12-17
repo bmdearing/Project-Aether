@@ -9,6 +9,7 @@ category = 9
 group = 3
 line = 4
 rarity_value = 28.2
+role_benefits = {&"all": [{"stat_key": "flat_evasion", "value": 24.0, "on": "armour"}, {"stat_key": "local_increased_attack_speed", "value": 3.6, "on": "weapon"}]}
 broad_lean = 5
 affinity = &""
 icon_color = Color(0.690, 0.541, 0.416, 1)

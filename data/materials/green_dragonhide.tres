@@ -9,6 +9,7 @@ category = 9
 group = 3
 line = 4
 rarity_value = 81.2
+role_benefits = {&"all": [{"stat_key": "flat_evasion", "value": 32.0, "on": "armour"}, {"stat_key": "local_increased_attack_speed", "value": 4.8, "on": "weapon"}, {"stat_key": "move_speed", "value": 3.2, "on": "armour"}, {"stat_key": "local_increased_crit_chance", "value": 8.0, "on": "weapon"}]}
 master = true
 broad_lean = 5
 affinity = &""
