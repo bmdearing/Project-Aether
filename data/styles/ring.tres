@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StyleDef" format=3]
+
+[ext_resource type="Script" path="res://data/styles/style_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ring"
+equipment_slot = 11
+item_kind = "res://data/items/crafted/wrought_ring.tres"
+slots = Array[Dictionary]([{"role": &"band", "allowed_categories": [&"metal", &"alloy"], "share": 0.8, "count_rule": 0, "as": [&"trim"]}, {"role": &"setting", "allowed_categories": [&"gem", &"mineral"], "share": 0.6, "count_rule": 0, "as": [&"enhancement", &"trim"], "optional": true}])
+socket_count = 1
+category = &"jewellery"
+station = &"gem_bench"
+profession = &"jewelsmith"

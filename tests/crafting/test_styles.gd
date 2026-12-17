@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_processing()
 	_test_recipes_and_saves()
 	_test_weapon()
+	_test_jewellery()
 	_test_screen()
 	print("style tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -41,7 +42,7 @@ func _plate(level: int) -> CraftPlan:
 
 func _rich_source() -> MaterialSource:
 	var inv := SlotInventory.new(10, 10, SlotInventory.Accepts.ANY, true)
-	for id in [&"iron", &"copper", &"linen", &"granite", &"coal", &"silver", &"ruby", &"crude_oil", &"coal_coke", &"salt", &"kilaxes"]:
+	for id in [&"iron", &"copper", &"linen", &"granite", &"coal", &"silver", &"ruby", &"crude_oil", &"coal_coke", &"salt", &"kilaxes", &"palladium"]:
 		inv.add(id, 2000)
 	inv.add(MaterialCatalog.stack_key(&"hide", 2, &"dire_wolf"), 50)
 	var list: Array[SlotInventory] = [inv]
@@ -326,3 +327,36 @@ func _texts(node: Node) -> String:
 	for child in node.get_children():
 		out += _texts(child)
 	return out
+
+## Rings and amulets: the band multiplies the setting; a bare band gives its
+## own small benefit; the setting and the enhancement are optional.
+func _test_jewellery() -> void:
+	var ring := StyleCatalog.get_def(&"ring")
+	var amulet := StyleCatalog.get_def(&"amulet")
+	var source := _rich_source()
+	var progress := _progress()
+	var mult := RarityScore.multiplier(CraftResolver.score(CraftPlan.make(ring, 20, {&"band": &"palladium", &"setting": &"ruby"})))
+	var set_plan := CraftPlan.make(ring, 20, {&"band": &"palladium", &"setting": &"ruby"})
+	var fire := float(CraftResolver.stats(set_plan).get("fire_resistance", 0.0))
+	var want := 13.0 * Constants.JEWEL_SETTING_SHARE * CraftResolver.band_multiplier(&"palladium") * mult
+	_check(is_equal_approx(fire, want), "the band multiplies the setting (%.1f, want %.1f)" % [fire, want])
+	_check(not CraftResolver.stats(set_plan).has("flat_strength"), "a set band gives nothing of its own")
+	var bare := CraftResolver.stats(CraftPlan.make(ring, 20, {&"band": &"palladium"}))
+	_check(float(bare.get("flat_strength", 0.0)) > 0.0 and not bare.has("fire_resistance"), "a bare band gives its own small benefit")
+	_check(CraftResolver.error(CraftPlan.make(ring, 20, {&"band": &"palladium"}), progress, source) == "", "the setting is optional")
+	_check(not ring.allows(&"band", MaterialCatalog.def_of(&"ruby")) and ring.allows(&"setting", MaterialCatalog.def_of(&"ruby")) and ring.allows(&"setting", MaterialCatalog.def_of(&"salt")), "gems and minerals set, metals band")
+	var band_def := MaterialCatalog.def_of(&"palladium")
+	var old := band_def.rarity_value
+	band_def.rarity_value = 60.0
+	_check(CraftResolver.band_multiplier(&"palladium") > Constants.JEWEL_BAND_MULT_BASE, "a rarer band multiplies more")
+	band_def.rarity_value = old
+	var gem_plan := CraftPlan.make(ring, 20, {&"band": &"palladium", &"setting": &"salt"})
+	var gems: Array[StringName] = [&"ruby"]
+	gem_plan.gems = gems
+	_check(float(CraftResolver.stats(gem_plan).get("fire_resistance", 0.0)) > 0.0 and CraftResolver.error(gem_plan, progress, source) == "", "an enhancement gem adds its own benefit")
+	_check(CraftResolver.error(CraftPlan.make(amulet, 20, {&"band": &"palladium", &"setting": &"ruby"}), progress, source) != "", "an amulet needs a chain")
+	var am := CraftPlan.make(amulet, 20, {&"band": &"palladium", &"setting": &"ruby", &"chain": &"silver"})
+	var made := CraftResolver.build_item(am)
+	_check(made != null and made.equip_slot == Constants.EquipmentSlot.AMULET and not CraftResolver.stats(am).is_empty() and CraftResolver.stats(am).size() > CraftResolver.stats(set_plan).size(), "an amulet is made, its chain adds a benefit")
+	var copy := ItemSerializer.from_dict(ItemSerializer.to_dict(CraftResolver.build_item(set_plan)))
+	_check(copy != null and copy.equip_slot == Constants.EquipmentSlot.RING and copy.crafted_style == &"ring", "a crafted ring survives a save")

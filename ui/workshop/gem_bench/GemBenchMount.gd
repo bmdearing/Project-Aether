@@ -12,6 +12,17 @@ const BAND := 15.0
 const GEM_R := 22.0
 const CLOSE := 0.25
 
+## Jewellery styles pick band / setting / chain; the stand-ins main / secondary.
+func _band() -> Color:
+	return color_or(&"band", color_of(&"main"))
+
+func _stone() -> Color:
+	return color_or(&"setting", color_of(&"secondary"))
+
+## A band with no stone: the ring is plain, no claws.
+func _bare() -> bool:
+	return color_of(&"band").a > 0.0 and color_of(&"setting").a <= 0.0
+
 func _ring_center() -> Vector2:
 	return Vector2(size.x * 0.5, 178.0)
 
@@ -32,9 +43,25 @@ func _draw_scene() -> void:
 	# A lamp's glow behind the ring, in the rarity colour.
 	var pulse := 0.85 + 0.15 * sin(now * 2.0)
 	draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(rc - Vector2(150, 150), Vector2(300, 300)), false, Color(shine_color, (0.12 + 0.28 * shine) * pulse))
+	_draw_chain(rc)
 	_draw_band(rc)
 	_draw_clamp(rc)
-	_draw_gem(_gem_center(), now)
+	if not _bare():
+		_draw_gem(_gem_center(), now)
+
+## An amulet's chain: links looping up from the band's sides.
+func _draw_chain(rc: Vector2) -> void:
+	var chain := color_of(&"chain")
+	if chain.a <= 0.0:
+		return
+	for side in [-1.0, 1.0]:
+		var prev := rc + Vector2(side * RING_R * 0.7, -RING_R * 0.7)
+		for k in 9:
+			var t := (k + 1) / 9.0
+			var p := rc + Vector2(side * (RING_R * 0.7 + 70.0 * t), -RING_R * 0.7 - 120.0 * t * (1.6 - t))
+			draw_line(prev, p, chain.darkened(0.35), 4.0)
+			draw_arc((prev + p) * 0.5, 4.5, 0.0, TAU, 10, chain.lightened(0.15), 1.5)
+			prev = p
 
 ## A leather-topped bench along the bottom, under the clamp and main slot.
 func _draw_bench(rc: Vector2) -> void:
@@ -60,7 +87,7 @@ func _draw_clamp(rc: Vector2) -> void:
 
 ## The band: an annulus shaded top-lit, an inlay of the trim, socket stones.
 func _draw_band(rc: Vector2) -> void:
-	var metal := color_of(&"main")
+	var metal := _band()
 	if metal.a <= 0.0:
 		metal = Color(0.5, 0.48, 0.45)
 	for k in 5:
@@ -87,7 +114,7 @@ func _draw_band(rc: Vector2) -> void:
 
 ## The stone in its claws: a brilliant seen from the front.
 func _draw_gem(c: Vector2, now: float) -> void:
-	var stone := color_of(&"secondary")
+	var stone := _stone()
 	var cracked := not set_ok and set_age() > CLOSE and set_age() < 99.0
 	if stone.a <= 0.0:
 		stone = Color(0.8, 0.85, 0.95, 0.55)
@@ -112,7 +139,7 @@ func _draw_gem(c: Vector2, now: float) -> void:
 	# Claws: open until a Set closes them over the girdle.
 	var close := clampf(set_age() / CLOSE, 0.0, 1.0) if set_ms != 0 else 1.0
 	var band_top := _ring_center().y - RING_R - BAND * 0.3
-	var claw := color_of(&"main") if color_of(&"main").a > 0.0 else Color(0.6, 0.58, 0.55)
+	var claw := _band() if _band().a > 0.0 else Color(0.6, 0.58, 0.55)
 	for side in [-1.0, 1.0]:
 		for k in 2:
 			var base := Vector2(c.x + side * (6.0 + k * 9.0), band_top)
@@ -158,5 +185,5 @@ func _draw_set() -> void:
 		var p := c + v * age + Vector2(0, 300.0) * age * age * 0.5
 		var s := rng.randf_range(2.5, 5.0)
 		var shard := PackedVector2Array([p + Vector2(-s, 0), p + Vector2(0, -s * 1.4), p + Vector2(s, 0), p + Vector2(0, s * 0.8)])
-		var stone := color_of(&"secondary")
+		var stone := _stone()
 		_fx.draw_colored_polygon(shard, Color(stone if stone.a > 0.0 else Color(0.85, 0.9, 1.0), a))

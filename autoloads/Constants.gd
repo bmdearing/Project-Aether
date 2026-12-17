@@ -282,6 +282,16 @@ const LOOT_TIER_SELL_MULT: Array[float] = [1.0, 3.0, 8.0, 18.0, 35.0, 60.0, 100.
 const LOOT_SALVAGE_CHANCE := 0.35
 ## Loot tier centre = the band of Area Level x this; Item Rarity lifts the roll.
 const LOOT_TIER_PER_LEVEL := 0.9
+## Jewellery (CraftResolver.jewellery_stats): the band multiplies the
+## setting's benefits by BASE + PER_TIER x the band's tier; a bare band gives
+## its own benefits at BARE_BAND_SHARE (multiplied too). Chain and enhancement
+## gems add theirs unmultiplied.
+const JEWEL_BAND_MULT_BASE := 1.5
+const JEWEL_BAND_MULT_PER_TIER := 0.15
+const JEWEL_SETTING_SHARE := 1.0
+const JEWEL_BARE_BAND_SHARE := 0.6
+const JEWEL_CHAIN_SHARE := 0.5
+const JEWEL_ENHANCEMENT_SHARE := 0.5
 ## Town demand (TownMarket). Materials sell for MATERIAL_SELL_PRICE[tier]
 ## Copper; each unit sold adds pressure, the price is / (1 + pressure / depth)
 ## and pressure eases by e^(-seconds / MARKET_RECOVERY_SECONDS) of play time.

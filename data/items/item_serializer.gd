@@ -102,7 +102,7 @@ static func _base_for(item_id: String) -> Item:
 	var base_id := item_id.substr(0, cut) if cut != -1 else item_id
 	if base_id == "":
 		return null
-	for dir_path in ItemRoller.BASE_ITEM_DIRS:
+	for dir_path in ItemRoller.BASE_ITEM_DIRS + [ItemRoller.CRAFTED_BASE_DIR]:
 		var path: String = dir_path + base_id + ".tres"
 		if ResourceLoader.exists(path):
 			return load(path) as Item

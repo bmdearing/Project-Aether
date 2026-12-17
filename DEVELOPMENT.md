@@ -1120,7 +1120,12 @@ is refused.
   `GameState.markets` (saved) and eases over play time
   (`MARKET_RECOVERY_SECONDS`). GearShop exports `market_id`, `market_level`
   (0 = player level), `plentiful`, `scarce`. `CAPTURE_MARKET=1` with the shop
-  capture. Crafted weapons take their dominant damage type's range.
+  capture. **Jewellery** (Gem Bench `ring` / `amulet` styles, craft-only bases
+  in `data/items/crafted/`, loaded via a res:// `item_kind`): slots band,
+  setting (optional), chain (amulet), one Enhancement gem. Slots may be
+  `optional` and read benefits `as` other parts; `CraftResolver.jewellery_stats`
+  multiplies the setting by the band (`JEWEL_*` constants), a bare band gives
+  its own Trim line. `workshop gem [amulet] [bare]` captures. Crafted weapons take their dominant damage type's range.
   `ProcessingRecipes` (Smelter, Tannery, Refinery + Rime Tar Condenser),
   `Salvage` (per-unit returns, capped). `GameState.crafting`
   (`CraftingProgress`: known styles, expertise XP, upgrades, nonce) saves

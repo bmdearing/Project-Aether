@@ -547,7 +547,16 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 		screen._dev_fill()
 		screen._status.text = ""
 		var view := screen.craft_view
-		if bench != &"":
+		if bench == &"gem_bench":
+			# workshop gem [amulet] [bare]: a real ring or amulet.
+			var amulet := args.has("amulet")
+			view.select_style(StyleCatalog.get_def(&"amulet" if amulet else &"ring"))
+			picks = {&"band": &"palladium"}
+			if not args.has("bare"):
+				picks[&"setting"] = &"ruby"
+			if amulet:
+				picks[&"chain"] = &"silver"
+		elif bench != &"":
 			var stand_in := _stand_in_style(bench)
 			view.preview_styles.append(stand_in["def"])
 			GameState.crafting.known_styles.append((stand_in["def"] as StyleDef).id)
@@ -563,7 +572,12 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 		if not view.plan.style.fuel_slot().is_empty():
 			view.active_slot = &"fuel"
 			view._pick(&"coal_coke")
-		view.active_slot = &"secondary"
+		if bench == &"gem_bench":
+			view.active_slot = &"gem0"
+			view._pick(&"sapphire")
+			view.active_slot = &"setting"
+		else:
+			view.active_slot = &"secondary"
 		view.rebuild()
 		# CAPTURE_STRIKE=1 crafts just before the shot (the Forge's sparks).
 		if OS.get_environment("CAPTURE_STRIKE") != "":

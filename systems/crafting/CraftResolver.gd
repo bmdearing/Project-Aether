@@ -81,6 +81,8 @@ static func tier(plan: CraftPlan) -> int:
 
 ## stat_key -> value: role benefits x share x rarity multiplier (x fold ceiling).
 static func stats(plan: CraftPlan) -> Dictionary:
+	if plan.style.is_jewellery():
+		return jewellery_stats(plan)
 	var mult := RarityScore.multiplier(score(plan))
 	var kind := "weapon" if plan.style.is_weapon() else "armour"
 	var totals := {}
@@ -88,11 +90,43 @@ static func stats(plan: CraftPlan) -> Dictionary:
 		var def := MaterialCatalog.def_of(layer["key"])
 		if def == null:
 			continue
-		for benefit in def.benefits_for(layer["role"]):
-			if String(benefit.get("on", kind)) != kind:
-				continue
-			var k := String(benefit["stat_key"])
-			totals[k] = float(totals.get(k, 0.0)) + float(benefit["value"]) * float(layer["share"]) * mult * float(layer["ceiling"])
+		_add_benefits(totals, def.benefits_for(layer["role"]), kind, float(layer["share"]) * mult * float(layer["ceiling"]))
+	return totals
+
+static func _add_benefits(totals: Dictionary, benefits: Array, kind: String, scale: float) -> void:
+	for benefit in benefits:
+		if String(benefit.get("on", kind)) != kind:
+			continue
+		var k := String(benefit["stat_key"])
+		totals[k] = float(totals.get(k, 0.0)) + float(benefit["value"]) * scale
+
+## The band metal's multiplier: JEWEL_BAND_MULT_BASE + per tier.
+static func band_multiplier(band: StringName) -> float:
+	return Constants.JEWEL_BAND_MULT_BASE + Constants.JEWEL_BAND_MULT_PER_TIER * MaterialCatalog.tier_of(band)
+
+## Jewellery: the band multiplies the setting's benefits; with no setting the
+## band gives its own small benefit, multiplied too. A chain and enhancement
+## gems add their own benefits on top.
+static func jewellery_stats(plan: CraftPlan) -> Dictionary:
+	var mult := RarityScore.multiplier(score(plan))
+	var totals := {}
+	var band: StringName = plan.picks.get(&"band", &"")
+	var setting: StringName = plan.picks.get(&"setting", &"")
+	var band_mult := band_multiplier(band) if band != &"" else 1.0
+	var main_key := setting if setting != &"" else band
+	var main_def := MaterialCatalog.def_of(main_key) if main_key != &"" else null
+	if main_def:
+		var role := &"setting" if setting != &"" else &"band"
+		var share: float = Constants.JEWEL_SETTING_SHARE if setting != &"" else Constants.JEWEL_BARE_BAND_SHARE
+		_add_benefits(totals, main_def.benefits_for(plan.style.benefit_role(role, main_def)), "jewellery", share * band_mult * mult)
+	var chain: StringName = plan.picks.get(&"chain", &"")
+	var chain_def := MaterialCatalog.def_of(chain) if chain != &"" else null
+	if chain_def:
+		_add_benefits(totals, chain_def.benefits_for(plan.style.benefit_role(&"chain", chain_def)), "jewellery", Constants.JEWEL_CHAIN_SHARE * mult)
+	for gem in plan.gems:
+		var gem_def := MaterialCatalog.def_of(gem)
+		if gem_def:
+			_add_benefits(totals, gem_def.benefits_for(ENHANCEMENT), "jewellery", Constants.JEWEL_ENHANCEMENT_SHARE * mult)
 	return totals
 
 static func affinity(plan: CraftPlan) -> Dictionary:
@@ -168,6 +202,8 @@ static func error(plan: CraftPlan, progress: CraftingProgress, source: MaterialS
 		var role: StringName = slot["role"]
 		var key: StringName = plan.picks.get(role, &"")
 		if key == &"":
+			if plan.style.is_optional(role):
+				continue
 			return "Pick a %s material." % StyleText.role_name(role).to_lower()
 		if not plan.style.allows(role, MaterialCatalog.def_of(key)):
 			return "%s can't go in the %s slot." % [MaterialCatalog.name_of(key), StyleText.role_name(role).to_lower()]

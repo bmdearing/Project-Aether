@@ -28,6 +28,8 @@ styles = {
 "bow": "Bent Bow",
 "firearm": "Service Pistol",
 "fist": "Pressure Fist",
+"ring": "Ring",
+"amulet": "Amulet",
 "caster": "Carved Staff"
 }
 stations = {
@@ -49,7 +51,7 @@ station_descriptions = {
 "forge": "Forges plate, mail and weapons from known styles.",
 "tannery": "Tans Hides into leather.",
 "loom": "Weaves cloth garments from known styles.",
-"gem_bench": "Jewellery styles will be worked here.",
+"gem_bench": "Sets stones into rings and amulets. The band's metal multiplies what the setting gives.",
 "engineering_bench": "Engineering recipes will be built here.",
 "laboratory": "Alchemy recipes will be brewed here.",
 "salvage_station": "Breaks crafted gear and monster loot down into materials.",
@@ -71,6 +73,9 @@ roles = {
 "secondary": "Secondary",
 "liner": "Liner",
 "trim": "Trim",
+"band": "Band",
+"setting": "Setting",
+"chain": "Chain",
 "fuel": "Fuel",
 "enhancement": "Enhancement"
 }

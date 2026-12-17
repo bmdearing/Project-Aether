@@ -208,14 +208,14 @@ func _blueprint_column() -> Control:
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]
 		var key: StringName = plan.picks.get(role, &"")
-		grid.add_child(_slot_tile(role, StyleText.role_name(role), key, _count_detail(key, need, source, StyleDef.count_for(slot, plan.level)), source, need))
+		grid.add_child(_slot_tile(role, StyleText.role_name(role), key, _role_detail(slot, key, need, source), source, need))
 	if _damascus_allowed():
 		grid.add_child(_slot_tile(DAMASCUS, "Damascus", plan.damascus, _count_detail(plan.damascus, need, source, 0) if plan.damascus != &"" else "Optional", source, need))
 	if not plan.style.fuel_slot().is_empty():
 		grid.add_child(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need))
 	for i in CraftResolver.socket_count(plan.style, plan.level):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
-		grid.add_child(_slot_tile(StringName("gem%d" % i), "Socket %d" % (i + 1), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need))
+		grid.add_child(_slot_tile(StringName("gem%d" % i), _socket_name(i), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need))
 	if plan.damascus != &"":
 		var folds := HBoxContainer.new()
 		folds.add_theme_constant_override("separation", 6)
@@ -230,6 +230,15 @@ func _blueprint_column() -> Control:
 	col.add_child(_spacer(6))
 	col.add_child(_picker())
 	return col
+
+func _role_detail(slot: Dictionary, key: StringName, need: Dictionary, source: MaterialSource) -> String:
+	if key == &"" and bool(slot.get("optional", false)):
+		return "Optional"
+	return _count_detail(key, need, source, StyleDef.count_for(slot, plan.level))
+
+## Jewellery calls its gem socket the Enhancement.
+func _socket_name(i: int) -> String:
+	return "Enhancement" if plan.style.is_jewellery() else "Socket %d" % (i + 1)
 
 func _count_detail(key: StringName, need: Dictionary, source: MaterialSource, fallback: int) -> String:
 	var want: int = need.get(key, fallback)
@@ -309,7 +318,7 @@ func _slot_name(id: StringName) -> String:
 	return StyleText.role_name(id)
 
 func _is_optional(id: StringName) -> bool:
-	return id == DAMASCUS or id == FUEL or String(id).begins_with("gem")
+	return id == DAMASCUS or id == FUEL or String(id).begins_with("gem") or plan.style.is_optional(id)
 
 func _fits_active(def: MaterialDef) -> bool:
 	if active_slot == DAMASCUS:
@@ -358,7 +367,7 @@ func _pick(key: StringName) -> void:
 
 func _next_empty_slot() -> StringName:
 	for slot in plan.style.material_slots():
-		if plan.picks.get(slot["role"], &"") == &"":
+		if plan.picks.get(slot["role"], &"") == &"" and not bool(slot.get("optional", false)):
 			return slot["role"]
 	return active_slot
 
@@ -376,7 +385,7 @@ func _result_column() -> Control:
 	col.add_child(_small("Benefits ×%.2f from the materials' rarity." % RarityScore.multiplier(score)))
 	var complete := true
 	for slot in plan.style.material_slots():
-		complete = complete and plan.picks.get(slot["role"], &"") != &""
+		complete = complete and (plan.picks.get(slot["role"], &"") != &"" or bool(slot.get("optional", false)))
 	if complete:
 		var item := CraftResolver.build_item(plan, CraftResolver.rng_for(plan, _progress()))
 		if item:

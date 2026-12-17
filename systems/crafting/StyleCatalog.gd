@@ -3,7 +3,7 @@ class_name StyleCatalog
 ## Every StyleDef, the hub stations and the StyleRecipe drop roll.
 
 const DIR := "res://data/styles/%s.tres"
-const IDS: Array[StringName] = [&"plate", &"gambeson", &"cloth_robe", &"blade", &"hafted", &"bow", &"firearm", &"fist", &"caster"]
+const IDS: Array[StringName] = [&"plate", &"gambeson", &"cloth_robe", &"blade", &"hafted", &"bow", &"firearm", &"fist", &"caster", &"ring", &"amulet"]
 
 ## Station -> {kind, master}: kind is craft, process, salvage, extract or
 ## recombine; master marks the gear stations that take a Master's upgrade.

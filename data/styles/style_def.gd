@@ -1,8 +1,10 @@
 extends Resource
 class_name StyleDef
 ## A crafting recipe (overhaul Phase D): which base it makes and the material
-## slots it takes. Slots are {role, allowed_categories, share, count_rule};
-## role "fuel" is the fuel slot, whose share is the bonus it adds.
+## slots it takes. Slots are {role, allowed_categories, share, count_rule,
+## optional?, as?}; role "fuel" is the fuel slot, whose share is the bonus it
+## adds. "as" lists the material parts a slot reads benefits from, first that
+## fits (jewellery's band, setting and chain); without it the slot's own role.
 
 enum CountRule { ONE, INGOTS }
 
@@ -44,7 +46,21 @@ static func count_for(slot: Dictionary, level: int) -> int:
 
 func allows(role: StringName, def: MaterialDef) -> bool:
 	var slot := get_slot(role)
-	return not slot.is_empty() and def != null and (slot["allowed_categories"] as Array).has(def.category_key()) and (role == &"fuel" or def.fits_part(role))
+	return not slot.is_empty() and def != null and (slot["allowed_categories"] as Array).has(def.category_key()) and (role == &"fuel" or benefit_role(role, def) != &"")
+
+func is_optional(role: StringName) -> bool:
+	return bool(get_slot(role).get("optional", false))
+
+## The material part whose benefits a slot takes from def, or &"" if none fits.
+func benefit_role(role: StringName, def: MaterialDef) -> StringName:
+	var reads: Array = get_slot(role).get("as", [role])
+	for r in reads:
+		if def.fits_part(r):
+			return r
+	return &""
 
 func is_weapon() -> bool:
 	return equipment_slot == Constants.EquipmentSlot.PRIMARY_WEAPON
+
+func is_jewellery() -> bool:
+	return equipment_slot == Constants.EquipmentSlot.RING or equipment_slot == Constants.EquipmentSlot.AMULET

@@ -15,6 +15,8 @@ const BASE_ITEM_DIRS := [
 	"res://data/shields/instances/",
 	"res://data/items/instances/",
 ]
+## Craft-only bases (jewellery): loaded by path, never rolled as drops.
+const CRAFTED_BASE_DIR := "res://data/items/crafted/"
 
 ## Base lines that never roll, matched as substrings of Item.base_line_id.
 ## Infusion Grenades are retired: their bases stay so old saves load, but they never roll or show in the Wiki.
@@ -149,9 +151,13 @@ static func weapon_kind(weapon: Weapon) -> String:
 static var _candidate_meta_cache: Dictionary = {}
 
 ## The best tier of a base line at or under level (crafting styles), or null.
+## A line id that is a res:// path loads that base directly (craft-only bases
+## outside BASE_ITEM_DIRS, so they never drop).
 static func base_for_line(line_id: String, level: int) -> Item:
 	if line_id == "":
 		return null
+	if line_id.begins_with("res://"):
+		return load(line_id) as Item if ResourceLoader.exists(line_id) else null
 	if _candidate_meta_cache.is_empty():
 		_build_candidate_meta_cache()
 	var best_path := ""

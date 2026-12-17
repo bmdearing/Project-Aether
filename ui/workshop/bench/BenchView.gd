@@ -34,10 +34,10 @@ func _blueprint_column() -> Control:
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]
 		var key: StringName = plan.picks.get(role, &"")
-		var tile := _slot_tile(role, StyleText.role_name(role), key, _count_detail(key, need, source, StyleDef.count_for(slot, plan.level)), source, need)
+		var tile := _slot_tile(role, StyleText.role_name(role), key, _role_detail(slot, key, need, source), source, need)
 		_place(tile)
 		scene.colors[role] = MaterialCatalog.color_of(key) if key != &"" else Color(0, 0, 0, 0)
-		if role == &"main":
+		if role == &"main" or role == &"band":
 			if tile is StationSlot:
 				(tile as StationSlot).featured = true
 			tile.custom_minimum_size = _main_size()
@@ -52,7 +52,7 @@ func _blueprint_column() -> Control:
 		scene.extra.append(_place(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need)))
 	for i in CraftResolver.socket_count(plan.style, plan.level):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
-		scene.sockets.append(_place(_slot_tile(StringName("gem%d" % i), "Socket %d" % (i + 1), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need)))
+		scene.sockets.append(_place(_slot_tile(StringName("gem%d" % i), _socket_name(i), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need)))
 		scene.socket_colors.append(MaterialCatalog.color_of(gem) if gem != &"" else Color(0, 0, 0, 0))
 	var score := CraftResolver.score(plan)
 	scene.shine = clampf(score / Constants.RARITY_SCORE_MAX, 0.0, 1.0)
