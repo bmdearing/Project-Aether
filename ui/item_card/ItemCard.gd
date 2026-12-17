@@ -194,7 +194,11 @@ func _render_item(item: Item) -> void:
 	var merged := _merged_explicit_lines(item)
 	var requirements_met := _check_requirements_met(item)
 	var rarity_color: Color = item.display_color()
-	_set_card_style(rarity_color, ITEM_BG, ITEM_CORNER_RADIUS, ITEM_BORDER_WIDTH, AetherStyle.GOLD if requirements_met else REQUIREMENT_UNMET_COLOR)
+	var frame := Vector2i(ITEM_BORDER_WIDTH, 1)
+	if item.uses_crafted_rarity():
+		frame = Constants.CRAFTED_RARITY_FRAME.get(item.crafted_rarity, frame)
+	_set_card_style(rarity_color, ITEM_BG, ITEM_CORNER_RADIUS, frame.x, AetherStyle.GOLD if requirements_met else REQUIREMENT_UNMET_COLOR)
+	_frame_lines = frame.y
 	var badge_row := _add_type_badge(_item_badge(item), rarity_color)
 	if MonsterInfrequent.is_fused(item):
 		badge_row.add_child(_make_badge("FUSED", Constants.MONSTER_INFREQUENT_COLOR.lightened(0.3)))
@@ -926,6 +930,8 @@ func _item_badge(item: Item) -> String:
 		return "MYTHIC"
 	if item.rarity == Constants.ItemRarity.UNIQUE:
 		return "UNIQUE"
+	if item.uses_crafted_rarity():
+		return RarityText.crafted_name(item.crafted_rarity).to_upper()
 	return "ITEM"
 
 func _item_type_line(item: Item) -> String:
@@ -1003,6 +1009,7 @@ func _clear() -> void:
 func _set_card_style(accent: Color, bg_color: Color, corner_radius: int, border_width: int, frame: Color = Color(0, 0, 0, 0)) -> void:
 	_accent = accent
 	_frame = frame if frame.a > 0.0 else accent
+	_frame_lines = 1
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(bg_color.r * 0.6, bg_color.g * 0.6, bg_color.b * 0.6, 0.9)
 	box.border_color = _frame
@@ -1015,10 +1022,14 @@ func _set_card_style(accent: Color, bg_color: Color, corner_radius: int, border_
 
 var _accent: Color = AetherStyle.GOLD
 var _frame: Color = AetherStyle.GOLD
+## Inner frame lines; higher crafted tiers draw more.
+var _frame_lines := 1
 
 func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
-	draw_rect(rect.grow(-5), Color(_frame, 0.3), false, 1.0)
+	for i in _frame_lines:
+		var line_color := Color(_frame, 0.3) if i == 0 else Color(_accent, 0.35 + 0.15 * i)
+		draw_rect(rect.grow(-5.0 - 3.0 * i), line_color, false, 1.0)
 	for p in [rect.position, Vector2(rect.end.x, 0), rect.end, Vector2(0, rect.end.y)]:
 		AetherStyle.diamond(self, p, 5.0, AetherStyle.GLASS_SOLID, _frame)
 	var gem := Vector2(size.x / 2.0, 0)

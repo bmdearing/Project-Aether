@@ -22,6 +22,8 @@ static func to_dict(item: Item) -> Dictionary:
 		"item_id": item.item_id,
 		"display_name": item.display_name,
 		"rarity": item.rarity,
+		"crafted_rarity": item.crafted_rarity,
+		"rarity_score": item.rarity_score,
 		"equip_slot": item.equip_slot,
 		"max_sockets": item.max_sockets,
 		"flavor_text": item.flavor_text,
@@ -117,6 +119,8 @@ static func from_dict(d: Dictionary) -> Item:
 	item.item_level = d.get("item_level", item.item_level)
 	item.base_level = int(d.get("base_level", 0))
 	item.rarity = d.get("rarity", 0)
+	item.crafted_rarity = int(d.get("crafted_rarity", 0)) as Constants.CraftedRarity
+	item.rarity_score = float(d.get("rarity_score", 0.0))
 	item.equip_slot = d.get("equip_slot", 0)
 	item.max_sockets = d.get("max_sockets", 0)
 	item.flavor_text = d.get("flavor_text", "")

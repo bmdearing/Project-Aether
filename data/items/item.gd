@@ -12,6 +12,10 @@ class_name Item
 @export var item_id: String
 @export var display_name: String
 @export var rarity: Constants.ItemRarity = Constants.ItemRarity.COMMON
+## Gear below Unique: its tier on the crafted ladder and the materials'
+## rarity score behind it (RarityScore).
+@export var crafted_rarity: Constants.CraftedRarity = Constants.CraftedRarity.BASIC
+@export var rarity_score: float = 0.0
 @export var equip_slot: Constants.EquipmentSlot
 ## Socket count and its cap (Constants.MAX_SOCKETS_BY_CATEGORY). Nothing goes
 ## in a socket yet: they become gem enhancement slots with crafting.
@@ -39,7 +43,13 @@ func get_quality_cap() -> int:
 func display_color() -> Color:
 	if not perks.is_empty():
 		return Constants.MONSTER_INFREQUENT_COLOR
+	if uses_crafted_rarity():
+		return Constants.CRAFTED_RARITY_COLOR.get(crafted_rarity, Color.WHITE)
 	return Constants.ITEM_RARITY_COLOR.get(rarity, Color.WHITE)
+
+## Gear below Unique shows its crafted tier instead of ItemRarity.
+func uses_crafted_rarity() -> bool:
+	return rarity < Constants.ItemRarity.UNIQUE and is_equipment()
 
 ## Stone of Vharos. is_corrupted records that a Stone was used; is_craftable
 ## goes false with it and blocks a second corruption.

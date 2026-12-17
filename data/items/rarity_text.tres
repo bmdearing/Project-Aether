@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RarityText" format=3]
+
+[ext_resource type="Script" path="res://data/items/rarity_text.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+crafted = {
+0: "Basic",
+1: "Grand",
+2: "Rare",
+3: "Heroic",
+4: "Epic",
+5: "Arcana",
+6: "Celestial",
+7: "Divine"
+}

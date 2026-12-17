@@ -231,6 +231,42 @@ const ITEM_RARITY_COLOR := {
 ## Monster Infrequents (items with a perk) show green over their rarity colour.
 const MONSTER_INFREQUENT_COLOR := Color(0.3, 0.85, 0.35)
 
+## Crafted gear's rarity ladder, set by its materials' rarity score
+## (RarityScore). Uniques and Mythics stay on ItemRarity, off this ladder.
+enum CraftedRarity { BASIC, GRAND, RARE, HEROIC, EPIC, ARCANA, CELESTIAL, DIVINE }
+
+const CRAFTED_RARITY_COLOR := {
+	CraftedRarity.BASIC: Color(0.82, 0.8, 0.76),
+	CraftedRarity.GRAND: Color(0.5, 0.7, 0.95),
+	CraftedRarity.RARE: Color(0.95, 0.85, 0.25),
+	CraftedRarity.HEROIC: Color(0.92, 0.34, 0.28),
+	CraftedRarity.EPIC: Color(0.72, 0.42, 0.98),
+	CraftedRarity.ARCANA: Color(0.22, 0.88, 0.84),
+	CraftedRarity.CELESTIAL: Color(0.86, 0.94, 1.0),
+	CraftedRarity.DIVINE: Color(1.0, 0.8, 0.38),
+}
+## Drop beam per tier: 0 is the thin column, else a LootBeam tier (1-3).
+const CRAFTED_RARITY_BEAM := {
+	CraftedRarity.BASIC: 0, CraftedRarity.GRAND: 0, CraftedRarity.RARE: 0,
+	CraftedRarity.HEROIC: 1, CraftedRarity.EPIC: 1, CraftedRarity.ARCANA: 2,
+	CraftedRarity.CELESTIAL: 2, CraftedRarity.DIVINE: 3,
+}
+## Item card frame per tier: border width and how many inner frame lines.
+const CRAFTED_RARITY_FRAME := {
+	CraftedRarity.BASIC: Vector2i(2, 1), CraftedRarity.GRAND: Vector2i(2, 1),
+	CraftedRarity.RARE: Vector2i(2, 1), CraftedRarity.HEROIC: Vector2i(3, 1),
+	CraftedRarity.EPIC: Vector2i(3, 2), CraftedRarity.ARCANA: Vector2i(3, 2),
+	CraftedRarity.CELESTIAL: Vector2i(4, 3), CraftedRarity.DIVINE: Vector2i(4, 4),
+}
+## Rarity score runs 0..RARITY_SCORE_MAX. RARITY_BANDS[i] is the lowest
+## score of CraftedRarity i.
+const RARITY_SCORE_MAX := 100.0
+const RARITY_BANDS: Array[float] = [0.0, 12.0, 25.0, 38.0, 50.0, 62.0, 74.0, 87.0]
+## Benefit multiplier: min + (max - min) * (score / RARITY_SCORE_MAX) ^ exponent.
+const RARITY_MULT_CURVE := {"min": 1.0, "max": 3.0, "exponent": 1.6}
+## Material categories left out of the rarity score.
+const RARITY_EXCLUDED_CATEGORIES: Array[StringName] = [&"gem", &"fuel"]
+
 # Base crit chance keyed by Weapon.weapon_type; unlisted types (e.g. Bow)
 # use DEFAULT_BASE_CRIT_CHANCE.
 const WEAPON_BASE_CRIT_CHANCE := {

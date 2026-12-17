@@ -251,7 +251,7 @@ const BEAM_HEIGHT := 2.4
 const BEAM_RADIUS := 0.018
 
 ## 0 for the thin beam, else the LootBeam tier: Rare, Unique (and Monster
-## Infrequents), Mythic.
+## Infrequents), Mythic; crafted gear by Constants.CRAFTED_RARITY_BEAM.
 func beam_tier() -> int:
 	if slate:
 		match slate.rarity:
@@ -271,6 +271,8 @@ func beam_tier() -> int:
 			return LootBeam.UNIQUE
 	if not item.perks.is_empty():
 		return LootBeam.UNIQUE
+	if item.uses_crafted_rarity():
+		return int(Constants.CRAFTED_RARITY_BEAM.get(item.crafted_rarity, 0))
 	return LootBeam.RARE if item.rarity == Constants.ItemRarity.RARE else 0
 
 ## Unique and Mythic gear and Slates get a minimap marker.

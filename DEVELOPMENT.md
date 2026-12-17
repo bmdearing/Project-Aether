@@ -1032,6 +1032,17 @@ is refused.
   rollers, socket overlay, the gem grid in the Currency tab), Item Quantity and
   Magic Find (Item Rarity stays), the tetris grid and `FootprintTable`, the F6
   debug inventory, and `AmmoInventory`. No migration code is left anywhere.
+- **Crafted rarity** (Phase B): gear below Unique sits on
+  `Constants.CraftedRarity` (Basic, Grand, Rare, Heroic, Epic, Arcana,
+  Celestial, Divine; names in `data/items/rarity_text.tres`), stored as
+  `Item.crafted_rarity` + `Item.rarity_score`. `systems/crafting/RarityScore.gd`:
+  score = share-weighted mean of the slots' material rarity values (a slot
+  with several units averages them; gem and fuel slots skipped), tier =
+  `RARITY_BANDS`, benefit multiplier = smooth `RARITY_MULT_CURVE` (1.0-3.0).
+  Colour, beam (`CRAFTED_RARITY_BEAM`) and card frame lines
+  (`CRAFTED_RARITY_FRAME`) per tier; `Item.uses_crafted_rarity()` picks it.
+  Uniques/Mythics, Lenses and Monster Infrequent green are unchanged.
+  Nothing sets a tier yet (materials come in Phase C), so drops are Basic.
 - **Gear drops are bare bases** (`ItemRoller.roll`: rarity rolls, no explicit
   modifiers) until materials and styles land in Phases C-D. Uniques,
   Mythics and Monster Infrequents (perks) are unchanged. Stat keys combat
