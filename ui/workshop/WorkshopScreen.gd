@@ -220,7 +220,7 @@ func _dev_fill() -> void:
 var craft_view: CraftView
 
 func _build_craft() -> void:
-	craft_view = CraftView.new(station)
+	craft_view = CraftView.for_station(station)
 	craft_view.status.connect(func(text: String) -> void:
 		_status.text = text
 		_refresh_header())

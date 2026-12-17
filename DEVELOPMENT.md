@@ -1101,6 +1101,17 @@ is refused.
   in code): a medallion per profession, plus Smelter, Refinery, Salvage and
   Extractor symbols; shown in the station header, on each style, by the
   expertise bar and over each hub station (SubViewport -> Sprite3D).
+  **Per-station views**: `CraftView.for_station` picks the view; a station
+  view extends CraftView and overrides its hooks (`_word` for headings and
+  buttons, `_dress_style_button`, `_dress_craft_button`, `_new_slot_tile`,
+  `_new_score_bar`, `_picker_height`) or a whole column. The Forge
+  (`ui/workshop/forge/`) lays the blueprint on a drawn anvil (`ForgeAnvil`:
+  main on the face glowing in the predicted rarity colour, other roles above,
+  Damascus left with folds, fuel in a coal hearth, sockets right),
+  ingot-mould slots (`ForgeSlot`), the rarity as hot metal (`ForgeHeat`),
+  iron pattern tags, and Strike (sparks, or a crack on failure, from
+  `last_craft`). Words: Patterns / On the anvil / Quench / Chance to crack.
+  `CAPTURE_STRIKE=1` with `capture_ui workshop` shoots it mid-strike.
   **Station backdrops** (`StationBackdrop`, code-painted placeholders until
   generated art): a tinted glow, a faint silhouette of the station's
   equipment and drifting motes behind each station screen; `capture_ui

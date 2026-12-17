@@ -18,6 +18,12 @@ var plan: CraftPlan
 ## The slot the picker is choosing for: a role, DAMASCUS, FUEL or "gem<i>".
 var active_slot: StringName = &""
 
+## The view for a station: the Forge has its own layout (ForgeView).
+static func for_station(p_station: StringName) -> CraftView:
+	if p_station == &"forge":
+		return ForgeView.new(p_station)
+	return CraftView.new(p_station)
+
 func _init(p_station: StringName = &"forge") -> void:
 	station = p_station
 	add_theme_constant_override("separation", 22)
@@ -60,7 +66,7 @@ func rebuild() -> void:
 
 func _styles_column(styles: Array[StyleDef]) -> Control:
 	var col := _column(250)
-	col.add_child(_heading("Styles"))
+	col.add_child(_heading(_word("Styles")))
 	if styles.is_empty():
 		var none := _label("You know no styles for this station yet. Style recipes drop from monsters: right-click one in your inventory to learn it.", 14, AetherStyle.TEXT_DIM)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -102,6 +108,7 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 			sigil.position = Vector2(190, 7)
 			sigil.size = sigil.custom_minimum_size
 			button.add_child(sigil)
+			_dress_style_button(button)
 			list.add_child(button)
 	if plan == null:
 		return col
@@ -178,7 +185,7 @@ func _blueprint_column() -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if plan == null:
 		return col
-	col.add_child(_heading("%s blueprint" % StyleText.style_name(plan.style.id)))
+	col.add_child(_heading(_word("%s blueprint") % StyleText.style_name(plan.style.id)))
 	var source := MaterialSource.player()
 	var need := CraftResolver.needed(plan)
 	var grid := GridContainer.new()
@@ -217,7 +224,7 @@ func _count_detail(key: StringName, need: Dictionary, source: MaterialSource, fa
 	return "%d / %d" % [source.count(key), want] if key != &"" else "Needs %d" % want
 
 func _slot_tile(id: StringName, heading: String, key: StringName, detail: String, source: MaterialSource, need: Dictionary) -> MaterialTile:
-	var tile := MaterialTile.new()
+	var tile := _new_slot_tile()
 	tile.key = key
 	tile.heading = heading
 	tile.detail = detail
@@ -250,7 +257,7 @@ func _picker() -> Control:
 	keys.sort_custom(func(a: StringName, b: StringName) -> bool: return MaterialCatalog.value_of(a) > MaterialCatalog.value_of(b))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0, 230)
+	scroll.custom_minimum_size = Vector2(0, _picker_height())
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
 	var grid := GridContainer.new()
@@ -346,9 +353,9 @@ func _result_column() -> Control:
 	var col := _column(350)
 	if plan == null:
 		return col
-	col.add_child(_heading("Result"))
+	col.add_child(_heading(_word("Result")))
 	var score := CraftResolver.score(plan)
-	var bar := RarityBar.new()
+	var bar := _new_score_bar()
 	bar.set_score(score)
 	col.add_child(bar)
 	col.add_child(_small("Benefits ×%.2f from the materials' rarity." % RarityScore.multiplier(score)))
@@ -372,7 +379,7 @@ func _result_column() -> Control:
 		col.add_child(hint)
 	var failure := CraftResolver.failure_chance(plan, _progress())
 	var risk := HBoxContainer.new()
-	risk.add_child(_label("Failure chance", 16, AetherStyle.GOLD))
+	risk.add_child(_label(_word("Failure chance"), 16, AetherStyle.GOLD))
 	var pct := _label("%d%%" % roundi(failure * 100.0), 22, _risk_color(failure))
 	pct.add_theme_font_override("font", AetherStyle.numbers())
 	pct.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -395,10 +402,11 @@ func _result_column() -> Control:
 		err.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(err)
 	var button := Button.new()
-	button.text = "Craft"
+	button.text = _word("Craft")
 	button.custom_minimum_size = Vector2(350, 46)
 	button.add_theme_font_size_override("font_size", 20)
 	button.disabled = why != ""
+	_dress_craft_button(button)
 	button.pressed.connect(craft)
 	col.add_child(button)
 	return col
@@ -408,8 +416,12 @@ func _risk_color(chance: float) -> Color:
 		return AetherStyle.TEXT
 	return AetherStyle.GOLD.lerp(AetherStyle.DANGER, clampf(chance / 0.6, 0.0, 1.0))
 
+## The last craft's result (ok, failed, item, lost), for station effects.
+var last_craft := {}
+
 func craft() -> void:
 	var result := CraftResolver.craft(plan, _progress(), MaterialSource.player())
+	last_craft = result
 	if not result.get("ok", false):
 		status.emit(result.get("error", ""))
 		return
@@ -424,6 +436,27 @@ func craft() -> void:
 			GameState.stash.store_anywhere(item)
 		status.emit("Made %s (%s)." % [item.display_name, RarityText.crafted_name(item.crafted_rarity)])
 	rebuild()
+
+## ---- Station hooks (overridden by station views) ---------------------------
+
+## A station's own word for a heading or button; the default is the text.
+func _word(text: String) -> String:
+	return text
+
+func _dress_style_button(_button: Button) -> void:
+	pass
+
+func _dress_craft_button(_button: Button) -> void:
+	pass
+
+func _new_slot_tile() -> MaterialTile:
+	return MaterialTile.new()
+
+func _new_score_bar() -> RarityBar:
+	return RarityBar.new()
+
+func _picker_height() -> float:
+	return 230.0
 
 ## ---- Small builders ---------------------------------------------------------
 

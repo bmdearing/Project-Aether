@@ -485,6 +485,15 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 		view._pick(&"coal_coke")
 		view.active_slot = &"secondary"
 		view.rebuild()
+		# CAPTURE_STRIKE=1 crafts just before the shot (the Forge's sparks).
+		if OS.get_environment("CAPTURE_STRIKE") != "":
+			await get_tree().create_timer(0.6).timeout
+			view.craft()
+			await get_tree().create_timer(0.15).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(out)
+			get_tree().quit()
+			return
 	else:
 		var plan := CraftPlan.make(StyleCatalog.get_def(&"plate"), 60, picks)
 		plan.fuel = &"coal_coke"
