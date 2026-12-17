@@ -16,8 +16,8 @@ class_name UniqueCatalog
 ## problem" style until the dedicated Unique design session. The Cartographer
 ## of Ruin (Patch v3.1) needs throwables, which aren't in the game yet.
 ##
-## corrupted_only entries never drop; the Shard of Tharsis' Transcendent
-## outcome turns an item into one (UniquePool). "any" fits every gear slot.
+## corrupted_only entries never drop and nothing makes them for now (the
+## Transcendent corruption result was retired). "any" fits every gear slot.
 ## "boss": a Pinnacle.BOSSES id; the unique only drops from that boss, at
 ## "boss_chance" per kill, never as a world drop. Without it, a unique is a
 ## world drop.
@@ -215,14 +215,13 @@ const DEFS := [
 			["fire_resistance", 10.0, 20.0, "+%d%% to Fire Resistance"],
 		],
 	},
-	# ---- Corrupted only (Shard of Tharsis, Transcendent) ----
+	# ---- Corrupted only (unobtainable until corruption gets a Transcendent result again) ----
 	{
-		"id": "debt_of_tharsis", "name": "The Debt of Tharsis", "rarity": Constants.ItemRarity.UNIQUE,
+		"id": "debt_of_tharsis", "name": "The Debt of Vharos", "rarity": Constants.ItemRarity.UNIQUE,
 		"base_type": "any", "weight": 100.0, "corrupted_only": true,
-		"flavor": "Everything you take from Tharsis, it takes back with interest.",
+		"flavor": "Everything you take from Vharos, it takes back with interest.",
 		"mods": [
-			["magic_find", 20.0, 30.0, "+%d Magic Find"],
-			["item_rarity", 25.0, 35.0, "%d%% increased Item Rarity"],
+			["item_rarity", 65.0, 95.0, "%d%% increased Item Rarity"],
 			["unique_damage_taken", 10.0, 10.0, "You take %d%% increased damage"],
 		],
 	},

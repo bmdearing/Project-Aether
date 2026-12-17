@@ -9,5 +9,4 @@ display_name = "Unyielding"
 category = 2
 description = "Regenerates 1.5% of its Life per second."
 item_rarity_bonus = 50
-item_quantity_bonus = 0.0
 life_regen = 1.5

@@ -7,7 +7,7 @@ extends Node
 
 const HUB := "res://levels/hub/Hub.tscn"
 const ITEM_CARD := "res://ui/item_card/ItemCard.tscn"
-const TEST_COUNT := 9
+const TEST_COUNT := 8
 
 var _checks := 0
 var _failures := 0
@@ -55,7 +55,6 @@ func _run() -> void:
 	_test_saving_and_crafting()
 	await _test_defensive_uniques()
 	await _test_offensive_uniques()
-	_test_corrupted_unique()
 	_test_band_of_wishes()
 	_test_card()
 	await _test_sands_of_time()
@@ -123,12 +122,6 @@ func _test_drops() -> void:
 	var mythic := UniqueRoller.roll(Constants.ItemRarity.MYTHIC, 60)
 	_check(mythic != null and mythic.rarity == Constants.ItemRarity.MYTHIC, "a Mythic drop is a Mythic (%s)" % (mythic.unique_id if mythic else "none"))
 	_check(UniqueRoller.droppable(Constants.ItemRarity.UNIQUE).all(func(d): return not d.get("corrupted_only", false)), "corrupted-only uniques never drop")
-	var jewel_rng := RandomNumberGenerator.new()
-	jewel_rng.seed = 8
-	var jewels_ok := true
-	for i in 3000:
-		jewels_ok = jewels_ok and JewelRoller.roll(30, 50.0, jewel_rng).rarity <= Constants.ItemRarity.RARE
-	_check(jewels_ok, "jewels top out at Rare")
 	_finished += 1
 
 func _test_saving_and_crafting() -> void:
@@ -136,12 +129,6 @@ func _test_saving_and_crafting() -> void:
 	var copy := ItemSerializer.from_dict(JSON.parse_string(JSON.stringify(ItemSerializer.to_dict(eye))))
 	_check(copy.unique_id == "the_pale_eye" and copy.rarity == Constants.ItemRarity.UNIQUE and copy.display_name == eye.display_name, "a unique survives a save")
 	_check(copy.affixes.size() == eye.affixes.size() and copy.flavor_text == eye.flavor_text, "its modifiers and flavour survive too")
-	var resolver := CraftingResolver.create_default()
-	for pool in Residue.REGULAR:
-		GameState.residue[pool] = 2000
-	_check(not resolver.apply(eye, &"add").success and not resolver.apply(eye, &"settle").success, "the Siphon only does sockets on uniques")
-	var solen := _unique("unmaking_of_solen_vrath") as Weapon
-	_check(not resolver.apply(solen, &"retype", &"fire").success and solen.infused_damage_type == -1, "Solen Vrath can't be retyped")
 	_finished += 1
 
 func _test_defensive_uniques() -> void:
@@ -301,15 +288,6 @@ func _test_offensive_uniques() -> void:
 	_enemy.health.max_health = 100.0
 	_finished += 1
 
-func _test_corrupted_unique() -> void:
-	var ring := Item.new()
-	ring.equip_slot = Constants.EquipmentSlot.RING
-	ring.display_name = "Plain Band"
-	CorruptionOutcome.Transcendent.new().apply(ring, 10)
-	_check(ring.unique_id == "debt_of_tharsis" and ring.rarity == Constants.ItemRarity.UNIQUE, "the Shard's Transcendent outcome makes a corrupted unique (%s)" % ring.unique_id)
-	_check(ring.affixes.any(func(a: ItemAffix): return a.stat_key == "magic_find"), "with its modifiers")
-	_finished += 1
-
 func _card_text(node: Node) -> String:
 	var out := ""
 	for child in node.find_children("*", "", true, false):
@@ -354,14 +332,8 @@ func _test_band_of_wishes() -> void:
 	_equipment.equip(band, true)
 	_check(is_equal_approx(strength.call(), 0.0), "alone, the Band reflects nothing")
 	var other := _ring("flat_strength", 10.0)
-	other.socketed.append(Jewel.new())
-	other.sockets = 1
-	var jewel_mod := ItemAffix.new()
-	jewel_mod.stat_key = "flat_strength"
-	jewel_mod.value = 5.0
-	other.socketed[0].affixes.append(jewel_mod)
 	_equipment.equip(other, true)
-	_check(is_equal_approx(strength.call(), 30.0), "the Band copies the other ring, jewels included (%.0f)" % strength.call())
+	_check(is_equal_approx(strength.call(), 20.0), "the Band copies the other ring (%.0f)" % strength.call())
 	var card: ItemCard = load(ITEM_CARD).instantiate()
 	add_child(card)
 	card.display_item(band)

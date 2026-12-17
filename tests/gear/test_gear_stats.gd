@@ -8,7 +8,7 @@ extends Node
 ## Exits 0 when every check passes. Never writes the save file.
 
 const HUB := "res://levels/hub/Hub.tscn"
-const TEST_COUNT := 15
+const TEST_COUNT := 11
 
 var _checks := 0
 var _failures := 0
@@ -36,8 +36,6 @@ func _run() -> void:
 	add_child(_hub)
 	await _frames(5)
 	_player = get_tree().get_first_node_in_group("player") as Player
-	_test_tiers()
-	_test_weapon_mods()
 	_test_card()
 	_test_damage_stats()
 	_test_resources()
@@ -46,8 +44,6 @@ func _run() -> void:
 	_test_slates()
 	_test_bases()
 	await _test_pause_wiki()
-	_test_roll_fixes()
-	_test_corruption()
 	_test_card_lines()
 	_test_requirements()
 	await _test_void_drops()
@@ -70,82 +66,6 @@ func _sword() -> Weapon:
 	w.base_damage_max = 20.0
 	w.native_damage_type = Constants.DamageType.KINETIC
 	return w
-
-func _test_tiers() -> void:
-	_check(ItemRoller.best_tier_for_level(1) == ItemRoller.TIER_COUNT and ItemRoller.best_tier_for_level(83) == 1 and ItemRoller.best_tier_for_level(82) == 2, "Tier 1 needs item level 83, level 1 gets the worst tier")
-	_check(ItemRoller.best_tier_for_level(40) > 1 and ItemRoller.best_tier_for_level(40) < ItemRoller.TIER_COUNT, "tiers open up with item level")
-	var low_in_band := 0
-	var high_max := 0.0
-	for i in 2000:
-		if is_equal_approx(ItemRoller.roll_levelled_tier("local_increased_weapon_damage", 1)["max"], 39.0):
-			low_in_band += 1
-	for i in 200:
-		high_max = maxf(high_max, ItemRoller.roll_levelled_tier("local_increased_weapon_damage", 91)["max"])
-	# Higher brackets aren't locked, just rare (ItemRoller.over_level_weight).
-	_check(low_in_band >= 1900 and low_in_band < 2000, "level 1 Weapon Damage rolls 30-39%% almost always, higher rarely (%d/2000)" % low_in_band)
-	_check(is_equal_approx(high_max, 225.0), "high-level Weapon Damage reaches 225% (the item level 83 tier)")
-	_check(ItemRoller.levelled_tiers_for("local_increased_spell_damage", 91).size() == 9, "Spell Damage uses the same 9-tier 30-225% table")
-	var jewel_best := JewelModifierPool.best_tier_for(1)
-	_check(jewel_best == JewelModifierPool.TIER_COUNT and JewelModifierPool.best_tier_for(80) == 1, "jewel tiers are level-gated too")
-	_finished += 1
-
-func _test_weapon_mods() -> void:
-	var w := _sword()
-	w.affixes.append(_affix("local_flat_weapon_damage", 10.0))
-	_check(w.get_damage_range() == Vector2(20, 38), "Adds 10 to 18 on a 10-20 base: %s" % w.get_damage_range())
-	var hybrid := _sword()
-	hybrid.affixes.append(_affix("local_hybrid_weapon_damage", 50.0))
-	_check(is_equal_approx(hybrid.get_local_multiplier("local_increased_weapon_damage"), 1.5) and hybrid.get_flat_added_damage().x == 10.0, "hybrid: +50% and Adds 10 to 18")
-	_check(ItemRoller.describe_value("Adds %d to %d Weapon Damage", "local_flat_weapon_damage", 10.0) == "Adds 10 to 18 Weapon Damage", "flat damage text")
-	_check(ItemRoller.describe_value("+%d%% to Cold Resistance", "cold_resistance", -30.0) == "-30% to Cold Resistance", "a negative resistance reads -30%, not +-30%")
-	_check(ItemRoller.describe_value("+%d%% increased Attack Speed", "attack_speed", -25.0) == "25% reduced Attack Speed", "a negative increase reads as reduced")
-	_check(ItemRoller.describe_value("%d%% reduced Mana cost of skills", "mana_cost_reduction", -50.0) == "50% increased Mana cost of skills", "a negative reduction reads as increased")
-	var mana_pool := ManaComponent.new()
-	add_child(mana_pool)
-	mana_pool.set_max_mana(325.0)
-	_check(mana_pool.current_mana == 325.0, "raising max Mana keeps a full pool full")
-	mana_pool.spend(100.0)
-	mana_pool.set_max_mana(200.0)
-	_check(mana_pool.current_mana == 200.0, "lowering it clamps the pool")
-	mana_pool.free()
-	var crit := _sword()
-	var base_crit := crit.get_local_crit_chance()
-	crit.affixes.append(_affix("generic_of_the_sharp", 4.0))
-	_check(is_equal_approx(crit.get_local_crit_chance(), base_crit + 0.04), "flat crit chance adds to the weapon's own crit")
-	var fast := _sword()
-	fast.affixes.append(_affix("generic_fluid", 15.0))
-	_check(is_equal_approx(fast.get_local_multiplier("local_increased_attack_speed"), 1.15), "library Attack Speed mods are local")
-	var rolled_any_flat := false
-	for i in 300:
-		var r := ItemRoller.roll(60)
-		if r is Weapon and not (r as Weapon).is_conduit:
-			for a in r.affixes:
-				if a.key() == "local_flat_weapon_damage" or a.key() == "local_hybrid_weapon_damage":
-					rolled_any_flat = true
-	_check(rolled_any_flat, "flat and hybrid damage mods roll on drops")
-	var conduit := _sword()
-	conduit.affixes.append(_affix("local_increased_cast_speed", 15.0))
-	_check(conduit.get_conduit_cast_speed_bonus() == 0.0, "local Cast Speed only counts on a Conduit")
-	conduit.is_conduit = true
-	_check(is_equal_approx(conduit.get_conduit_cast_speed_bonus(), 15.0), "a Conduit's local Cast Speed reaches the character")
-	conduit.affixes.append(_affix("local_additional_spell_projectiles", 2.0))
-	_check(conduit.get_conduit_additional_projectiles() == 2, "a Conduit's additional projectiles count")
-	_check(ItemRoller.levelled_tiers_for("local_additional_arrows", 100).map(func(r): return r[1]) == [3.0, 2.0, 1.0] and ItemRoller.levelled_tiers_for("local_additional_arrows", 1).size() == 1, "additional projectiles come in +1/+2/+3 tiers, gated by level")
-	var bow := _sword()
-	bow.weapon_type = "Longbow"
-	bow.is_ranged = true
-	var keys_for := func(w: Weapon) -> Array:
-		return (ItemRoller._eligible_weapon_affixes(w, 100, true) + ItemRoller._eligible_weapon_affixes(w, 100, false)).map(func(a: ItemAffix): return a.stat_key)
-	var bow_keys: Array = keys_for.call(bow)
-	var conduit_keys: Array = keys_for.call(conduit)
-	var sword_keys: Array = keys_for.call(_sword())
-	_check(bow_keys.has("local_additional_arrows") and not bow_keys.has("projectile_speed") and not bow_keys.has("increased_riposte_damage"), "bows roll additional arrows, not Projectile Speed (off weapons)")
-	_check(conduit_keys.has("local_additional_spell_projectiles") and not conduit_keys.has("projectile_speed") and not conduit_keys.has("local_additional_arrows"), "Conduits roll additional spell projectiles, not Projectile Speed")
-	_check(not sword_keys.has("increased_riposte_damage") and not sword_keys.has("projectile_speed") and not sword_keys.has("local_additional_arrows"), "melee weapons no longer roll Riposte damage")
-	var gloves := Armor.new()
-	gloves.equip_slot = Constants.EquipmentSlot.GLOVES
-	_check(ItemRoller._pool_for(gloves).any(func(e): return e["stat_key"] == "increased_riposte_damage"), "gloves roll Riposte damage")
-	_finished += 1
 
 func _card_text(card: ItemCard) -> String:
 	var texts: Array[String] = []
@@ -431,60 +351,6 @@ func _test_mechanics() -> void:
 	await _frames(1)
 	_finished += 1
 
-## One modifier per stat on drops, whole skill levels, implicits kept.
-func _test_roll_fixes() -> void:
-	var dupes := 0
-	var kept_implicits := 0
-	var accessories := 0
-	for i in 400:
-		var item := ItemRoller.roll(85, 5.0)
-		if item == null or item.rarity >= Constants.ItemRarity.UNIQUE:
-			continue
-		var keys := item.affixes.filter(func(a): return not a.is_implicit).map(func(a): return a.key())
-		for k in keys:
-			if keys.count(k) > 1:
-				dupes += 1
-		if item.get_item_type() in [&"ring", &"amulet", &"belt"]:
-			accessories += 1
-			if item.affixes.any(func(a): return a.is_implicit):
-				kept_implicits += 1
-	_check(dupes == 0, "no item rolls two modifiers for the same stat (%d)" % dupes)
-	_check(accessories > 0 and kept_implicits == accessories, "dropped jewellery keeps its implicit (%d/%d)" % [kept_implicits, accessories])
-	var levels := {}
-	for i in 300:
-		var r := ItemRoller.roll_tier_range("skill_level_entropic", 1.0, 2.0, 90)
-		levels[ItemRoller.roll_value("skill_level_entropic", Vector2(r["min"], r["max"]))] = r["tier"]
-	_check(levels.keys().all(func(v): return v == 1.0 or v == 2.0) and levels.get(1.0) == 2 and levels.get(2.0) == 1, "skill levels are +1 at Tier 2, +2 at Tier 1: %s" % levels)
-	_check(ItemRoller.roll_tier_range("skill_level_entropic", 1.0, 2.0, 30)["max"] == 1.0, "+2 needs item level 80")
-	_finished += 1
-
-func _test_corruption() -> void:
-	var ring := Item.new()
-	ring.equip_slot = Constants.EquipmentSlot.RING
-	_check(not ImplicitPool.pool_for_type(&"ring").is_empty() and not ImplicitPool.pool_for_type(&"greatsword").is_empty(), "implicit pools come from the bases")
-	var implicit := ImplicitPool.get_random_for(ring)
-	_check(implicit != null and implicit.is_implicit, "Add Implicit finds one")
-	var special := SpecialCorruptionPool.get_random_for(ring)
-	_check(special != null and special.description.ends_with("(Corrupted)"), "Add Special Affix rolls a corrupted modifier")
-	var affix := ItemAffix.new()
-	affix.stat_key = "flat_strength"
-	affix.tier = 3
-	var r3 := ItemRoller.tier_range_for(affix, 3)
-	affix.value_min = r3.x
-	affix.value_max = r3.y
-	affix.value = r3.y
-	ItemRoller.retier(affix, 2)
-	_check(affix.tier == 2 and is_equal_approx(affix.value, ItemRoller.tier_range_for(affix, 2).y), "Tier Up moves the value into the better tier")
-	var sheet := _player.stat_sheet
-	var saved: Dictionary = sheet.misc_bonus
-	sheet.misc_bonus = {"no_ward_recovery_life_bonus": 35.0}
-	var before_life := _player.health.max_health
-	_player._apply_derived_stats()
-	_check(_player.health.max_health > before_life * 1.3, "Pale Branded raises max Life")
-	sheet.misc_bonus = saved
-	_player._apply_derived_stats()
-	_finished += 1
-
 func _test_card_lines() -> void:
 	var w := _sword()
 	w.affixes.append(_affix("local_hybrid_weapon_damage", 20.0, "+20% increased Weapon Damage, Adds 4 to 7 Weapon Damage (Tier 6)"))
@@ -495,12 +361,12 @@ func _test_card_lines() -> void:
 	for a in w.affixes:
 		a.affix_id = a.stat_key
 	var card: ItemCard = load("res://ui/item_card/ItemCard.tscn").instantiate()
-	var lines: Array = card._merged_explicit_lines(w)["own"]
+	var lines: Array = card._merged_explicit_lines(w)
 	_check(lines.has("+56% increased Weapon Damage") and lines.has("Adds 7 to 12 Weapon Damage"), "the hybrid splits and merges with same-stat lines: %s" % [lines])
 	_check(lines.has("+21 Intellect") and lines.size() == 3, "two Intellect rolls read as one line")
 	var only_hybrid := _sword()
 	only_hybrid.affixes.append(w.affixes[0])
-	_check((card._merged_explicit_lines(only_hybrid)["own"] as Array).size() == 2, "a lone hybrid shows as two lines")
+	_check(card._merged_explicit_lines(only_hybrid).size() == 2, "a lone hybrid shows as two lines")
 	var base := load("res://data/armor/instances/gen_body_armour_shadow_vest.tres") as Item
 	card.display_item(base)
 	_check(not _card_text(card).contains("Maximum Evasion"), "base line names don't show as flavour")

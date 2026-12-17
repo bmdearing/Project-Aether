@@ -77,17 +77,17 @@ static func is_fragment(id: StringName) -> bool:
 	return FRAGMENT_IDS.has(id)
 
 ## Fragments still needed for a set (empty when it's complete).
-static func missing_fragments(inventory: GridInventory) -> Array[StringName]:
+static func missing_fragments(inventory: SlotInventory) -> Array[StringName]:
 	var missing: Array[StringName] = []
 	for id in FRAGMENT_IDS:
 		if inventory.count_of(id) <= 0:
 			missing.append(id)
 	return missing
 
-static func has_full_set(inventory: GridInventory) -> bool:
+static func has_full_set(inventory: SlotInventory) -> bool:
 	return missing_fragments(inventory).is_empty()
 
-static func consume_set(inventory: GridInventory) -> bool:
+static func consume_set(inventory: SlotInventory) -> bool:
 	if not has_full_set(inventory):
 		return false
 	for id in FRAGMENT_IDS:

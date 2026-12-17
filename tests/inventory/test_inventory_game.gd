@@ -1,7 +1,6 @@
 extends Node
-## Scene-level checks for the grid inventory inside the real Hub: pickups,
-## equip/unequip through InventoryScreen, Fate Board Slates, shop refunds
-## and legacy save migration.
+## Scene-level checks for the slot inventory inside the real Hub: pickups,
+## equip/unequip through InventoryScreen, Fate Board Slates and shop refunds.
 ## Run: Godot --headless --path . res://tests/inventory/test_inventory_game.tscn
 ## Exits 0 when every check passes. Never writes the save file.
 
@@ -47,9 +46,8 @@ func _run() -> void:
 	_test_swap_revert()
 	_test_fate_board()
 	_test_shop_refund()
-	_test_migration()
 	await _test_crafting_fluidity()
-	_check(_finished == 8, "every test function ran to the end (%d/8)" % _finished)
+	_check(_finished == 7, "every test function ran to the end (%d/7)" % _finished)
 	print("inventory game tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -67,7 +65,7 @@ func _weapon(type: String, two_handed: bool) -> Weapon:
 	w.is_two_handed = two_handed
 	return w
 
-func _entry_for(content) -> GridInventory.Entry:
+func _entry_for(content) -> SlotInventory.Entry:
 	for e in GameState.inventory.get_entries():
 		if not e.is_currency() and e.content == content:
 			return e
@@ -101,7 +99,7 @@ func _test_pickups() -> void:
 	GameState.remove_from_inventory(slate)
 
 	var saved := GameState.inventory
-	GameState.inventory = GridInventory.new(1, 1)
+	GameState.inventory = SlotInventory.new(1, 1)
 	GameState.inventory.add(&"tempering")
 	var blocked: LootPickup = load(LOOT_PICKUP).instantiate()
 	blocked.item = _armor(Constants.EquipmentSlot.GLOVES, "Test Gloves")
@@ -135,7 +133,7 @@ func _test_equip_unequip() -> void:
 	_check(_equipment.get_equipped(Constants.EquipmentSlot.HELMET) == null and GameState.inventory.has_content(helmet), "doll click unequips into the grid")
 
 	var saved := GameState.inventory
-	GameState.inventory = GridInventory.new(1, 1)
+	GameState.inventory = SlotInventory.new(1, 1)
 	GameState.inventory.add(&"tempering")
 	_screen._on_doll_slot_pressed(_doll_row(Constants.EquipmentSlot.BODY_ARMOUR))
 	_check(_equipment.get_equipped(Constants.EquipmentSlot.BODY_ARMOUR) == body, "unequip refused when the grid is full")
@@ -155,7 +153,7 @@ func _test_swap_revert() -> void:
 	_equipment.equip(saber, true)
 	_equipment.equip(shield, true)
 	var saved := GameState.inventory
-	GameState.inventory = GridInventory.new(2, 4)
+	GameState.inventory = SlotInventory.new(1, 1)
 	var greatsword := _weapon("Greatsword", true)
 	GameState.inventory.add(greatsword)
 	_screen.open()
@@ -163,7 +161,7 @@ func _test_swap_revert() -> void:
 	_check(_equipment.get_equipped(Constants.EquipmentSlot.PRIMARY_WEAPON) == saber and _equipment.get_equipped(Constants.EquipmentSlot.OFFHAND) == shield, "swap reverted when displaced items don't fit")
 	_check(GameState.inventory.has_content(greatsword) and GameState.inventory.get_entries().size() == 1, "grid unchanged after a reverted swap")
 
-	GameState.inventory = GridInventory.new(4, 4)
+	GameState.inventory = SlotInventory.new(2, 2)
 	GameState.inventory.add(greatsword)
 	_screen._on_entry_right_clicked(_screen.inventory_grid, _entry_for(greatsword))
 	_check(_equipment.get_equipped(Constants.EquipmentSlot.PRIMARY_WEAPON) == greatsword and _equipment.get_equipped(Constants.EquipmentSlot.OFFHAND) == null, "two-hander equipped when there's room")
@@ -191,7 +189,7 @@ func _test_fate_board() -> void:
 	editor._selected_slate = slate
 	editor._on_cell_clicked(FateBoard.ANCHOR_CELL + Vector2i(1, 0), MOUSE_BUTTON_LEFT)
 	var saved := GameState.inventory
-	GameState.inventory = GridInventory.new(1, 1)
+	GameState.inventory = SlotInventory.new(1, 1)
 	GameState.inventory.add(&"tempering")
 	editor._on_cell_clicked(FateBoard.ANCHOR_CELL + Vector2i(1, 0), MOUSE_BUTTON_RIGHT)
 	_check(GameState.fate_board.placements.size() == 1, "removal refused when the grid is full")
@@ -203,19 +201,19 @@ func _test_fate_board() -> void:
 func _test_shop_refund() -> void:
 	var gear_shop: GearShop = _hub.get_node("GearShop")
 	var saved := GameState.inventory
-	GameState.inventory = GridInventory.new(1, 1)
+	GameState.inventory = SlotInventory.new(1, 1)
 	GameState.inventory.add(&"tempering")
 	GameState.gold = 1000  # new games start with none
 	var gold := GameState.gold
 	var item := _weapon("Dagger", false)
-	var stock := GridInventory.new(12, 8)
+	var stock := SlotInventory.new(12, 8)
 	stock.add(item)
 	var screen := VendorScreen.open_for(get_tree(), {"stock": stock, "buy_price": func(_c): return 50, "sell_price": func(c): return GearShop.sell_price(c)})
-	var entry: GridInventory.Entry = stock.get_entries()[0]
+	var entry: SlotInventory.Entry = stock.get_entries()[0]
 	_check(not screen.buy(entry) and GameState.gold == gold and stock.has_content(item), "a purchase with no room costs nothing")
 	GameState.inventory = saved
 	_check(screen.buy(entry) and GameState.gold == gold - 50 and GameState.inventory.has_content(item) and not stock.has_content(item), "a purchase lands in the grid")
-	var own: GridInventory.Entry = GameState.inventory.get_entries().filter(func(e): return e.content == item)[0]
+	var own: SlotInventory.Entry = GameState.inventory.get_entries().filter(func(e): return e.content == item)[0]
 	_check(screen.sell(own) and GameState.gold == gold - 50 + GearShop.sell_price(item) and stock.has_content(item), "selling pays and offers it back")
 	_check(screen.price_to_buy(item) == GearShop.sell_price(item), "buyback costs what it sold for")
 	screen.close()
@@ -223,56 +221,10 @@ func _test_shop_refund() -> void:
 	_check(gear_shop != null, "the Hub has its Gear Shop")
 	_finished += 1
 
-func _test_migration() -> void:
-	var equipped := _armor(Constants.EquipmentSlot.HELMET, "Old Equipped Helm")
-	var loose := _armor(Constants.EquipmentSlot.GLOVES, "Old Loose Gloves")
-	var old_equipped := ItemSerializer.to_dict(equipped)
-	var old_loose := ItemSerializer.to_dict(loose)
-	for d in [old_equipped, old_loose]:
-		for key in ["tolerance", "tolerance_max", "sockets", "sockets_rolled", "quality", "active_edict"]:
-			d.erase(key)
-	var placed_slate := Slate.new()
-	placed_slate.display_name = "Old Placed Slate"
-	var loose_slate := Slate.new()
-	loose_slate.display_name = "Old Loose Slate"
-	var parsed := {
-		"owned_loot": [old_equipped.duplicate(true), old_loose],
-		"owned_slates": [SlateSerializer.to_dict(loose_slate), SlateSerializer.to_dict(placed_slate)],
-	}
-	for d in parsed["owned_slates"]:
-		for key in ["tolerance", "tolerance_max", "explicits", "is_corrupted", "active_edict"]:
-			d.erase(key)
-	GameState.inventory = GridInventory.new()
-	GameState.stash = Stash.create_default()
-	GameState.equipment_refs = [old_equipped]
-	GameState.weapon_set_refs = [[], []]
-	GameState.fate_board_placements = [{"slate_ref": 1.0, "origin": [75, 75], "rotation_steps": 0, "flipped": false, "designated_ability_id": ""}]
-	SaveManager._migrate_legacy_inventory(parsed)
-	var names := GameState.get_inventory_items().map(func(i): return i.display_name)
-	_check(names.has("Old Loose Gloves") and not names.has("Old Equipped Helm"), "migration keeps loose loot and skips equipped copies")
-	_check(names.has("Old Loose Slate") and not names.has("Old Placed Slate"), "migration moves unplaced slates into the grid")
-	var ref = GameState.fate_board_placements[0]["slate_ref"]
-	_check(ref is Dictionary and ref.get("display_name", "") == "Old Placed Slate", "placed slate index converted to full data")
-	_check(GameState.get_inventory_items().all(func(i): return i.craft_count == 0), "migrated items start with no Siphon crafts")
-
-	var crowded := {"owned_loot": []}
-	for i in 30:
-		crowded["owned_loot"].append(ItemSerializer.to_dict(_armor(Constants.EquipmentSlot.BODY_ARMOUR, "Bulk %d" % i)))
-	GameState.inventory = GridInventory.new()
-	GameState.equipment_refs = []
-	GameState.fate_board_placements = []
-	SaveManager._migrate_legacy_inventory(crowded)
-	var in_stash := 0
-	for tab in GameState.stash.tabs:
-		in_stash += tab.get_entries().size()
-	var fits := int(Constants.INVENTORY_SIZE.x / 2.0) * int(Constants.INVENTORY_SIZE.y / 3.0)  # 2x3 body armours
-	_check(GameState.inventory.get_entries().size() == fits and GameState.inventory.get_entries().size() + in_stash == 30, "migration overflow goes to the stash")
-	_finished += 1
-
 ## Picking up an Orb puts it on the cursor, and crafting updates the grid in
 ## place: the crafted item keeps its block, so its hover and tooltip survive.
 func _test_crafting_fluidity() -> void:
-	GameState.inventory = GridInventory.new()
+	GameState.inventory = SlotInventory.new()
 	var item := _armor(Constants.EquipmentSlot.HELMET, "Craft Test Helm")
 	item.rarity = Constants.ItemRarity.COMMON
 	GameState.add_to_inventory(item)

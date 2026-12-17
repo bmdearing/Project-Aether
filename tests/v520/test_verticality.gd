@@ -95,10 +95,10 @@ func _test_watcher(map: GeneratedMap) -> void:
 	w.global_position = map.last_player_spawn
 	_check(w.offers.size() == Watcher.OFFER_COUNT, "the Watcher offers %d deals" % Watcher.OFFER_COUNT)
 	var figment := GameState.active_map
-	var quantity := figment.loot_quantity_multiplier
+	var rarity := figment.loot_rarity_multiplier
 	var damage := figment.enemy_damage_multiplier
 	w.accept("avarice")
-	_check(is_equal_approx(figment.loot_quantity_multiplier, quantity + 0.4) and is_equal_approx(figment.enemy_damage_multiplier, damage * 1.25), "a deal writes its boon and price onto the Figment")
+	_check(is_equal_approx(figment.loot_rarity_multiplier, rarity + 0.4) and is_equal_approx(figment.enemy_damage_multiplier, damage * 1.25), "a deal writes its boon and price onto the Figment")
 	_check(w.stage == Watcher.Stage.BARGAINED, "one deal per Watcher")
 	var w2 := Watcher.new()
 	w2.map = map

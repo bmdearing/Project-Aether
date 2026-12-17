@@ -1254,10 +1254,8 @@ const TOME_DROP_CHANCE := 0.03  # flat, independent of the gear roll below
 ## Spell upgrade material: its own roll, on top of whatever else drops.
 const AETHER_DROP_CHANCE := 0.18
 const AETHER_DROP_COUNT := Vector2i(1, 3)
-## Tempering and the Shard of Tharsis, the only physical crafting items
-## (Constants.roll_currency_drop()); crafting is otherwise paid in residue.
+## Tempering and the Stone of Vharos (Constants.roll_currency_drop()).
 const CRAFTING_CONSUMABLE_DROP_CHANCE := 0.05
-const CRAFTING_CONSUMABLE_DIR := "res://data/consumables/instances/"
 const SLATE_DROP_CHANCE := 0.10
 const FIGMENT_DROP_CHANCE := 0.06
 const LOOT_PICKUP_SCENE := preload("res://entities/pickups/loot_pickup/LootPickup.tscn")
@@ -1265,10 +1263,6 @@ const GOLD_PICKUP_SCENE := preload("res://entities/pickups/gold_pickup/GoldPicku
 
 ## XP for this kill: xp_reward is the level-1 value; it's credited at the
 ## player's level and adjusted by the level gap (AreaLevel.xp_multiplier()).
-## The damage type whose category decides which residue pool this kill fills.
-func residue_damage_type() -> int:
-	return definition.damage_type if definition else Constants.DamageType.KINETIC
-
 func earned_xp(player_level: int) -> float:
 	return xp_reward * AreaLevel.xp_scale(player_level) * AreaLevel.xp_multiplier(level, player_level)
 
@@ -1282,9 +1276,6 @@ func _on_died() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if player and player.experience:
 		player.experience.add_xp(earned_xp(GameState.player_level))
-	if player and definition:
-		Residue.grant_for_kill(definition.archetype_category, rarity_component.rarity if rarity_component else Constants.EnemyRarity.NORMAL,
-				_reward_mult("currency"), residue_damage_type(), rank == Constants.EnemyRank.BOSS, definition.resource_path.get_file().get_basename())
 	if player and player.ward:
 		player.ward.restore_on_kill()
 	_drop_gold()
@@ -1397,13 +1388,12 @@ func _maybe_drop_loot() -> void:
 	if rarity_component:
 		var conversion_affix := rarity_component.get_drop_conversion_affix()
 		if conversion_affix:
-			for i in Loot.roll_count(Loot.multipliers(rarity_component)["quantity"]):
-				_drop_converted(conversion_affix)
+			_drop_converted(conversion_affix)
 			return
 
 	_maybe_drop_aether()
 	var mods := Loot.multipliers(rarity_component)
-	for i in Loot.roll_count((Loot.base_drop_rolls(rank, rarity_component) + extra_drop_rolls()) * mods["quantity"]):
+	for i in Loot.roll_count(Loot.base_drop_rolls(rank, rarity_component) + extra_drop_rolls()):
 		_roll_drop(mods["rarity"])
 	_maybe_drop_monster_infrequent(mods["rarity"])
 
@@ -1451,16 +1441,8 @@ func _roll_drop(rarity_mult: float) -> void:
 			_spawn_pickup(figment)
 			return
 
-	if randf() <= JEWEL_DROP_CHANCE * _reward_mult("jewels"):
-		_spawn_pickup(JewelRoller.roll(_compute_item_level(), rarity_mult))
-		return
-
 	if randf() <= LENS_DROP_CHANCE * _reward_mult("jewels"):
 		_spawn_pickup(LensRoller.roll(_compute_item_level(), rarity_mult))
-		return
-
-	if randf() <= GEM_DROP_CHANCE * _reward_mult("jewels"):
-		_spawn_pickup(Gem.roll(drop_area_level()))
 		return
 
 
@@ -1471,12 +1453,8 @@ func _roll_drop(rarity_mult: float) -> void:
 		return
 	_spawn_pickup(item)
 
-## Socketable jewels (JewelRoller).
-const JEWEL_DROP_CHANCE := 0.02
-## Lenses (LensRoller), for Slate sockets; rolled just after jewels.
+## Lenses (LensRoller), for Slate sockets.
 const LENS_DROP_CHANCE := 0.025
-## Socketable gems (Gem.roll()), grade by Area Level.
-const GEM_DROP_CHANCE := 0.015
 
 ## Stub: only "figments" conversion exists so far.
 func _drop_converted(affix: EnemyAffix) -> void:
@@ -1749,7 +1727,7 @@ func _on_damage_dealt_mark_crit(_source: Node, target: Node, _amount: float, _da
 		_hit_number = null
 
 ## Area Level plus the rarity offset (Normal +0, Elite/Champion +1,
-## Ascendant and bosses +2), for gear, jewel and Lens drops.
+## Ascendant and bosses +2), for gear and Lens drops.
 func _compute_item_level() -> int:
 	return drop_area_level() + item_level_offset()
 

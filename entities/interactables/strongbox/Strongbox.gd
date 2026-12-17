@@ -17,9 +17,9 @@ const KINDS := {
 	Kind.ARCANIST: {"name": "Arcanist's Strongbox", "color": Color(0.45, 0.6, 1.0), "rolls": 1.6, "rarity": 0.0, "waves": 2,
 		"mix": {"currency": 8.0, "gear": 1.5}},
 	Kind.JEWELLER: {"name": "Jeweller's Strongbox", "color": Color(0.35, 0.85, 0.75), "rolls": 1.1, "rarity": 0.4, "waves": 2,
-		"mix": {"jewel": 5.0, "gem": 2.0, "currency": 1.5}},
+		"mix": {"lens": 5.0, "currency": 1.5}},
 	Kind.GEMCUTTER: {"name": "Gemcutter's Strongbox", "color": Color(0.9, 0.3, 0.45), "rolls": 1.2, "rarity": 0.0, "waves": 2,
-		"mix": {"gem": 8.0, "currency": 1.0}},
+		"mix": {"currency": 1.0}},
 	Kind.CARTOGRAPHER: {"name": "Cartographer's Strongbox", "color": Color(0.85, 0.7, 0.35), "rolls": 1.0, "rarity": 0.0, "waves": 2,
 		"mix": {"figment": 5.0, "currency": 2.0, "slate": 1.0}},
 	Kind.ORNATE: {"name": "Ornate Strongbox", "color": Color(1.0, 0.82, 0.35), "rolls": 2.2, "rarity": 1.0, "waves": 3,
@@ -245,10 +245,8 @@ func _roll_drop(rarity_mult: float) -> void:
 	match category:
 		"currency":
 			pickup.currency_id = Constants.roll_currency_drop(item_level)
-		"jewel":
-			pickup.item = JewelRoller.roll(item_level, rarity_mult)
-		"gem":
-			pickup.item = Gem.roll(item_level)
+		"lens":
+			pickup.item = LensRoller.roll(item_level, rarity_mult)
 		"slate":
 			pickup.slate = SlateRoller.roll(item_level, rarity_mult)
 		"figment":

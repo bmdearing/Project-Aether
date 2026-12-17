@@ -77,10 +77,10 @@ const STAT_GAIN_PER_LEVEL := 0.42
 func get_level_stat_bonus() -> float:
 	return (player_level - 1) * STAT_GAIN_PER_LEVEL
 
-## Footprint-grid carried inventory and Hub stash (Rev2). Holds every
+## Carried slot inventory and Hub stash. Holds every
 ## unequipped item, unplaced Slate and crafting currency the player owns;
 ## equipped gear lives on EquipmentComponent and placed Slates on the Fate Board.
-var inventory: GridInventory = GridInventory.new()
+var inventory: SlotInventory = SlotInventory.new()
 var stash: Stash = Stash.create_default()
 
 ## Fate Board layout, kept current by sync_fate_board() and restored by
@@ -102,17 +102,11 @@ var gold: int:
 		return floori(coin / float(Coin.COPPER_PER_GOLD))
 	set(value):
 		coin = value * Coin.COPPER_PER_GOLD + posmod(coin, Coin.COPPER_PER_GOLD)
-## Crafting residue per pool (Residue.gd ids), and the bosses killed at least
-## once (definition file names), which open their Vestige crafts.
-var residue: Dictionary = {}
-var killed_bosses: Array[String] = []
-## Siphon foresight: outcomes shown per craft (0 = off). Dev toggle only for now.
-var foresight_outcomes: int = 0
 ## Seconds played on this character (counted while unpaused).
 var play_time: float = 0.0
 ## The GearShop stock, kept until the player levels up or SHOP_RESTOCK_SECONDS
 ## of play pass. Null until first rolled.
-var shop_stock: GridInventory = null
+var shop_stock: SlotInventory = null
 var shop_stock_level: int = 0
 var shop_stock_time: float = 0.0
 
@@ -235,8 +229,6 @@ func sync_fate_board(board: FateBoard) -> void:
 	fate_board_star_lenses = stars
 
 func reset_to_defaults() -> void:
-	residue = {}
-	killed_bosses = []
 	equipment_refs = DEFAULT_EQUIPMENT_PATHS.duplicate()
 	weapon_set_refs = [DEFAULT_WEAPON_SET_0_PATHS.duplicate(), []]
 	active_weapon_set = 0
@@ -255,7 +247,7 @@ func reset_to_defaults() -> void:
 	fate_board_placements = []
 	fate_board_layout = FateBoard.LAYOUT_VERSION
 	fate_board_star_lenses = {}
-	inventory = GridInventory.new()
+	inventory = SlotInventory.new()
 	stash = Stash.create_default()
 	coin = 0
 	play_time = 0.0
@@ -283,7 +275,6 @@ func reset_to_defaults() -> void:
 	portal_map_state = {}
 	portals_opened = 0
 	returning_through_portal = false
-	AmmoInventory.reset()
 
 ## Called when a map scene launches without going through the main menu.
 ## Sets enough state for the scene to function without a full new_game() call.

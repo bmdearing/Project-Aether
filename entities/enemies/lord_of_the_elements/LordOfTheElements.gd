@@ -185,12 +185,12 @@ func _sync_attack_types() -> void:
 		if attack:
 			attack.damage_type = current_element
 
-func begin_attack_telegraph(windup_sec: float) -> void:
+func begin_attack_telegraph(windup_sec: float, heavy := false) -> void:
 	if not _hold_element:
 		_advance_element()
 		_sync_attack_types()
 		element_changed.emit(current_element)
-	super.begin_attack_telegraph(windup_sec)
+	super.begin_attack_telegraph(windup_sec, heavy)
 
 func get_ability_damage_type() -> int:
 	return current_element

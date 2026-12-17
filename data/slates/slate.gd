@@ -30,17 +30,13 @@ class_name Slate
 ## Crafting state - same meaning as the matching Item fields. modifiers
 ## above are the tile-derived lines; explicits are the crafted ones.
 @export var explicits: Array[ItemAffix] = []
-## Siphon crafts made on this Slate (CraftingResolver.cost_of()).
-@export var craft_count: int = 0
-## Retired Aether Tolerance, kept only so old saves load.
-@export var tolerance: int = 0
 @export var tolerance_max: int = 0
 @export var is_corrupted: bool = false
 ## Split at the Recombinator: a split Slate can't be split again.
 @export var is_split: bool = false
 
 ## Lens sockets (0-2, on Slates of 5+ tiles) and the Lenses in them. Lenses
-## come out freely, unlike gear Jewels.
+## come out freely.
 @export var sockets: int = 0
 @export var lenses: Array[Lens] = []
 

@@ -54,31 +54,31 @@ func _gear(type_check: Callable) -> Item:
 
 func _test_stash_affinity() -> void:
 	var stash := Stash.create_default()
-	_check(stash.get_tab(GridInventory.Accepts.FIGMENT) != null, "stash has a Figment tab")
-	_check(stash.affinities.get("currency") == stash.tabs.find(stash.get_tab(GridInventory.Accepts.CURRENCY)), "currency affinity on by default")
+	_check(stash.get_tab(SlotInventory.Accepts.FIGMENT) != null, "stash has a Figment tab")
+	_check(stash.affinities.get("currency") == stash.tabs.find(stash.get_tab(SlotInventory.Accepts.CURRENCY)), "currency affinity on by default")
 	_check(stash.affinities.get("uniques") == Stash.UNIQUE_TAB, "unique affinity on by default")
 	_check(stash.affinities.has("slates") and stash.affinities.has("figments"), "slate and figment affinities on by default")
-	_check(not stash.tab_can_take(stash.tabs.find(stash.get_tab(GridInventory.Accepts.SLATE)), "weapons"), "slate tab can't collect weapons")
+	_check(not stash.tab_can_take(stash.tabs.find(stash.get_tab(SlotInventory.Accepts.SLATE)), "weapons"), "slate tab can't collect weapons")
 	stash.toggle_affinity("weapons", 2)
 	_check(stash.affinities.get("weapons") == 2, "weapons affinity set on tab 3")
 	GameState.stash = stash
-	GameState.inventory = GridInventory.new()
+	GameState.inventory = SlotInventory.new()
 	var screen: StashScreen = load("res://ui/stash/StashScreen.tscn").instantiate() if ResourceLoader.exists("res://ui/stash/StashScreen.tscn") else StashScreen.new()
 	add_child(screen)
 	var weapon := _gear(func(i): return i is Weapon and i.unique_id == "")
 	GameState.inventory.add(weapon)
-	var entry: GridInventory.Entry = GameState.inventory.get_entries()[0]
+	var entry: SlotInventory.Entry = GameState.inventory.get_entries()[0]
 	_check(screen.deposit(entry), "weapon deposited")
 	_check(stash.tabs[2].has_content(weapon), "weapon went to its affinity tab (tab 3), not the open tab")
 	var figment := FigmentRoller.roll(1)
 	GameState.inventory.add(figment)
 	screen.deposit(GameState.inventory.get_entries()[0])
-	_check(stash.get_tab(GridInventory.Accepts.FIGMENT).has_content(figment), "Figment went to the Figment tab")
+	_check(stash.get_tab(SlotInventory.Accepts.FIGMENT).has_content(figment), "Figment went to the Figment tab")
 	_check(stash.get_figments().has(figment), "stash lists its Figments for the Reality Engine")
 	_check(stash.remove_content(figment) and stash.get_figments().is_empty(), "a stashed Figment can be taken out")
 	GameState.inventory.add(&"tempering", 30)
 	screen.deposit(GameState.inventory.get_entries()[0])
-	_check(stash.get_tab(GridInventory.Accepts.CURRENCY).count_of(&"tempering") == 30, "currency went to the Currency tab")
+	_check(stash.get_tab(SlotInventory.Accepts.CURRENCY).count_of(&"tempering") == 30, "currency went to the Currency tab")
 	# Dump to Stash: affinity items go, favored and affinity-less ones stay.
 	var w2 := _gear(func(i): return i is Weapon and i.unique_id == "")
 	var kept := _gear(func(i): return i is Weapon and i.unique_id == "")
@@ -90,7 +90,7 @@ func _test_stash_affinity() -> void:
 	if armour:
 		GameState.inventory.add(armour)
 	var moved := screen.dump_by_affinity()
-	_check(stash.tabs[2].has_content(w2) and stash.get_tab(GridInventory.Accepts.CURRENCY).count_of(&"tempering") == 35, "Dump to Stash sends items to their affinity tabs (%d moved)" % moved)
+	_check(stash.tabs[2].has_content(w2) and stash.get_tab(SlotInventory.Accepts.CURRENCY).count_of(&"tempering") == 35, "Dump to Stash sends items to their affinity tabs (%d moved)" % moved)
 	_check(GameState.inventory.has_content(kept), "favored items stay")
 	_check(armour == null or GameState.inventory.has_content(armour), "items with no affinity stay")
 	_check(screen.matches(weapon, weapon.display_name.to_lower()), "search matches an item by name")
@@ -105,11 +105,6 @@ func _test_stash_affinity() -> void:
 	screen.close()
 	var restored := Stash.from_dict(JSON.parse_string(JSON.stringify(stash.to_dict())) as Dictionary)
 	_check(restored.affinities.get("weapons") == 2, "affinities survive a save")
-	var old := stash.to_dict()
-	old.erase("affinities")
-	(old["tabs"] as Array).pop_back()
-	var migrated := Stash.from_dict(old)
-	_check(migrated.get_tab(GridInventory.Accepts.FIGMENT) != null and migrated.affinities.has("currency"), "an old save gains the Figment tab and default affinities")
 	screen.queue_free()
 	_finished += 1
 
@@ -117,7 +112,7 @@ func _test_currency_tab() -> void:
 	_check(CurrencyTabView.short_count(4999) == "4999", "4999 shown as is")
 	_check(CurrencyTabView.short_count(50000) == "50K", "50000 shown as 50K")
 	_check(CurrencyTabView.short_count(40500) == "40.5K", "40500 shown as 40.5K")
-	var tab := GameState.stash.get_tab(GridInventory.Accepts.CURRENCY)
+	var tab := GameState.stash.get_tab(SlotInventory.Accepts.CURRENCY)
 	tab.add(&"crystallized_aether", 250)
 	var view := CurrencyTabView.new()
 	add_child(view)
@@ -127,7 +122,7 @@ func _test_currency_tab() -> void:
 	view.queue_free()
 	var screen := StashScreen.new()
 	add_child(screen)
-	GameState.inventory = GridInventory.new()
+	GameState.inventory = SlotInventory.new()
 	screen._withdraw_currency(&"crystallized_aether", false)
 	_check(GameState.inventory.count_of(&"crystallized_aether") == Constants.MAX_STACK and tab.count_of(&"crystallized_aether") == 150, "a click takes one stack")
 	screen._withdraw_currency(&"crystallized_aether", true)
@@ -148,10 +143,10 @@ func _test_currency_tab() -> void:
 	_finished += 1
 
 func _test_marks_and_trash() -> void:
-	GameState.inventory = GridInventory.new()
-	var trash := _gear(func(i): return i.is_equipment() and not i is Jewel)
-	var kept := _gear(func(i): return i.is_equipment() and not i is Jewel)
-	var favored := _gear(func(i): return i.is_equipment() and not i is Jewel)
+	GameState.inventory = SlotInventory.new()
+	var trash := _gear(func(i): return i.is_equipment() and not i is Lens)
+	var kept := _gear(func(i): return i.is_equipment() and not i is Lens)
+	var favored := _gear(func(i): return i.is_equipment() and not i is Lens)
 	trash.mark = Item.Mark.TRASH
 	favored.mark = Item.Mark.FAVORED
 	for item in [trash, kept, favored]:
@@ -230,21 +225,11 @@ func _test_fists_and_lens_crafting() -> void:
 	_check(fist.is_two_handed, "Spell Gauntlet is two-handed")
 	fist.weapon_type = "Shortsword"
 	_check(not fist.is_two_handed, "Shortsword stays one-handed")
-	for pool in Residue.REGULAR:
-		GameState.residue[pool] = 2000
-	var resolver := CraftingResolver.create_default()
 	var lens := LensRoller.roll(30)
-	lens.rarity = Constants.ItemRarity.COMMON
+	lens.rarity = Constants.ItemRarity.UNCOMMON
 	lens.affixes.clear()
-	var result := resolver.apply(lens, &"add")
-	_check(result.success, "A Siphon add works on a common Lens (%s)" % ("" if result.success else result.get_message()))
-	var inv := GridInventory.new()
-	inv.add(lens)
-	var jewel := JewelRoller.roll(30)
-	jewel.rarity = Constants.ItemRarity.COMMON
-	jewel.affixes.clear()
-	var jr := resolver.apply(jewel, &"add")
-	_check(jr.success, "A Siphon add works on a common Jewel (%s)" % ("" if jr.success else jr.get_message()))
+	LensRoller.add_random_modifiers(lens, 1, RandomNumberGenerator.new())
+	_check(lens.affixes.size() == 1, "a Lens rolls a modifier from its own pool")
 	_finished += 1
 
 func _test_small_helpers() -> void:

@@ -20,6 +20,10 @@ static func load_saved() -> void:
 	if cfg.load(GameSettings.PATH) == OK and cfg.has_section_key(SECTION, KEY):
 		enabled = bool(cfg.get_value(SECTION, KEY))
 
+## Crafting and bench costs are waived (Dev mode, outside headless tests).
+static func free_crafting() -> bool:
+	return enabled and DisplayServer.get_name() != "headless"
+
 ## Flips the switch and writes it into settings.cfg beside the options.
 static func toggle() -> void:
 	enabled = not enabled

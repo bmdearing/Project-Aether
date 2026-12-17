@@ -16,7 +16,7 @@ func _check(ok: bool, what: String) -> void:
 		print("FAIL: ", what)
 
 func _owned(id: StringName) -> int:
-	var tab := GameState.stash.get_tab(GridInventory.Accepts.CURRENCY)
+	var tab := GameState.stash.get_tab(SlotInventory.Accepts.CURRENCY)
 	return (tab.count_of(id) if tab else 0) + GameState.inventory.count_of(id)
 
 func _run() -> void:
@@ -34,11 +34,11 @@ func _run() -> void:
 	_check(ids.size() == Constants.CRAFTING_CONSUMABLE_IDS.size() and ids.has(&"tempering"), "it sells Tempering and the Shard (%d)" % ids.size())
 	GameState.gold = 200
 	var vendor := shop.open()
-	var stock: GridInventory = vendor.config["stock"]
+	var stock: SlotInventory = vendor.config["stock"]
 	_check(vendor._is_open and ids.all(func(id): return stock.count_of(id) == 1), "the stock shows every currency")
 	var edict: StringName = &"tempering"
 	var before := _owned(edict)
-	var entry: GridInventory.Entry = stock.get_entries().filter(func(e): return e.content == edict)[0]
+	var entry: SlotInventory.Entry = stock.get_entries().filter(func(e): return e.content == edict)[0]
 	vendor.buy(entry)
 	vendor.buy(entry)
 	_check(GameState.gold == 198 and _owned(edict) == before + 2, "each costs 1 Gold")
@@ -52,9 +52,6 @@ func _run() -> void:
 		vendor.buy(entry)
 		_check(GameState.gold == 198 - VendorScreen.INFINITE_BULK and _owned(edict) == before + 2 + VendorScreen.INFINITE_BULK, "shift buys ten")
 	_check(vendor.price_to_sell(edict) == 0, "the exchange doesn't buy")
-	GameState.residue = {}
-	shop._grant_residue()
-	_check(Residue.REGULAR.all(func(p: StringName): return Residue.amount(p) == CurrencyShop.RESIDUE_GRANT), "the residue action fills each regular pool")
 	get_tree().get_first_node_in_group("vendor_screen")
 	vendor.close()
 	print("currency shop tests: %d checks, %d failures" % [_checks, _failures])

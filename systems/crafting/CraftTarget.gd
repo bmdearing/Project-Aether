@@ -1,7 +1,7 @@
 extends RefCounted
 class_name CraftTarget
-## Uniform view of an Item or a Slate for CraftingResolver. Rarity is always
-## expressed as Constants.ItemRarity; a Slate's VERY_RARE reads as RARE.
+## Uniform view of an Item or a Slate (rarity, explicits, quality). Rarity is
+## always expressed as Constants.ItemRarity; a Slate's VERY_RARE reads as RARE.
 
 var resource: Resource
 var is_slate: bool
@@ -49,23 +49,14 @@ func set_rarity(rarity: int) -> void:
 				slate.rarity = Constants.SlateRarity.RARE
 
 func get_affix_limits(rarity: int) -> Vector2i:
-	var table: Dictionary = Constants.AFFIX_LIMITS_GEAR
+	var table: Dictionary = {}
 	if is_slate:
 		table = Constants.AFFIX_LIMITS_SLATE
 	elif resource is Lens:
 		table = Constants.AFFIX_LIMITS_LENS
-	elif resource is Jewel:
-		table = Constants.AFFIX_LIMITS_JEWEL
 	return table.get(rarity, Vector2i.ZERO)
 
-## Highest rarity crafting can raise this to: jewels stop at Uncommon.
-func max_craft_rarity() -> int:
-	return Constants.ItemRarity.UNCOMMON if resource is Jewel and not resource is Lens else Constants.ItemRarity.RARE
-
-## Most explicits `rarity` allows in total (jewels cap below prefix + suffix).
 func get_total_limit(rarity: int) -> int:
-	if resource is Jewel and not resource is Lens:
-		return Constants.AFFIX_TOTAL_LIMITS_JEWEL.get(rarity, 0)
 	var limits := get_affix_limits(rarity)
 	return limits.x + limits.y
 
@@ -94,13 +85,6 @@ func set_explicits(explicits: Array[ItemAffix]) -> void:
 func is_corrupted() -> bool:
 	return resource.is_corrupted
 
-## Siphon crafts made on this item; each one costs more (CraftingResolver.cost_of()).
-func get_craft_count() -> int:
-	return resource.craft_count
-
-func set_craft_count(value: int) -> void:
-	resource.craft_count = value
-
 func can_temper() -> bool:
 	return resource is Armor or resource is Weapon or resource is Shield
 
@@ -114,8 +98,3 @@ func set_quality(value: int) -> void:
 	if not is_slate:
 		(resource as Item).quality = value
 
-func get_sockets() -> int:
-	return 0 if is_slate else (resource as Item).sockets
-
-func get_max_sockets() -> int:
-	return 0 if is_slate else (resource as Item).max_sockets

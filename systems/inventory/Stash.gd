@@ -2,36 +2,38 @@ extends Resource
 class_name Stash
 ## Hub stash: general tabs plus currency-only, Slate-only and Figment-only
 ## tabs, and the Unique tab: one slot per UniqueCatalog entry, holding one
-## copy each.
+## copy each. Every tab is unlimited: it adds rows as it fills.
 ##
 ## Affinities: each item category can point at one tab. Anything sent to
 ## the stash goes to its category's tab first (StashScreen). Currency,
 ## Slates, Uniques and Figments start pointed at their own tabs.
 
-var tabs: Array[GridInventory] = []
+var tabs: Array[SlotInventory] = []
 ## UniqueCatalog id -> the Item in that slot.
 var uniques: Dictionary = {}
 ## Category -> tab index, or UNIQUE_TAB for the Unique tab.
 var affinities: Dictionary = {}
 
 const UNIQUE_TAB := -1
-const CATEGORIES: Array[String] = ["currency", "slates", "uniques", "figments", "weapons", "armour", "accessories", "jewels"]
+const CATEGORIES: Array[String] = ["currency", "slates", "uniques", "figments", "weapons", "armour", "accessories", "lenses"]
 const CATEGORY_NAMES := {
 	"currency": "Currency", "slates": "Slates", "uniques": "Uniques", "figments": "Figments",
-	"weapons": "Weapons", "armour": "Armour & Shields", "accessories": "Rings, Amulets & Belts", "jewels": "Jewels & Lenses",
+	"weapons": "Weapons", "armour": "Armour & Shields", "accessories": "Rings, Amulets & Belts", "lenses": "Lenses",
 }
 
 static func create_default() -> Stash:
 	var stash := Stash.new()
 	for i in Constants.STASH_TAB_COUNT:
-		stash.tabs.append(GridInventory.new(Constants.STASH_TAB_SIZE.x, Constants.STASH_TAB_SIZE.y))
-	stash.tabs.append(GridInventory.new(Constants.STASH_CURRENCY_TAB_SIZE.x, Constants.STASH_CURRENCY_TAB_SIZE.y, GridInventory.Accepts.CURRENCY))
-	stash.tabs.append(GridInventory.new(Constants.STASH_SLATE_TAB_SIZE.x, Constants.STASH_SLATE_TAB_SIZE.y, GridInventory.Accepts.SLATE))
-	stash.tabs.append(GridInventory.new(Constants.STASH_FIGMENT_TAB_SIZE.x, Constants.STASH_FIGMENT_TAB_SIZE.y, GridInventory.Accepts.FIGMENT))
+		stash.tabs.append(new_tab())
+	for accepts in [SlotInventory.Accepts.CURRENCY, SlotInventory.Accepts.SLATE, SlotInventory.Accepts.FIGMENT]:
+		stash.tabs.append(new_tab(accepts))
 	stash.reset_affinities()
 	return stash
 
-func get_tab(accepts: GridInventory.Accepts) -> GridInventory:
+static func new_tab(accepts: SlotInventory.Accepts = SlotInventory.Accepts.ANY) -> SlotInventory:
+	return SlotInventory.new(Constants.STASH_TAB_SIZE.x, Constants.STASH_TAB_SIZE.y, accepts, true)
+
+func get_tab(accepts: SlotInventory.Accepts) -> SlotInventory:
 	for tab in tabs:
 		if tab.accepts == accepts:
 			return tab
@@ -41,16 +43,16 @@ func get_tab(accepts: GridInventory.Accepts) -> GridInventory:
 
 func reset_affinities() -> void:
 	affinities = {"uniques": UNIQUE_TAB}
-	for pair in [["currency", GridInventory.Accepts.CURRENCY], ["slates", GridInventory.Accepts.SLATE], ["figments", GridInventory.Accepts.FIGMENT]]:
+	for pair in [["currency", SlotInventory.Accepts.CURRENCY], ["slates", SlotInventory.Accepts.SLATE], ["figments", SlotInventory.Accepts.FIGMENT]]:
 		var tab := get_tab(pair[1])
 		if tab:
 			affinities[pair[0]] = tabs.find(tab)
 
 ## Categories content belongs to, most specific first (a Unique sword is
-## "uniques", then "weapons"). Gems are currency.
+## "uniques", then "weapons").
 static func categories_of(content) -> Array[String]:
 	var result: Array[String] = []
-	if content is StringName or content is Gem:
+	if content is StringName:
 		result.append("currency")
 	elif content is Slate:
 		result.append("slates")
@@ -60,8 +62,8 @@ static func categories_of(content) -> Array[String]:
 		var item := content as Item
 		if item.unique_id != "":
 			result.append("uniques")
-		if item is Jewel:
-			result.append("jewels")
+		if item is Lens:
+			result.append("lenses")
 		elif item is Weapon:
 			result.append("weapons")
 		elif item.equip_slot in [Constants.EquipmentSlot.AMULET, Constants.EquipmentSlot.BELT, Constants.EquipmentSlot.RING]:
@@ -77,11 +79,11 @@ func tab_can_take(index: int, category: String) -> bool:
 	if index < 0 or index >= tabs.size():
 		return false
 	match tabs[index].accepts:
-		GridInventory.Accepts.CURRENCY:
+		SlotInventory.Accepts.CURRENCY:
 			return category == "currency"
-		GridInventory.Accepts.SLATE:
+		SlotInventory.Accepts.SLATE:
 			return category == "slates"
-		GridInventory.Accepts.FIGMENT:
+		SlotInventory.Accepts.FIGMENT:
 			return category == "figments"
 	return true
 
@@ -151,13 +153,7 @@ static func from_dict(d: Dictionary) -> Stash:
 		return create_default()
 	var stash := Stash.new()
 	for tab in raw:
-		stash.tabs.append(GridInventory.from_dict(tab))
-	# Tabs added since the save was written, and the bigger currency tab.
-	if stash.get_tab(GridInventory.Accepts.FIGMENT) == null:
-		stash.tabs.append(GridInventory.new(Constants.STASH_FIGMENT_TAB_SIZE.x, Constants.STASH_FIGMENT_TAB_SIZE.y, GridInventory.Accepts.FIGMENT))
-	var currency := stash.get_tab(GridInventory.Accepts.CURRENCY)
-	if currency:
-		currency.grow_to(Constants.STASH_CURRENCY_TAB_SIZE)
+		stash.tabs.append(SlotInventory.from_dict(tab))
 	var unique_data = d.get("uniques", {})
 	if unique_data is Dictionary:
 		for id in unique_data:
@@ -172,23 +168,10 @@ static func from_dict(d: Dictionary) -> Stash:
 				stash.affinities[String(category)] = index
 	else:
 		stash.reset_affinities()
-	# The Currency tab's old Crafting Bench: its item goes into a tab.
-	var saved_bench = d.get("bench")
-	if saved_bench is Dictionary:
-		var benched: Resource = null
-		if saved_bench.has("slate"):
-			benched = SlateSerializer.from_dict(saved_bench["slate"])
-		elif saved_bench.has("item"):
-			benched = ItemSerializer.from_dict(saved_bench["item"])
-		if benched:
-			stash.store_anywhere(benched)
 	return stash
 
-## Puts content in the first tab with room, adding a general tab if none has.
+## Puts content in the first tab that takes it.
 func store_anywhere(content) -> void:
 	for tab in tabs:
 		if tab.add(content) == 0:
 			return
-	var extra := GridInventory.new(Constants.STASH_TAB_SIZE.x, Constants.STASH_TAB_SIZE.y)
-	tabs.append(extra)
-	extra.add(content)

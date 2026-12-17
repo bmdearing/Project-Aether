@@ -12,8 +12,7 @@ class_name FigmentItem
 ## The multipliers below are derived from the mods (recompute_rewards()) and
 ## saved with the item. enemy_damage/health_multiplier are only set by
 ## Figments rolled before the mod pools (v4.72); they still apply.
-## loot_quantity/rarity_multiplier add to Item Quantity/Rarity on every kill
-## in the Map (Loot.multipliers()); pack_size_multiplier adds monsters to
+## loot_rarity_multiplier adds to Item Rarity on every kill in the Map (Loot.multipliers()); pack_size_multiplier adds monsters to
 ## every pack (GeneratedMap._spawn_pack()).
 
 @export var tier: int = 1
@@ -22,7 +21,6 @@ class_name FigmentItem
 @export var depth: int = 0
 @export var enemy_damage_multiplier: float = 1.0
 @export var enemy_health_multiplier: float = 1.0
-@export var loot_quantity_multiplier: float = 1.0
 @export var loot_rarity_multiplier: float = 1.0
 @export var pack_size_multiplier: float = 1.0
 ## MapTileset style id (data/tilesets/styles/) the generated Map is built in;
@@ -51,16 +49,13 @@ func get_mod(stat_key: String) -> ItemAffix:
 			return affix
 	return null
 
-## Pack Size / Item Quantity / Item Rarity from the mods.
+## Pack Size and Item Rarity from the mods.
 func recompute_rewards() -> void:
 	var pack := 0.0
-	var quantity := 0.0
 	var rarity := 0.0
 	for affix in affixes:
 		var entry: Dictionary = FigmentMods.MODS.get(affix.stat_key, {})
 		pack += entry.get("pack_size", 0.0)
-		quantity += entry.get("quantity", 0.0)
 		rarity += entry.get("rarity", 0.0)
 	pack_size_multiplier = 1.0 + pack / 100.0
-	loot_quantity_multiplier = 1.0 + quantity / 100.0
 	loot_rarity_multiplier = 1.0 + rarity / 100.0

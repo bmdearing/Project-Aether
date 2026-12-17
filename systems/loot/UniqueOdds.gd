@@ -10,7 +10,7 @@ class_name UniqueOdds
 ## Where a unique comes from, for display.
 static func source_text(def: Dictionary) -> String:
 	if def.get("corrupted_only", false):
-		return "Shard of Tharsis (Transcendent corruption)"
+		return "Nothing, for now (the Transcendent corruption result was retired)"
 	if def.has("boss"):
 		return "Pinnacle: %s" % Pinnacle.BOSSES.get(def["boss"], {}).get("name", def["boss"])
 	return "World Drop"
@@ -23,7 +23,7 @@ static func is_world_drop(def: Dictionary) -> bool:
 static func gear_share_per_roll() -> float:
 	var miss := 1.0
 	for chance in [Enemy.TOME_DROP_CHANCE, Enemy.CRAFTING_CONSUMABLE_DROP_CHANCE,
-			Enemy.SLATE_DROP_CHANCE, Enemy.FIGMENT_DROP_CHANCE, Enemy.JEWEL_DROP_CHANCE, Enemy.LENS_DROP_CHANCE]:
+			Enemy.SLATE_DROP_CHANCE, Enemy.FIGMENT_DROP_CHANCE, Enemy.LENS_DROP_CHANCE]:
 		miss *= 1.0 - chance
 	return miss * Enemy.BASE_LOOT_DROP_CHANCE
 
@@ -49,8 +49,8 @@ static func per_gear_drop(def: Dictionary, rarity_mult: float) -> float:
 	return rarity_chance(def["rarity"], rarity_mult) * _share(def, UniqueRoller.droppable(def["rarity"]))
 
 ## Chance a kill of `rank` drops it at least once.
-static func per_kill(def: Dictionary, rank: int, quantity_mult: float, rarity_mult: float) -> float:
-	var rolls := Loot.base_drop_rolls(rank) * quantity_mult
+static func per_kill(def: Dictionary, rank: int, rarity_mult: float) -> float:
+	var rolls := Loot.base_drop_rolls(rank)
 	return 1.0 - pow(1.0 - gear_share_per_roll() * per_gear_drop(def, rarity_mult), rolls)
 
 ## Chance one kill of Pinnacle boss boss_id drops this boss-exclusive unique
@@ -103,6 +103,6 @@ static func character_bonuses() -> Dictionary:
 		if item == null:
 			continue
 		for affix in item.get_effective_affixes():
-			if [Loot.QUANTITY_KEY, Loot.RARITY_KEY, Loot.MAGIC_FIND_KEY].has(affix.stat_key):
+			if affix.stat_key == Loot.RARITY_KEY:
 				totals[affix.stat_key] = totals.get(affix.stat_key, 0.0) + affix.value
 	return totals

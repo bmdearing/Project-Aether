@@ -201,10 +201,5 @@ func _test_save_and_migration() -> void:
 	a.web_points = {}
 	_player._apply_saved_ability_levels()
 	_check(a.web_points.get("static_swarm", 0) == 1 and a.web_points.get("velocity", 0) == 2, "and restored onto the spell")
-	GameState.ability_loadout_paths = ["res://data/abilities/instances/meteor.tres", "", "", ""]
-	GameState.owned_ability_ids = ["meteor"]
-	GameState.ability_levels["meteor"] = 7
-	SaveManager._migrate_merged("meteor", "comet")
-	_check(GameState.ability_loadout_paths[0] == "res://data/abilities/instances/comet.tres" and GameState.owned_ability_ids == ["comet"] and int(GameState.ability_levels["comet"]) == 7, "a save with Meteor gets Comet at its level")
 	a.web_points = {}
 	a.level = 1

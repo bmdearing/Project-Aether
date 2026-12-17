@@ -1,6 +1,6 @@
 extends RefCounted
 class_name StatSources
-## Every character stat your gear, jewels, Slates and Lenses change, with
+## Every character stat your gear, Slates and Lenses change, with
 ## where each part comes from. Mirrors the game's own sums (EquipmentComponent
 ## and ChainCalculator); whatever the total holds that none of these explain
 ## (Figment Tree, Unique effects...) shows as "Other effects".
@@ -86,11 +86,8 @@ static func _collect_gear(parts: Dictionary, eq: EquipmentComponent) -> void:
 		var label := "%s (%s)" % [_item_name(item), pair[0]]
 		for affix in item.affixes:
 			_add_gear_affix(parts, affix, label, item)
-		for jewel in item.get_socketed_jewels():
-			for affix in item.jewel_affixes(jewel):
-				_add_gear_affix(parts, affix, "%s in %s" % [_item_name(jewel), _item_name(item)], item)
 		if item.reflect_source:
-			for affix in item.reflect_source._affixes_with_jewels():
+			for affix in item.reflect_source.affixes:
 				_add_gear_affix(parts, affix, "%s, reflecting %s" % [_item_name(item), _item_name(item.reflect_source)], item)
 
 static func _add_gear_affix(parts: Dictionary, affix: ItemAffix, label: String, item: Item) -> void:
@@ -194,7 +191,7 @@ static func category_of(key: String) -> String:
 	for word in ["damage", "dmg", "penetration", "shred", "riposte", "retaliat"]:
 		if key.contains(word):
 			return "Damage"
-	if key in ["item_quantity", "item_rarity", "magic_find"] or key.contains("aether"):
+	if key == "item_rarity" or key.contains("aether"):
 		return "Loot and Fate Board"
 	return "Other"
 

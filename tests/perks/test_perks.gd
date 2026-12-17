@@ -103,14 +103,9 @@ func _test_recombine() -> void:
 
 func _test_line_cap() -> void:
 	var ok := true
-	var scaled := false
 	for i in 300:
 		var item := ItemRoller.roll(80, 50.0)
 		if item == null or item.unique_id != "":
 			continue
-		ok = ok and item.get_prefix_count() <= 2 and item.get_suffix_count() <= 2
-	_check(ok, "drops never pass 2 prefixes / 2 suffixes")
-	var r := ItemRoller.roll_tier_range("flat_life", 10.0, 10.0, 1)
-	scaled = r["max"] > 10.0 * 0.5
-	_check(ItemRoller.gear_line_scale("flat_life") == Constants.STAT_LINE_RESCALE and ItemRoller.gear_line_scale("move_speed") == 1.0, "rescale skips move speed")
-	_check(scaled, "rolled ranges carry the rescale")
+		ok = ok and item.affixes.all(func(a: ItemAffix): return a.is_implicit)
+	_check(ok, "gear drops are bare bases with no explicit modifiers")

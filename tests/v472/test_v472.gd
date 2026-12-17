@@ -97,11 +97,11 @@ func _test_rewards() -> void:
 	var easy := _figment_with({"monster_move_speed": 12.0, "monster_area": 20.0})
 	var hard := _figment_with({"monster_damage": 40.0, "boss_damage": 40.0})
 	_check(easy.pack_size_multiplier > hard.pack_size_multiplier, "easy mods give more Pack Size")
-	_check(hard.loot_quantity_multiplier > easy.loot_quantity_multiplier and hard.loot_rarity_multiplier > easy.loot_rarity_multiplier, "hard mods give more Quantity/Rarity")
+	_check(hard.loot_rarity_multiplier > easy.loot_rarity_multiplier, "hard mods give more Rarity")
 	_check(is_equal_approx(easy.pack_size_multiplier, 1.16), "pack size sums per mod (%.2f)" % easy.pack_size_multiplier)
 	GameState.active_map = hard
 	var mods := Loot.multipliers(null, {})
-	_check(is_equal_approx(mods["quantity"], hard.loot_quantity_multiplier), "Figment quantity reaches Loot (%.2f)" % mods["quantity"])
+	_check(is_equal_approx(mods["rarity"], hard.loot_rarity_multiplier), "Figment rarity reaches Loot (%.2f)" % mods["rarity"])
 	GameState.active_map = null
 	_finished += 1
 

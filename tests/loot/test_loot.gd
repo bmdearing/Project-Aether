@@ -37,7 +37,7 @@ func _run() -> void:
 	await _frames(5)
 	_player = get_tree().get_first_node_in_group("player") as Player
 
-	_test_magic_find()
+	_test_rarity_basics()
 	_test_multipliers()
 	_test_rarity_weights()
 	_test_roll_counts()
@@ -53,15 +53,9 @@ func _run() -> void:
 	print("loot tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
-func _test_magic_find() -> void:
-	_check(is_equal_approx(Loot.rarity_percent({"magic_find": 10.0}), 20.0), "10 Magic Find = 20% Item Rarity")
-	var both := {"magic_find": 10.0, "item_quantity": 4.0, "item_rarity": 15.0}
-	_check(is_equal_approx(Loot.rarity_percent(both), 47.0), "old Magic Find and gear Quantity count as Item Rarity")
+func _test_rarity_basics() -> void:
+	_check(is_equal_approx(Loot.rarity_percent({"item_rarity": 15.0, "magic_find": 10.0, "item_quantity": 4.0}), 15.0), "only Item Rarity counts; Magic Find and Item Quantity are gone")
 	_check(is_equal_approx(Loot.tier_weight_scale(2.0, 1.0), 2.0) and is_equal_approx(Loot.tier_weight_scale(2.0, 0.0), 1.0), "+100% Rarity doubles the best tier's weight, leaves the worst")
-	var jewel_rarities := {}
-	for i in 200:
-		jewel_rarities[JewelRoller.roll(50, 1.0).rarity] = true
-	_check(not jewel_rarities.has(Constants.ItemRarity.COMMON), "jewels never drop Common")
 	var white := Item.new()
 	var blue := Item.new()
 	blue.rarity = Constants.ItemRarity.UNCOMMON
@@ -70,19 +64,18 @@ func _test_magic_find() -> void:
 
 func _test_multipliers() -> void:
 	var figment := FigmentItem.new()
-	figment.loot_quantity_multiplier = 1.2
 	figment.loot_rarity_multiplier = 1.3
 	GameState.active_map = figment
 	var enemy_rarity := EnemyRarityComponent.new()
 	enemy_rarity.rarity = Constants.EnemyRarity.ELITE
 	enemy_rarity.affixes.append(load("res://data/enemies/affixes/pack_aggressive.tres") as EnemyAffix)
-	var mods := Loot.multipliers(enemy_rarity, {"magic_find": 10.0})
-	# Quantity: the Figment's 20 alone. Rarity: 30 Figment + 15 affix + 20 Magic Find.
-	_check(is_equal_approx(mods["quantity"], 1.2), "only the Figment gives Item Quantity (%.2f)" % mods["quantity"])
+	var mods := Loot.multipliers(enemy_rarity, {"item_rarity": 20.0})
+	# 30 Figment + 15 affix + 20 gear.
+	_check(not mods.has("quantity"), "kills have no Item Quantity multiplier")
 	_check(is_equal_approx(mods["rarity"], 1.65), "gear, Figment and enemy Item Rarity add up (%.2f)" % mods["rarity"])
 	GameState.active_map = null
 	mods = Loot.multipliers(null, {})
-	_check(is_equal_approx(mods["quantity"], 1.0) and is_equal_approx(mods["rarity"], 1.0), "no bonuses outside a Figment = x1")
+	_check(is_equal_approx(mods["rarity"], 1.0), "no bonuses outside a Figment = x1")
 	enemy_rarity.free()
 	_finished += 1
 
@@ -109,17 +102,12 @@ func _test_rarity_weights() -> void:
 		w_total += v
 	_check(absf(boosted[Constants.ItemRarity.RARE] - w[Constants.ItemRarity.RARE] / w_total) < 0.01, "+200%% Item Rarity roughly doubles the Rare share (%.3f)" % boosted[Constants.ItemRarity.RARE])
 	_check(boosted[Constants.ItemRarity.COMMON] < base[Constants.ItemRarity.COMMON] - 0.2, "Item Rarity makes Commons rarer")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	var rares_ok := true
-	var saw_rare := false
+	var bare := true
 	for i in 400:
 		var item := ItemRoller.roll(30)
-		if item and item.rarity == Constants.ItemRarity.RARE:
-			saw_rare = true
-			var explicit := item.affixes.filter(func(a: ItemAffix): return not a.is_implicit).size()
-			rares_ok = rares_ok and explicit >= 1
-	_check(saw_rare and rares_ok, "plain gear drops include Rares, each with modifiers")
+		if item and item.rarity < Constants.ItemRarity.UNIQUE:
+			bare = bare and item.rarity == Constants.ItemRarity.COMMON and item.affixes.all(func(a: ItemAffix): return a.is_implicit)
+	_check(bare, "gear drops are Common bare bases (or Uniques) until materials land")
 	_finished += 1
 
 func _test_roll_counts() -> void:
@@ -138,70 +126,19 @@ func _test_roll_counts() -> void:
 	ascendant.free()
 	_finished += 1
 
-func _pool_keys(item: Item) -> Array:
-	return ItemRoller._pool_for(item).map(func(e): return e["stat_key"])
-
 func _test_gear_modifiers() -> void:
-	var gloves := Armor.new()
-	gloves.equip_slot = Constants.EquipmentSlot.GLOVES
-	var amulet := Item.new()
-	amulet.equip_slot = Constants.EquipmentSlot.AMULET
-	var glove_keys := _pool_keys(gloves)
-	var hood := Armor.new()
-	hood.equip_slot = Constants.EquipmentSlot.HELMET
-	hood.evasion_value = 40.0
-	var hood_keys := _pool_keys(hood)
-	_check(hood_keys.has("flat_evasion") and hood_keys.has("increased_evasion"), "an Evasion base rolls Evasion mods")
-	_check(not hood_keys.has("flat_armor") and not hood_keys.has("increased_armor") and not hood_keys.has("increased_ward"), "an Evasion base never rolls Armour or Ward mods")
-	var plate := Armor.new()
-	plate.equip_slot = Constants.EquipmentSlot.BODY_ARMOUR
-	plate.armor_value = 100.0
-	plate.ward_value = 50.0
-	var plate_keys := _pool_keys(plate)
-	_check(plate_keys.has("increased_armor") and plate_keys.has("flat_ward") and not plate_keys.has("increased_evasion"), "an Armour/Ward base rolls both of those and no Evasion")
-	var amulet_keys := _pool_keys(amulet)
-	var ring_slot := Item.new()
-	ring_slot.equip_slot = Constants.EquipmentSlot.RING
-	var ring_keys := _pool_keys(ring_slot)
-	var boots := Armor.new()
-	boots.equip_slot = Constants.EquipmentSlot.BOOTS
-	var shield := Shield.new()
-	shield.equip_slot = Constants.EquipmentSlot.OFFHAND
-	shield.armor_value = 50.0
-	var shield_keys := _pool_keys(shield)
-	_check(ring_keys.has("crit_damage_increased") and ring_keys.has("fire_penetration") and ring_keys.has("elemental_dmg_increased"), "rings roll offence")
-	_check(ring_keys.has("fire_resistance") and ring_keys.has("flat_life") and ring_keys.has("flat_armor") and ring_keys.has("flat_ward") and ring_keys.has("flat_evasion"), "rings take resistances, Life and flat defences as filler")
-	_check(_pool_keys(boots).has("move_speed") and not ring_keys.has("move_speed") and not glove_keys.has("move_speed") and not shield_keys.has("move_speed"), "Move Speed is a boots modifier")
-	_check(glove_keys.has("cast_speed") and not hood_keys.has("cast_speed") and not _pool_keys(boots).has("cast_speed"), "Cast Speed sits on gloves and accessories")
-	_check(shield_keys.has("block_chance_bonus") and shield_keys.has("parry_window_duration") and shield_keys.has("reduced_physical_taken") and shield_keys.has("flat_life") and shield_keys.has("life_increased") and shield_keys.has("ward_on_parry"), "shields roll block, parry and major defences")
-	_check(not shield_keys.has("crit_chance_increased") and not shield_keys.has("cast_speed"), "shields roll no offence")
-	_check(_pool_keys(boots).has("item_rarity") and not glove_keys.has("item_rarity") and not _pool_keys(boots).has("item_quantity"), "helmets and boots roll Item Rarity, not Quantity; gloves neither")
-	_check(not amulet_keys.has("item_quantity") and amulet_keys.has("item_rarity") and not amulet_keys.has("magic_find"), "accessories roll Rarity; Quantity and Magic Find no longer roll")
-	var sword := load("res://data/weapons/instances/crude_greatsword.tres") as Weapon
-	if sword:
-		var weapon_keys := []
-		for want_prefix in [true, false]:
-			for a in ItemRoller._eligible_weapon_affixes(sword, 50, want_prefix):
-				weapon_keys.append(a.stat_key)
-		_check(not weapon_keys.has("magic_find") and not weapon_keys.has("item_rarity"), "weapons don't roll loot modifiers")
-	var jewel := Jewel.new()
-	jewel.item_level = 50
-	var jewel_keys := JewelModifierPool.defs_for(jewel).map(func(d): return d.stat_key)
-	_check(jewel_keys.has("item_rarity") and not jewel_keys.has("magic_find"), "jewels can roll Item Rarity, not Magic Find")
-	_check(GearModifierPool._is_suffix("magic_find") and GearModifierPool._is_suffix("item_rarity") and not GearModifierPool._is_suffix("item_quantity"), "Rarity and Magic Find are suffixes, Quantity a prefix")
-
 	var ring := Item.new()
 	ring.equip_slot = Constants.EquipmentSlot.RING
 	ring.display_name = "Finder's Band"
 	var mf := ItemAffix.new()
-	mf.stat_key = "magic_find"
-	mf.value = 10.0
+	mf.stat_key = "item_rarity"
+	mf.value = 20.0
 	ring.affixes.append(mf)
 	var equipment := GameState.player_equipment as EquipmentComponent
 	var before := Loot.rarity_percent(Loot.player_bonuses())
 	equipment.equip(ring, true)
 	var after := Loot.rarity_percent(Loot.player_bonuses())
-	_check(is_equal_approx(after - before, 20.0), "equipped Magic Find counts for the player (%.1f)" % (after - before))
+	_check(is_equal_approx(after - before, 20.0), "equipped Item Rarity counts for the player (%.1f)" % (after - before))
 	equipment.unequip(Constants.EquipmentSlot.RING, equipment.rings.find(ring))
 	_finished += 1
 
@@ -242,13 +179,7 @@ func _test_kill_drops() -> void:
 	for i in kills:
 		enemy._maybe_drop_loot()
 	var plain := _count_pickups(arena)
-	_clear_pickups(arena)
-	figment.loot_quantity_multiplier = 4.0  # +300% Item Quantity
-	seed(21)
-	for i in kills:
-		enemy._maybe_drop_loot()
-	var boosted := _count_pickups(arena)
-	_check(plain > 0 and boosted > plain * 2.5, "Item Quantity multiplies what kills drop (%d -> %d)" % [plain, boosted])
+	_check(plain > 0, "kills drop loot (%d)" % plain)
 	var spread := false
 	for n in arena.get_children():
 		if n is LootPickup and n.global_position.distance_to(enemy.global_position) > 0.05:
@@ -291,7 +222,7 @@ func _test_look_pickup() -> void:
 	currency.currency_id = Pinnacle.FRAGMENT_IDS[0]
 	_check(currency.auto_pickup(), "currency and fragments are collected on touch")
 	currency.free()
-	for auto in [AmmoPack.new(), SkillTome.new(), FigmentItem.new()]:
+	for auto in [SkillTome.new(), FigmentItem.new()]:
 		var p: LootPickup = load(LOOT_PICKUP).instantiate()
 		p.item = auto
 		_check(p.auto_pickup(), "%s is collected on touch" % auto.get_script().get_global_name())
@@ -356,14 +287,11 @@ func _test_card_alt() -> void:
 	own.value = 10.0
 	own.tier = 2
 	ring.affixes.append(own)
-	ring.sockets = 1
-	var jewel := JewelRoller.roll(20)
-	ring.socketed.append(jewel)
 	var card: ItemCard = load("res://ui/item_card/ItemCard.tscn").instantiate()
 	add_child(card)
 	card.display_item(ring)
 	await _frames(1)
-	_check(not _card_texts(card).contains(AetherStyle.spaced("Socketed (")), "main card folds jewel mods in, no socket section")
+	_check(_card_texts(card).contains("+10 Strength"), "main card shows the modifier")
 	var alt := InputEventKey.new()
 	alt.keycode = KEY_ALT
 	alt.pressed = true
@@ -371,8 +299,7 @@ func _test_card_alt() -> void:
 	await _frames(2)
 	var alt_text := _card_texts(card)
 	_check(card._showing_alt, "holding Alt switches the card to Alt view")
-	_check(alt_text.contains("T2") and alt_text.contains(AetherStyle.spaced("Socketed (1/1)")), "Alt view lists explicits, then the jewel mods in their own section")
-	_check(alt_text.find("Strength") < alt_text.find(AetherStyle.spaced("Socketed (")), "the socket section sits below the explicits")
+	_check(alt_text.contains("Item Level") and alt_text.contains("Strength"), "Alt view shows the item level and the modifiers")
 	var up := InputEventKey.new()
 	up.keycode = KEY_ALT
 	up.pressed = false

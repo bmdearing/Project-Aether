@@ -1,9 +1,10 @@
-extends Jewel
+extends Item
 class_name Lens
 ## Socketed into a Slate's socket (Slate.lenses), never into gear, and
 ## freely removable. Its radius modifier changes the Slates within `radius`
 ## tiles of its host on the Fate Board (FateBoard.lens_effects_at()); its
-## jewel modifiers count as the character's while the host Slate is placed.
+## modifiers (LensModifierPool) count as the character's while the host Slate
+## is placed.
 
 const LENS_NAME := "Lens"
 ## Radius in tiles -> size word in the name.

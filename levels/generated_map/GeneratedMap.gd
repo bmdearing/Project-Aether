@@ -61,7 +61,6 @@ const UI_SCENES: Array[PackedScene] = [
 	preload("res://ui/debug/DebugOverlay.tscn"),
 	preload("res://ui/fate_board_editor/FateBoardEditor.tscn"),
 	preload("res://ui/inventory/InventoryScreen.tscn"),
-	preload("res://ui/debug/inventory_debug/InventoryDebugScreen.tscn"),
 	preload("res://ui/abilities/AbilitiesScreen.tscn"),
 	preload("res://ui/character_screen/CharacterScreen.tscn"),
 	preload("res://ui/map_screen/MapScreen.tscn"),
@@ -566,11 +565,6 @@ func _apply_restore(state: Dictionary) -> void:
 		if entry.has("currency"):
 			pickup.currency_id = StringName(entry["currency"])
 			pickup.currency_count = int(entry.get("count", 1))
-		elif entry.get("item") is Dictionary and ItemSerializer.is_legacy_brand(entry["item"]):
-			pickup.currency_id = ItemSerializer.legacy_brand_currency(entry["item"])
-			if pickup.currency_id == &"":
-				pickup.free()
-				continue
 		elif entry.has("slate"):
 			pickup.slate = SlateSerializer.from_dict(entry["slate"])
 		else:

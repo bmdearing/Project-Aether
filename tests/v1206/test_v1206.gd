@@ -35,7 +35,7 @@ func _run() -> void:
 	panel.queue_free()
 
 	# PerkOrb: extract from an MI, apply to another item of the slot, save round trip.
-	GameState.inventory = GridInventory.new()
+	GameState.inventory = SlotInventory.new()
 	var perk: StringName = PerkCatalog.PERKS.keys().filter(func(p): return not PerkCatalog.is_boss(p))[0]
 	var mi := MonsterInfrequent.roll_perk(perk, 40)
 	_check(mi != null, "MI rolls")
@@ -52,29 +52,6 @@ func _run() -> void:
 			_check(not orb.apply_to(mi)["success"], "same perk twice refused")
 		var bad := InventoryScreen.use_consumable(&"extraction", ItemRoller.roll(40, 1.0, Callable(), Constants.ItemRarity.RARE))
 		_check(not bad["success"], "extraction needs an MI")
-
-	# Gems in the Currency tab.
-	var stash := Stash.create_default()
-	var tab := stash.get_tab(GridInventory.Accepts.CURRENCY)
-	var gem := Gem.make(Gem.Kind.RUBY, 2)
-	_check(Stash.categories_of(gem)[0] == "currency", "gems are currency")
-	_check(tab.add(gem) == 0, "currency tab stores a gem")
-	var view := CurrencyTabView.new()
-	add_child(view)
-	view.set_inventory(tab)
-	var slot = view._gem_slots[CurrencyTabView.gem_key(Gem.Kind.RUBY, 2)]
-	_check(slot.count == 1, "gem slot counts it")
-	_check(view._gem_slots.size() == Gem.Kind.size() * Gem.GRADE_COUNT, "a slot per kind and grade")
-	# Old saves' bench item is moved into a tab.
-	var saved := stash.to_dict()
-	saved["bench"] = {"item": ItemSerializer.to_dict(Gem.make(Gem.Kind.ONYX, 1))}
-	var loaded := Stash.from_dict(saved)
-	var found := false
-	for t in loaded.tabs:
-		for e in t.get_entries():
-			if e.content is Gem and e.content.kind == Gem.Kind.ONYX:
-				found = true
-	_check(found, "bench item survives load")
 
 	# Base unlocks.
 	_check(BaseUnlocks.line_level("machine_gun_line1") == 36 and BaseUnlocks.line_level("dagger_line3") == 13, "line levels")

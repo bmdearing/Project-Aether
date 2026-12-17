@@ -293,7 +293,7 @@ func compute_stat_bonuses() -> Dictionary:
 
 ## Patch v3.2 "Revision - Resistance System": fire_resistance_pct/
 ## cold_resistance_pct/lightning_resistance_pct/esoteric_resistance_pct
-## (ItemRoller.AFFIX_POOL) sum straight into a percent per type - keys
+## sum straight into a percent per type - keys
 ## match StatSheet.resistance_key_for()'s own "fire"/"cold"/"lightning"/
 ## "esoteric" strings.
 ## Patch v4.0 added a second, "_pct"-less naming for the same 4 resistance

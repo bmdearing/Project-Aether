@@ -8,9 +8,8 @@ class_name PlayerRangedAttack
 ## PlayerMeleeAttack itself uses - it doesn't gate or delay the shot.
 ##
 ## Implementation Brief v4.2 adds magazines/reloading/fire modes/spread on
-## top of that. Rules: the MAGAZINE gates firing (never the reserve - a
-## loaded magazine fires until empty); reloading is what pulls from
-## AmmoInventory. Arrows (Constants.AmmoType.ARROW) are infinite and bows
+## top of that. Rules: the MAGAZINE gates firing; reserves are unlimited, so
+## a reload always fills it. Arrows (Constants.AmmoType.ARROW) are infinite and bows
 ## have no magazine. The loaded count lives on the Weapon itself
 ## (Weapon.current_magazine), so swapping weapon sets neither refills nor
 ## loses it, and swapping never auto-reloads - it only cancels a reload in
@@ -20,6 +19,8 @@ class_name PlayerRangedAttack
 var PROJECTILE_SCENE: PackedScene = load("res://entities/projectile/Projectile.tscn")
 
 ## Cosmetic fire reaction on the viewmodel; bows get a slower release.
+## Reserve shown on the HUD: ammo is unlimited.
+const RESERVE := 9999
 const FIRE_WINDUP := 0.06
 const FIRE_STRIKE := 0.06
 const FIRE_RECOVERY := 0.16
@@ -233,10 +234,7 @@ func try_attack(aimed: bool = false, forced: Weapon = null) -> void:
 		else:
 			return
 	if _uses_magazine(weapon) and weapon.get_current_magazine() <= 0:
-		if AmmoInventory.get_reserve(weapon.ammo_type) > 0:
-			_start_reload(_reload_gun() if _reload_gun() else weapon)
-		else:
-			_dry_click()
+		_start_reload(_reload_gun() if _reload_gun() else weapon)
 		return
 	if weapon.fire_mode != Constants.FireMode.FULL_AUTO:
 		_fire_one(weapon, aimed)  # FULL_AUTO fires from try_attack_held() instead
@@ -302,13 +300,11 @@ func _fire_one(weapon: Weapon, aimed: bool) -> void:
 	if _uses_magazine(weapon) and weapon.get_current_magazine() <= 0 and _guns_empty():
 		_dump_remaining = 0
 		_start_reload(weapon)
-	EventBus.ammo_changed.emit(weapon.ammo_type, AmmoInventory.get_reserve(weapon.ammo_type))
+	EventBus.ammo_changed.emit(weapon.ammo_type, RESERVE)
 	_player.attack_hand = Player.Hand.MAIN
 
 func _start_reload(weapon: Weapon) -> void:
 	if not _uses_magazine(weapon) or _is_reloading:
-		return
-	if AmmoInventory.get_reserve(weapon.ammo_type) <= 0:
 		return
 	_is_reloading = true
 	_reload_weapon = weapon
@@ -339,29 +335,25 @@ func reload_duration(weapon: Weapon) -> float:
 func _finish_reload(weapon: Weapon) -> void:
 	var needed := weapon.magazine_size - weapon.get_current_magazine()
 	if weapon.reload_per_shell:
-		# One shell per tick of cycle_time until full or the reserve runs out.
-		if needed > 0 and AmmoInventory.consume(weapon.ammo_type, 1):
+		# One shell per tick of cycle_time until full.
+		if needed > 0:
 			weapon.current_magazine = weapon.get_current_magazine() + 1
 			needed -= 1
 			AudioManager.play_at(SoundLib.library.shotgun_shell_insert, _player.global_position)
-		if needed <= 0 or AmmoInventory.get_reserve(weapon.ammo_type) <= 0:
+		if needed <= 0:
 			_end_reload(weapon)
 			AudioManager.play_at(SoundLib.library.shotgun_reload_finish, _player.global_position)
 		else:
 			_reload_timer = reload_duration(weapon)
-		EventBus.ammo_changed.emit(weapon.ammo_type, AmmoInventory.get_reserve(weapon.ammo_type))
+		EventBus.ammo_changed.emit(weapon.ammo_type, RESERVE)
 		return
-	var to_load := mini(needed, AmmoInventory.get_reserve(weapon.ammo_type))
-	AmmoInventory.consume(weapon.ammo_type, to_load)
-	weapon.current_magazine = weapon.get_current_magazine() + to_load
+	weapon.current_magazine = weapon.get_current_magazine() + needed
 	# Dual guns: one reload refills both.
 	for other in get_guns():
 		if other != weapon and _uses_magazine(other) and not other.reload_per_shell:
-			var more := mini(other.magazine_size - other.get_current_magazine(), AmmoInventory.get_reserve(other.ammo_type))
-			AmmoInventory.consume(other.ammo_type, more)
-			other.current_magazine = other.get_current_magazine() + more
+			other.current_magazine = other.magazine_size
 	_end_reload(weapon)
-	EventBus.ammo_changed.emit(weapon.ammo_type, AmmoInventory.get_reserve(weapon.ammo_type))
+	EventBus.ammo_changed.emit(weapon.ammo_type, RESERVE)
 
 func _end_reload(weapon: Weapon) -> void:
 	_is_reloading = false

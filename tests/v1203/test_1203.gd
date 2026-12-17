@@ -3,7 +3,7 @@ extends Node
 ## the corruption overhaul and Strongboxes.
 ## Run: Godot --headless --path . res://tests/v1203/test_1203.tscn --quit-after 3000
 
-const TEST_COUNT := 8
+const TEST_COUNT := 6
 var _checks := 0
 var _failures := 0
 var _finished := 0
@@ -19,8 +19,6 @@ func _check(ok: bool, what: String) -> void:
 
 func _run() -> void:
 	GameState.game_started = false
-	_gems()
-	_tierless()
 	_flat_damage()
 	_corruption()
 	await _strongbox()
@@ -30,52 +28,6 @@ func _run() -> void:
 	_check(_finished == TEST_COUNT, "every test ran to the end (%d/%d)" % [_finished, TEST_COUNT])
 	print("TEST_1203 %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
-
-func _gems() -> void:
-	var ruby := Gem.make(Gem.Kind.RUBY, 3)
-	_check(ruby.display_name == "Ruby", "middle grade keeps the plain name (%s)" % ruby.display_name)
-	_check(Gem.make(Gem.Kind.RUBY, 1).display_name == "Cracked Ruby", "grade 1 is Cracked")
-	var ring := ItemRoller.roll(40, 1.0, func(b: Item) -> bool: return b.equip_slot == Constants.EquipmentSlot.RING)
-	var helm := ItemRoller.roll(40, 1.0, func(b: Item) -> bool: return b.equip_slot == Constants.EquipmentSlot.HELMET)
-	_check(ring != null and helm != null, "rolled a ring and a helmet")
-	if ring and helm:
-		_check(ruby.affixes_for(helm)[0].stat_key == "increased_fire_damage", "ruby in gear: increased Fire damage (%s)" % ruby.affixes_for(helm)[0].stat_key)
-		_check(ruby.affixes_for(ring)[0].stat_key == "added_fire_damage" and ruby.affixes_for(ring)[0].value_high > 0.0, "ruby in jewellery: flat Fire to attacks")
-		helm.sockets = 1
-		helm.socketed.append(Gem.make(Gem.Kind.EMERALD, 5))
-		_check(helm.get_effective_affixes().any(func(a: ItemAffix): return a.stat_key == "crit_chance_increased"), "emerald in a helmet gives crit chance")
-	var round_trip := ItemSerializer.from_dict(ItemSerializer.to_dict(ruby))
-	_check(round_trip is Gem and (round_trip as Gem).kind == Gem.Kind.RUBY and (round_trip as Gem).grade == 3, "gem saves and loads")
-	for k in Gem.Kind.size():
-		_check(Gem.make(k, 5).bonus(true).description != "" and Gem.make(k, 5).bonus(false).description != "", "gem %d has both bonuses" % k)
-	_finished += 1
-
-func _tierless() -> void:
-	var bad := 0
-	var rolled := 0
-	for i in 60:
-		var item := ItemRoller.roll(70, 1.0, func(b: Item) -> bool: return b.equip_slot == Constants.EquipmentSlot.BODY_ARMOUR, Constants.ItemRarity.RARE)
-		if item == null:
-			continue
-		for a in item.affixes:
-			if a.is_implicit or a.tier <= 0:
-				continue
-			rolled += 1
-			if a.description.contains("(Tier") or a.value < a.value_min - 0.6 or a.value > a.value_max + 0.6:
-				bad += 1
-				print("  bad: ", a.description, " ", a.value, " [", a.value_min, "-", a.value_max, "]")
-	_check(rolled > 50 and bad == 0, "tierless rolls sit in their item-level range, no tier text (%d rolled, %d bad)" % [rolled, bad])
-	# Low item level caps lower than high item level.
-	var low := ModRange.bands(_res_affix(), -1)
-	_check(not low.is_empty(), "resistance has bands")
-	_finished += 1
-
-func _res_affix() -> ItemAffix:
-	var a := ItemAffix.new()
-	a.stat_key = "fire_resistance"
-	a.tier = 3
-	a.value = 30.0
-	return a
 
 func _flat_damage() -> void:
 	var lightning_low := FlatDamage.range_at(Constants.DamageType.LIGHTNING, 1, false)
@@ -100,15 +52,12 @@ func _corruption() -> void:
 		var item := ItemRoller.roll(70, 1.0, func(b: Item) -> bool: return b.equip_slot == Constants.EquipmentSlot.BODY_ARMOUR, Constants.ItemRarity.RARE)
 		if item == null:
 			continue
-		var explicits := item.affixes.filter(func(a: ItemAffix): return not a.is_implicit).size()
 		var outcome := CorruptionSystem.corrupt(item, 70)
 		counts[outcome.tier] = int(counts.get(outcome.tier, 0)) + 1
-		if outcome.tier == CorruptionSystem.OutcomeTier.OVERFLOW:
-			_check(item.affixes.filter(func(a: ItemAffix): return not a.is_implicit).size() == explicits + 1, "overflow adds one modifier")
 		if outcome.tier == CorruptionSystem.OutcomeTier.RESOCKET:
 			_check(item.sockets >= 1 and item.sockets <= 4, "resocket within 1-4 on body armour (%d)" % item.sockets)
 	print("  corruption tiers: ", counts)
-	_check(counts.size() == 4, "all four corruption results happen")
+	_check(counts.size() == 2, "both corruption results happen")
 	_finished += 1
 
 func _strongbox() -> void:

@@ -39,7 +39,7 @@ static func build(player_name: String = "Endgame Test") -> void:
 			GameState.add_to_inventory(slate)
 	for id in Pinnacle.FRAGMENT_IDS:
 		GameState.add_to_inventory(id)
-	var figment_tab := GameState.stash.get_tab(GridInventory.Accepts.FIGMENT)
+	var figment_tab := GameState.stash.get_tab(SlotInventory.Accepts.FIGMENT)
 	for tier in FIGMENT_TIERS:
 		var figment := FigmentRoller.roll(tier)
 		if figment_tab == null or figment_tab.add(figment) != 0:
@@ -88,7 +88,7 @@ static func _learn_spells() -> void:
 	GameState.ability_loadout_paths = paths
 
 static func _stock_currency() -> void:
-	var tab := GameState.stash.get_tab(GridInventory.Accepts.CURRENCY)
+	var tab := GameState.stash.get_tab(SlotInventory.Accepts.CURRENCY)
 	var stock := {Ability.AETHER_CURRENCY: AETHER}
 	for id in Constants.CRAFTING_CONSUMABLE_IDS:
 		stock[StringName(id)] = ORBS_EACH
@@ -96,6 +96,3 @@ static func _stock_currency() -> void:
 		var left: int = tab.add(id, stock[id]) if tab else stock[id]
 		if left > 0:
 			GameState.add_to_inventory(id, left)
-	for pool in Residue.REGULAR:
-		Residue.add(pool, Constants.RESIDUE_POOL_CAP)
-	Residue.add(Residue.BOSS, Constants.RESIDUE_BOSS_POOL_CAP)

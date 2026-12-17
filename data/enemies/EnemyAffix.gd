@@ -16,11 +16,8 @@ enum AffixCategory { PACK, CHAMPION, ASCENDANT }
 @export var category: AffixCategory = AffixCategory.PACK
 @export var description: String = ""
 
-## Drop modifiers - % increased Item Rarity/Quantity on this enemy's own
-## drops (doc: "Item Rarity on the enemy affects the quality of converted
-## drops... Item Quantity... affects the count").
+## % increased Item Rarity on this enemy's own drops.
 @export var item_rarity_bonus: float = 0.0
-@export var item_quantity_bonus: float = 0.0
 
 ## Drop conversion - "all-or-nothing" per the doc, flagged on the affix
 ## data itself rather than a separate system.

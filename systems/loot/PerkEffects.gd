@@ -234,7 +234,7 @@ func _on_enemy_died(node: Node) -> void:
 		var weapon := _player.get_active_weapon()
 		if weapon and weapon.is_ranged and weapon.magazine_size > 0:
 			weapon.current_magazine = weapon.magazine_size
-			EventBus.ammo_changed.emit(weapon.ammo_type, AmmoInventory.get_reserve(weapon.ammo_type))
+			EventBus.ammo_changed.emit(weapon.ammo_type, PlayerRangedAttack.RESERVE)
 	if has(&"elite_battle_cry") and enemy.rarity_component and enemy.rarity_component.rarity != Constants.EnemyRarity.NORMAL:
 		for other in _enemies_near(enemy.global_position, value(&"elite_battle_cry")):
 			if other != enemy and other.is_rank_and_file() and other.status_effects:

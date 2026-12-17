@@ -150,9 +150,6 @@ func _average(w: WraithMinion) -> float:
 	return total / 200.0
 
 func _test_modifiers() -> void:
-	var keys := ItemRoller.AFFIX_POOL.map(func(e): return e["stat_key"])
-	_check(keys.has("minion_damage") and keys.has("minion_attack_speed") and keys.has("minion_duration"), "gear can roll Minion modifiers")
-	_check(JewelModifierPool.STAT_KEYS.has("minion_damage"), "Jewels can roll Minion damage")
-	_check(Constants.CRAFT_FAMILIES.has(&"minion"), "there's a Minion crafting family")
+	_check(StatText.TEMPLATES.has("minion_damage") and StatText.TEMPLATES.has("minion_attack_speed") and StatText.TEMPLATES.has("minion_duration"), "Minion stats have card text")
 	_check(SlateAffixPool.get_pool_for_tag("spell").any(func(a): return a.stat_key == "minion_damage"), "Spell Slates can roll Minion damage")
 	_check(_ability("wraith").has_tag(Ability.TAG_MINION) and "Minion" in _ability("wraith").get_tag_names(), "Wraith is a Minion spell")

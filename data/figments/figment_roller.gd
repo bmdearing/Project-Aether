@@ -8,7 +8,7 @@ class_name FigmentRoller
 
 const MAX_TIER := FigmentMods.MAX_TIER
 ## Legacy stat keys from Figments rolled before the mod pools.
-const LEGACY_KEYS := ["enemy_damage_multiplier", "enemy_health_multiplier", "loot_quantity_multiplier", "loot_rarity_multiplier"]
+const LEGACY_KEYS := ["enemy_damage_multiplier", "enemy_health_multiplier", "loot_rarity_multiplier"]
 
 static func roll(tier: int) -> FigmentItem:
 	var figment := FigmentItem.new()

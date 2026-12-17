@@ -2,7 +2,7 @@ extends Node
 ## Lenses and the Fate Board placement rules: rolling, saving, the tag
 ## connection rule (and saved boards keeping their Slates), distance cost,
 ## and each radius modifier - bridge, free placement, cheap, amplify - plus
-## the Lens's own jewel modifiers; socketing in the inventory.
+## the Lens's own modifiers; socketing in the inventory.
 ## Run: Godot --headless --path . res://tests/lens/test_lens.tscn
 ## Exits 0 when every check passes. Never writes the save file.
 
@@ -73,7 +73,7 @@ func _test_roll() -> void:
 		var lens := LensRoller.roll(60, 3.0)
 		radii[lens.radius] = true
 		mods[lens.radius_mod] = true
-		_check(lens.affixes.size() <= 2 and lens.radius_text() != "", "a Lens has a radius modifier and at most 2 jewel modifiers")
+		_check(lens.affixes.size() <= 2 and lens.radius_text() != "", "a Lens has a radius modifier and at most 2 other modifiers")
 		if lens.affixes.size() > 2 or lens.radius_text() == "":
 			break
 	_check(radii.has(2) and radii.has(3) and radii.has(4), "Lenses roll Small, Medium and Large radii")
@@ -221,8 +221,8 @@ func _test_inventory() -> void:
 	GameState.add_to_inventory(slate)
 	GameState.add_to_inventory(lens)
 	var entries := GameState.inventory.get_entries()
-	var lens_entry: GridInventory.Entry = entries.filter(func(e): return e.content == lens)[0]
-	var slate_entry: GridInventory.Entry = entries.filter(func(e): return e.content == slate)[0]
+	var lens_entry: SlotInventory.Entry = entries.filter(func(e): return e.content == lens)[0]
+	var slate_entry: SlotInventory.Entry = entries.filter(func(e): return e.content == slate)[0]
 	screen._on_entry_right_clicked(screen.inventory_grid, lens_entry)
 	screen._on_entry_clicked(screen.inventory_grid, slate_entry)
 	_check(slate.lenses == [lens] and not GameState.inventory.has_content(lens), "a Lens sockets into a Slate")
@@ -230,10 +230,10 @@ func _test_inventory() -> void:
 	gear.equip_slot = Constants.EquipmentSlot.RING
 	gear.sockets = 1
 	gear.max_sockets = 1
-	screen._held_jewel = LensRoller.roll(10)
-	screen._socket_into(gear)
-	_check(gear.socketed.is_empty(), "Lenses don't go into gear")
-	screen._release_jewel()
+	screen._held = LensRoller.roll(10)
+	screen._use_held_on(gear)
+	_check(gear.sockets == 1 and screen._held != null, "Lenses don't go into gear")
+	screen._release_held()
 	screen._take_lenses_out(slate)
 	_check(slate.lenses.is_empty() and GameState.inventory.has_content(lens), "Lenses come back out freely")
 	GameState.remove_from_inventory(slate)

@@ -52,12 +52,11 @@ func _test_odds() -> void:
 	_check(is_equal_approx(total, expected), "per-drop odds of every world unique add up to the Unique + Mythic rarity chance")
 	var mantle := UniqueCatalog.get_def("hollowed_kings_mantle")
 	_check(UniqueOdds.per_gear_drop(mantle, 3.0) > UniqueOdds.per_gear_drop(mantle, 1.0), "Item Rarity raises a unique's odds")
-	_check(UniqueOdds.per_kill(mantle, Constants.EnemyRank.NORMAL, 2.0, 1.0) > UniqueOdds.per_kill(mantle, Constants.EnemyRank.NORMAL, 1.0, 1.0), "Item Quantity raises the per-kill odds")
-	_check(UniqueOdds.per_kill(mantle, Constants.EnemyRank.BOSS, 1.0, 1.0) > UniqueOdds.per_kill(mantle, Constants.EnemyRank.NORMAL, 1.0, 1.0), "bosses are likelier to drop it than normal monsters")
+	_check(UniqueOdds.per_kill(mantle, Constants.EnemyRank.BOSS, 1.0) > UniqueOdds.per_kill(mantle, Constants.EnemyRank.NORMAL, 1.0), "bosses are likelier to drop it than normal monsters")
 	for def in _world_defs():
 		_check(UniqueOdds.per_pinnacle_reward(def, "lord_of_the_elements") == 0.0, "world uniques have no separate Pinnacle reward chance (%s)" % def["id"])
 	var debt := UniqueCatalog.get_def("debt_of_tharsis")
-	_check(UniqueOdds.per_gear_drop(debt, 1.0) == 0.0 and UniqueOdds.source_text(debt).begins_with("Shard of Tharsis"), "corrupted-only uniques never drop and name their source")
+	_check(UniqueOdds.per_gear_drop(debt, 1.0) == 0.0 and UniqueOdds.source_text(debt).begins_with("Nothing"), "corrupted-only uniques never drop and name their source")
 	_check(UniqueOdds.source_text(mantle) == "World Drop", "ordinary uniques are World Drops")
 	var exclusive := {"id": "x", "name": "X", "rarity": Constants.ItemRarity.UNIQUE, "base_type": "ring", "weight": 100.0, "boss": "lord_of_the_elements", "boss_chance": 0.02, "mods": []}
 	_check(UniqueOdds.source_text(exclusive) == "Pinnacle: Lord of the Elements" and UniqueOdds.per_gear_drop(exclusive, 1.0) == 0.0, "boss-only uniques name the boss and aren't world drops")
@@ -94,17 +93,17 @@ func _test_wiki_panel() -> void:
 	await _frames(1)
 	_check(wiki.listed_ids().size() == UniqueCatalog.DEFS.size() + UniqueCatalog.SLATE_DEFS.size() + UniqueWiki.unique_lenses().size(), "the wiki lists every Unique, Mythic, Unique Slate and Unique Lens")
 	_check(UniqueCatalog.get_def(wiki.listed_ids()[0])["rarity"] == Constants.ItemRarity.MYTHIC, "Mythics come first")
-	wiki.set_magic_find(0.0)
+	wiki.set_slider_rarity(0.0)
 	var before := _gear_odds_text(wiki, "hollowed_kings_mantle")
-	wiki.set_magic_find(100.0)
+	wiki.set_slider_rarity(100.0)
 	var mults := wiki.multipliers()
-	_check(is_equal_approx(mults["rarity"], 2.0) and is_equal_approx(mults["quantity"], 1.0), "the slider adds Item Rarity; Quantity stays x1 outside Figments")
+	_check(is_equal_approx(mults["rarity"], 2.0), "the slider adds Item Rarity")
 	_check(_gear_odds_text(wiki, "hollowed_kings_mantle") != before, "the odds update with the Item Rarity slider")
 	var shown := UniqueOdds.format_chance(UniqueOdds.per_gear_drop(UniqueCatalog.get_def("hollowed_kings_mantle"), 2.0))
 	_check(_gear_odds_text(wiki, "hollowed_kings_mantle").contains(shown), "the shown odds are UniqueOdds' numbers")
 	var labels := wiki.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
 	_check(labels.any(func(t): return t.contains("In your Unique tab")), "collected uniques are marked")
-	_check(labels.has("World Drop") and labels.any(func(t): return t.begins_with("Shard of Tharsis")), "sources are shown")
+	_check(labels.has("World Drop") and labels.any(func(t): return t.begins_with("Nothing")), "sources are shown")
 	wiki.filter = UniqueWiki.Filter.MYTHIC
 	wiki._rebuild_list()
 	_check(not wiki.listed_ids().is_empty() and wiki.listed_ids().all(func(id): return UniqueCatalog.get_def(id)["rarity"] == Constants.ItemRarity.MYTHIC), "the Mythic filter shows only Mythics")
@@ -144,12 +143,12 @@ func _test_stash_screen() -> void:
 	_check(screen._unique_view.get_child_count() == UniqueCatalog.DEFS.size(), "it has a slot per Unique and Mythic")
 	var eye := _unique("the_pale_eye")
 	GameState.add_to_inventory(eye)
-	var entry: GridInventory.Entry = GameState.inventory.get_entries().filter(func(e): return e.content == eye)[0]
+	var entry: SlotInventory.Entry = GameState.inventory.get_entries().filter(func(e): return e.content == eye)[0]
 	screen._on_entry_right_clicked(screen._carried_view, entry)
 	_check(GameState.stash.uniques.get("the_pale_eye") == eye and not GameState.inventory.has_content(eye), "right-clicking a unique stores it in its slot")
 	var second := _unique("the_pale_eye")
 	GameState.add_to_inventory(second)
-	var second_entry: GridInventory.Entry = GameState.inventory.get_entries().filter(func(e): return e.content == second)[0]
+	var second_entry: SlotInventory.Entry = GameState.inventory.get_entries().filter(func(e): return e.content == second)[0]
 	screen._on_entry_right_clicked(screen._carried_view, second_entry)
 	_check(not GameState.inventory.has_content(second) and GameState.stash.tabs.any(func(t): return t.has_content(second)), "a second copy goes to a general tab")
 	GameState.remove_from_inventory(second)
@@ -165,36 +164,21 @@ func _test_modifier_pages() -> void:
 	for group in WikiCatalog.GROUPS:
 		_check(not WikiCatalog.types_in(group).is_empty(), "%s has base types" % group)
 	var names := WikiCatalog.all_types().map(func(t): return t["name"])
-	_check(names.has("Greatsword") and names.has("Ring") and names.has("Jewel") and names.has("Fire Slate"), "groups list weapons, accessories, jewels and slates")
-	_check(names.any(func(n): return String(n).contains("Grenade")) and names.any(func(n): return String(n).contains("Knife")), "throwing weapons are listed")
-	var sword: Dictionary = WikiCatalog.types_in("Melee").filter(func(t): return t["name"] == "Greatsword")[0]
-	var rows := WikiCatalog.modifier_rows(sword["base"], 80)
+	_check(names.has("Lens") and names.has("Fire Slate") and not names.has("Greatsword"), "the Modifiers page lists Lenses and Slates only")
+	_check(WikiCatalog.base_of(&"greatsword") != null, "gear bases are still known (Corruption slot icons)")
+	var lens: Dictionary = WikiCatalog.types_in("Lenses")[0]
+	var rows := WikiCatalog.modifier_rows(lens["base"], 80)
 	var total := 0.0
 	for r in rows:
 		total += r["chance"]
-	_check(is_equal_approx(total, 1.0), "Orb chances on a blank item add up to 100%% (%.3f)" % total)
-	var dmg: Array = rows.filter(func(r): return r["def"].stat_key == "local_increased_weapon_damage")
-	_check(dmg.size() == 1 and dmg[0]["tiers"].size() == 9 and dmg[0]["tiers"][0]["level"] == 83 and is_equal_approx(dmg[0]["tiers"][0]["max"], 315.0), "Weapon Damage shows its 9 tiers, Tier 1 at item level 83 up to 315%")
-	var low := WikiCatalog.modifier_rows(sword["base"], 1)
-	var low_dmg: Array = low.filter(func(r): return r["def"].stat_key == "local_increased_weapon_damage")[0]["tiers"]
-	_check(low_dmg.filter(func(t): return t["chance"] > 0.0).size() == 1, "at item level 1 only the lowest tier can roll")
-	_check(rows.all(func(r): return r["tiers"].all(func(t): return t["level"] >= 1 and t["level"] <= 83)), "every tier names the item level it needs")
-	var kinetic := low.filter(func(r): return r["def"].stat_key == "kinetic_concussive")
-	_check(not kinetic.is_empty() and kinetic[0]["chance"] > 0.0, "library mods roll below their Tier 1 level (Stagger chance at item level 1)")
-	var index := WikiCatalog.modifier_index()
-	var fire_res: Array = index.filter(func(r): return String(r["text"]).contains("Fire Resistance") and not String(r["text"]).contains("maximum"))
-	_check(fire_res.size() == 1, "one Fire Resistance modifier, not two from different patches")
+	_check(not rows.is_empty() and is_equal_approx(total, 1.0), "roll chances on a blank Lens add up to 100%% (%.3f)" % total)
 	var wiki := Wiki.new()
 	add_child(wiki)
 	await _frames(1)
 	wiki.show_page("Modifiers")
-	wiki.modifiers.show_type("Accessories", "Amulet", 80)
+	wiki.modifiers.show_type("Lenses", "Lens", 80)
 	await _frames(1)
-	_check(wiki.modifiers.rows.any(func(r): return String(r["text"]).contains("to level of all")), "the By item view lists the amulet's modifiers")
-	wiki.modifiers.by_modifier = true
-	wiki.modifiers._search.text = "Attack Speed"
-	wiki.modifiers.refresh()
-	_check(not wiki.modifiers.rows.is_empty() and wiki.modifiers.rows.all(func(r): return String(r["text"]).contains("Attack Speed")), "By modifier search filters")
+	_check(not wiki.modifiers.rows.is_empty(), "the By item view lists the Lens's modifiers")
 	wiki.queue_free()
 	await _frames(1)
 	_finished += 1
@@ -207,8 +191,7 @@ func _test_corruption_page() -> void:
 			total += o["chance"]
 			_check(o["text"] != "", "%s is described" % o["name"])
 	_check(is_equal_approx(total, 1.0), "outcome chances add up to 100%")
-	var honed: Dictionary = tiers[2]["outcomes"].filter(func(o): return o["name"] == "Honed")[0]
-	_check(honed["slots"][0] and not honed["slots"].slice(1).any(func(s): return s), "Honed only lights the weapon slot")
+	_check(tiers.size() == 2, "the Stone has two results, No Change and Resocket (%d)" % tiers.size())
 	var page := CorruptionWiki.new()
 	add_child(page)
 	await _frames(1)

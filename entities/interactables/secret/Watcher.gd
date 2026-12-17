@@ -13,11 +13,11 @@ enum Stage { OFFERING, BARGAINED, CHALLENGED, DEFEATED }
 ## Placeholder numbers. quantity/rarity add to the Figment's Item
 ## Quantity/Rarity (0.4 = +40%); damage/life scale monsters (0.25 = 25% more).
 const DEALS := {
-	"avarice": {"boon": "+40% Item Quantity", "price": "Monsters deal 25% more damage", "quantity": 0.4, "damage": 0.25},
+	"avarice": {"boon": "+40% Item Rarity", "price": "Monsters deal 25% more damage", "rarity": 0.4, "damage": 0.25},
 	"fortune": {"boon": "+60% Item Rarity", "price": "Monsters have 35% more Life", "rarity": 0.6, "life": 0.35},
-	"tithe": {"boon": "4 Currency, now", "price": "-25% Item Quantity", "currency": 4, "quantity": -0.25},
+	"tithe": {"boon": "4 Currency, now", "price": "-25% Item Rarity", "currency": 4, "rarity": -0.25},
 	"hoard": {"boon": "A hoard, now", "price": "Monsters deal 30% more damage and have 20% more Life", "hoard": true, "damage": 0.3, "life": 0.2},
-	"mercy": {"boon": "Monsters deal 20% less damage", "price": "-30% Item Quantity and Item Rarity", "damage": -0.2, "quantity": -0.3, "rarity": -0.3},
+	"mercy": {"boon": "Monsters deal 20% less damage", "price": "-30% Item Rarity", "damage": -0.2, "rarity": -0.3},
 }
 const OFFER_COUNT := 3
 const NAME := "The Watcher"
@@ -195,7 +195,6 @@ func accept(deal_id: String) -> void:
 	var deal: Dictionary = DEALS[deal_id]
 	var figment := GameState.active_map
 	if figment:
-		figment.loot_quantity_multiplier = maxf(figment.loot_quantity_multiplier + deal.get("quantity", 0.0), 0.0)
 		figment.loot_rarity_multiplier = maxf(figment.loot_rarity_multiplier + deal.get("rarity", 0.0), 0.0)
 		figment.enemy_damage_multiplier *= 1.0 + deal.get("damage", 0.0)
 		var life: float = deal.get("life", 0.0)

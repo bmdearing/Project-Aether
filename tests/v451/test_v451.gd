@@ -137,14 +137,6 @@ func _count_blade_crawlers() -> int:
 	return get_tree().root.find_children("*", "SparkCrawler", true, false).filter(func(c): return c.straight).size()
 
 func _test_jewels_and_butterfly() -> void:
-	var jewel := Jewel.new()
-	jewel.item_level = 85
-	var by_key := {}
-	for def in JewelModifierPool.defs_for(jewel):
-		by_key[def.stat_key] = def
-	for want in [["increased_attack_damage", 52.0], ["attack_speed", 19.5], ["crit_chance_increased", 26.0]]:
-		var def: ModifierDef = by_key.get(want[0])
-		_check(def != null and is_equal_approx(def.tiers[0].value_max, want[1]), "jewels roll %s up to %.1f%%" % [want[0], want[1]])
 	var butterfly: Dictionary = {}
 	for d in UniqueCatalog.DEFS:
 		if d["id"] == "butterfly":

@@ -11,7 +11,7 @@ const LOSS_COLOR := Color(0.95, 0.38, 0.32)
 static func equipped_for(item: Item) -> Array[Item]:
 	var result: Array[Item] = []
 	var equipment := GameState.player_equipment as EquipmentComponent
-	if item == null or equipment == null or not item.is_equipment() or item is Jewel:
+	if item == null or equipment == null or not item.is_equipment() or item is Lens:
 		return result
 	if equipment.get_all_equipped_items().has(item):
 		return result
@@ -86,7 +86,7 @@ static func totals(item: Item) -> Dictionary:
 		_add_defences(t, s.get_local_defence("armor"), s.get_local_defence("evasion"), s.get_local_defence("ward"))
 		t["_block"] = ["%s%% Block Chance", s.get_local_block_chance() * 100.0]
 	for affix in item.get_effective_affixes():
-		var template := CraftingResolver._template_for(affix)
+		var template := ModRoller.template_for(affix)
 		if not template.contains("%"):
 			continue
 		var key := affix.key()
@@ -107,7 +107,7 @@ static func average_hit(w: Weapon) -> float:
 	for affix in w.affixes:
 		if affix.stat_key == "gain_as_damage" and affix.damage_type != -1:
 			total += (range.x + range.y) * 0.5 * affix.value / 100.0
-	return total * w.get_local_multiplier("local_increased_weapon_damage") * w.get_jewel_attack_multiplier()
+	return total * w.get_local_multiplier("local_increased_weapon_damage")
 
 ## Fills a template with the size of the change, signed: "+12 to Strength",
 ## "-4% increased Attack Speed".

@@ -141,7 +141,6 @@ func _build() -> void:
 	_currency_view.slot_clicked.connect(_withdraw_currency)
 	_currency_view.currency_dropped.connect(_on_currency_dropped)
 	_currency_view.slot_used.connect(_on_currency_right_clicked)
-	_currency_view.gem_clicked.connect(_withdraw_gems)
 	_currency_view.held = func(id: StringName) -> bool: return id == _held
 	page.add_child(_currency_view)
 	_unique_view = UniqueTabView.new()
@@ -180,7 +179,6 @@ func _make_view() -> InventoryGridView:
 	view.changed.connect(func(): _status.text = "")
 	view.entry_right_clicked.connect(_on_entry_right_clicked)
 	view.entry_clicked.connect(_on_entry_clicked)
-	view.craft_preview = _held_preview
 	return view
 
 func _label(text: String, size: int) -> Label:
@@ -206,7 +204,7 @@ func _refresh() -> void:
 		b.right_clicked.connect(_open_affinity_menu)
 		_tab_bar.add_child(b)
 	var uniques_open := is_unique_tab_open()
-	var currency_open := not uniques_open and tabs[_active_tab].accepts == GridInventory.Accepts.CURRENCY
+	var currency_open := not uniques_open and tabs[_active_tab].accepts == SlotInventory.Accepts.CURRENCY
 	_stash_view.visible = not uniques_open and not currency_open
 	_unique_view.visible = uniques_open
 	_currency_view.visible = currency_open
@@ -237,7 +235,7 @@ func matches(content, query: String) -> bool:
 ## and counts the hits on each tab.
 func _apply_search() -> void:
 	var query := _query()
-	var miss := func(entry: GridInventory.Entry) -> bool: return not matches(entry.content, query)
+	var miss := func(entry: SlotInventory.Entry) -> bool: return not matches(entry.content, query)
 	for view in [_carried_view, _stash_view]:
 		view.dimmed = miss if query != "" else Callable()
 		view.refresh()
@@ -278,11 +276,11 @@ func _tab_name(index: int) -> String:
 	var base := "Uniques"
 	if index < stash.tabs.size():
 		match stash.tabs[index].accepts:
-			GridInventory.Accepts.CURRENCY:
+			SlotInventory.Accepts.CURRENCY:
 				base = "Currency"
-			GridInventory.Accepts.SLATE:
+			SlotInventory.Accepts.SLATE:
 				base = "Slates"
-			GridInventory.Accepts.FIGMENT:
+			SlotInventory.Accepts.FIGMENT:
 				base = "Figments"
 			_:
 				base = "Tab %d" % (index + 1)
@@ -330,7 +328,7 @@ func _on_affinity_chosen(id: int) -> void:
 
 ## ---- Moving things ---------------------------------------------------------
 
-func _on_entry_right_clicked(view: InventoryGridView, entry: GridInventory.Entry) -> void:
+func _on_entry_right_clicked(view: InventoryGridView, entry: SlotInventory.Entry) -> void:
 	if _held != &"":
 		_drop_held()
 		return
@@ -371,7 +369,7 @@ func dump_by_affinity() -> int:
 
 ## Sends a carried entry into the stash: its category's tab first, then the
 ## open tab, then the first tab that takes it. Returns false if none had room.
-func deposit(entry: GridInventory.Entry) -> bool:
+func deposit(entry: SlotInventory.Entry) -> bool:
 	var stash := GameState.stash
 	var content = entry.content
 	for category in Stash.categories_of(content):
@@ -396,7 +394,7 @@ func deposit(entry: GridInventory.Entry) -> bool:
 
 ## Moves an entry into the first free space of another grid. Currency
 ## stacks move as much as fits.
-static func send(from: GridInventory, entry: GridInventory.Entry, to: GridInventory) -> bool:
+static func send(from: SlotInventory, entry: SlotInventory.Entry, to: SlotInventory) -> bool:
 	var leftover := to.add(entry.content, entry.count)
 	if leftover == entry.count:
 		return false
@@ -407,9 +405,9 @@ static func send(from: GridInventory, entry: GridInventory.Entry, to: GridInvent
 
 ## A currency stack dragged onto the Currency tab.
 func _on_currency_dropped(data: Dictionary) -> void:
-	var entry: GridInventory.Entry = data["grid_entry"]
+	var entry: SlotInventory.Entry = data["grid_entry"]
 	var source: InventoryGridView = data["view"]
-	var tab := GameState.stash.get_tab(GridInventory.Accepts.CURRENCY)
+	var tab := GameState.stash.get_tab(SlotInventory.Accepts.CURRENCY)
 	if tab == null or not send(source.inventory, entry, tab):
 		_status.text = "No room for that."
 	_refresh()
@@ -419,7 +417,7 @@ func _withdraw_currency(id: StringName, take_all: bool) -> void:
 	if _held != &"":
 		_drop_held()
 		return
-	var tab := GameState.stash.get_tab(GridInventory.Accepts.CURRENCY)
+	var tab := GameState.stash.get_tab(SlotInventory.Accepts.CURRENCY)
 	var held := tab.count_of(id)
 	if held <= 0:
 		return
@@ -430,30 +428,6 @@ func _withdraw_currency(id: StringName, take_all: bool) -> void:
 		_status.text = ""
 	else:
 		_status.text = "No room for that."
-	_refresh()
-
-## Takes one stored gem of a kind and grade (take_all: as many as fit).
-func _withdraw_gems(kind: int, grade: int, take_all: bool) -> void:
-	if _held != &"":
-		_drop_held()
-		return
-	var tab := _currency_tab()
-	var moved := 0
-	for entry in tab.get_entries():
-		if not entry.content is Gem:
-			continue
-		var gem: Gem = entry.content
-		if gem.kind != kind or gem.grade != grade:
-			continue
-		if not send(tab, entry, GameState.inventory):
-			break
-		moved += 1
-		if not take_all:
-			break
-	if moved == 0 and tab.get_entries().any(func(e: GridInventory.Entry) -> bool: return e.content is Gem and e.content.kind == kind and e.content.grade == grade):
-		_status.text = "No room for that."
-	else:
-		_status.text = ""
 	_refresh()
 
 ## ---- Currency on the cursor ------------------------------------------------
@@ -478,12 +452,12 @@ func _drop_held() -> void:
 	_status.text = ""
 	_refresh_views()
 
-func _on_entry_clicked(_view: InventoryGridView, entry: GridInventory.Entry) -> void:
+func _on_entry_clicked(_view: InventoryGridView, entry: SlotInventory.Entry) -> void:
 	if _held != &"" and not entry.is_currency():
 		_use_held_on(entry.content)
 
-func _currency_tab() -> GridInventory:
-	return GameState.stash.get_tab(GridInventory.Accepts.CURRENCY)
+func _currency_tab() -> SlotInventory:
+	return GameState.stash.get_tab(SlotInventory.Accepts.CURRENCY)
 
 ## Uses the held currency on target, paid from the Currency tab. It stays
 ## held while Shift is down and some is left.
@@ -505,9 +479,6 @@ func _use_held_on(target: Resource) -> void:
 		_held = &""
 	_text_cache.erase(target.get_instance_id())
 	_refresh()
-
-func _held_preview(_target: Resource) -> CraftPreview:
-	return null
 
 func _refresh_views() -> void:
 	_carried_view.refresh()

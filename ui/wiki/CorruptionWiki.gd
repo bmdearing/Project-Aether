@@ -1,6 +1,6 @@
 extends VBoxContainer
 class_name CorruptionWiki
-## Wiki page for the Shard of Tharsis: every outcome by severity tier, its
+## Wiki page for the Stone of Vharos: every outcome by severity tier, its
 ## chance, what it does, and a row of slot icons - lit where the outcome can
 ## change an item of that slot, dim where it lands with no effect.
 
@@ -16,7 +16,7 @@ var shown: Dictionary = {}
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	custom_minimum_size = Vector2(WIDTH, 0)
-	var intro := ModifierWiki._text("A Shard of Tharsis rolls a severity, then one outcome of it. The item is Corrupted afterwards and can't be crafted further. Icons: the slots an outcome can change.", 13, ModifierWiki.MUTED)
+	var intro := ModifierWiki._text("A Stone of Vharos rolls one outcome. The item is Corrupted afterwards and only takes Tempering. Icons: the slots an outcome can change.", 13, ModifierWiki.MUTED)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(intro)
 	var legend := HBoxContainer.new()
@@ -51,7 +51,7 @@ func _outcome_row(outcome: Dictionary) -> PanelContainer:
 	var head := HBoxContainer.new()
 	left.add_child(head)
 	head.add_child(ModifierWiki._text(outcome["label"], 16, CORRUPT_COLOR.lightened(0.35)))
-	head.add_child(ModifierWiki._text("   %s per Shard" % ModifierWiki._percent(outcome["chance"]), 13, AetherStyle.GOLD))
+	head.add_child(ModifierWiki._text("   %s per Stone" % ModifierWiki._percent(outcome["chance"]), 13, AetherStyle.GOLD))
 	var text := ModifierWiki._text(outcome["text"], 13, AetherStyle.TEXT)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(560, 0)

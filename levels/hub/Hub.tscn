@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="PackedScene" path="res://entities/player/Player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://entities/interactables/reality_engine/RealityEngine.tscn" id="2"]
@@ -15,7 +15,6 @@
 [ext_resource type="PackedScene" path="res://entities/interactables/gear_shop/GearShop.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://entities/interactables/spell_test_shop/SpellTestShop.tscn" id="14"]
 [ext_resource type="AudioStream" uid="uid://f1msa8iu1rvg" path="res://assets/music/hub/hub.mp3" id="18"]
-[ext_resource type="PackedScene" path="res://ui/debug/inventory_debug/InventoryDebugScreen.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/interactables/stash_chest/StashChest.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://ui/stash/StashScreen.tscn" id="21"]
 [ext_resource type="Script" path="res://entities/interactables/portal/HubPortalSpot.gd" id="22"]
@@ -27,7 +26,6 @@
 [ext_resource type="PackedScene" path="res://entities/interactables/lenscrafter/Lenscrafter.tscn" id="27"]
 [ext_resource type="PackedScene" path="res://entities/interactables/recombinator/Recombinator.tscn" id="28"]
 [ext_resource type="PackedScene" path="res://entities/interactables/recombinator/SlateSplitter.tscn" id="29"]
-[ext_resource type="PackedScene" path="res://entities/interactables/siphon/Siphon.tscn" id="siphon"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -76,9 +74,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0, 2.2)
 [node name="SlateSplitter" parent="." instance=ExtResource("29")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.8, 0, 0.8)
 
-[node name="Siphon" parent="." instance=ExtResource("siphon")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -12.8, 0, 0.8)
-
 [node name="StashChest" parent="." instance=ExtResource("20")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, -3.5)
 
@@ -96,8 +91,6 @@ autoplay = true
 [node name="FateBoardEditor" parent="." instance=ExtResource("5")]
 
 [node name="InventoryScreen" parent="." instance=ExtResource("6")]
-
-[node name="InventoryDebugScreen" parent="." instance=ExtResource("19")]
 
 [node name="StashScreen" parent="." instance=ExtResource("21")]
 

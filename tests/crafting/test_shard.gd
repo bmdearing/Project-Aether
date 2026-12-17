@@ -1,7 +1,6 @@
 extends Node
-## Shard of Tharsis: four equal results (nothing, bricked, an implicit or a
-## good effect, both), the last three always change the item, and a Shard
-## implicit replaces the item's implicits.
+## Stone of Vharos (id shard_of_tharsis): No Change and Resocket at about even
+## odds, and Resocket always changes a socketable item.
 ## Run: Godot --headless --path . res://tests/crafting/test_shard.tscn
 ## Exits 0 when every check passes.
 
@@ -19,39 +18,30 @@ func _check(ok: bool, what: String) -> void:
 		_failures += 1
 		print("FAIL: ", what)
 
-func _rare() -> Item:
+func _two_hander() -> Item:
 	while true:
 		var item := ItemRoller.roll(80, 1.0)
-		if item and not item is Jewel and item.rarity == Constants.ItemRarity.RARE and not item.affixes.filter(func(a: ItemAffix): return not a.is_implicit).is_empty():
+		if item is Weapon and (item as Weapon).is_two_handed and item.fixed_sockets() == 0:
 			return item
 	return null
 
 func _run() -> void:
 	seed(4242)
-	var counts := {1: 0, 2: 0, 3: 0, 4: 0}
+	var counts := {}
 	var unchanged := 0
 	for i in ROLLS:
-		var item := _rare()
-		var before := ItemSerializer.to_dict(item)
+		var item := _two_hander()
+		var before := item.sockets
 		var outcome := CorruptionSystem.corrupt(item, 80)
-		counts[outcome.tier] += 1
-		item.is_corrupted = before["is_corrupted"]
-		item.is_craftable = before["is_craftable"]
-		if outcome.tier != CorruptionSystem.OutcomeTier.NOTHING and ItemSerializer.to_dict(item) == before:
+		_check(item.is_corrupted, "the item is corrupted")
+		counts[outcome.tier] = int(counts.get(outcome.tier, 0)) + 1
+		if outcome.tier == CorruptionSystem.OutcomeTier.RESOCKET and item.sockets == before:
 			unchanged += 1
+	_check(counts.size() == 2, "only No Change and Resocket happen (%s)" % str(counts))
 	for tier in counts:
-		_check(absf(counts[tier] / float(ROLLS) - 0.25) < 0.04, "%s is about 25%% (%d of %d)" % [CorruptionSystem.TIER_NAMES[tier], counts[tier], ROLLS])
-	_check(unchanged == 0, "every result but No Change changes the item (%d didn't)" % unchanged)
-
-	var item := _rare()
-	while ImplicitPool.pool_for_type(item.get_item_type()).size() < 3:  # room for two added implicits
-		item = _rare()
-	var old := ImplicitPool.get_random_for(item)
-	item.affixes.append(old)
-	item.affixes.append(ImplicitPool.get_random_for(item))
-	CorruptionOutcome.PaleBranded.new().apply(item, 80)
-	var implicits := item.affixes.filter(func(a: ItemAffix): return a.is_implicit)
-	_check(implicits.size() == 1 and implicits[0].affix_id == "corruption_pale_branded", "a Shard implicit replaces the item's implicits")
+		_check(absf(counts[tier] / float(ROLLS) - 0.5) < 0.04, "%s is about 50%% (%d of %d)" % [CorruptionSystem.TIER_NAMES[tier], counts[tier], ROLLS])
+	_check(unchanged == 0, "Resocket always changes the socket count (%d didn't)" % unchanged)
+	_check(CurrencyText.name_of(&"shard_of_tharsis") == "Stone of Vharos", "the Shard is named the Stone of Vharos")
 
 	print("shard tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)

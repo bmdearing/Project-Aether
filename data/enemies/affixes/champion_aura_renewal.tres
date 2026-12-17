@@ -9,7 +9,6 @@ display_name = "Aura of Renewal"
 category = 1
 description = "Aura: nearby enemies regenerate 2% of their Life per second."
 item_rarity_bonus = 25
-item_quantity_bonus = 0.0
 life_regen = 2
 has_aura = true
 aura_radius = 10

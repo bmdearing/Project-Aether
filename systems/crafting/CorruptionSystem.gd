@@ -1,27 +1,22 @@
 extends RefCounted
 class_name CorruptionSystem
-## Shard of Tharsis: four equal results (TIER_WEIGHTS).
+## Stone of Vharos: No Change or Resocket, at equal odds (TIER_WEIGHTS).
 ##   No Change - nothing happens; the item is still corrupted.
-##   Shuffle   - every explicit modifier is rerolled. A Unique or Mythic
-##               loses what made it unique and becomes a Rare.
-##   Overflow  - one new explicit modifier, past the 4-modifier limit.
 ##   Resocket  - the socket count is rerolled, past the usual limit: up to 6
 ##               on two-handed weapons, 4 on everything else; jewellery keeps
 ##               its own limit.
-## A result that can't change this item (no sockets possible, an empty pool)
-## falls back to No Change. CraftingSystem.corrupt() wraps corrupt() below.
-## The older outcome classes in CorruptionOutcome stay for saves and tests.
+## Shuffle and Overflow (reroll or add explicit modifiers) were retired with
+## gear modifiers. A result that can't change this item falls back to No
+## Change. CraftingSystem.corrupt() wraps corrupt() below.
 
-enum OutcomeTier { NOTHING = 1, SHUFFLE = 2, OVERFLOW = 3, RESOCKET = 4 }
+enum OutcomeTier { NOTHING = 1, RESOCKET = 4 }
 
 const TIER_WEIGHTS := {
-	OutcomeTier.NOTHING: 25,
-	OutcomeTier.SHUFFLE: 25,
-	OutcomeTier.OVERFLOW: 25,
-	OutcomeTier.RESOCKET: 25,
+	OutcomeTier.NOTHING: 50,
+	OutcomeTier.RESOCKET: 50,
 }
-const TIER_NAMES := {1: "No Change", 2: "Shuffled", 3: "Overflowing", 4: "Resocketed"}
-const TIER_OUTCOMES := {2: "Shuffle", 3: "Overflow", 4: "Resocket"}
+const TIER_NAMES := {1: "No Change", 4: "Resocketed"}
+const TIER_OUTCOMES := {4: "Resocket"}
 
 ## Socket ceilings a Resocket can reach.
 const RESOCKET_TWO_HANDED := 6
@@ -30,8 +25,8 @@ const RESOCKET_OTHER := 4
 static func corrupt(item: Item, power_level: int = 1) -> CorruptionOutcome:
 	if item == null:
 		return CorruptionOutcome.new(false, "Nothing to corrupt.")
-	if item is Gem or item is PerkOrb:
-		return CorruptionOutcome.new(false, "Gems and Infrequent Orbs can't be corrupted.")
+	if item is PerkOrb:
+		return CorruptionOutcome.new(false, "Infrequent Orbs can't be corrupted.")
 	if item.is_corrupted:
 		return CorruptionOutcome.new(false, "Item is already corrupted")
 	if not item.is_craftable and item.rarity < Constants.ItemRarity.UNIQUE:
@@ -71,25 +66,7 @@ static func _apply_tier(tier: int, item: Item, power_level: int) -> CorruptionOu
 
 static func _instantiate(outcome_name: String) -> CorruptionOutcome:
 	match outcome_name:
-		"Shuffle": return CorruptionOutcome.Shuffle.new()
-		"Overflow": return CorruptionOutcome.Overflow.new()
 		"Resocket": return CorruptionOutcome.Resocket.new()
-		"AddImplicit": return CorruptionOutcome.AddImplicit.new()
-		"AddSocket": return CorruptionOutcome.AddSocket.new()
-		"TierUp": return CorruptionOutcome.TierUp.new()
-		"AddSpecialAffix": return CorruptionOutcome.AddSpecialAffix.new()
-		"AddExtraSocket": return CorruptionOutcome.AddExtraSocket.new()
-		"ResistanceShredAura": return CorruptionOutcome.ResistanceShredAura.new()
-		"SkillNoCooldown": return CorruptionOutcome.SkillNoCooldown.new()
-		"Hollow": return CorruptionOutcome.Hollow.new()
-		"MawTouched": return CorruptionOutcome.MawTouched.new()
-		"PaleBranded": return CorruptionOutcome.PaleBranded.new()
-		"Overcharged": return CorruptionOutcome.Overcharged.new()
-		"Honed": return CorruptionOutcome.Honed.new()
-		"Transcendent": return CorruptionOutcome.Transcendent.new()
-		"Unmade": return CorruptionOutcome.Unmade.new()
-		"ResonantEcho": return CorruptionOutcome.ResonantEcho.new()
-		"TemperedLimit": return CorruptionOutcome.TemperedLimit.new()
 	return CorruptionOutcome.new()
 
 ## The highest socket count a Resocket can give this item.
@@ -104,8 +81,6 @@ static func resocket_cap(item: Item) -> int:
 ## What each outcome does, for the Wiki.
 const DESCRIPTIONS := {
 	"NoChange": "Nothing happens; the item is still corrupted.",
-	"Shuffle": "Every explicit modifier is rerolled. A Unique or Mythic loses its unique modifiers and becomes a Rare.",
-	"Overflow": "Adds one new explicit modifier, past the 4-modifier limit.",
 	"Resocket": "Rerolls the socket count past the usual limit: up to 6 on two-handed weapons and 4 on everything else. Jewellery keeps its own limit.",
 }
 
@@ -113,12 +88,10 @@ const DESCRIPTIONS := {
 static func outcomes_in_tier(tier: int) -> Array:
 	match tier:
 		OutcomeTier.NOTHING: return ["NoChange"]
-		OutcomeTier.SHUFFLE: return ["Shuffle"]
-		OutcomeTier.OVERFLOW: return ["Overflow"]
 		OutcomeTier.RESOCKET: return ["Resocket"]
 	return []
 
-## Chance a Shard of Tharsis rolls this outcome, before outcomes that can't
+## Chance a Stone of Vharos rolls this outcome, before outcomes that can't
 ## change the item fall back to No Change.
 static func outcome_chance(outcome_name: String) -> float:
 	var total := 0.0
@@ -134,6 +107,4 @@ static func can_change(outcome_name: String, base: Item) -> bool:
 	match outcome_name:
 		"Resocket":
 			return resocket_cap(base) > 0
-		"Overflow", "Shuffle":
-			return not (base is Jewel)
 	return true

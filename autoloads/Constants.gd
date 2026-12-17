@@ -94,17 +94,11 @@ const STATUS_EFFECT_DAMAGE_TYPE := {
 	"forbidden_fire": DamageType.ENTROPIC,
 }
 
-## The physical crafting items left after Crafting Rev 3 (everything else
-## is a Siphon craft paid in residue). Stackable currency.
+## The physical crafting items: Tempering, the Stone of Vharos (id
+## shard_of_tharsis) and Extraction. Stackable currency.
 const CRAFTING_CONSUMABLE_IDS := ["tempering", "shard_of_tharsis", "extraction"]
-## Crafting currency removed by Rev 3. Old saves refund residue for each one
-## (Constants.LEGACY_CURRENCY_REFUND); see GridInventory.strip_legacy_currency().
-const LEGACY_CURRENCY_IDS := ["quickening", "grafting", "elevation", "forging", "ascendant", "recasting",
-	"severance", "absolution", "anchoring", "opening", "reckoning", "infusion_stone", "shrivening_stone"]
-static func is_legacy_currency(id: String) -> bool:
-	return LEGACY_CURRENCY_IDS.has(id) or id.begins_with("brand_") or id.begins_with("edict_")
 
-## Every reserve is unlimited (AmmoInventory); ARROW weapons also have no
+## Every reserve is unlimited; ARROW weapons also have no
 ## magazine. THROWN: throwing weapons.
 enum AmmoType { PISTOL, REVOLVER, SHOTGUN, RIFLE, AUTOMATIC, CROSSBOW_BOLT, ARROW, THROWN }
 
@@ -413,33 +407,9 @@ static func get_contrasting_text_color(bg: Color) -> Color:
 	var luminance := 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b
 	return Color(0.05, 0.05, 0.05) if luminance > 0.6 else Color(0.95, 0.95, 0.95)
 
-## ---- Orb crafting (Crafting & Inventory Rev2) ----------------------------
+## ---- Lens and Slate modifier limits -----------------------------------------
 
-## Max prefixes (x) / suffixes (y) per rarity. Unique/Mythic aren't Orb-craftable.
-const AFFIX_LIMITS_GEAR := {
-	ItemRarity.COMMON: Vector2i(0, 0),
-	ItemRarity.UNCOMMON: Vector2i(1, 1),
-	ItemRarity.RARE: Vector2i(2, 2),
-}
-## Rolling gear explicits are worth this much more now that items carry 4
-## lines, not 6. ItemRoller.gear_line_scale() lists the exceptions.
-const STAT_LINE_RESCALE := 1.4
-## Jewels top out at Uncommon: one prefix and one suffix. The only Rare jewel
-## is the rare uncraftable drop with two of each (JEWEL_GRAND_CHANCE).
-const AFFIX_LIMITS_JEWEL := {
-	ItemRarity.COMMON: Vector2i(0, 0),
-	ItemRarity.UNCOMMON: Vector2i(1, 1),
-	ItemRarity.RARE: Vector2i(2, 2),
-}
-const AFFIX_TOTAL_LIMITS_JEWEL := {
-	ItemRarity.COMMON: 0,
-	ItemRarity.UNCOMMON: 2,
-	ItemRarity.RARE: 4,
-}
-## Share of jewel drops that come as a Rare with 4 modifiers that can't be crafted.
-const JEWEL_GRAND_CHANCE := 0.01
-const JEWEL_LINE_RESCALE := 1.3
-## Lenses keep the old jewel limits (two prefixes, two suffixes).
+## Max prefixes (x) / suffixes (y) per rarity.
 const AFFIX_LIMITS_LENS := {
 	ItemRarity.COMMON: Vector2i(0, 0),
 	ItemRarity.UNCOMMON: Vector2i(1, 1),
@@ -451,32 +421,6 @@ const AFFIX_LIMITS_SLATE := {
 	ItemRarity.RARE: Vector2i(2, 2),
 }
 
-## ---- Residue & the Siphon (Crafting Rev 3, placeholders) --------------------
-const RESIDUE_PER_KILL := {"light": 1, "standard": 2, "heavy": 3, "elite": 5, "boss": 40}
-const RESIDUE_RARITY_MULT := {EnemyRarity.NORMAL: 1.0, EnemyRarity.ELITE: 2.0, EnemyRarity.CHAMPION: 4.0, EnemyRarity.ASCENDANT: 8.0}
-const RESIDUE_BOSS_PER_KILL := 10
-const RESIDUE_POOL_CAP := 8000
-const RESIDUE_BOSS_POOL_CAP := 2000
-const CRAFT_COST_GROWTH := 1.12
-const CRAFT_COST_MULT_CAP := 10.0
-const CRAFT_BASE_COST := {&"add": 40, &"recast": 60, &"bleed": 30, &"absolve": 20, &"settle": 50,
-	&"anchor": 240, &"ascend": 20, &"sockets": 80, &"retype": 120, &"restore_type": 40, &"vestige_add": 20}
-const FORESIGHT_MAX_OUTCOMES := 4
-const FORESIGHT_EXTRA_COST := 0.25
-## A craft aimed at a family (add, recast, bleed, settle with one picked) costs
-## this many times the unfocused price.
-const CRAFT_FOCUS_COST_MULT := 2.0
-## Old saves: each removed Orb, Brand, Edict or Stone refunds this to every regular pool.
-const LEGACY_CURRENCY_REFUND := 5
-## Family tag -> the pool that pays for crafts in it ("" = any regular pool).
-const CRAFT_FAMILIES := {
-	&"kinetic": &"residue_physical", &"piercing": &"residue_physical", &"explosive": &"residue_physical", &"armor": &"residue_physical",
-	&"fire": &"residue_elemental", &"cold": &"residue_elemental", &"lightning": &"residue_elemental", &"evasion": &"residue_elemental",
-	&"aetheric": &"residue_esoteric", &"entropic": &"residue_esoteric", &"pale": &"residue_esoteric", &"ward": &"residue_esoteric",
-	&"life": &"", &"mana": &"", &"speed": &"", &"attack": &"", &"spell": &"", &"critical": &"",
-	&"minion": &"", &"dot": &"", &"resistance": &"", &"resilience": &"",
-	&"attributes": &"", &"area": &"", &"ailment": &"", &"block": &"", &"skill": &"", &"loot": &"",
-}
 
 const QUALITY_CAP := 25
 ## The "Tempered Limit" corruption outcome raises one item's quality cap by this much.
@@ -488,15 +432,11 @@ const MAX_ANCHORED_MODIFIERS := 1
 const SLATE_TIER_CAP_BY_SIZE := {}
 
 ## ---- Inventory & stash (placeholder sizes) -------------------------------
-const INVENTORY_SIZE := Vector2i(14, 7)
+const INVENTORY_SIZE := Vector2i(14, 5)
 const MAX_STACK := 100
 const STASH_TAB_COUNT := 4
+## Starting size of a stash tab; every tab adds rows as it fills.
 const STASH_TAB_SIZE := Vector2i(12, 12)
-## The currency tab is shown as one slot per currency (CurrencyTabView); its
-## grid is only storage, sized for many full stacks of each.
-const STASH_CURRENCY_TAB_SIZE := Vector2i(30, 30)
-const STASH_SLATE_TAB_SIZE := Vector2i(12, 12)
-const STASH_FIGMENT_TAB_SIZE := Vector2i(12, 12)
 
 ## ---- Portals ---------------------------------------------------------------
 ## Portals per map run; -1 = unlimited.

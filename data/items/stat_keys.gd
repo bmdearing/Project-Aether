@@ -1,9 +1,8 @@
 extends RefCounted
 class_name StatKeys
 ## One name per stat. Modifiers come from several sources that named the
-## same stat differently: the general pool (ItemRoller.AFFIX_POOL), the
-## Patch v3.9 weapon library (data/affixes/weapons/, keyed by affix name),
-## the generated base implicits (tools/generate_base_types.gd) and Slates.
+## same stat differently: the retired gear pools, the generated base
+## implicits (tools/generate_base_types.gd), uniques and Slates.
 ## Every reader goes through canonical() (ItemAffix.key()), so a modifier
 ## counts no matter which naming it was rolled under.
 

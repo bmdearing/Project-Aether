@@ -141,29 +141,17 @@ const EXPLAIN := {
 	"minion_damage": "Your minions deal more damage.",
 	"minion_attack_speed": "Your minions attack faster.",
 	"minion_duration": "Your minions last longer.",
-	"item_quantity": "More drop rolls from every kill, so more of everything drops. Only Figment modifiers give it; older gear lines count as Item Rarity.",
 	"item_rarity": "Better odds that drops are Uncommon or Rare, roll higher modifier tiers and come with quality.",
-	"magic_find": "Retired. Each point counts as +2% Item Rarity.",
 	"flat_aether": "Adds to the Aether you can spend placing Slates on the Fate Board.",
 	"skill_level_all": "Raises the level of every active skill you use. Higher-level skills hit harder.",
 	"skill_level_spells": "Raises the level of every spell you use. Higher-level spells hit harder.",
 }
 
 static var _names: Dictionary = {}
-static var _templates: Dictionary = {}
 
-static func _load_templates() -> void:
-	if not _templates.is_empty():
-		return
-	for entry in ItemRoller.AFFIX_POOL:
-		var key := StatKeys.canonical(String(entry.get("stat_key", "")))
-		if key != "" and not _templates.has(key) and entry.has("desc"):
-			_templates[key] = String(entry["desc"])
-
-## The template an affix pool uses for `key`, or "".
+## The template for `key`, or "".
 static func template(key: String) -> String:
-	_load_templates()
-	return _templates.get(StatKeys.canonical(key), "")
+	return StatText.TEMPLATES.get(StatKeys.canonical(key), "")
 
 ## "Increased Attack Speed" for "attack_speed".
 static func name_of(key: String) -> String:

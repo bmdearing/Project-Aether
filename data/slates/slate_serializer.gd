@@ -40,7 +40,6 @@ static func to_dict(slate: Slate) -> Dictionary:
 		"lenses": slate.lenses.map(func(l: Lens): return ItemSerializer.to_dict(l)),
 		"is_corrupted": slate.is_corrupted,
 		"is_split": slate.is_split,
-		"craft_count": slate.craft_count,
 	}
 
 static func from_dict(d: Dictionary) -> Slate:
@@ -67,11 +66,9 @@ static func from_dict(d: Dictionary) -> Slate:
 
 	var modifiers: Array[SlateModifier] = []
 	for m in d.get("modifiers", []):
-		if m.get("stat_key", "") == "mastery":
-			continue  # Mastery was removed in v4.8 - drop it from old saves
 		var modifier := SlateModifier.new()
-		modifier.description = ItemSerializer.migrate_stat_text(m.get("description", ""))
-		modifier.stat_key = ItemSerializer.migrate_stat_key(m.get("stat_key", ""))
+		modifier.description = m.get("description", "")
+		modifier.stat_key = m.get("stat_key", "")
 		modifier.value = m.get("value", 0.0)
 		modifier.value_min = m.get("value_min", 0.0)
 		modifier.value_max = m.get("value_max", 0.0)
@@ -85,7 +82,6 @@ static func from_dict(d: Dictionary) -> Slate:
 	slate.explicits = explicits
 	slate.is_corrupted = d.get("is_corrupted", false)
 	slate.is_split = d.get("is_split", false)
-	ItemSerializer.read_craft_state(slate, d)
 	slate.sockets = int(d.get("sockets", 0))
 	var lenses: Array[Lens] = []
 	for l in d.get("lenses", []):

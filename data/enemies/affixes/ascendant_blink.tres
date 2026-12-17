@@ -9,6 +9,5 @@ display_name = "Blink Strike"
 category = 2
 description = "Teleports beside you every few seconds when you keep your distance."
 item_rarity_bonus = 50
-item_quantity_bonus = 0.0
 mechanic = &"blink"
 mechanic_value = 6

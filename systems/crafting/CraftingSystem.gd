@@ -1,9 +1,8 @@
 extends RefCounted
 class_name CraftingSystem
-## The crafting actions outside the Siphon (Crafting Rev 3): the two physical
-## crafting items (Tempering and the Shard of Tharsis, a thin wrapper around
-## CorruptionSystem.gd), the map-mod crafts the Siphon runs on Figments, and
-## Figment empowering. Siphon crafting is CraftingResolver.gd.
+## The physical crafting items: Tempering and the Stone of Vharos (a thin
+## wrapper around CorruptionSystem.gd), map-mod crafts on Figments, and
+## Figment empowering.
 
 ## Figment "affixes" are FigmentMods mods, not player stats, so empowering
 ## is its own Gold-priced action. It can't pass the highest tier a Figment
@@ -40,7 +39,7 @@ static func temper(item: Item) -> Dictionary:
 	EventBus.item_stats_changed.emit(item)
 	return {"success": true, "message": "Quality +%d%% (now %d%%)." % [item.quality - before, item.quality]}
 
-## ---- Shard of Tharsis (Corruption) --------------------------------
+## ---- Stone of Vharos (Corruption) ---------------------------------
 
 static func corrupt(item: Item, power_level: int = 1) -> Dictionary:
 	var outcome := CorruptionSystem.corrupt(item, power_level)
@@ -48,38 +47,15 @@ static func corrupt(item: Item, power_level: int = 1) -> Dictionary:
 		return {"success": false, "message": outcome.reason, "destroyed": false}
 	var message := "Corrupted: %s." % outcome.outcome_name
 	if not item.is_craftable:
-		message += " This item can no longer be crafted except with an Orb of Opening or Tempering."
+		message += " Only Tempering works on it now."
 	EventBus.item_stats_changed.emit(item)
 	return {"success": true, "message": message, "destroyed": false}
 
-## One rolled AFFIX_POOL modifier from `pool` (entries already filtered for
-## the item), skipping stat_keys in exclude_keys. Used by Shard outcomes.
-static func _random_affix_for(item: Item, pool: Array, power_level: int, exclude_keys: Array = []) -> ItemAffix:
-	var candidates: Array = pool.filter(func(entry): return not exclude_keys.has(entry["stat_key"]))
-	if candidates.is_empty():
-		return null
-	var entry: Dictionary = candidates[randi() % candidates.size()]
-	var tiers := ItemRoller.entry_tiers(entry, item.equip_slot)
-	var rolled := ItemRoller.roll_tier_range(entry["stat_key"], tiers.x, tiers.y, power_level)
-	var rolled_tier: int = rolled["tier"]
-	var value_range := Vector2(rolled["min"], rolled["max"])
-	var value := ItemRoller.roll_value(entry["stat_key"], value_range)
-	var affix := ItemAffix.new()
-	affix.stat_key = entry["stat_key"]
-	affix.value = value
-	affix.value_min = value_range.x
-	affix.value_max = value_range.y
-	affix.tier = rolled_tier
-	affix.description = "%s (Tier %d)" % [ItemRoller.describe_value(entry["desc"], entry["stat_key"], value), rolled_tier]
-	affix.is_prefix = item.affixes.size() % 2 == 0
-	return affix
+## ---- Figment map-mod crafts ---------------------------------------
 
-## ---- Siphon crafts on Figments ------------------------------------------
-
-## The Siphon on a Figment works on its map mods (FigmentMods), not gear
-## modifiers: add (+1), recast (one mod replaced), bleed (one removed),
-## absolve (all removed), settle (values rerolled). Mods never pass the
-## band's maximum count. CraftingResolver validates; this applies.
+## Works on a Figment's map mods (FigmentMods): add (+1), recast (one mod
+## replaced), bleed (one removed), absolve (all removed), settle (values
+## rerolled). Mods never pass the band's maximum count.
 static func figment_craft(figment: FigmentItem, craft_id: StringName) -> void:
 	var count := figment.affixes.size()
 	match craft_id:

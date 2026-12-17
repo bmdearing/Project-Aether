@@ -40,7 +40,6 @@ max_sockets = 6
 sockets = 0
 socketed = Array[ExtResource("3_gmrr8")]([])
 quality = 0
-sockets_rolled = false
 tolerance = 0
 tolerance_max = 0
 item_type = &""

@@ -1,13 +1,12 @@
 extends Control
 class_name InventoryGridView
-## Draws one GridInventory: the cells plus one button per entry sized to its
-## footprint. Supports drag and drop within and between views; hovering an
+## Draws one SlotInventory: the slots plus one button per entry. Supports drag and drop within and between views; hovering an
 ## item or Slate shows its ItemCard.
 
 signal changed
-signal entry_clicked(view: InventoryGridView, entry: GridInventory.Entry)
-signal entry_right_clicked(view: InventoryGridView, entry: GridInventory.Entry)
-signal entry_hovered(view: InventoryGridView, entry: GridInventory.Entry)
+signal entry_clicked(view: InventoryGridView, entry: SlotInventory.Entry)
+signal entry_right_clicked(view: InventoryGridView, entry: SlotInventory.Entry)
+signal entry_hovered(view: InventoryGridView, entry: SlotInventory.Entry)
 signal drop_failed
 ## A left click on a cell no item covers.
 signal empty_clicked(view: InventoryGridView)
@@ -16,8 +15,8 @@ const CELL_COLOR := Color(0.033, 0.031, 0.029, 0.88)
 const LINE_COLOR := Color(0.55, 0.45, 0.28, 0.28)
 const CURRENCY_COLOR := Color(0.62, 0.5, 0.22)
 
-@export var cell_size: int = 36
-var inventory: GridInventory
+@export var cell_size: int = 52
+var inventory: SlotInventory
 ## Optional (entry) -> Color: a coloured border marks an active Brand or the
 ## currency waiting to be used. Transparent = no border.
 var highlight: Callable
@@ -25,9 +24,6 @@ var highlight: Callable
 var currency_hint: Callable
 ## Optional (entry) -> bool: true fades the entry (a stash search miss).
 var dimmed: Callable
-## Optional (target) -> CraftPreview: passed to item cards to mark what a
-## picked-up Orb would do.
-var craft_preview: Callable
 ## Optional (entry) -> String: a price drawn on the block's bottom edge (shops).
 var price_text: Callable
 ## False on a shop's stock: its entries can't be dragged out, nor anything dropped in.
@@ -35,9 +31,9 @@ var price_text: Callable
 var hide_counts := false
 var allow_drag := true
 var allow_drop := true
-var _blocks: Dictionary = {}  # GridInventory.Entry -> EntryBlock
+var _blocks: Dictionary = {}  # SlotInventory.Entry -> EntryBlock
 
-func set_inventory(inv: GridInventory) -> void:
+func set_inventory(inv: SlotInventory) -> void:
 	inventory = inv
 	refresh()
 
@@ -80,13 +76,11 @@ func _draw() -> void:
 	for y in inventory.height + 1:
 		draw_line(Vector2(0, y * cell_size), Vector2(inventory.width * cell_size, y * cell_size), LINE_COLOR)
 
-func _make_block(entry: GridInventory.Entry) -> EntryBlock:
+func _make_block(entry: SlotInventory.Entry) -> EntryBlock:
 	var block := EntryBlock.new()
 	block.view = self
 	block.entry = entry
 	block.item_icon = ItemIcon.fill(block)
-	block.socket_overlay = SocketOverlay.new()
-	block.add_child(block.socket_overlay)
 	block.mark_overlay = Control.new()
 	block.mark_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	block.add_child(block.mark_overlay)
@@ -106,11 +100,10 @@ func _update_block(block: EntryBlock) -> void:
 	_style(block, _color_for(entry), border)
 	block.item_icon.content = entry.content
 	block.item_icon.count = entry.count
-	block.socket_overlay.item = entry.content if not entry.is_currency() and entry.content is Item else null
 	block.mark_overlay.queue_redraw()
 	block.modulate.a = 0.22 if dimmed.is_valid() and dimmed.call(entry) else 1.0
 
-static func describe(entry: GridInventory.Entry, show_count: bool = true) -> String:
+static func describe(entry: SlotInventory.Entry, show_count: bool = true) -> String:
 	if entry.is_currency():
 		var text := "%s x%d" % [CurrencyText.name_of(entry.content), entry.count] if show_count else CurrencyText.name_of(entry.content)
 		var desc := CurrencyText.description_of(entry.content)
@@ -119,12 +112,12 @@ static func describe(entry: GridInventory.Entry, show_count: bool = true) -> Str
 	var t := CraftTarget.wrap(entry.content)
 	if t != null:
 		if not t.is_slate:
-			lines.append("Quality %d  Sockets %d" % [t.get_quality(), t.get_sockets()])
+			lines.append("Quality %d" % t.get_quality())
 		for a in t.get_explicits():
 			lines.append(("[Anchored] " if a.anchored else "") + a.description)
 	return "\n".join(lines)
 
-func _color_for(entry: GridInventory.Entry) -> Color:
+func _color_for(entry: SlotInventory.Entry) -> Color:
 	if entry.is_currency():
 		return CURRENCY_COLOR
 	if entry.content is Slate:
@@ -230,9 +223,8 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 
 class EntryBlock extends Button:
 	var view: InventoryGridView
-	var entry: GridInventory.Entry
+	var entry: SlotInventory.Entry
 	var item_icon: ItemIcon
-	var socket_overlay: SocketOverlay
 	var mark_overlay: Control
 
 	func _get_drag_data(at_position: Vector2) -> Variant:
@@ -265,7 +257,6 @@ class EntryBlock extends Button:
 		if entry.is_currency():
 			card.display_currency(entry.content, entry.count, view.currency_hint.call(entry) if view.currency_hint.is_valid() else "")
 			return card
-		card.craft_preview_for = view.craft_preview
 		if entry.content is Slate:
 			if not (entry.content as Slate).lenses.is_empty():
 				card.footer_lines.append("Ctrl+right-click in the inventory to take its Lenses out.")

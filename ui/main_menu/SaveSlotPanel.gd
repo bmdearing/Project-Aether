@@ -46,6 +46,8 @@ func refresh() -> void:
 static func describe(n: int, summary: Dictionary) -> String:
 	if summary.is_empty():
 		return "Slot %d - Empty" % n
+	if summary.get("outdated", false):
+		return "Slot %d - Old save (can't be loaded)" % n
 	var who: String = summary["name"] if summary["name"] != "" else "Unnamed"
 	var progress := "Tier %d cleared" % summary["best_tier"] if summary["best_tier"] > 0 else (
 		"Levelling done" if summary["depth"] >= AreaLevel.DEPTHS else "Depth %d of %d" % [summary["depth"], AreaLevel.DEPTHS])
@@ -62,7 +64,7 @@ func _build_row(n: int) -> Control:
 	var label := Label.new()
 	label.text = describe(n, summary)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_color_override("font_color", MainMenu.TEXT if not summary.is_empty() else MainMenu.TEXT_DISABLED)
+	label.add_theme_color_override("font_color", MainMenu.TEXT if not summary.is_empty() and not summary.get("outdated", false) else MainMenu.TEXT_DISABLED)
 	row.add_child(label)
 	if _new_mode:
 		_add_button(row, "New Character", func(): _confirm_overwrite(n, summary, func(): new_character.emit(n)))
@@ -70,7 +72,7 @@ func _build_row(n: int) -> Control:
 			_add_button(row, "Level 90 Test", func(): _confirm_overwrite(n, summary, func(): test_character.emit(n)))
 	else:
 		var play := _add_button(row, "Play", func(): play_slot.emit(n))
-		play.disabled = summary.is_empty()
+		play.disabled = summary.is_empty() or summary.get("outdated", false)
 		var delete := _add_button(row, "Delete", func(): _confirm("Delete Slot %d?" % n, "%s\nThis can't be undone." % describe(n, summary), "Delete", func():
 			SaveManager.delete_save(n)
 			refresh()))

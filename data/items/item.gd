@@ -6,26 +6,17 @@ class_name Item
 ## no extra mechanical fields needed beyond what's here. Armor/Shield/Weapon
 ## extend this for their category-specific stats.
 ##
-## Procedural affix rolling, Gem/Jewel socket effects, and the full
-## Section 25 item tables are explicitly deferred design (Section 24) - only
-## the shape is modeled here, not a loot system.
+## Gear has no rolled modifiers: a base carries its implicits, and Uniques,
+## Mythics and corruption add their own lines.
 
 @export var item_id: String
 @export var display_name: String
 @export var rarity: Constants.ItemRarity = Constants.ItemRarity.COMMON
 @export var equip_slot: Constants.EquipmentSlot
-## max_sockets is the item's overall CAP (Constants.MAX_SOCKETS_BY_CATEGORY-capped,
-## raised by Bore/Corruption exactly as before - see CraftingSystem._bore()/
-## CorruptionOutcome.AddSocket/RemoveSocket/AddExtraSocket, none of which
-## changed for this). sockets (Patch v3.8) is how many of those slots
-## this specific rolled instance actually has - rolled 0..max_sockets on
-## drop (ItemRoller.roll()), independent of max_sockets, which is what
-## ItemCard's new socket art (Section 3) actually draws filled vs. empty.
+## Socket count and its cap (Constants.MAX_SOCKETS_BY_CATEGORY). Nothing goes
+## in a socket yet: they become gem enhancement slots with crafting.
 @export var max_sockets: int = 0
 @export var sockets: int = 0
-## Jewels set into this item, at most `sockets` of them. Their modifiers
-## count as the item's own (get_effective_affixes()).
-@export var socketed: Array[Item] = []
 ## 0 to Constants.QUALITY_CAP, raised by the Orb of Tempering. On a weapon
 ## each point is 1% more weapon damage (Weapon.get_quality_multiplier()).
 @export var quality: int = 0
@@ -34,12 +25,6 @@ class_name Item
 
 func get_quality_cap() -> int:
 	return Constants.QUALITY_CAP + quality_cap_bonus
-## Siphon crafts made on this item; each costs more (CraftingResolver.cost_of()).
-@export var craft_count: int = 0
-## Retired (Orb of Opening, Aether Tolerance), kept only so old saves load.
-@export var sockets_rolled: bool = false
-@export var tolerance: int = 0
-@export var tolerance_max: int = 0
 ## Overrides the derived type key (see get_item_type()).
 @export var item_type: StringName = &""
 @export var affixes: Array[ItemAffix] = []
@@ -47,7 +32,7 @@ func get_quality_cap() -> int:
 ## Set on Uniques and Mythics: their UniqueCatalog id.
 @export var unique_id: String = ""
 ## Monster Infrequent perks: PerkCatalog id -> rolled value, at most
-## MonsterInfrequent.MAX_PERKS. Separate from affixes, so no crafting touches them.
+## MonsterInfrequent.MAX_PERKS. Separate from affixes.
 @export var perks: Dictionary = {}
 
 ## Card, beam and grid colour: green for a Monster Infrequent, else the rarity's.
@@ -56,9 +41,8 @@ func display_color() -> Color:
 		return Constants.MONSTER_INFREQUENT_COLOR
 	return Constants.ITEM_RARITY_COLOR.get(rarity, Color.WHITE)
 
-## Shard of Tharsis. is_corrupted records that a Shard was used (Orbs then
-## only allow Opening and Tempering); is_craftable goes false with it and
-## blocks a second corruption.
+## Stone of Vharos. is_corrupted records that a Stone was used; is_craftable
+## goes false with it and blocks a second corruption.
 @export var is_corrupted: bool = false
 @export var is_craftable: bool = true
 
@@ -116,21 +100,10 @@ func requirement_level() -> int:
 @export var agility_requirement: int = 0
 @export var intellect_requirement: int = 0
 
-## Patch v3.5 Section 4: prefix/suffix/implicit counts, read off the
-## single `affixes` array above (tagged by ItemAffix.is_prefix/
-## is_implicit) rather than three separate arrays - every existing
-## `affixes` reader (ItemRoller, EquipmentComponent, StatSheet,
-## CraftingSystem, tooltip UI, dozens of .tres instances) keeps working
-## unchanged. Data architecture only, per the brief - no crafting UI or
-## ItemRoller affix generation reads these yet.
-const MAX_PREFIXES := 2
-const MAX_SUFFIXES := 2
-const MAX_IMPLICITS := 3
-
 func get_all_affixes() -> Array[ItemAffix]:
 	return affixes
 
-## This item's own modifiers for `key`, summed (socketed jewels not included).
+## This item's own modifiers for `key`, summed.
 func own_affix_total(key: String) -> float:
 	var total := 0.0
 	for affix in affixes:
@@ -151,64 +124,21 @@ func get_local_defence(defence: String) -> float:
 	var quality_base := (float(base) if base != null else 0.0) * (1.0 + quality / 100.0)
 	return (quality_base + flat) * (1.0 + own_affix_total("increased_" + defence) / 100.0)
 
-## The item's own modifiers plus those of the jewels in its sockets, and
-## for the Band of Wishes the other ring's too: what the stat totals read.
+## The item's own modifiers, and for the Band of Wishes the other ring's too:
+## what the stat totals read.
 func get_effective_affixes() -> Array[ItemAffix]:
-	var own := _affixes_with_jewels()
 	if reflect_source == null:
-		return own
-	var all: Array[ItemAffix] = own.duplicate()
-	all.append_array(reflect_source._affixes_with_jewels())
-	return all
-
-func _affixes_with_jewels() -> Array[ItemAffix]:
-	var jewels := get_socketed_jewels()
-	if jewels.is_empty():
 		return affixes
 	var all: Array[ItemAffix] = affixes.duplicate()
-	for jewel in jewels:
-		all.append_array(jewel_affixes(jewel))
+	all.append_array(reflect_source.affixes)
 	return all
 
-## Blade of Runes: "unique_jewel_effect" scales every socketed jewel's
-## modifiers (250 = x3.5); "unique_fixed_sockets" pins the socket count.
-const JEWEL_EFFECT_KEY := "unique_jewel_effect"
+## "unique_fixed_sockets" pins the socket count (Blade of Runes).
 const FIXED_SOCKETS_KEY := "unique_fixed_sockets"
-
-func jewel_effect_multiplier() -> float:
-	return 1.0 + own_affix_total(JEWEL_EFFECT_KEY) / 100.0
 
 ## Sockets this item always has, or 0 when they can change.
 func fixed_sockets() -> int:
 	return int(own_affix_total(FIXED_SOCKETS_KEY))
-
-## A socketed jewel's modifiers as they apply in this item: scaled copies
-## (values and text) when the item boosts jewel effect, else the originals.
-func jewel_affixes(jewel: Item) -> Array[ItemAffix]:
-	var mult := jewel_effect_multiplier()
-	# A gem's bonus depends on what it's set in (gear or jewellery).
-	var source: Array[ItemAffix] = (jewel as Gem).affixes_for(self) if jewel is Gem else jewel.affixes
-	if is_equal_approx(mult, 1.0):
-		return source
-	var scaled: Array[ItemAffix] = []
-	for affix in source:
-		var copy := affix.duplicate() as ItemAffix
-		copy.value = affix.value * mult
-		copy.value_min = affix.value_min * mult
-		copy.value_max = affix.value_max * mult
-		var template := CraftingResolver._template_for(affix)
-		if template != "":
-			var text := ItemRoller.describe_value(template, affix.key(), copy.value)
-			copy.description = "%s (Tier %d)" % [text, affix.tier] if affix.tier > 0 else text
-		else:
-			# No template: scale the first number in the text.
-			var number := RegEx.create_from_string("\\d+(\\.\\d+)?").search(affix.description)
-			if number:
-				var v := float(number.get_string()) * mult
-				var shown := str(roundi(v)) if absf(v - roundf(v)) < 0.05 else "%.1f" % v
-				copy.description = affix.description.substr(0, number.get_start()) + shown + affix.description.substr(number.get_end())
-		scaled.append(copy)
-	return scaled
 
 ## Band of Wishes: copies the other equipped ring (set by EquipmentComponent).
 const REFLECT_RING_KEY := "unique_reflect_ring"
@@ -217,47 +147,15 @@ var reflect_source: Item
 func reflects_other_ring() -> bool:
 	return affixes.any(func(a: ItemAffix): return a.stat_key == REFLECT_RING_KEY)
 
-## The colour this item shows as when set in a socket: a jewel's rarity
-## colour, a gem's own (Gem overrides it).
-func socket_color() -> Color:
-	return Constants.ITEM_RARITY_COLOR.get(rarity, Color.WHITE)
-
-## Whether this is jewellery (rings, amulets, belts) for socketed gems.
+## Whether this is jewellery (rings, amulets, belts).
 func is_jewellery() -> bool:
 	return equip_slot in [Constants.EquipmentSlot.RING, Constants.EquipmentSlot.AMULET, Constants.EquipmentSlot.BELT]
 
-## Socketed jewels that still have a socket (a Corruption can take one away).
-func get_socketed_jewels() -> Array[Item]:
-	return socketed.slice(0, maxi(sockets, 0))
-
-func free_sockets() -> int:
-	return maxi(sockets - socketed.size(), 0)
-
-func get_affix_limits() -> Vector2i:
-	return Constants.AFFIX_LIMITS_GEAR.get(rarity, Vector2i.ZERO)
-
-func get_prefix_count() -> int:
-	return affixes.filter(func(a: ItemAffix): return a.is_prefix and not a.is_implicit).size()
-
-func get_suffix_count() -> int:
-	return affixes.filter(func(a: ItemAffix): return not a.is_prefix and not a.is_implicit).size()
-
-func get_implicit_count() -> int:
-	return affixes.filter(func(a: ItemAffix): return a.is_implicit).size()
-
-func can_add_prefix() -> bool:
-	var limits := get_affix_limits()
-	return get_prefix_count() < limits.x
-
-func can_add_suffix() -> bool:
-	var limits := get_affix_limits()
-	return get_suffix_count() < limits.y
-
-## Figments, Skill Tomes, ammo and crafting currency are Items too, but
+## Lenses, Figments, Skill Tomes and crafting currency are Items too, but
 ## never equipped - their equip_slot is left at the default (HELMET), so
 ## nothing may read it as a real slot.
 func is_equipment() -> bool:
-	if self is Jewel or self is FigmentItem or self is SkillTome or self is AmmoPack or self is PerkOrb:
+	if self is Lens or self is FigmentItem or self is SkillTome or self is PerkOrb:
 		return false
 	return not Constants.CRAFTING_CONSUMABLE_IDS.has(item_id)
 
@@ -273,16 +171,13 @@ func fits_weapon(weapon: Weapon) -> bool:
 	var archery := weapon.ammo_type == Constants.AmmoType.ARROW or weapon.ammo_type == Constants.AmmoType.CROSSBOW_BOLT
 	return archery if item_type == &"quiver" else not archery
 
-## snake_case type key used by modifier item_types, tolerance ranges and
-## inventory footprints: weapon_type for weapons, the base line for
+## snake_case type key used by modifier item_types and icon art: weapon_type for weapons, the base line for
 ## shields, the slot for gear, and a category for non-equipment.
 func get_item_type() -> StringName:
 	if item_type != &"":
 		return item_type
 	if self is Lens:
 		return &"lens"
-	if self is Jewel:
-		return &"jewel"
 	if self is FigmentItem:
 		return &"figment"
 	if self is SkillTome:

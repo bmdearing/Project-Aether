@@ -359,7 +359,7 @@ func auto_pickup() -> bool:
 		return false
 	if currency_id != &"":
 		return true
-	return item is AmmoPack or item is SkillTome or item is FigmentItem
+	return item is SkillTome or item is FigmentItem
 
 func display_name() -> String:
 	if slate:
@@ -424,9 +424,6 @@ func try_pickup() -> bool:
 		return true
 	if item == null:
 		return false
-	if item is AmmoPack:
-		queue_free()  # ammo is unlimited since v5.12; an old save's pack just goes
-		return true
 	if item is SkillTome:
 		var tome := item as SkillTome
 		if not GameState.owned_ability_ids.has(tome.ability_id):

@@ -6,7 +6,7 @@ class_name UniqueWiki
 
 const WIDTH := 980.0
 const LIST_HEIGHT := 560.0
-const MAGIC_FIND_MAX := 500.0
+const RARITY_SLIDER_MAX := 500.0
 const MOD_COLOR := ItemCard.AFFIX_COLOR  # same blue as item cards
 const ODDS_LABEL_COLOR := Color(0.66, 0.62, 0.55)
 const COLLECTED_COLOR := Color(0.55, 0.85, 0.55)
@@ -14,12 +14,12 @@ const IMPLICIT_COLOR := Color(0.62, 0.8, 0.95)
 
 enum Filter { ALL, UNIQUE, MYTHIC, SLATE, LENS }
 
-var magic_find: float = 0.0
+var slider_rarity: float = 0.0
 var filter: int = Filter.ALL
 
 var _gear: Dictionary = {}
 var _slider: HSlider
-var _mf_label: Label
+var _slider_label: Label
 var _summary: Label
 var _list: VBoxContainer
 ## UniqueCatalog id -> {"gear": Label, "kill": Label, "boss": Label, "pinnacle": Label}
@@ -38,22 +38,20 @@ func _ready() -> void:
 ## slider to 0.
 func refresh_character() -> void:
 	_gear = UniqueOdds.character_bonuses()
-	set_magic_find(0.0)
+	set_slider_rarity(0.0)
 	_rebuild_list()
 
-func set_magic_find(value: float) -> void:
-	magic_find = clampf(value, 0.0, MAGIC_FIND_MAX)
-	if _slider and not is_equal_approx(_slider.value, magic_find):
-		_slider.set_value_no_signal(magic_find)
+func set_slider_rarity(value: float) -> void:
+	slider_rarity = clampf(value, 0.0, RARITY_SLIDER_MAX)
+	if _slider and not is_equal_approx(_slider.value, slider_rarity):
+		_slider.set_value_no_signal(slider_rarity)
 	_update_odds()
 
-## Item Quantity / Item Rarity multipliers the odds use: the gear's Item
-## Rarity plus the slider's. Quantity only comes from Figment mods.
+## The Item Rarity multiplier the odds use: the gear's plus the slider's.
 func multipliers() -> Dictionary:
 	var bonuses := _gear.duplicate()
-	bonuses[Loot.RARITY_KEY] = float(bonuses.get(Loot.RARITY_KEY, 0.0)) + magic_find
+	bonuses[Loot.RARITY_KEY] = float(bonuses.get(Loot.RARITY_KEY, 0.0)) + slider_rarity
 	return {
-		"quantity": 1.0,
 		"rarity": maxf(1.0 + Loot.rarity_percent(bonuses) / 100.0, 0.0),
 	}
 
@@ -64,15 +62,15 @@ func _build() -> void:
 	row.add_child(_text("Item Rarity %", 16, AetherStyle.TEXT))
 	_slider = HSlider.new()
 	_slider.min_value = 0.0
-	_slider.max_value = MAGIC_FIND_MAX
+	_slider.max_value = RARITY_SLIDER_MAX
 	_slider.step = 5.0
 	_slider.custom_minimum_size = Vector2(320, 24)
 	_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_slider.value_changed.connect(set_magic_find)
+	_slider.value_changed.connect(set_slider_rarity)
 	row.add_child(_slider)
-	_mf_label = _text("0", 16, AetherStyle.GOLD)
-	_mf_label.custom_minimum_size = Vector2(48, 0)
-	row.add_child(_mf_label)
+	_slider_label = _text("0", 16, AetherStyle.GOLD)
+	_slider_label.custom_minimum_size = Vector2(48, 0)
+	row.add_child(_slider_label)
 	var mine := Button.new()
 	mine.text = "Use my character's"
 	mine.pressed.connect(refresh_character)
@@ -162,7 +160,7 @@ static func owned_where(id: String) -> String:
 				return "On your Fate Board"
 	return ""
 
-static func _grid_has_unique(grid: GridInventory, id: String) -> bool:
+static func _grid_has_unique(grid: SlotInventory, id: String) -> bool:
 	for entry in grid.get_entries():
 		if entry.content is Item and (entry.content as Item).unique_id == id:
 			return true
@@ -229,19 +227,19 @@ func _entry(def: Dictionary) -> PanelContainer:
 	return panel
 
 func _update_odds() -> void:
-	if _mf_label == null:
+	if _slider_label == null:
 		return
 	var mults := multipliers()
-	_mf_label.text = "%d" % roundi(magic_find)
+	_slider_label.text = "%d" % roundi(slider_rarity)
 	for id in _slate_odds:
 		_slate_odds[id].text = "Per Slate drop:  %s" % UniqueOdds.format_chance(slate_chance(id, mults["rarity"]))
-	_summary.text = "Item Rarity +%.0f%%   (+%d%% from the slider, +%.0f%% from your gear). Figment, Figment Tree and monster bonuses add on top; Item Quantity only comes from Figment mods." % [
-		(mults["rarity"] - 1.0) * 100.0, roundi(magic_find), Loot.rarity_percent(_gear)]
+	_summary.text = "Item Rarity +%.0f%%   (+%d%% from the slider, +%.0f%% from your gear). Figment, Figment Tree and monster bonuses add on top." % [
+		(mults["rarity"] - 1.0) * 100.0, roundi(slider_rarity), Loot.rarity_percent(_gear)]
 	for id in _odds_labels:
 		var def := UniqueCatalog.get_def(id)
 		var labels: Dictionary = _odds_labels[id]
 		if def.get("corrupted_only", false):
-			labels["gear"].text = "Never drops. A Shard of Tharsis can turn an item into it."
+			labels["gear"].text = "Never drops, and nothing can make it for now."
 			for key in ["kill", "boss", "pinnacle"]:
 				labels[key].visible = false
 			continue
@@ -251,8 +249,8 @@ func _update_odds() -> void:
 		labels["boss"].visible = world
 		if world:
 			labels["gear"].text = "Per gear drop:  %s" % UniqueOdds.format_chance(UniqueOdds.per_gear_drop(def, mults["rarity"]))
-			labels["kill"].text = "Per monster kill:  %s" % UniqueOdds.format_chance(UniqueOdds.per_kill(def, Constants.EnemyRank.NORMAL, mults["quantity"], mults["rarity"]))
-			labels["boss"].text = "Per boss kill:  %s" % UniqueOdds.format_chance(UniqueOdds.per_kill(def, Constants.EnemyRank.BOSS, mults["quantity"], mults["rarity"]))
+			labels["kill"].text = "Per monster kill:  %s" % UniqueOdds.format_chance(UniqueOdds.per_kill(def, Constants.EnemyRank.NORMAL, mults["rarity"]))
+			labels["boss"].text = "Per boss kill:  %s" % UniqueOdds.format_chance(UniqueOdds.per_kill(def, Constants.EnemyRank.BOSS, mults["rarity"]))
 		labels["pinnacle"].visible = not world
 		if not world:
 			labels["pinnacle"].text = "Per kill:  %s" % UniqueOdds.format_chance(UniqueOdds.per_pinnacle_reward(def, def["boss"]))

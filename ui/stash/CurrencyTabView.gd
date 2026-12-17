@@ -2,22 +2,18 @@ extends Control
 class_name CurrencyTabView
 ## The stash's Currency tab, laid out like Path of Exile's: every currency
 ## has its own fixed slot, grouped (crafting items, fragments), showing the
-## total held. Empty slots show the currency faded. Gems sit in their own
-## grid, one column per kind and one row per grade (Cracked at the top);
-## each gem is still its own Item in the tab's grid.
-## Storage is still the stash's CURRENCY GridInventory; this only shows it.
+## total held. Empty slots show the currency faded.
+## Storage is still the stash's CURRENCY SlotInventory; this only shows it.
 ## Click a slot to take a stack (Shift or Ctrl: as much as fits); drop
 ## currency from the inventory anywhere on the tab to store it.
 ##
 ## Right-click a currency to hold it on the cursor and click any item to use
-## it, as in PoE (Tempering and the Shard).
+## it, as in PoE (Tempering and the Stone of Vharos).
 
 signal slot_clicked(id: StringName, take_all: bool)
 signal currency_dropped(data: Dictionary)
 ## Right-click on a currency slot.
 signal slot_used(id: StringName)
-## Click on a gem slot: take one (take_all: as many as fit).
-signal gem_clicked(kind: int, grade: int, take_all: bool)
 
 const SLOT := 52.0
 const PITCH := 58.0
@@ -34,25 +30,23 @@ const COLUMNS := 12
 var _groups: Array[Dictionary] = [
 	{"cols": 4, "ids": CRAFTING},
 	{"cols": 2, "ids": FRAGMENTS},
-	{"cols": Gem.Kind.size(), "ids": [] as Array[StringName], "gems": true},
 ]
 
-var inventory: GridInventory
+var inventory: SlotInventory
 var currency_hint: Callable
 ## Optional (content) -> bool: true fades that slot (a stash search miss);
-## content is the currency id, or a sample Gem for a gem slot.
+## content is the currency id.
 var dimmed: Callable
 ## Optional (id) -> bool: that currency is on the cursor.
 var held: Callable
 var _slots: Dictionary = {}  # id -> CurrencySlot
-var _gem_slots: Dictionary = {}  # kind * 10 + grade -> GemSlot
 var _frames: Array[Rect2] = []
 var _extra_group := {"cols": COLUMNS, "ids": [] as Array[StringName]}
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-func set_inventory(inv: GridInventory) -> void:
+func set_inventory(inv: SlotInventory) -> void:
 	inventory = inv
 	refresh()
 
@@ -72,19 +66,6 @@ func refresh() -> void:
 		_slots[id].count = inventory.count_of(id) if inventory else 0
 		_slots[id].modulate.a = 0.3 if dimmed.is_valid() and dimmed.call(id) else 1.0
 		_slots[id].queue_redraw()
-	var gem_counts := {}
-	if inventory:
-		for e in inventory.get_entries():
-			if e.content is Gem:
-				var key: int = gem_key(e.content.kind, e.content.grade)
-				gem_counts[key] = int(gem_counts.get(key, 0)) + 1
-	for key: int in _gem_slots:
-		var slot: GemSlot = _gem_slots[key]
-		slot.count = int(gem_counts.get(key, 0))
-		slot.modulate.a = 0.3 if dimmed.is_valid() and dimmed.call(slot.sample) else 1.0
-
-static func gem_key(kind: int, grade: int) -> int:
-	return kind * 10 + grade
 
 func _listed(id: StringName) -> bool:
 	for g in _groups:
@@ -105,24 +86,11 @@ func _layout() -> void:
 	for g in groups:
 		var ids: Array = g["ids"]
 		var cols: int = g["cols"]
-		var rows: int = Gem.GRADE_COUNT if g.get("gems", false) else ceili(float(ids.size()) / cols)
+		var rows: int = ceili(float(ids.size()) / cols)
 		if cursor.x > 0.0 and cursor.x + cols > COLUMNS:
 			cursor = Vector2(0.0, cursor.y + shelf_rows + SHELF_GAP)
 			shelf_rows = 0.0
 		var origin: Vector2 = cursor * PITCH + Vector2(PAD, PAD)
-		if g.get("gems", false):
-			for kind: int in Gem.Kind.size():
-				for grade in range(1, Gem.GRADE_COUNT + 1):
-					var key := gem_key(kind, grade)
-					var gem_slot: GemSlot = _gem_slots.get(key)
-					if gem_slot == null:
-						gem_slot = GemSlot.new()
-						gem_slot.view = self
-						gem_slot.sample = Gem.make(kind, grade)
-						add_child(gem_slot)
-						_gem_slots[key] = gem_slot
-					gem_slot.position = origin + Vector2(kind, grade - 1) * PITCH
-					gem_slot.size = Vector2(SLOT, SLOT)
 		for i in ids.size():
 			var id: StringName = ids[i]
 			var slot: CurrencySlot = _slots.get(id)
@@ -166,8 +134,8 @@ static func short_count(n: int) -> String:
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	if not (data is Dictionary and data.has("grid_entry")):
 		return false
-	var entry: GridInventory.Entry = data["grid_entry"]
-	return entry.is_currency() or entry.content is Gem
+	var entry: SlotInventory.Entry = data["grid_entry"]
+	return entry.is_currency()
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	currency_dropped.emit(data)
@@ -232,61 +200,6 @@ class CurrencySlot extends Button:
 			else:
 				hint = "Click to take a stack. Shift-click to take as much as fits."
 		card.display_currency(id, count, hint)
-		return card
-
-	func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
-		return view._can_drop_data(at_position, data)
-
-	func _drop_data(at_position: Vector2, data: Variant) -> void:
-		view._drop_data(at_position, data)
-
-## One gem kind at one grade: shows how many are stored. Click takes one
-## (Shift or Ctrl: as many as fit).
-class GemSlot extends Button:
-	var view: CurrencyTabView
-	var sample: Gem
-	var count: int = 0:
-		set(value):
-			count = value
-			if _icon:
-				_icon.modulate.a = 1.0 if count > 0 else 0.22
-			tooltip_text = "%s x%d" % [sample.gem_name(), count] if sample else ""
-			queue_redraw()
-	var _icon: ItemIcon
-	var _label: Label
-
-	func _ready() -> void:
-		focus_mode = Control.FOCUS_NONE
-		AetherStyle.style_slot_button(self, sample.socket_color().darkened(0.35))
-		_icon = ItemIcon.fill(self)
-		_icon.content = sample
-		_icon.offset_left = 7
-		_icon.offset_top = 7
-		_icon.offset_right = -7
-		_icon.offset_bottom = -7
-		_label = Label.new()
-		_label.position = Vector2(3, -1)
-		_label.add_theme_font_override("font", AetherStyle.numbers())
-		_label.add_theme_font_size_override("font_size", 15)
-		_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
-		_label.add_theme_color_override("font_outline_color", Color.BLACK)
-		_label.add_theme_constant_override("outline_size", 4)
-		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_label)
-		count = count
-
-	func _draw() -> void:
-		if _label:
-			_label.text = CurrencyTabView.short_count(count) if count > 0 else ""
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-			view.gem_clicked.emit(sample.kind, sample.grade, event.shift_pressed or event.ctrl_pressed)
-			accept_event()
-
-	func _make_custom_tooltip(_for_text: String) -> Object:
-		var card: ItemCard = ItemSlotButton.new_item_card()
-		card.display_item(sample)
 		return card
 
 	func _can_drop_data(at_position: Vector2, data: Variant) -> bool:

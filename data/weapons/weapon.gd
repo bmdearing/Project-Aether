@@ -74,7 +74,7 @@ func get_damage_range() -> Vector2:
 ## The per-hit range with gear's global "Adds X to Y Damage to Attacks".
 func get_hit_range(stat_sheet: StatSheet) -> Vector2:
 	var flat := roundf(stat_sheet.get_misc_bonus("added_attack_damage")) if stat_sheet else 0.0
-	var r := get_damage_range() + Vector2(flat, roundf(flat * ItemRoller.FLAT_DAMAGE_SPREAD)) * damage_scale()
+	var r := get_damage_range() + Vector2(flat, roundf(flat * StatText.FLAT_DAMAGE_SPREAD)) * damage_scale()
 	var global := get_global_typed_damage(stat_sheet)
 	for t: int in global:
 		r += global[t]
@@ -134,9 +134,9 @@ func get_flat_added_damage() -> Vector2:
 			"local_flat_weapon_damage":
 				flat = roundf(affix.value)
 			"local_hybrid_weapon_damage":
-				flat = maxf(roundf(affix.value * ItemRoller.HYBRID_FLAT_PER_PERCENT), 1.0)
+				flat = maxf(roundf(affix.value * StatText.HYBRID_FLAT_PER_PERCENT), 1.0)
 		if flat > 0.0:
-			added += Vector2(flat, roundf(flat * ItemRoller.FLAT_DAMAGE_SPREAD))
+			added += Vector2(flat, roundf(flat * StatText.FLAT_DAMAGE_SPREAD))
 	return added * damage_scale()
 
 ## The type this weapon's hits deal: its Infusion when infused, else native.
@@ -302,17 +302,6 @@ func get_local_multiplier(stat_key: String) -> float:
 		if key == stat_key or (stat_key == "local_increased_weapon_damage" and key == "local_hybrid_weapon_damage"):
 			mult += affix.value / 100.0
 	return mult
-
-## 1 + "increased Weapon Damage" from the jewels in this weapon's sockets.
-## It's a global attack increase in combat (added to the other increases);
-## cards and compares fold it in so the weapon's own numbers show it.
-func get_jewel_attack_multiplier() -> float:
-	var total := 0.0
-	for jewel in get_socketed_jewels():
-		for affix in jewel_affixes(jewel):
-			if affix.key() == "increased_attack_damage":
-				total += affix.value
-	return 1.0 + total / 100.0
 
 ## Sum of this weapon's whole-number local modifier, e.g. "local_additional_arrows".
 func get_local_count(stat_key: String) -> int:

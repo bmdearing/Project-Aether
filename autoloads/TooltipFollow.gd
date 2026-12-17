@@ -141,7 +141,7 @@ func _copy_hovered() -> void:
 		var board: FateBoard = (_source as FateBoardGrid).board
 		if board and board.placements.has(_text):
 			content = board.placements[_text].slate
-	elif "entry" in _source and _source.get("entry") is GridInventory.Entry:
+	elif "entry" in _source and _source.get("entry") is SlotInventory.Entry:
 		content = _source.get("entry").content
 		count = _source.get("entry").count
 	elif "id" in _source and _source.get("id") is StringName:

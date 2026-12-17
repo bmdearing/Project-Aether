@@ -1,8 +1,8 @@
 extends RefCounted
 class_name LensRoller
 ## Rolls a Lens drop: a radius (Small 2 / Medium 3 / Large 4 tiles), one
-## radius modifier, and jewel modifiers by rarity (Uncommon 1, Rare 2) from
-## JewelModifierPool.
+## radius modifier, and modifiers by rarity (Uncommon 1, Rare 2) from
+## LensModifierPool.
 
 ## id -> {"text": card text ({tag}, {v}), "min"/"max": value range, "tagged": rolls a tag}
 const RADIUS_MODS := {
@@ -23,7 +23,7 @@ const UNIQUE_RADIUS_MODS := {
 const OMNIPOTENT_CHANCE := 0.05
 ## Radius -> weight.
 const RADIUS_WEIGHTS := {2: 50, 3: 35, 4: 15}
-const JEWEL_MODS_BY_RARITY := {Constants.ItemRarity.UNCOMMON: 1, Constants.ItemRarity.RARE: 2}
+const MODS_BY_RARITY := {Constants.ItemRarity.UNCOMMON: 1, Constants.ItemRarity.RARE: 2}
 
 static func roll(item_level: int = 1, loot_rarity_multiplier: float = 1.0, rng: RandomNumberGenerator = null) -> Lens:
 	if rng == null:
@@ -41,7 +41,7 @@ static func roll(item_level: int = 1, loot_rarity_multiplier: float = 1.0, rng: 
 		lens.radius_tag = SlateRoller.REAL_DAMAGE_TYPES[rng.randi() % SlateRoller.REAL_DAMAGE_TYPES.size()]
 	lens.display_name = "%s %s" % [Lens.SIZE_NAMES.get(lens.radius, ""), Lens.LENS_NAME]
 	lens.rarity = mini(Loot.roll_rarity(loot_rarity_multiplier, rng), Constants.ItemRarity.RARE)
-	JewelRoller.add_random_modifiers(lens, JEWEL_MODS_BY_RARITY.get(lens.rarity, 0), rng, loot_rarity_multiplier)
+	add_random_modifiers(lens, MODS_BY_RARITY.get(lens.rarity, 0), rng, loot_rarity_multiplier)
 	return lens
 
 ## Omnipotent: Centre Star only, +1-3 levels to one rolled ability. Drops
@@ -63,6 +63,9 @@ static func make_omnipotent(item_level: int = 1) -> Lens:
 	lens.is_corrupted = true
 	lens.flavor_text = "At the centre of everything, one thing above all."
 	return lens
+
+static func add_random_modifiers(lens: Lens, count: int, rng: RandomNumberGenerator, rarity: float = 1.0) -> void:
+	ModRoller.add_random(lens.affixes, LensModifierPool.defs_for(lens), count, lens.get_affix_limits(), rng, rarity)
 
 static func _roll_radius(rng: RandomNumberGenerator) -> int:
 	var total := 0

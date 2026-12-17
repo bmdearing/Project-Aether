@@ -159,7 +159,7 @@ func _build_row(entry: Dictionary) -> HBoxContainer:
 func _on_buy_pressed(entry: Dictionary, buy_button: Button, cost_label: Label) -> void:
 	var cost: int = entry.get("cost", 0)
 	# Crafting services (free_in_dev) cost nothing in Dev mode.
-	if entry.get("free_in_dev", false) and Residue.is_free():
+	if entry.get("free_in_dev", false) and Dev.free_crafting():
 		cost = 0
 	if cost > 0 and GameState.gold < cost:
 		cost_label.text = "Need %d Gold" % cost

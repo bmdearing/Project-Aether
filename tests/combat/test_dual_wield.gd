@@ -189,7 +189,6 @@ func _test_guns() -> void:
 	var main := _weapon("Service Pistol", true)
 	var off := _weapon("Service Pistol", true)
 	_arm(main, off)
-	AmmoInventory.add(main.ammo_type, 200)
 	main.current_magazine = main.magazine_size
 	off.current_magazine = off.magazine_size
 	_check(_player.dual_wield_kind() == "guns", "two pistols dual wield as guns")
@@ -216,7 +215,6 @@ func _test_mixed() -> void:
 	var blade := _weapon("Cutlass")
 	var gun := _weapon("Revolver", true)
 	_arm(blade, gun)
-	AmmoInventory.add(gun.ammo_type, 100)
 	gun.current_magazine = gun.magazine_size
 	_check(_player.dual_wield_kind() == "mixed", "a blade and a gun are a mixed pair")
 	_check(_player.ranged_attack.get_guns() == [gun], "the offhand gun is the gun in hand")

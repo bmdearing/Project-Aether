@@ -1,7 +1,7 @@
 extends Resource
 class_name CurrencyText
 ## Every player-facing currency name, description and craft error message.
-## Keys are currency ids / CraftResult.CraftError names; logic never reads
+## Keys are currency ids / error names; logic never reads
 ## these strings.
 
 const PATH := "res://data/crafting/currency_text.tres"

@@ -217,8 +217,6 @@ func _run() -> void:
 			_find_pause(hub).open()
 		"card":
 			_show_card(player)
-		"sockets":
-			_show_sockets()
 		"uniques":
 			_show_uniques()
 		"death":
@@ -248,10 +246,6 @@ func _run() -> void:
 			spells._open_web(comet)
 		"compare":
 			_show_compare(player)
-		"craft_preview":
-			_show_craft_preview()
-		"siphon":
-			_show_siphon()
 		"inventory_icons":
 			_fill_icon_inventory()
 			_screen("inventory_screen").open(false)
@@ -264,14 +258,14 @@ func _run() -> void:
 func _fill_stash(currency: bool) -> void:
 	var stash := GameState.stash
 	for id in [&"tempering", &"shard_of_tharsis", &"maw_fragment_ash", &"crystallized_aether"]:
-		stash.get_tab(GridInventory.Accepts.CURRENCY).add(id, randi_range(3, 4200))
-	stash.get_tab(GridInventory.Accepts.CURRENCY).add(&"tempering", 51000)
+		stash.get_tab(SlotInventory.Accepts.CURRENCY).add(id, randi_range(3, 4200))
+	stash.get_tab(SlotInventory.Accepts.CURRENCY).add(&"tempering", 51000)
 	for k in 10:
 		stash.tabs[0].add(ItemRoller.roll(30, 3.0))
 	var screen := _screen("stash_screen") as StashScreen
 	screen.open()
 	if currency:
-		screen._select_tab(stash.tabs.find(stash.get_tab(GridInventory.Accepts.CURRENCY)))
+		screen._select_tab(stash.tabs.find(stash.get_tab(SlotInventory.Accepts.CURRENCY)))
 		for k in 4:
 			GameState.inventory.add(ItemRoller.roll(30, 3.0))
 		screen._refresh()
@@ -302,46 +296,6 @@ func _show_compare(player: Player) -> void:
 	get_tree().root.add_child(layer)
 	layer.add_child(shown)
 	shown.position = Vector2(400, 120)
-
-## Rare gear and a Lens as their cards show a Siphon craft's odds: a Fire
-## add on the Lens, a Resistance recast on the gear, an unfocused settle.
-func _show_craft_preview() -> void:
-	var resolver := CraftingResolver.create_default()
-	for pool in Residue.REGULAR:
-		GameState.residue[pool] = 4000
-	var rare: Item = null
-	for i in 400:
-		var item := ItemRoller.roll(70, 30.0)
-		if item and not item is Weapon and item.rarity == Constants.ItemRarity.RARE and resolver.preview(item, &"recast", &"resistance").is_valid():
-			rare = item
-			break
-	var lens := LensRoller.roll(80, 50.0)
-	lens.rarity = Constants.ItemRarity.COMMON
-	CraftTarget.wrap(lens).set_explicits([])
-	resolver.apply(lens, &"add")
-	var layer := CanvasLayer.new()
-	layer.layer = 100
-	get_tree().root.add_child(layer)
-	var x := 60.0
-	for pair in [[rare, &"recast", &"resistance"], [lens, &"add", &"fire"], [lens, &"settle", &""]]:
-		var card: ItemCard = load("res://ui/item_card/ItemCard.tscn").instantiate()
-		var craft: StringName = pair[1]
-		var family: StringName = pair[2]
-		card.craft_preview_for = func(target: Resource) -> CraftPreview: return resolver.preview(target, craft, family)
-		layer.add_child(card)
-		card.display_item(pair[0])
-		card.position = Vector2(x, 80)
-		x += 400.0
-
-## The Siphon screen with a Rare in the box and full pools.
-func _show_siphon() -> void:
-	GameState.residue = {Residue.PHYSICAL: 3200, Residue.ELEMENTAL: 7400, Residue.ESOTERIC: 650, Residue.BOSS: 1300}
-	GameState.killed_bosses = ["aurelia"]
-	var item := ItemRoller.roll(70, 30.0)
-	GameState.inventory.add(item)
-	var screen := SiphonScreen.open_for(get_tree())
-	screen.place(item)
-	screen.set_craft(&"add")
 
 func _screen(group: String) -> Node:
 	return get_tree().get_first_node_in_group(group)
@@ -391,36 +345,6 @@ func _show_card(player: Player) -> void:
 	layer.add_child(card2)
 	card2.position = Vector2(860, 140)
 
-## Inventory with sockets always shown, jewels in the grid, and a socketed
-## item's card in its normal and Alt forms.
-func _show_sockets() -> void:
-	GameState.always_show_sockets = true
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	var socketed: Item = null
-	for k in 4:
-		var item := ItemRoller.roll(20, 3.0)
-		item.max_sockets = maxi(ItemRoller.get_socket_cap(item), 2)
-		item.sockets = item.max_sockets
-		for j in mini(k + 1, item.sockets):
-			item.socketed.append(JewelRoller.roll(20, 3.0, rng))
-		GameState.add_to_inventory(item)
-		socketed = item
-	for k in 5:
-		GameState.add_to_inventory(JewelRoller.roll(20, 1.5 + k * 0.3, rng))
-	_screen("inventory_screen").open(false)
-	var layer := CanvasLayer.new()
-	layer.layer = 100
-	get_tree().root.add_child(layer)
-	for alt in [false, true]:
-		var card: ItemCard = load("res://ui/item_card/ItemCard.tscn").instantiate()
-		layer.add_child(card)
-		card.display_item(socketed)
-		if alt:
-			card._showing_alt = true
-			card._render_alt_info()
-		card.position = Vector2(40 + (380 if alt else 0), 120)
-
 ## Three unique cards and the Mythic, side by side.
 func _show_uniques() -> void:
 	var layer := CanvasLayer.new()
@@ -433,7 +357,7 @@ func _show_uniques() -> void:
 		card.display_item(UniqueRoller.build(UniqueCatalog.get_def(ids[i]), 80))
 		card.position = Vector2(40 + i * 470, 60)
 
-## Every IconArt key at its footprint: gear types, currency, Slates, Figments,
+## Every IconArt key in a slot: gear types, currency, Slates, Figments,
 ## then every spell at 80px.
 func _show_icon_sheet() -> void:
 	var layer := CanvasLayer.new()
@@ -451,7 +375,7 @@ func _show_icon_sheet() -> void:
 	flow.add_theme_constant_override("v_separation", 6)
 	layer.add_child(flow)
 	var contents: Array = []
-	for key in FootprintTable.get_instance().footprints.keys():
+	for key in IconArt.ART_ASPECT.keys():
 		contents.append(StringName(key))
 	for key in ["helmet", "gloves", "boots", "shield", "gauntlet", "bow"]:
 		contents.append(StringName(key))
@@ -463,7 +387,7 @@ func _show_icon_sheet() -> void:
 	for tier in [1, 4, 7, 10]:
 		contents.append(FigmentRoller.roll(tier))
 	for k in 3:
-		contents.append(JewelRoller.roll(20, 1.0 + k * 2.0))
+		contents.append(LensRoller.roll(20, 1.0 + k * 2.0))
 	for path in DirAccess.get_files_at("res://data/abilities/instances"):
 		if path.ends_with(".tres"):
 			contents.append(load("res://data/abilities/instances/" + path))
@@ -471,14 +395,11 @@ func _show_icon_sheet() -> void:
 	tome.ability_path = "res://data/abilities/instances/comet.tres"
 	contents.append(tome)
 	for content in contents:
-		var fp := GridInventory.footprint_of(content)
-		if content is StringName:
-			fp = FootprintTable.footprint_for_type(content)
 		var cell := Panel.new()
-		cell.custom_minimum_size = Vector2(fp) * (80.0 if content is Ability else 40.0)
+		cell.custom_minimum_size = Vector2.ONE * (80.0 if content is Ability else 52.0)
 		var icon := ItemIcon.fill(cell)
 		icon.content = content
-		icon.count = 7 if content is StringName and fp == Vector2i.ONE else 0
+		icon.count = 7 if content is StringName else 0
 		flow.add_child(cell)
 
 ## Inventory holding one of everything the icon pass covers.
@@ -491,4 +412,4 @@ func _fill_icon_inventory() -> void:
 		GameState.add_to_inventory(FigmentRoller.roll(tier))
 	for path in ["aetheric_conduit", "ember_lattice", "frostfire_nexus", "stormtouched_array"]:
 		GameState.add_to_inventory(load("res://data/slates/instances/%s.tres" % path).duplicate(true))
-	GameState.add_to_inventory(JewelRoller.roll(20, 3.0))
+	GameState.add_to_inventory(LensRoller.roll(20, 3.0))

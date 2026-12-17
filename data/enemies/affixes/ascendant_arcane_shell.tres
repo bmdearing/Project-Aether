@@ -9,5 +9,4 @@ display_name = "Arcane Shell"
 category = 2
 description = "Ward equal to 40% of its Life, which refills 4 seconds after it was last hit."
 item_rarity_bonus = 50
-item_quantity_bonus = 0.0
 ward_percent = 40

@@ -41,7 +41,7 @@ const SELL_PRICE_BY_RARITY := {
 
 var _player_in_range: bool = false
 ## The stock as a grid (STOCK_GRID cells), shown by the VendorScreen.
-var _stock: GridInventory
+var _stock: SlotInventory
 const STOCK_GRID := Vector2i(12, 8)
 
 func _ready() -> void:
@@ -78,7 +78,7 @@ func _refresh_stock() -> void:
 				_stock.remove(entry)
 
 func _roll_stock() -> void:
-	_stock = GridInventory.new(STOCK_GRID.x, STOCK_GRID.y)
+	_stock = SlotInventory.new(STOCK_GRID.x, STOCK_GRID.y)
 	var shop_item_level := maxi(GameState.player_level, MIN_SHOP_ITEM_LEVEL)
 	for i in range(STOCK_SIZE):
 		var item := ItemRoller.roll(shop_item_level, 1.0)

@@ -25,7 +25,7 @@ const BRASS := Color(0.85, 0.66, 0.3)
 const GLASS := Color(0.55, 0.85, 1.0)
 
 ## Kept for the session; rerolled on level-up.
-static var _stock: GridInventory
+static var _stock: SlotInventory
 static var _stock_level := -1
 
 var _prompt: Label3D
@@ -146,7 +146,7 @@ func _refresh_stock() -> void:
 		_roll_stock()
 
 func _roll_stock() -> void:
-	_stock = GridInventory.new(STOCK_GRID.x, STOCK_GRID.y)
+	_stock = SlotInventory.new(STOCK_GRID.x, STOCK_GRID.y)
 	_stock_level = GameState.player_level
 	for i in STOCK_SIZE:
 		_stock.add(LensRoller.roll(maxi(GameState.player_level, 1), STOCK_RARITY))
@@ -180,12 +180,12 @@ func _open_services_list() -> void:
 			continue
 		var color: Color = Constants.ITEM_RARITY_COLOR.get(lens.rarity, Color.WHITE)
 		entries.append(_service_row("Recut: %s" % _lens_label(lens), lens, RECUT_COST, "Recut", color, recut.bind(lens)))
-		if LensRoller.JEWEL_MODS_BY_RARITY.get(lens.rarity, 0) > 0:
+		if LensRoller.MODS_BY_RARITY.get(lens.rarity, 0) > 0:
 			entries.append(_service_row("Regrind: %s" % _lens_label(lens), lens, REGRIND_COST, "Regrind", color, regrind.bind(lens)))
 		if POLISH_COST.has(lens.rarity):
 			entries.append(_service_row("Polish: %s" % _lens_label(lens), lens, POLISH_COST[lens.rarity], "Polish", color, polish.bind(lens)))
 	screen.open_with("Lens Services", entries)
-	screen.set_notice("Recut rerolls the radius modifier, Regrind the jewel modifiers, Polish raises rarity. Any change moves the Lens's Star bonuses." if not entries.is_empty() else "Carry a Lens to have it worked.")
+	screen.set_notice("Recut rerolls the radius modifier, Regrind the other modifiers, Polish raises rarity. Any change moves the Lens's Star bonuses." if not entries.is_empty() else "Carry a Lens to have it worked.")
 
 func _service_row(label: String, lens: Lens, cost: int, button: String, color: Color, on_buy: Callable) -> Dictionary:
 	return {"label": label, "item": lens, "cost": cost, "button_label": button, "color": color, "free_in_dev": true,
@@ -214,7 +214,7 @@ static func recut(lens: Lens, rng: RandomNumberGenerator = null) -> void:
 static func regrind(lens: Lens, rng: RandomNumberGenerator = null) -> void:
 	rng = _rng(rng)
 	lens.affixes.clear()
-	JewelRoller.add_random_modifiers(lens, LensRoller.JEWEL_MODS_BY_RARITY.get(lens.rarity, 0), rng)
+	LensRoller.add_random_modifiers(lens, LensRoller.MODS_BY_RARITY.get(lens.rarity, 0), rng)
 	EventBus.item_stats_changed.emit(lens)
 
 static func polish(lens: Lens, rng: RandomNumberGenerator = null) -> void:
@@ -222,8 +222,8 @@ static func polish(lens: Lens, rng: RandomNumberGenerator = null) -> void:
 		return
 	rng = _rng(rng)
 	lens.rarity = (lens.rarity + 1) as Constants.ItemRarity
-	var want: int = LensRoller.JEWEL_MODS_BY_RARITY.get(lens.rarity, 0)
-	JewelRoller.add_random_modifiers(lens, maxi(want - lens.affixes.size(), 0), rng)
+	var want: int = LensRoller.MODS_BY_RARITY.get(lens.rarity, 0)
+	LensRoller.add_random_modifiers(lens, maxi(want - lens.affixes.size(), 0), rng)
 	EventBus.item_stats_changed.emit(lens)
 
 static func _rng(rng: RandomNumberGenerator) -> RandomNumberGenerator:

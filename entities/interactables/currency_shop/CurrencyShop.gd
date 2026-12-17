@@ -1,16 +1,15 @@
 extends Node3D
 class_name CurrencyShop
 ## Hub interactable (proximity + E, like GearShop) opening a VendorScreen with
-## infinite stock: Tempering and the Shard of Tharsis at PRICE Gold each
-## (shift + right-click buys VendorScreen.INFINITE_BULK), plus a residue grant
-## for testing the Siphon. Dev builds only.
+## infinite stock: Tempering and the Stone of Vharos at PRICE Gold each
+## (shift + right-click buys VendorScreen.INFINITE_BULK). Dev builds only.
 
 const PRICE := 1
 
 @onready var prompt_label: Label3D = $PromptLabel
 
 var _player_in_range: bool = false
-var _stock := GridInventory.new(10, 5)
+var _stock := SlotInventory.new(10, 5)
 
 func _ready() -> void:
 	if not Dev.enabled:
@@ -22,9 +21,6 @@ func _ready() -> void:
 	prompt_label.visible = false
 	for id in currency_ids():
 		_stock.add(id, 1)
-
-## Residue each regular pool gets from the "+500 residue" action.
-const RESIDUE_GRANT := 500
 
 static func currency_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
@@ -44,13 +40,7 @@ func open() -> VendorScreen:
 		"infinite": true,
 		"buy_price": func(_content) -> int: return PRICE,
 		"sell_price": func(_content) -> int: return 0,
-		"action": {"label": "+%d to each residue pool" % RESIDUE_GRANT, "cost": 0, "on_action": _grant_residue},
 	})
-
-func _grant_residue() -> void:
-	for pool in Residue.REGULAR:
-		Residue.add(pool, RESIDUE_GRANT)
-	open()
 
 func _on_body_entered(body: Node3D) -> void:
 	if body is Player:

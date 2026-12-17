@@ -119,14 +119,14 @@ func craft_error() -> String:
 		_: error = SlateRecombinator.recombine_error(_inputs[0].slate, _inputs[1].slate)
 	if error != "":
 		return error
-	if GameState.gold < cost() and not Residue.is_free():
+	if GameState.gold < cost() and not Dev.free_crafting():
 		return "Need %d Gold." % cost()
 	return ""
 
 func craft() -> bool:
 	if craft_error() != "":
 		return false
-	if not Residue.is_free():
+	if not Dev.free_crafting():
 		GameState.gold -= cost()
 	var results: Array[Resource] = []
 	match mode:
@@ -196,7 +196,7 @@ func take(slot: BenchSlot) -> void:
 func _stow(content: Resource) -> void:
 	if GameState.add_to_inventory(content):
 		return
-	var slate_tab := GameState.stash.get_tab(GridInventory.Accepts.SLATE) if content is Slate else null
+	var slate_tab := GameState.stash.get_tab(SlotInventory.Accepts.SLATE) if content is Slate else null
 	if slate_tab and slate_tab.add(content) == 0:
 		return
 	for tab in GameState.stash.tabs:
@@ -279,12 +279,12 @@ func _build() -> void:
 	_inventory_view = InventoryGridView.new()
 	_inventory_view.cell_size = CELL
 	_inventory_view.allow_drop = true
-	_inventory_view.entry_right_clicked.connect(func(_v, entry: GridInventory.Entry):
+	_inventory_view.entry_right_clicked.connect(func(_v, entry: SlotInventory.Entry):
 		if accepts(entry.content):
 			place(entry.content)
 		else:
 			_set_hint("Only gear goes on the bench here." if mode == Mode.GEAR else "Only Slates go on the bench."))
-	_inventory_view.entry_hovered.connect(func(_v, entry: GridInventory.Entry):
+	_inventory_view.entry_hovered.connect(func(_v, entry: SlotInventory.Entry):
 		_set_hint("Right-click or drag to place it" if accepts(entry.content) else ""))
 	right.add_child(_inventory_view)
 
@@ -392,7 +392,7 @@ class BenchSlot extends ItemSlotButton:
 
 	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		return not is_output and data is Dictionary and data.has("grid_entry") \
-			and bench.accepts((data["grid_entry"] as GridInventory.Entry).content)
+			and bench.accepts((data["grid_entry"] as SlotInventory.Entry).content)
 
 	func _drop_data(_at_position: Vector2, data: Variant) -> void:
-		bench.place((data["grid_entry"] as GridInventory.Entry).content, index)
+		bench.place((data["grid_entry"] as SlotInventory.Entry).content, index)

@@ -1,17 +1,18 @@
 extends RefCounted
 class_name WikiCatalog
 ## Data behind the Wiki's Modifiers and Corruption pages, read from the same
-## code drops and Orbs use (GearModifierPool, SlateModifierPool, the
-## CraftingResolver's candidate weights), so the page can't drift from play.
+## code drops use (LensModifierPool, SlateModifierPool, ModRoller's candidate
+## weights), so the page can't drift from play. Gear has no modifiers.
 
-const GROUPS := ["Melee", "Ranged", "Conduits", "Armour", "Shields", "Accessories", "Jewels", "Lenses", "Slates"]
+## Groups on the Modifiers page.
+const GROUPS := ["Lenses", "Slates"]
+const GEAR_GROUPS := ["Melee", "Ranged", "Conduits", "Armour", "Shields", "Accessories"]
 const MAX_LEVEL := 100
 ## One base per equipment slot for the Corruption page's slot icons.
 const SLOT_TYPES := [&"greatsword", &"kite_shield", &"helmet", &"body_armour", &"gloves", &"boots", &"ring", &"amulet", &"belt"]
 
 static var _types: Dictionary = {}   # group -> Array[Dictionary] {"name", "key", "base"}
 static var _index: Array = []        # By-modifier rows, built on first use
-static var _resolver: CraftingResolver  # one shared, read-only here
 
 ## Base types in a group: {"name": display name, "key": item type, "base": a
 ## representative Item or Slate}.
@@ -28,9 +29,12 @@ static func all_types() -> Array:
 
 ## The representative base of an item type (for slot icons).
 static func base_of(item_type: StringName) -> Resource:
-	for t in all_types():
-		if t["key"] == item_type:
-			return t["base"]
+	if _types.is_empty():
+		_build_types()
+	for group in _types:
+		for t in _types[group]:
+			if t["key"] == item_type:
+				return t["base"]
 	return null
 
 static func _build_types() -> void:
@@ -44,7 +48,7 @@ static func _build_types() -> void:
 			continue
 		if not lowest.has(type) or meta["item_level"] < lowest[type][0]:
 			lowest[type] = [meta["item_level"], path]
-	for group in GROUPS:
+	for group in GROUPS + GEAR_GROUPS:
 		_types[group] = []
 	for type in lowest:
 		var base := load(lowest[type][1]) as Item
@@ -55,7 +59,6 @@ static func _build_types() -> void:
 			continue
 		var display: String = (base as Weapon).weapon_type if base is Weapon else String(type).capitalize()
 		_types[group].append({"name": display, "key": StringName(type), "base": base})
-	_types["Jewels"].append({"name": "Jewel", "key": &"jewel", "base": Jewel.new()})
 	_types["Lenses"].append({"name": "Lens", "key": &"lens", "base": Lens.new()})
 	for tag in SlateRoller.REAL_DAMAGE_TYPES:
 		var slate := Slate.new()
@@ -64,7 +67,7 @@ static func _build_types() -> void:
 		var shape: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, 1), Vector2i(1, 1)]
 		slate.shape_cells = shape
 		_types["Slates"].append({"name": slate.display_name, "key": StringName("slate_%d" % tag), "base": slate})
-	for group in GROUPS:
+	for group in _types:
 		_types[group].sort_custom(func(a, b): return a["name"] < b["name"])
 
 static func _group_of(base: Item) -> String:
@@ -92,39 +95,21 @@ static func _blank(base: Resource, level: int) -> Resource:
 	item.affixes = item.affixes.filter(func(a: ItemAffix): return a.is_implicit)
 	return item
 
-## Item level each tier of a modifier needs. `def` comes from a level-100
-## pool, so it carries every tier.
-static func tier_level(def: ModifierDef, tier: int, base: Resource) -> int:
+## Item level each tier of a modifier needs. Slate tiers aren't gated.
+static func tier_level(_def: ModifierDef, tier: int, base: Resource) -> int:
 	if base is Slate:
 		return 1
-	var table := ItemRoller.levelled_table(def.stat_key)
-	if not table.is_empty():
-		return int(table[tier - 1][0])
-	if base is Jewel:
-		return ItemRoller.tier_min_level(tier, JewelModifierPool.TIER_COUNT)
-	return ItemRoller.tier_min_level(tier, ItemRoller.TIER_COUNT, _top_level(def))
+	return ItemRoller.tier_min_level(tier, LensModifierPool.TIER_COUNT)
 
-## The item level a modifier's Tier 1 needs (weapon library mods set their own).
-static func _top_level(def: ModifierDef) -> int:
-	if ItemRoller._weapon_affix_cache.is_empty():
-		ItemRoller._build_weapon_affix_cache()
-	for source in ItemRoller._weapon_affix_cache:
-		if StringName(source.affix_id) == def.id:
-			return ItemRoller.top_level_of(source)
-	return ItemRoller.TOP_TIER_LEVEL
-
-## Every modifier the base can roll, with its tiers and the chance an Orb
-## adds it to a blank Rare item of `level` (an unfocused Siphon add). Rows:
+## Every modifier the base can roll, with its tiers and the chance one roll
+## adds it to a blank Rare of `level`. Rows:
 ## {"def", "text", "prefix", "local", "chance", "min_level",
 ##  "tiers": [{"tier", "min", "max", "level", "chance"}]}
 static func modifier_rows(base: Resource, level: int) -> Array:
 	var full := _defs(base, MAX_LEVEL)
-	if _resolver == null:
-		_resolver = CraftingResolver.create_default()
-	var resolver := _resolver
 	var target := CraftTarget.wrap(_blank(base, level))
 	var none: Array[ItemAffix] = []
-	var cands := resolver._candidates(target, none, resolver._open_types(target, none, Constants.ItemRarity.RARE), &"")
+	var cands := ModRoller.candidates(none, _defs(base, level), target.get_affix_limits(Constants.ItemRarity.RARE))
 	var total := 0.0
 	for c in cands:
 		total += c["weight"]
@@ -153,7 +138,9 @@ static func _defs(base: Resource, level: int) -> Array[ModifierDef]:
 	var blank := _blank(base, level)
 	if blank is Slate:
 		return SlateModifierPool.defs_for(blank)
-	return GearModifierPool.defs_for(blank)
+	if blank is Lens:
+		return LensModifierPool.defs_for(blank)
+	return [] as Array[ModifierDef]
 
 ## A modifier's text with its numbers as "#": "+#% increased Fire damage".
 static func template_text(text: String) -> String:
@@ -295,8 +282,8 @@ static func monster_tiers() -> Array:
 
 ## ---- Base types ----------------------------------------------------------
 
-## Gear groups the Base Types page lists (Jewels, Lenses and Slates have no bases).
-const BASE_GROUPS := ["Melee", "Ranged", "Conduits", "Armour", "Shields", "Accessories"]
+## Gear groups the Base Types page lists (Lenses and Slates have no bases).
+const BASE_GROUPS := GEAR_GROUPS
 
 static var _bases: Dictionary = {}  # group -> {type name -> Array[Item] by item level}
 

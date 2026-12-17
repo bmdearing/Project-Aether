@@ -203,8 +203,8 @@ regardless of the weapon/ability's own damage type:
 rolled Slate's Main Stat line. **Mastery and Supercharge were removed**
 (v4.8/v4.9). Regen, cast/move speed and Resilience are gear-affix-only
 (`StatSheet.misc_bonus`, `EquipmentComponent.compute_misc_bonuses()`);
-Crit Damage/Debuff Effectiveness/Stamina are real `ItemRoller.AFFIX_POOL`
-entries with no consumer wired up yet. There's no manual allocation on
+Crit Damage/Debuff Effectiveness/Stamina are real stat keys
+(`StatText.TEMPLATES`) with no consumer wired up yet. There's no manual allocation on
 level up. Stats come from four sources summed in `StatSheet.get_stat()`:
 the fixed baseline (`player_baseline.tres`), +0.6 each per level above 1
 (`GameState.get_level_stat_bonus()`), gear `flat_<stat>` affixes
@@ -547,11 +547,10 @@ are no longer equipment at all - see the Throwable Stack entry below.
 `ui/inventory/InventoryScreen.gd` (`B`) is a 3-column layout: a live
 stats column (left), a slot-grid inventory (center, excluding anything
 currently equipped), and a paper-doll equipment diagram laid out like
-Path of Exile's (`InventoryScreen._layout_doll()`: every slot is its item
-footprint in inventory cells, weapons 2x4 flanking the body column). Every
+Path of Exile's (`InventoryScreen._layout_doll()`). Every
 Item, Slate and currency id draws as a code-drawn vector icon
 (`ui/icons/IconArt.gd`, shown by the `ItemIcon` Control in the grid,
-`ItemSlotButton`, and the HUD weapon plate), fitted at its footprint aspect.
+`ItemSlotButton`, and the HUD weapon plate), fitted at `IconArt.ART_ASPECT`.
 New item types or currency ids need an arm in `IconArt._draw_key()`;
 unknown ones fall back to a gold orb with their first letter.
 Abilities route to `ui/icons/SpellArt.gd` (one function per ability_id, used by
@@ -887,8 +886,8 @@ applied in the component's own `_ready()` (children ready before parents).
 Mid (8-14) and High (15-21). Mods come from three pools, and each band opens
 one more: Low rolls Pool I only (1-3 mods), Mid rolls I-II (2-5) and High
 rolls I-III (4-7). Values grow 5% per tier within a band. Every mod adds
-Pack Size, Item Quantity and Item Rarity (`FigmentItem.recompute_rewards()`).
-Easy mods pay mostly in Pack Size, hard ones in Quantity/Rarity.
+Pack Size and Item Rarity (`FigmentItem.recompute_rewards()`).
+Easy mods pay mostly in Pack Size, hard ones in Rarity.
   - **Pool I:** monster Movement Speed, Area of Effect, Cast Speed; more Boss Life.
   - **Pool II:** monster Attack Speed, Crit Chance and Crit Damage (monsters
     always have a 5% base crit chance, `Enemy.BASE_CRIT_CHANCE`; x1.5 base), extra Projectiles; more Boss Area and
@@ -926,7 +925,7 @@ notables that add Quantity in that family), **Factions** (pack weights for
 Unchartered/Hollowed/Synod/Directorate packs, plus notables that add Rarity
 against that faction), **Monsters** (Pack Size and Elite/Champion/Ascendant
 weights; Ascendancy gives them an extra drop roll), **Rewards** (drop chance
-per category: currency, Slates, jewels/Lenses, uniques, gear), **Encounters**
+per category: currency, Slates, Lenses, uniques, gear), **Encounters**
 (extra chests, chest loot, boss Gold/XP, boss drop rolls, extra Maw Fragment
 chance), **Figments** (Figment drop chance, a chance for a dropped Figment to
 roll a tier up, and Deeper Reality: +1 mod). Effects are summed by
@@ -937,7 +936,7 @@ packs when it is rebuilt.
 **Lenscrafter** (`entities/interactables/lenscrafter/`, v5.11.0): a Hub NPC on the west
 platform. VendorScreen stock of 6 Lenses (rolled at 2x loot rarity, rerolled on
 level-up), buys Lenses only, and a "Lens Services" list for carried Lenses:
-Recut (radius modifier, 60 Gold), Regrind (jewel modifiers, 80), Polish (rarity
+Recut (radius modifier, 60 Gold), Regrind (Lens modifiers, 80), Polish (rarity
 +1 up to Rare, 120/300). **Recombinator** and **Slate Splitter** (`entities/interactables/recombinator/`,
 both `SlateStation` with a mode; rules in `systems/crafting/SlateRecombinator.gd`),
 side by side on the east platform. Both open `ui/slate_bench/SlateBenchScreen.gd`:
@@ -982,8 +981,7 @@ on touch — rather than being granted instantly.
 `GameState.coin`, and shown as "12g 4s 50c" on the HUD and shops.
 `GameState.gold` still reads and writes whole Gold on top of it, so every
 existing price is in Gold for now. Old saves convert their Gold. **Gear**: invented `35%`
-base chance, scaled by the active Map's `loot_quantity_multiplier`
-(previously tracked but inert, now real) — `ItemRoller.roll()` duplicates
+base chance — `ItemRoller.roll()` duplicates
 one of the existing hand-authored base items (a real weapon, armor piece,
 shield, or accessory — see gap below for why) and re-rolls its rarity +
 affixes. Rarity -> affix count now matches Section 18's real table
@@ -996,7 +994,7 @@ loosely modeled on the doc's own mod-tier tables' shape, e.g. Section
 16's Flat Armor Mod Tiers), gated by a `power_level` (the active Map's
 `tier`, or player level as a fallback for the Hub's GearShop) — higher
 power unlocks access to better tiers, not a guaranteed roll of one.
-**Weapons roll from a separate, real affix library as of Patch v3.9**
+(**Superseded 2026-12-16**: Phase A of the crafting overhaul removed gear modifier rolling; drops are bare bases. The history below is kept for reference.) **Weapons roll from a separate, real affix library as of Patch v3.9**
 (`data/affixes/weapons/<type>/*.tres`, 96 files across the 9 damage types
 + generic + base-type-exclusive, `ItemAffix.weapon_type_filter` gates the
 exclusives by type key or by kind, "melee"/"ranged"/"conduit" — transcribed directly from the Patch v3.9 doc's own Tier-1
@@ -1015,80 +1013,61 @@ increased-% affixes are still descriptive-only (see flagged gap).
 **Skill Tomes**: a flat invented `3%` chance per drop roll gives a `SkillTome`
 for a random ability the player doesn't already own (`TomeRoller.gd`); the
 Gear Shop also sells Tomes of the basic skills in `GearShop.TOME_ABILITY_IDS`
-(bought Tomes are learned at once). Item Quantity comes only from Figment
-mods; everything else gives Item Rarity, which also raises modifier tiers and
+(bought Tomes are learned at once). Item Rarity (Quantity and Magic Find were removed 2026-12-16) also raises modifier tiers and
 drop quality (`Loot.gd`, 2026-11-27). Gear/Tomes both spawn as a
 `LootPickup` — a floating/bobbing placeholder sphere colored by rarity,
 auto-picked-up on touch (a judgment call, see gap below). Gear lands in
-the footprint grid (`GameState.inventory`, persisted in full) and is
+the slot inventory (`GameState.inventory`, persisted in full) and is
 equippable from `InventoryScreen`, or stays on the ground if there's no room; a Tome unlocks its ability into
 `GameState.owned_ability_ids` and shows up in `AbilitiesScreen`.
 
-**Crafting, inventory, stash & portals** (Crafting Rev 3 and its perk
-addendum, `documents/Aether_Crafting_Rev3_ClaudeCode_Brief.md` and
-`Aether_Crafting_Rev3_Addendum_Perks.md`; the grid inventory, stash and
-portals are Rev2's).
-- **Residue** (`systems/crafting/Residue.gd`, `GameState.residue`): kills fill
-  the pool of the enemy's damage category (Physical, Elemental, Esoteric;
-  `EnemyDefinition.damage_type`), scaled by archetype and rarity; bosses also
-  fill the shared Boss pool and are recorded in `GameState.killed_bosses`.
-  Pools cap at 8000 (Boss 2000). Shown in the inventory under the grid.
-- **The Siphon** (Hub west platform, `SiphonScreen`, rules in
-  `systems/crafting/CraftingResolver.gd`): add, recast, bleed, absolve,
-  settle, anchor (you pick the modifier), sockets, retype, restore type,
-  Vestige add. A craft can target a family (`Constants.CRAFT_FAMILIES`):
-  typed families (Fire, Pale, Armour...) pay from their own pool, generic
-  ones and unfocused crafts from any regular pool (split freely), Vestige
-  from the Boss pool. Every resolved craft adds 1 to the item's
-  `craft_count`; cost = base x min(1.12^count, 10). Nothing ever becomes
-  impossible. `begin()` pays and counts, then returns a `CraftSession` with
-  1-4 simulated outcomes (foresight, `GameState.foresight_outcomes`, dev
-  only); `choose()` applies one, `decline()` keeps the item. `preview()` has
-  no side effects. Uniques, Mythics and corrupted items only take sockets.
-  Figments take add/recast/bleed/absolve/settle on their map mods.
-- **Line limits**: gear 1/1 Uncommon, 2/2 Rare (Rares drop with 3-4 lines);
-  jewels 1 line Uncommon, 1/1 Rare; Lenses 2/2; Slates 1/1, 2/2. Gear
-  explicit ranges are x1.4 their authored values
-  (`ItemRoller.gear_line_scale()`, skipping skill levels, conversions,
-  capped and binary lines), jewel lines x1.3. Older items over the limit
-  keep their lines; the Siphon won't add to them until they're under.
-- **Physical crafting items**: only Tempering (quality on weapons and
-  armour; armour quality is 1% more base defences per point) and the Shard
-  of Tharsis remain. Right-click either in the inventory or the stash's
-  Currency tab, then click an item. Orbs, Brands, Edicts, Stones and Aether
-  Tolerance were removed; old saves refund 5 residue to each regular pool
-  per removed item (`GridInventory.legacy_currency_found`).
-- **Modifier pools**: real gear rolls from `GearModifierPool` (built from
-  `ItemRoller.AFFIX_POOL` and the weapon affix library with the same
-  eligibility rules drops use, tiers gated by item level). Each slot has
-  a role through `AFFIX_POOL`'s `slots` lists (v4.55): Gloves and Rings
-  offence, Amulet build-defining, Helmet caster/utility, Body and Shield
-  major defence, Boots mobility, Belt sustain; attributes, Resilience, Life
-  and resistances are filler everywhere; Slates from `SlateModifierPool`
-  (their own tags only). A modifier with no `def` gets its family tags from
-  the matching pool def (`CraftingResolver.affix_tags()`). Vestige pools are
-  `ModifierPool`s registered as `vestige_<boss id>` (only a test pool so far).
-  All player-facing names/errors live in `data/crafting/currency_text.tres`.
+**Crafting Overhaul Phase 1** (2026-12-16, `documents/` brief
+`Aether_Crafting_Overhaul_Phase1_ClaudeCode_Brief.md`, phases A-G). Phase A
+wiped the old systems; every save from before `SaveManager.SAVE_VERSION` (3)
+is refused.
+- **Removed in Phase A**: Rev3 crafting (Siphon, residue pools, Siphon station
+  and screen, `CraftingResolver`, foresight, Vestige/killed-boss tracking),
+  gear modifier rolling (`AFFIX_POOL`, `data/affixes/weapons/`,
+  `GearModifierPool`, the affix half of `ItemRoller`), jewels and gems (items,
+  rollers, socket overlay, the gem grid in the Currency tab), Item Quantity and
+  Magic Find (Item Rarity stays), the tetris grid and `FootprintTable`, the F6
+  debug inventory, and `AmmoInventory`. No migration code is left anywhere.
+- **Gear drops are bare bases** (`ItemRoller.roll`: rarity rolls, no explicit
+  modifiers) until materials and styles land in Phases C-D. Uniques,
+  Mythics and Monster Infrequents (perks) are unchanged. Stat keys combat
+  reads are kept; their text lives in `data/items/stat_text.gd` (`StatText`).
+- **Modifier rolling that remains**: Lenses (`LensModifierPool`,
+  `LensRoller.MODS_BY_RARITY`) and Slates (`SlateModifierPool`), both through
+  `systems/crafting/ModRoller.gd`. The wiki Modifiers page shows only these.
+- **Physical crafting items**: Orb of Tempering (quality on weapons and
+  armour) and the **Stone of Vharos** (the old Shard of Tharsis, id still
+  `shard_of_tharsis`): corrupts an item, 50% No Change, 50% Resocket
+  (`CorruptionSystem`, `CorruptionOutcome.Resocket`). Corrupted items only
+  take Tempering. Right-click either in the inventory or the stash's
+  Currency tab, then click an item. Names/errors live in
+  `data/crafting/currency_text.tres`.
 - **Monster Infrequents** (`data/perks/`): an Uncommon or Rare item with one
-  perk (`Item.perks`, outside the line limits; no craft touches it), dropped
-  only by the perk's source enemies (`PerkCatalog`, 20 placeholder perks),
-  shown green with a bigger beam and a louder drop. `PerkEffects` (on the
-  Player) runs them; two copies of a perk count once. The Recombinator's Gear
-  tab (`GearRecombinator`) combines a base and a donor of the same type: the
-  base's lines stay, each perk survives at 65%, 1-2 kept. Wiki: Monster
-  Infrequents page. Dev: the Gear Shop stocks 6 MIs at 1 Gold.
-- **Inventory (B)**: a 14x7 footprint grid (`GridInventory`,
-  `GameState.inventory`), no rotation; currency stacks to 100 per cell.
-  Right-click to equip (displaced gear goes back into the grid, or the swap is
-  undone if it can't fit), click the paper doll to unequip; left-drag moves.
-  The stats column only shows after C (C while the inventory is open toggles
-  it; opening the inventory from the Character screen keeps it). Doesn't pause
-  the game; combat input is ignored while the cursor is showing. Full
+  perk (`Item.perks`), dropped only by the perk's source enemies
+  (`PerkCatalog`, 20 placeholder perks), shown green with a bigger beam.
+  `PerkEffects` (on the Player) runs them; two copies count once. The
+  Recombinator's Gear tab (`GearRecombinator`) combines two infrequents of the
+  same type; each perk survives at 65%, 1-2 kept. Dev: the Gear Shop stocks 6
+  MIs at 1 Gold.
+- **Inventory (B)**: a slot inventory (`systems/inventory/SlotInventory.gd`,
+  `GameState.inventory`, `Constants.INVENTORY_SIZE` 14x5 slots). Every item
+  takes one slot; currency stacks to 100 per slot. Right-click to equip
+  (displaced gear goes back, or the swap is undone if there's no room), click
+  the paper doll to unequip, left-drag moves, Q drops the hovered item. Full
   inventory leaves pickups on the ground ("Inventory full" on the HUD).
-- **Stash**: the chest in the Hub (E) opens 4 general tabs plus Currency and
-  Slate tabs; drag between sides or right-click to send. Tempering and the
-  Shard work on stash items from the Currency tab. F6 opens a debug grid view with
-  test-loot buttons. The stash is shared by every save slot (`user://save_slot_stash.json`, `SaveManager.stash_path()`); the first boot with it pooled every slot's old stash into one.
+- **Stash**: the chest in the Hub (E) opens 4 general tabs plus Currency,
+  Slate and Figment tabs. Tabs are unlimited (`SlotInventory.unlimited`: they
+  grow a row at a time, starting at `Constants.STASH_TAB_SIZE`). Drag between
+  sides or right-click to send. Shared by every save slot
+  (`SaveManager.stash_path()`).
+- **Old saves**: `SaveManager.slot_is_outdated()` / `stash_is_outdated()`
+  check `save_version`. The slot list shows "Old save (can't be loaded)" and
+  the main menu offers "Start Fresh" (`delete_outdated_saves()`); nothing is
+  deleted without that click.
 - **Portals**: T opens a portal in a generated map; walking in saves the
   map (seed, defeated enemies, loot on the ground, portal spot, Figment)
   to `GameState.portal_map_state` and the save file, and the Hub's return
@@ -1115,10 +1094,7 @@ portals are Rev2's).
   unequips them. Two lines of four tiers each with an implicit (Bleed
   chance / Projectile Speed; Reload Speed / Critical Strike Damage); they
   roll from `ItemRoller.QUIVER_MODIFIERS` / `POUCH_MODIFIERS`.
-- **Ammo is unlimited** (v5.12, Overwatch-style): `AmmoInventory` reports
-  every reserve as infinite, so magazines and reloads are the only limit.
-  No ammo drops, no boss ammo packs, no Ammo Store. An old save's ammo
-  pickup just disappears when touched.
+- **Ammo is unlimited** (v5.12): `PlayerRangedAttack` keeps a fixed huge reserve, so magazines and reloads are the only limit. No ammo drops or store.
 - **Dropping items** (v5.12): hover an item in the inventory and press
   `drop_item` (Q). It lands 1.2 m ahead as a pickup that always waits for
   Interact (`LootPickup.dropped_by_player`), currency included.
@@ -1126,20 +1102,7 @@ portals are Rev2's).
 **Infusion/Shrivening Stone** reroll or clear a weapon's
 `infused_damage_type`. Uniques and Mythics refuse both (v5.11.0).
 
-**Shard of Tharsis** (Patch v3.6 rework, `systems/crafting/
-CorruptionSystem.gd`/`CorruptionOutcome.gd`): corrupts an item by rolling
-one of 4 severity tiers (Minor 55% / Significant 30% / Major 12% /
-Extreme 3%), then one of that tier's named outcomes (22 total — socket/
-implicit/tier changes at Minor, special affixes and defensive auras at
-Significant, item-defining outcomes like Hollow/Inversion/Veiltouch/
-**Honed** (v5.2.7, replaced Ascendant: a Weapon's base damage x1.2,
-`Weapon.honed`) at Major, run-defining ones like Transcendent/Unmade at
-Extreme). Replaces the previous flat 8-outcome weighted list. **Veiltouch**
-(Major) is the
-one real gear/Slate crossover in this project — pulls a random Slate
-Affix Pool entry (see below) and grafts it onto the item as a real
-explicit modifier, once per item. A corrupted item can't be corrupted again, and Orbs only allow Opening
-and Tempering on it (Rev2).
+**Stone of Vharos**: see the Crafting Overhaul Phase 1 entry above (Phase A cut corruption to No Change / Resocket).
 
 **Slate Affix Pool** (Patch v3.6, new — `data/items/SlateAffix.gd`,
 `systems/crafting/SlateAffixPool.gd`, `data/slates/affix_pool/`): a
@@ -1683,7 +1646,6 @@ the Hub (`GameState.WORLD_SCENE`).
 | Drop the hovered item *(inventory)* | Q |
 | Interact *(Reality Engine, shops, Stash chest - Hub only)* | E |
 | Range rings round the player (RangeRings: 5 / 10 m solid, 15 / 20 / 25 m dashed) | Alt (hold) |
-| Debug grid inventory / stash view | F6 |
 
 P/B/N/C/M work from anywhere — gameplay, the pause menu, or another such
 screen — and jump straight to their target, closing whatever else was
@@ -1702,7 +1664,7 @@ call. How each one got here is in PATCH_NOTES.md.
    (`WardComponent.PARRY_RESTORE_PERCENT`); the docs defer it to
    playtesting. The Ward pool (`flat_ward` only, times Enigma's multiplier)
    is user direction. Resistances run from -200% (`DamageCalculator.
-   RESISTANCE_FLOOR`) to a 75% maximum (jewels add +1% per element).
+   RESISTANCE_FLOOR`) to a 75% maximum.
 2. **Stance depletion weights**: Physical 1.0 / Elemental 0.6 / Esoteric
    0.35 follow the doc's ordering but not its numbers (it has none).
    Ordinary attacks also carry x0.2 (`StanceComponent.
@@ -1735,16 +1697,13 @@ call. How each one got here is in PATCH_NOTES.md.
 9. **Base catalog guesses**: Section 25's tiers are doc-exact, but each
     weapon type's damage type, two-handedness and range are a consistent
     guess (`tools/generate_base_types.gd`'s `WEAPON_TYPE_META`).
-    Crossbow, Bow and Gauntlet inventory footprints (3x2, 3x2, 2x2) are
-    guessed too.
 10. **Equip requirements are invented**: `ItemRequirements` maps item
     level to character level and a stat by weapon or defence type. The
     older `Item.stat_requirement`/`stat_requirement_value` fields are still
     on `Item` but aren't what blocks equipping.
-11. **Crafting numbers are placeholders**: residue gains and caps, Siphon
-    costs and growth, tier weights, the x1.4 line rescale, Monster
-    Infrequent drop chances and perk values, the Recombinator keep chance,
-    corruption and Shard outcome odds. Quality doesn't raise modifier
+11. **Crafting numbers are placeholders**: Monster Infrequent drop chances
+    and perk values, the Recombinator keep chance, the Stone of Vharos
+    50/50 odds, the slot inventory/stash sizes. Quality doesn't raise modifier
     values, and conduit spells don't use weapon quality.
 12. **Gold** is an invented currency; all prices are invented.
 13. **Slates and the Fate Board**: Chain Bonus is read as increased damage
@@ -1778,8 +1737,8 @@ call. How each one got here is in PATCH_NOTES.md.
 20. **The Pale is blindingly white**: it looks right but is too bright to
     play comfortably. Needs a fix (exposure, ground tint or fog), undecided.
 21. **Skill Tomes unlock an ability outright**: Patch v3.1's per-weapon
-    skill sockets (3 per weapon) aren't built. Jewel sockets exist; ability
-    sockets don't.
+    skill sockets (3 per weapon) aren't built. Sockets return as gem slots
+    in Phase D of the crafting overhaul.
 
 ## Explicitly not built yet
 

@@ -331,7 +331,7 @@ func _test_fragments() -> void:
 	for n in _arena.get_children():
 		if n is LootPickup:
 			n.queue_free()
-	var inv := GridInventory.new()
+	var inv := SlotInventory.new()
 	for id in Pinnacle.FRAGMENT_IDS.slice(0, 3):
 		inv.add(id)
 	_check(Pinnacle.missing_fragments(inv) == [Pinnacle.FRAGMENT_IDS[3]] and not Pinnacle.consume_set(inv), "three pieces aren't a set")
@@ -345,7 +345,7 @@ func _test_fragments() -> void:
 func _test_reality_engine() -> void:
 	var engine := RealityEngine.new()
 	var saved := GameState.inventory
-	GameState.inventory = GridInventory.new()
+	GameState.inventory = SlotInventory.new()
 	var free := Pinnacle.free_entry
 	Pinnacle.free_entry = true
 	_check(engine._pinnacle_entries().all(func(e): return e["cost_text"] == "Free (testing)"), "free entry shows on the Reality Engine")

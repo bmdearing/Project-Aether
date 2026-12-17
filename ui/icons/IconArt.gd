@@ -160,10 +160,18 @@ static func key_of(content) -> StringName:
 		return t
 	return &""
 
-## Width / height of the art, from the footprint table (1:1 off-table).
+## Width / height of each item type's art; unlisted types are square.
+const ART_ASPECT := {
+	&"belt": 2.0 / 1.0,
+	&"body_armour": 2.0 / 3.0, &"rapier": 2.0 / 3.0, &"saber": 2.0 / 3.0, &"katana": 2.0 / 3.0, &"shortsword": 2.0 / 3.0, &"cutlass": 2.0 / 3.0, &"mace": 2.0 / 3.0, &"war_pick": 2.0 / 3.0, &"battle_rifle": 2.0 / 3.0, &"lever_action_rifle": 2.0 / 3.0, &"bolt_action_rifle": 2.0 / 3.0, &"pressurized_rifle": 2.0 / 3.0, &"jet_rifle": 2.0 / 3.0, &"rail_carbine": 2.0 / 3.0, &"loaded_shotgun": 2.0 / 3.0, &"pump_action_shotgun": 2.0 / 3.0, &"submachine_gun": 2.0 / 3.0, &"shortbow": 2.0 / 3.0, &"kite_shield": 2.0 / 3.0, &"spiked_shield": 2.0 / 3.0, &"rune_shield": 2.0 / 3.0, &"warded_barrier": 2.0 / 3.0, &"rod": 2.0 / 3.0, &"crossbow": 2.0 / 3.0, &"grenade_launcher": 2.0 / 3.0, &"bow": 2.0 / 3.0,
+	&"greatsword": 2.0 / 4.0, &"claymore": 2.0 / 4.0, &"greataxe": 2.0 / 4.0, &"maul": 2.0 / 4.0, &"halberd": 2.0 / 4.0, &"spear": 2.0 / 4.0, &"shock_lance": 2.0 / 4.0, &"machine_gun": 2.0 / 4.0, &"longbow": 2.0 / 4.0, &"tower_shield": 2.0 / 4.0, &"great_shield": 2.0 / 4.0, &"pavise": 2.0 / 4.0, &"staff": 2.0 / 4.0,
+	&"throwing_knife": 1.0 / 2.0,
+	&"javelin": 1.0 / 4.0,
+	&"quiver": 1.0 / 3.0,
+}
+
 static func aspect_of(key: StringName) -> float:
-	var fp := FootprintTable.footprint_for_type(key)
-	return float(fp.x) / float(fp.y)
+	return float(ART_ASPECT.get(key, 1.0))
 
 ## Largest box of `aspect` centred in `rect`, inset by `pad` of its size.
 static func fit(rect: Rect2, aspect: float, pad: float = 0.08) -> Rect2:
@@ -205,14 +213,8 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 	if content is PerkOrb:
 		_orb(pen, Constants.MONSTER_INFREQUENT_COLOR, "skull")
 		return
-	if content is Gem:
-		_jewel(pen, (content as Gem).socket_color())
-		return
 	if content is Lens:
 		_lens(pen, accent)
-		return
-	if content is Jewel:
-		_jewel(pen, accent)
 		return
 	if content is SkillTome:
 		_skill_tome(pen, content)
@@ -238,7 +240,6 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 		"shrivening_stone": _stone(pen, Color(0.42, 0.4, 0.38), Color(0.85, 0.75, 0.6), "minus")
 		"shard_of_tharsis": _tharsis(pen)
 		"figment": _figment(pen, 1)
-		"jewel": _jewel(pen, accent)
 		"lens": _lens(pen, accent)
 		"skill_tome": _book(pen, Color(0.2, 0.32, 0.6), GOLD, "star")
 		"slate": _slate_blank(pen)

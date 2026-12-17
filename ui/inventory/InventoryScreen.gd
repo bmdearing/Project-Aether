@@ -1,18 +1,16 @@
 extends CanvasLayer
 class_name InventoryScreen
-## Footprint-grid inventory (GameState.inventory, see GridInventory) +
-## paper-doll equipment diagram + a stats column shown with C (StatSummaryBuilder,
-## shared with CharacterScreen). Right-clicking an item equips it; clicking a
-## paper-doll slot unequips into the grid if there's room. Crafting happens
-## here too: right-click a Brand or Edict to activate it, right-click an
-## Orb/stone to pick it up, then click the item to use it on. Equipped items
-## live on EquipmentComponent, not in the grid. Doesn't pause the game.
+## Slot inventory (GameState.inventory, see SlotInventory) + paper-doll
+## equipment diagram + a stats column shown with C (StatSummaryBuilder, shared
+## with CharacterScreen). Right-clicking an item equips it; clicking a
+## paper-doll slot unequips into the inventory if there's room. Right-click
+## Tempering or the Stone of Vharos to pick it up, then click the item to use
+## it on. Equipped items live on EquipmentComponent, not in the inventory.
 
 const EMPTY_SLOT_COLOR := Color(0.55, 0.45, 0.28, 0.5)
 const EMPTY_GRID_COLOR := Color(0.55, 0.45, 0.28, 0.3)
 ## Pixels between paper doll slots. Each doll row's "cells" places its slot
-## in inventory cells (x, y, wide, tall), laid out like Path of Exile: weapons
-## flank the body column and every slot is its item's footprint.
+## in inventory cells (x, y, wide, tall): weapons flank the body column.
 const DOLL_GAP := 4
 
 @onready var offense_list: VBoxContainer = $HBox/StatsPanel/StatsScroll/StatsList/OffenseList
@@ -56,18 +54,15 @@ var _lantern_slot: LanternSlot
 
 ## Currency picked up with right-click; the next item clicked receives it.
 var _armed: StringName = &""
-## A jewel picked up from the grid, waiting to be clicked into a socket.
-## A Jewel or Lens to socket, or a PerkOrb to apply, picked up with right-click.
-var _held_jewel: Item
+## A Lens to socket into a Slate, or a PerkOrb to apply, picked up with right-click.
+var _held: Item
 const ARMED_BORDER := Color(1.0, 0.82, 0.3)
-## The picked-up Orb, stone or Jewel rides on the cursor until it's used or
+## The picked-up currency, Lens or orb rides on the cursor until it's used or
 ## put back.
 const CURSOR_ICON_SIZE := 46.0
 var _cursor_icon: ItemIcon
-## Residue pool capsules, under the grid.
-var _residue_row: HBoxContainer
 const STATUS_LINES := 2
-const HINT := "Right-click an item to equip it; click an equipped slot to unequip. Right-click a Brand or Edict to switch it on for your next Orb, or an Orb or stone to pick it up, then click an item to use it; hovering an item with an Orb shows which modifiers it would touch. Right-click a Jewel to pick it up, then click an item to socket it - socketing is permanent. C shows the character sheet. Hold Alt over an item for details."
+const HINT := "Right-click an item to equip it; click an equipped slot to unequip. Right-click Tempering or the Stone of Vharos to pick it up, then click an item to use it. Right-click a Lens to pick it up, then click a Slate to set it. C shows the character sheet. Hold Alt over an item for details."
 
 func _ready() -> void:
 	layer = AetherStyle.SCREEN_LAYER  # above the HUD
@@ -100,7 +95,7 @@ func _ready() -> void:
 	_build_weapon_set_indicator()
 	_build_behaviors_panel()
 	inventory_grid.entry_clicked.connect(_on_entry_clicked)
-	# Clicking empty space puts a picked-up Orb (or held Jewel) back.
+	# Clicking empty space puts whatever is held back.
 	inventory_grid.empty_clicked.connect(func(_view): _drop_held())
 	$DimBackground.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -109,7 +104,6 @@ func _ready() -> void:
 	inventory_grid.entry_hovered.connect(_on_entry_hovered)
 	inventory_grid.highlight = _highlight_for
 	inventory_grid.currency_hint = _hint_for
-	inventory_grid.craft_preview = _craft_preview_for
 	hint_label.text = HINT + " Hover an item and press %s to mark it Trash (sold automatically at the Gear Shop) or %s to mark it Favored (never sold), or %s to drop it on the ground." % [GameSettings.key_name("mark_trash"), GameSettings.key_name("mark_favored"), GameSettings.key_name("drop_item")]
 	# Fixed height: craft messages come and go, and the doll and grid below
 	# mustn't move with them.
@@ -125,9 +119,8 @@ func _ready() -> void:
 	# The long hint stays as the tooltip of a compact row of key hints.
 	hint_label.visible = false
 	var hints := AetherStyle.key_hints([
-		["RMB", "Equip, or pick up Orb / Jewel"],
+		["RMB", "Equip, or pick up currency"],
 		["LMB", "Use it on an item"],
-		["RMB", "Brand / Edict on"],
 		["LMB", "Unequip"],
 		["Alt", "Details"],
 		[GameSettings.key_name("mark_trash"), "Trash"],
@@ -172,7 +165,7 @@ func _dress_panels() -> void:
 	_basic_tab.tooltip_text = "Your main offence, defence and other totals."
 	_basic_tab.pressed.connect(_show_stat_view.bind(false))
 	_advanced_tab = _make_toggle("Advanced", group, false)
-	_advanced_tab.tooltip_text = "Every stat your gear, jewels, Slates and Lenses change, and where each comes from."
+	_advanced_tab.tooltip_text = "Every stat your gear, Slates and Lenses change, and where each comes from."
 	_advanced_tab.pressed.connect(_show_stat_view.bind(true))
 	views.add_child(_basic_tab)
 	views.add_child(_advanced_tab)
@@ -392,7 +385,7 @@ func open(show_stats: bool = false, show_items: bool = true) -> void:
 	_equipment = GameState.player_equipment
 	if _equipment and not _equipment.equip_failed.is_connected(_on_equip_failed):
 		_equipment.equip_failed.connect(_on_equip_failed)
-	_held_jewel = null
+	_held = null
 	_armed = &""
 	stats_panel.visible = show_stats
 	side_panel.visible = show_items
@@ -406,7 +399,7 @@ func close() -> void:
 	_is_open = false
 	visible = false
 	_armed = &""
-	_held_jewel = null
+	_held = null
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -443,8 +436,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if _armed != &"":
 			_disarm()
-		elif _held_jewel:
-			_release_jewel()
+		elif _held:
+			_release_held()
 		else:
 			close()
 		get_viewport().set_input_as_handled()
@@ -457,39 +450,28 @@ func _unhandled_input(event: InputEvent) -> void:
 func _build_inventory_grid() -> void:
 	inventory_grid.set_inventory(GameState.inventory)
 	(inventory_grid.get_parent() as Control).custom_minimum_size = inventory_grid.custom_minimum_size
-	if _residue_row == null:
-		_residue_row = HBoxContainer.new()
-		_residue_row.add_theme_constant_override("separation", 12)
-		for pool in Residue.ALL:
-			_residue_row.add_child(ResidueBar.create(pool, true))
-		var scroll := inventory_grid.get_parent()
-		scroll.get_parent().add_child(_residue_row)
-		scroll.get_parent().move_child(_residue_row, scroll.get_index() + 1)
-	for bar: ResidueBar in _residue_row.get_children():
-		bar.visible = bar.pool != Residue.BOSS or Residue.amount(Residue.BOSS) > 0 or not GameState.killed_bosses.is_empty()
-		bar.refresh()
 
 func _is_equippable(item: Item) -> bool:
 	return item.is_equipment()
 
 ## Left click: uses the picked-up currency on the item; otherwise nothing
 ## (drag to move).
-func _on_entry_clicked(_view: InventoryGridView, entry: GridInventory.Entry) -> void:
+func _on_entry_clicked(_view: InventoryGridView, entry: SlotInventory.Entry) -> void:
 	if _armed != &"" and not entry.is_currency():
 		_use_armed_on(entry.content)
-	elif _held_jewel and not entry.is_currency() and entry.content != _held_jewel:
-		_socket_into(entry.content)
+	elif _held and not entry.is_currency() and entry.content != _held:
+		_use_held_on(entry.content)
 
-func _on_entry_right_clicked(_view: InventoryGridView, entry: GridInventory.Entry) -> void:
+func _on_entry_right_clicked(_view: InventoryGridView, entry: SlotInventory.Entry) -> void:
 	status_label.text = ""
 	if entry.is_currency():
 		_on_currency_right_clicked(entry.content)
 	elif _armed != &"":
 		_use_armed_on(entry.content)
-	elif entry.content is Jewel or entry.content is PerkOrb:
-		_toggle_held_jewel(entry.content)
-	elif _held_jewel:
-		_socket_into(entry.content)
+	elif entry.content is Lens or entry.content is PerkOrb:
+		_toggle_held(entry.content)
+	elif _held:
+		_use_held_on(entry.content)
 	elif entry.content is Slate and Input.is_key_pressed(KEY_CTRL) and not (entry.content as Slate).lenses.is_empty():
 		_take_lenses_out(entry.content)
 	elif entry.content is Slate:
@@ -501,48 +483,30 @@ func _on_entry_right_clicked(_view: InventoryGridView, entry: GridInventory.Entr
 	else:
 		status_label.text = "%s can't be equipped." % entry.content.display_name
 
-## ---- Jewels ---------------------------------------------------------
+## ---- Lenses and Infrequent Orbs ------------------------------------
 
-func _toggle_held_jewel(jewel: Item) -> void:
-	if _held_jewel == jewel:
-		_release_jewel()
+func _toggle_held(held: Item) -> void:
+	if _held == held:
+		_release_held()
 		return
 	_armed = &""
-	_held_jewel = jewel
-	if jewel is PerkOrb:
-		status_label.text = "Click a %s to give it %s. Esc or right-click the orb again to put it back." % [(jewel as PerkOrb).slot_name(), PerkCatalog.name_of((jewel as PerkOrb).perk_id())]
+	_held = held
+	if held is PerkOrb:
+		status_label.text = "Click a %s to give it %s. Esc or right-click the orb again to put it back." % [(held as PerkOrb).slot_name(), PerkCatalog.name_of((held as PerkOrb).perk_id())]
 	else:
-		status_label.text = "Click an item with a free socket to set the Jewel. Esc or right-click it again to put it back."
+		status_label.text = "Click a Slate with a free socket to set the Lens. Esc or right-click it again to put it back."
 	inventory_grid.refresh()
 
-func _release_jewel() -> void:
-	_held_jewel = null
+func _release_held() -> void:
+	_held = null
 	status_label.text = ""
 	inventory_grid.refresh()
 
-func _socket_into(target: Resource) -> void:
-	var jewel := _held_jewel
-	if jewel is Lens:
-		_lens_into(jewel as Lens, target)
-		return
-	if jewel is PerkOrb:
-		_apply_perk_orb(jewel as PerkOrb, target)
-		return
-	if not (target is Item) or not target.is_equipment():
-		status_label.text = "Jewels go into the sockets of gear."
-		return
-	var item := target as Item
-	if item.resource_path != "":
-		status_label.text = "Unequip this item first to socket it."
-		return
-	if item.free_sockets() <= 0:
-		status_label.text = "%s has no free socket." % item.display_name if item.sockets > 0 else "%s has no sockets." % item.display_name
-		return
-	GameState.remove_from_inventory(jewel)
-	item.socketed.append(jewel)
-	_held_jewel = null
-	status_label.text = "Jewel set into %s." % item.display_name
-	_after_socket_change(item)
+func _use_held_on(target: Resource) -> void:
+	if _held is Lens:
+		_lens_into(_held as Lens, target)
+	elif _held is PerkOrb:
+		_apply_perk_orb(_held as PerkOrb, target)
 
 ## An Infrequent Orb gives its perk to an unequipped item for its slot.
 func _apply_perk_orb(orb: PerkOrb, target: Resource) -> void:
@@ -553,7 +517,7 @@ func _apply_perk_orb(orb: PerkOrb, target: Resource) -> void:
 	status_label.text = outcome["message"]
 	if outcome["success"]:
 		GameState.remove_from_inventory(orb)
-		_held_jewel = null
+		_held = null
 		_after_craft(target)
 
 ## A Lens goes into a Slate's free socket (in the grid; placed Slates come
@@ -568,7 +532,7 @@ func _lens_into(lens: Lens, target: Resource) -> void:
 		return
 	GameState.remove_from_inventory(lens)
 	slate.lenses.append(lens)
-	_held_jewel = null
+	_held = null
 	status_label.text = "Lens set into %s." % slate.display_name
 	_build_inventory_grid()
 
@@ -580,17 +544,9 @@ func _take_lenses_out(slate: Slate) -> void:
 		status_label.text += " No room for the rest."
 	_build_inventory_grid()
 
-func _after_socket_change(item: Item) -> void:
-	EventBus.item_sockets_changed.emit(item)
-	if _equipment and _equipment.get_all_equipped_items().has(item):
-		_equipment.equipment_changed.emit()
-		_after_equipment_change()
-	else:
-		_build_inventory_grid()
-
 ## ---- Crafting -------------------------------------------------------
-## Only the two physical crafting items are used here (Tempering, the Shard
-## of Tharsis); every other craft is the Siphon's, paid in residue.
+## Only the physical crafting items are used here (Tempering, the Stone of
+## Vharos, Extraction).
 
 func _is_usable_currency(id: StringName) -> bool:
 	return Constants.CRAFTING_CONSUMABLE_IDS.has(String(id))
@@ -600,7 +556,7 @@ func _on_currency_right_clicked(id: StringName) -> void:
 		if _armed == id:
 			_disarm()
 			return
-		_held_jewel = null
+		_held = null
 		_armed = id
 		status_label.text = "Click an item to use %s on it. Esc or right-click it again to put it back." % CurrencyText.name_of(id)
 	else:
@@ -610,27 +566,27 @@ func _on_currency_right_clicked(id: StringName) -> void:
 func _drop_held() -> void:
 	if _armed != &"":
 		_disarm()
-	elif _held_jewel:
-		_release_jewel()
+	elif _held:
+		_release_held()
 
 func _disarm() -> void:
 	_armed = &""
 	status_label.text = ""
 	inventory_grid.refresh()
 
-func _highlight_for(entry: GridInventory.Entry) -> Color:
-	if _held_jewel and entry.content == _held_jewel:
+func _highlight_for(entry: SlotInventory.Entry) -> Color:
+	if _held and entry.content == _held:
 		return ARMED_BORDER
 	if entry.is_currency() and entry.content == _armed:
 		return ARMED_BORDER
 	return Color.TRANSPARENT
 
-func _hint_for(entry: GridInventory.Entry) -> String:
+func _hint_for(entry: SlotInventory.Entry) -> String:
 	if _is_usable_currency(entry.content):
 		return "Right-click to pick up, then click an item to use it."
 	return ""
 
-## Uses the picked-up Tempering or Shard on target (a grid or equipped item).
+## Uses the picked-up Tempering or Stone on target (a grid or equipped item).
 func _use_armed_on(target: Resource) -> void:
 	var id := _armed
 	if not target is Item or target is FigmentItem:
@@ -641,7 +597,7 @@ func _use_armed_on(target: Resource) -> void:
 		return
 	var outcome := use_consumable(id, target)
 	status_label.text = outcome["message"]
-	if outcome["success"] and not Residue.is_free():
+	if outcome["success"] and not Dev.free_crafting():
 		GameState.inventory.remove_currency(id)
 	if GameState.inventory.count_of(id) <= 0:
 		_armed = &""
@@ -655,24 +611,20 @@ static func use_consumable(id: StringName, target: Resource) -> Dictionary:
 			return PerkOrb.extract(target) if target is Item else {"success": false, "message": "Only Monster Infrequents have a perk to take out."}
 		"shard_of_tharsis":
 			if not target is Item:
-				return {"success": false, "message": "The Shard only corrupts gear."}
+				return {"success": false, "message": "The Stone of Vharos only corrupts gear."}
 			var power_level: int = AreaLevel.current() if AreaLevel.current() > 0 else GameState.player_level
 			return CraftingSystem.corrupt(target, power_level)
 	return {"success": false, "message": "That can't be used here."}
 
-## No preview on cards here: the Siphon shows its own odds.
-func _craft_preview_for(_target: Resource) -> CraftPreview:
-	return null
-
-func _on_entry_hovered(_view: InventoryGridView, _entry: GridInventory.Entry) -> void:
+func _on_entry_hovered(_view: InventoryGridView, _entry: SlotInventory.Entry) -> void:
 	pass
 
 func _empower_figment(figment: FigmentItem) -> void:
-	if GameState.gold < CraftingSystem.EMPOWER_FIGMENT_GOLD_COST and not Residue.is_free():
+	if GameState.gold < CraftingSystem.EMPOWER_FIGMENT_GOLD_COST and not Dev.free_crafting():
 		status_label.text = "Empowering a Figment costs %d Gold." % CraftingSystem.EMPOWER_FIGMENT_GOLD_COST
 		return
 	var result := CraftingSystem.empower_figment(figment)
-	if result["success"] and not Residue.is_free():
+	if result["success"] and not Dev.free_crafting():
 		GameState.gold -= CraftingSystem.EMPOWER_FIGMENT_GOLD_COST
 	status_label.text = result["message"]
 	_build_inventory_grid()
@@ -686,7 +638,7 @@ func _after_craft(target: Resource) -> void:
 
 ## Moves an item from the grid onto the paper doll. Whatever it displaces
 ## goes back into the grid; if that doesn't fit, the swap is undone.
-func _equip_from_inventory(entry: GridInventory.Entry) -> void:
+func _equip_from_inventory(entry: SlotInventory.Entry) -> void:
 	if _equipment == null:
 		return
 	var item: Item = entry.content
@@ -723,8 +675,8 @@ func _on_doll_slot_input(event: InputEvent, row: Dictionary) -> void:
 		return
 	if _armed != &"":
 		_use_armed_on(item)
-	elif _held_jewel:
-		_socket_into(item)
+	elif _held:
+		_use_held_on(item)
 
 func _on_doll_slot_pressed(row: Dictionary) -> void:
 	if _equipment == null:
@@ -736,8 +688,8 @@ func _on_doll_slot_pressed(row: Dictionary) -> void:
 	if _armed != &"":
 		_use_armed_on(item)
 		return
-	if _held_jewel:
-		_socket_into(item)
+	if _held:
+		_use_held_on(item)
 		return
 	var copy := _inventory_copy(item)
 	if not GameState.add_to_inventory(copy):
@@ -829,7 +781,7 @@ func _on_equip_failed(reason: String) -> void:
 	status_label.text = "Can't equip: %s" % reason
 
 func _process(_delta: float) -> void:
-	var held: Variant = _held_jewel if _held_jewel else (_armed if _armed != &"" else null)
+	var held: Variant = _held if _held else (_armed if _armed != &"" else null)
 	_cursor_icon.visible = _is_open and held != null
 	if not _cursor_icon.visible:
 		return

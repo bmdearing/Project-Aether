@@ -8,7 +8,7 @@ class_name VendorScreen
 ##
 ## A vendor opens it with VendorScreen.open_for(tree, config). config:
 ##   title: String
-##   stock: GridInventory - the vendor's goods, kept by the vendor between visits
+##   stock: SlotInventory - the vendor's goods, kept by the vendor between visits
 ##   buy_price: Callable(content) -> int - Gold to buy one
 ##   sell_price: Callable(content) -> int - Gold paid for it; 0 = won't buy it
 ##   on_bought: Callable(content) (optional) - after a purchase
@@ -77,7 +77,7 @@ func open_with(p_config: Dictionary) -> void:
 
 func close() -> void:
 	# Unsold buyback leaves with the vendor.
-	var stock: GridInventory = config.get("stock")
+	var stock: SlotInventory = config.get("stock")
 	if stock:
 		for content in _buyback:
 			stock.remove_content(content)
@@ -112,8 +112,8 @@ func price_to_sell(content) -> int:
 
 ## ---- Buying and selling ---------------------------------------------------
 
-func buy(entry: GridInventory.Entry) -> bool:
-	var stock: GridInventory = config["stock"]
+func buy(entry: SlotInventory.Entry) -> bool:
+	var stock: SlotInventory = config["stock"]
 	var content = entry.content
 	var infinite: bool = config.get("infinite", false)
 	var amount := INFINITE_BULK if infinite and entry.is_currency() and Input.is_key_pressed(KEY_SHIFT) else 1
@@ -143,7 +143,7 @@ func buy(entry: GridInventory.Entry) -> bool:
 	_after_trade()
 	return true
 
-func sell(entry: GridInventory.Entry) -> bool:
+func sell(entry: SlotInventory.Entry) -> bool:
 	var content = entry.content
 	if entry.is_currency():
 		_set_hint("The vendor doesn't buy currency")
@@ -154,7 +154,7 @@ func sell(entry: GridInventory.Entry) -> bool:
 		return false
 	GameState.inventory.remove(entry)
 	GameState.gold += price
-	var stock: GridInventory = config["stock"]
+	var stock: SlotInventory = config["stock"]
 	if stock.add(content) == 0:
 		_buyback[content] = price
 	_set_hint("Sold for %d Gold" % price)
@@ -204,7 +204,7 @@ func _build() -> void:
 	_stock_view.cell_size = STOCK_CELL
 	_stock_view.allow_drag = false
 	_stock_view.allow_drop = false
-	_stock_view.price_text = func(entry: GridInventory.Entry) -> String: return "%d g" % price_to_buy(entry.content)
+	_stock_view.price_text = func(entry: SlotInventory.Entry) -> String: return "%d g" % price_to_buy(entry.content)
 	_stock_view.entry_right_clicked.connect(func(_v, entry): buy(entry))
 	_stock_view.entry_hovered.connect(func(_v, entry): _set_hint("Right-click to buy: %d Gold%s" % [price_to_buy(entry.content), " (buyback)" if _buyback.has(entry.content) else ""]))
 	left.add_child(_stock_view)
@@ -234,7 +234,7 @@ func _build() -> void:
 	root.add_child(close_button)
 	AetherStyle.wrap_in_plate(root, 24)
 
-func _hover_own(_view: InventoryGridView, entry: GridInventory.Entry) -> void:
+func _hover_own(_view: InventoryGridView, entry: SlotInventory.Entry) -> void:
 	if entry.is_currency():
 		_set_hint("The vendor doesn't buy currency")
 		return

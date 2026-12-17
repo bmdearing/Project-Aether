@@ -171,7 +171,6 @@ func _test_steady_aim() -> void:
 func _test_revolver() -> void:
 	var w := await _reset("Revolver")
 	_dummy(START + _forward() * 6.0)
-	AmmoInventory.add(w.ammo_type, 100)
 	for i in 3:
 		await _tap(0.05)
 	_check(w.get_current_magazine() == w.magazine_size - 3, "revolver fires once per click with no cooldown (%d left)" % w.get_current_magazine())

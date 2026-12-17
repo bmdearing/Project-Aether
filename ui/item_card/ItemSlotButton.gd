@@ -50,22 +50,18 @@ var ghost_key: StringName = &"":
 
 var _is_hovered: bool = false
 var _icon: ItemIcon
-var _sockets: SocketOverlay
 static var _spacers: Dictionary = {}
 
 func _ready() -> void:
 	mouse_entered.connect(func(): _is_hovered = true)
 	mouse_exited.connect(func(): _is_hovered = false)
 	_icon = ItemIcon.fill(self)
-	_sockets = SocketOverlay.new()
-	add_child(_sockets)
 	resized.connect(_refresh_icon)
 	_refresh_icon()
 
 func _refresh_icon() -> void:
 	if _icon == null:
 		return
-	_sockets.item = item if show_icon else null
 	var content = null
 	if show_icon:
 		content = item if item else (slate if slate else ability)

@@ -9,7 +9,6 @@ display_name = "Emberbound Banner"
 category = 1
 description = "Aura: nearby enemies add 20% of their damage as Fire."
 item_rarity_bonus = 25
-item_quantity_bonus = 0.0
 added_damage_percent = 20.0
 added_damage_type = 3
 has_aura = true

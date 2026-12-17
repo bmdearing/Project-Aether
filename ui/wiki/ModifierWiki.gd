@@ -150,7 +150,7 @@ func _show_item() -> void:
 	_level_row.visible = not base is Slate
 	rows = WikiCatalog.modifier_rows(base, level)
 	var open := rows.filter(func(r): return r["chance"] > 0.0).size()
-	_summary.text = "%d modifiers, %d can roll at item level %d. Chance = the chance an Orb adds that modifier (and tier) to a blank %s, with no Brands. Dim tiers need a higher item level." % [rows.size(), open, level, t["name"]] if not base is Slate else "%d modifiers. Chance = the chance an Orb adds that modifier (and tier) to a blank Slate of this tag, with no Brands. Slate tiers aren't gated by item level." % rows.size()
+	_summary.text = "%d modifiers, %d can roll at item level %d. Chance = the chance one roll adds that modifier (and tier) to a blank %s. Dim tiers need a higher item level." % [rows.size(), open, level, t["name"]] if not base is Slate else "%d modifiers. Chance = the chance one roll adds that modifier (and tier) to a blank Slate of this tag. Slate tiers aren't gated by item level." % rows.size()
 	var last_prefix := true
 	for i in rows.size():
 		var row: Dictionary = rows[i]
@@ -158,8 +158,6 @@ func _show_item() -> void:
 			_list.add_child(_text("Prefixes" if row["prefix"] else "Suffixes", 17, PREFIX_COLOR if row["prefix"] else SUFFIX_COLOR))
 			last_prefix = row["prefix"]
 		_list.add_child(_modifier_row(row))
-	if base is Item and not (base is Jewel):
-		_add_implicit_pool(base)
 	if base is Lens:
 		_add_radius_mods()
 
@@ -177,7 +175,7 @@ func _modifier_row(row: Dictionary) -> PanelContainer:
 	head.add_child(name_label)
 	if row["local"]:
 		head.add_child(_text("Local  ", 12, MUTED))
-	var chance_text := "from item level %d" % row["min_level"] if locked else "%s per Orb" % _percent(row["chance"])
+	var chance_text := "from item level %d" % row["min_level"] if locked else "%s per roll" % _percent(row["chance"])
 	head.add_child(_text(chance_text, 14, MUTED if locked else AetherStyle.GOLD))
 	var tiers := HFlowContainer.new()
 	tiers.add_theme_constant_override("h_separation", 12)
@@ -194,16 +192,6 @@ func _modifier_row(row: Dictionary) -> PanelContainer:
 	if locked:
 		name_label.modulate.a = 0.55
 	return panel
-
-## Implicits this type can gain from a Shard of Tharsis (ImplicitPool).
-func _add_implicit_pool(base: Item) -> void:
-	var pool := ImplicitPool.pool_for_type(base.get_item_type())
-	_list.add_child(_text("Corruption implicits", 17, CorruptionWiki.CORRUPT_COLOR))
-	if pool.is_empty():
-		_list.add_child(_text("None - no base of this type has an implicit to draw from.", 13, MUTED))
-		return
-	for affix in pool:
-		_list.add_child(_text(StatKeys.implicit_text(affix), 14, CorruptionWiki.CORRUPT_COLOR.lightened(0.3)))
 
 func _show_index() -> void:
 	var query := _search.text.strip_edges().to_lower()
@@ -250,7 +238,7 @@ static func _text(text: String, size_px: int, color: Color) -> Label:
 	label.add_theme_color_override("font_color", color)
 	return label
 
-## A Lens's radius modifier: one per Lens, rolled alongside its jewel modifiers.
+## A Lens's radius modifier: one per Lens, rolled alongside its other modifiers.
 func _add_radius_mods() -> void:
 	_list.add_child(_text("Radius modifiers (one per Lens; radius Small 2, Medium 3 or Large 4 tiles)", 17, ItemCard.LENS_COLOR))
 	for id in LensRoller.RADIUS_MODS:

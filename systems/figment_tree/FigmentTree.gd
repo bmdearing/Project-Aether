@@ -159,7 +159,7 @@ static func _build() -> void:
 	], [
 		_reward_fork("currency", "Currency", "Hoarder"),
 		_reward_fork("slates", "Slate", "Graven Fate"),
-		_reward_fork("jewels", "Jewel and Lens", "Facets"),
+		_reward_fork("jewels", "Lens", "Facets"),
 		_reward_fork("uniques", "Unique", "Singular Things"),
 		_reward_fork("gear", "Gear", "Armoury"),
 	])

@@ -66,7 +66,7 @@ static func of(item: Item) -> Dictionary:
 ## [primary stat, secondary stat] names ("" for none).
 static func _stats_for(item: Item) -> Array:
 	if item is Weapon:
-		return WEAPON_STATS.get(ItemRoller._weapon_type_key(item as Weapon), ["", ""])
+		return WEAPON_STATS.get(ItemRoller.weapon_type_key(item as Weapon), ["", ""])
 	var defences: Array = []
 	for pair in [["armor_value", "strength"], ["evasion_value", "agility"], ["ward_value", "intellect"]]:
 		var value = item.get(pair[0])

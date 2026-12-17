@@ -28,7 +28,7 @@ static func warm_drops(tree: SceneTree) -> void:
 	_drops_warmed = true
 	var level := maxi(GameState.player_level, 1)
 	var items: Array[Item] = []
-	for item: Item in [ItemRoller.roll(level, 1.0), JewelRoller.roll(level, 1.0), LensRoller.roll(level, 1.0),
+	for item: Item in [ItemRoller.roll(level, 1.0), LensRoller.roll(level, 1.0),
 			FigmentRoller.roll_for_drop(), TomeRoller.roll_for_unowned([]),
 			UniqueRoller.roll(Constants.ItemRarity.UNIQUE, level), UniqueRoller.roll(Constants.ItemRarity.MYTHIC, level)]:
 		if item:

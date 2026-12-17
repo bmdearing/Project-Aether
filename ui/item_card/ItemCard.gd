@@ -36,10 +36,6 @@ const SUBTITLE_COLOR := Color(0.65, 0.65, 0.65)
 const FLAVOR_COLOR := Color(0.75, 0.65, 0.45)
 const MODIFIED_VALUE_COLOR := Color(0.4, 0.6, 1.0)  # a card value changed by a mod on the item itself (v4.10)
 const CARD_WIDTH := 330.0
-## Cards carrying many jewel modifiers widen so the socket section fits in two
-## columns (main card) or unwrapped rows (Alt).
-const WIDE_CARD_WIDTH := 440.0
-const WIDE_AT_SOCKET_LINES := 6
 var _width := CARD_WIDTH
 const MOD_FONT := 16
 const SMALL_FONT := 14
@@ -84,10 +80,6 @@ var ability_hint: String = ""
 ## Equipped items this card's item is compared with (ItemCompare): a
 ## "Equipping this" section lists what changes.
 var compare_against: Array[Item] = []
-## (target) -> CraftPreview, or null when no Orb is picked up. While it
-## returns one, the card marks the modifiers the Orb would touch and lists
-## what it can add.
-var craft_preview_for: Callable
 
 ## Not @onready - ItemSlotButton builds a card via instantiate() and
 ## calls display_item()/etc. on it immediately, before it's ever added
@@ -134,7 +126,6 @@ const HINT_COLOR := Color(0.6, 0.75, 0.6)
 const SOCKETED_COLOR := Color(0.55, 0.85, 0.9)
 ## Unique and Mythic modifiers read blue like every other item (user).
 const UNIQUE_MOD_COLOR := AFFIX_COLOR
-const JEWEL_HINT := "Right-click to pick up, then click an item with a free socket. Socketing is permanent."
 const LENS_HINT := "Right-click to pick up, then click a Slate with a free socket or a reached Star on the Fate Board. To take it out of a Slate, right-click the Slate off the board, then Ctrl+right-click it in the inventory."
 const LENS_COLOR := Color(0.55, 0.9, 0.85)
 
@@ -201,8 +192,6 @@ func _process(_delta: float) -> void:
 func _render_item(item: Item) -> void:
 	_clear()
 	var merged := _merged_explicit_lines(item)
-	if merged["socket"].size() >= WIDE_AT_SOCKET_LINES:
-		_width = WIDE_CARD_WIDTH
 	var requirements_met := _check_requirements_met(item)
 	var rarity_color: Color = item.display_color()
 	_set_card_style(rarity_color, ITEM_BG, ITEM_CORNER_RADIUS, ITEM_BORDER_WIDTH, AetherStyle.GOLD if requirements_met else REQUIREMENT_UNMET_COLOR)
@@ -211,7 +200,7 @@ func _render_item(item: Item) -> void:
 		badge_row.add_child(_make_badge("FUSED", Constants.MONSTER_INFREQUENT_COLOR.lightened(0.3)))
 	if item.is_corrupted:
 		badge_row.add_child(_make_badge("CORRUPTED", CORRUPTED_BADGE_COLOR))
-	elif not item.is_craftable and not item is Gem and not item is PerkOrb:
+	elif not item.is_craftable and not item is PerkOrb:
 		badge_row.add_child(_make_badge("UNCRAFTABLE", CORRUPTED_BADGE_COLOR))
 	var equipment := GameState.player_equipment as EquipmentComponent
 	if equipment and equipment.get_all_equipped_items().has(item):
@@ -233,8 +222,6 @@ func _render_item(item: Item) -> void:
 		_add_defence_value_lines(item)
 	for line in _item_stat_lines(item):
 		_add_stat_line(line)
-	if not item.get_socketed_jewels().is_empty():
-		_add_socket_row(item)
 	# Patch v3.8b: implicits (gold) then explicits (blue), with the
 	# dividing line ONLY between the two groups - not shown at all if
 	# either group is empty, and never shown before implicits.
@@ -242,7 +229,7 @@ func _render_item(item: Item) -> void:
 	var explicits := item.affixes.filter(func(a: ItemAffix): return not a.is_implicit)
 	for affix in implicits:
 		_add_mod_line(StatKeys.implicit_text(affix), IMPLICIT_COLOR)
-	if implicits.size() > 0 and (explicits.size() > 0 or not item.get_socketed_jewels().is_empty()):
+	if implicits.size() > 0 and explicits.size() > 0:
 		_add_separator()
 	if item is Lens and (item as Lens).radius_text() != "":
 		_add_mod_line((item as Lens).radius_text(), LENS_COLOR)
@@ -250,32 +237,21 @@ func _render_item(item: Item) -> void:
 		if not item.affixes.is_empty():
 			_add_separator()
 	var mod_color := UNIQUE_MOD_COLOR if item.rarity >= Constants.ItemRarity.UNIQUE else AFFIX_COLOR
-	var preview := _craft_preview(item)
-	if preview != null and not preview.affected.is_empty():
-		# One line per modifier, so each can be marked; jewel lines follow.
-		_add_craft_marked_lines(explicits, preview)
-		for jewel in item.get_socketed_jewels():
-			for affix in item.jewel_affixes(jewel):
-				_add_mod_line(_affix_text(affix, false), SOCKETED_COLOR)
-	else:
-		for line: String in merged["own"]:
-			_add_mod_line(line, mod_color)
-		_add_socket_only_lines(merged["socket"])
+	for line: String in merged:
+		_add_mod_line(line, mod_color)
 	_add_perk_lines(item)
 	if item is Weapon:
 		_add_stance_lines(item as Weapon, true)
-	if item is Gem:
-		_add_gem_lines(item as Gem)
 	if item is PerkOrb:
 		_add_separator()
 		_add_mod_line("Right-click it, then click a %s this perk can roll on to give it the perk (two perks per item at most)." % (item as PerkOrb).slot_name(), HINT_COLOR)
-	if item is Jewel:
+	if item is Lens:
 		_add_separator()
-		_add_mod_line(LENS_HINT if item is Lens else JEWEL_HINT, HINT_COLOR)
+		_add_mod_line(LENS_HINT, HINT_COLOR)
 	if item.reflect_source:
 		_add_separator()
 		_add_mod_line("Reflecting %s" % item.reflect_source.display_name, STAT_LABEL_COLOR)
-		for affix in item.reflect_source._affixes_with_jewels():
+		for affix in item.reflect_source.affixes:
 			_add_mod_line(_affix_text(affix, false), SOCKETED_COLOR)
 	# Only Uniques and Mythics carry real flavour: generated bases stored their
 	# line name ("Speed Line", "Maximum Ward") there.
@@ -303,7 +279,6 @@ func _render_item(item: Item) -> void:
 			_add_mod_line("Marked as Trash: sold when you open the Gear Shop.", ItemCompare.LOSS_COLOR)
 		else:
 			_add_mod_line("Favored: kept off the shop's sell list.", AetherStyle.GOLD)
-	_add_craft_section(preview)
 
 ## Monster Infrequent perks: a green section under the modifiers.
 func _add_perk_lines(item: Item) -> void:
@@ -345,23 +320,19 @@ func _render_slate(slate: Slate) -> void:
 			_add_mod_line(_slate_mod_text(mod, slate), MORE_MOD_COLOR if mod.is_more_multiplier else AFFIX_COLOR)
 		if slate_amplifier < 0.0 and slate.modifiers.any(func(m: SlateModifier): return EquipmentComponent.AFFIX_STAT_KEYS.has(m.stat_key)):
 			_add_mod_line("Bracketed: as a chain of its own %d tiles (+%.0f%%). Bigger chains on the Fate Board raise it." % [slate.get_size(), (ChainCalculator.lone_multiplier(slate) - 1.0) * 100.0], HINT_COLOR)
-	var preview := _craft_preview(slate)
 	if slate.explicits.size() > 0:
 		_add_separator()
-		if preview != null and not preview.affected.is_empty():
-			_add_craft_marked_lines(slate.explicits, preview)
-		else:
-			for affix in slate.explicits:
-				var text := _affix_text(affix, false)
-				if EquipmentComponent.is_misc_key(affix.key()):
-					text += _lensed_suffix(affix.value)
-				_add_mod_line(text, AFFIX_COLOR)
+		for affix in slate.explicits:
+			var text := _affix_text(affix, false)
+			if EquipmentComponent.is_misc_key(affix.key()):
+				text += _lensed_suffix(affix.value)
+			_add_mod_line(text, AFFIX_COLOR)
 	if slate.sockets > 0:
 		_add_separator()
 		_add_stat_line("Lens sockets: %d / %d" % [slate.lenses.size(), slate.sockets])
 		for lens in slate.lenses:
 			_add_mod_line("%s: %s" % [lens.display_name, lens.radius_text()], LENS_COLOR)
-			# Its rolled (jewel) modifiers count on the Slate at face value.
+			# Its rolled modifiers count on the Slate at face value.
 			for affix in lens.affixes:
 				_add_mod_line(_affix_text(affix, _showing_alt), SOCKETED_COLOR)
 	if not footer_lines.is_empty():
@@ -371,23 +342,8 @@ func _render_slate(slate: Slate) -> void:
 	if slate.implicit_flavor_text != "":
 		_add_separator()
 		_add_flavor(slate.implicit_flavor_text)
-	_add_craft_section(preview)
 
-## ---- Orb preview ------------------------------------------------------
-
-const CRAFT_EFFECT_TEXT := {&"remove": "Remove", &"replace": "Replace", &"anchor": "Anchor", &"reroll": "Reroll", &"upgrade": "Ascend"}
-const CRAFT_EFFECT_COLOR := {
-	&"remove": Color(1.0, 0.6, 0.12), &"replace": Color(1.0, 0.45, 0.6),
-	&"anchor": Color(0.45, 0.9, 1.0), &"reroll": Color(1.0, 0.86, 0.35),
-	&"upgrade": Color(0.55, 1.0, 0.55),
-}
-const CRAFT_SAFE_COLOR := Color(0.5, 0.5, 0.52)
-const CRAFT_OUTCOME_LINES := 6
-
-func _craft_preview(target: Resource) -> CraftPreview:
-	if not craft_preview_for.is_valid():
-		return null
-	return craft_preview_for.call(target) as CraftPreview
+## ---- Craft refresh -------------------------------------------------
 
 ## Re-renders after a craft on the shown item, so the marks stay current
 ## while the tooltip is up.
@@ -395,82 +351,13 @@ func _connect_craft_refresh() -> void:
 	if not EventBus.craft_completed.is_connected(_on_craft_completed):
 		EventBus.craft_completed.connect(_on_craft_completed)
 
-func _on_craft_completed(target: Resource, _result: CraftResult) -> void:
+func _on_craft_completed(target: Resource, _result: Variant) -> void:
 	if _showing_alt or not is_inside_tree():
 		return
 	if target == _current_item:
 		_render_item(_current_item)
 	elif target == _current_slate:
 		_render_slate(_current_slate)
-
-## Each explicit with what the Orb would do to it, or dimmed when it's safe.
-func _add_craft_marked_lines(explicits: Array, preview: CraftPreview) -> void:
-	for affix: ItemAffix in explicits:
-		var mark: Dictionary = {}
-		for entry in preview.affected:
-			if entry["affix"] == affix:
-				mark = entry
-		var text := _affix_text(affix, false)
-		if affix.anchored:
-			text += "  (Anchored)"
-		if mark.is_empty():
-			_add_mod_line("[Safe]  " + text, CRAFT_SAFE_COLOR)
-			continue
-		var label: String = CRAFT_EFFECT_TEXT.get(mark["effect"], "")
-		var chance: float = mark["probability"]
-		if chance < 0.999:
-			label += " %.0f%%" % (chance * 100.0)
-		var color: Color = CRAFT_EFFECT_COLOR.get(mark["effect"], HINT_COLOR)
-		if mark["effect"] == &"remove":
-			_add_highlighted_mod_line("[%s]  %s" % [label, text], color)
-		else:
-			_add_mod_line("[%s]  %s" % [label, text], color)
-
-## A mod line on a tinted band with a bar at the left, for modifiers the Orb
-## can remove.
-func _add_highlighted_mod_line(text: String, color: Color) -> void:
-	_add_mod_line(text, color)
-	var label := _content().get_child(_content().get_child_count() - 1) as Label
-	var band := StyleBoxFlat.new()
-	band.bg_color = Color(color, 0.16)
-	band.border_color = color
-	band.border_width_left = 3
-	band.set_corner_radius_all(2)
-	band.content_margin_top = 2.0
-	band.content_margin_bottom = 2.0
-	label.add_theme_stylebox_override("normal", band)
-
-## What the picked-up Orb would do: why it can't, or the Brands it uses and
-## the modifiers it can add.
-func _add_craft_section(preview: CraftPreview) -> void:
-	if preview == null:
-		return
-	_add_separator()
-	var orb_name := CurrencyText.name_of(StringName("craft_" + String(preview.craft_id)))
-	if not preview.is_valid():
-		_add_mod_line("%s: %s" % [orb_name, CurrencyText.error_message(CraftResult.error_name(preview.error))], REQUIREMENT_UNMET_COLOR)
-		return
-	_add_mod_line("%s  (%d residue)" % [orb_name, preview.cost], CURRENCY_COLOR)
-	if preview.outcomes.is_empty():
-		return
-	var outcomes := preview.outcomes.duplicate()
-	outcomes.sort_custom(func(a, b): return a["probability"] > b["probability"])
-	# Tiers of one modifier are summed: the line is what matters, tier odds are in Alt.
-	var by_line: Dictionary = {}
-	for o in outcomes:
-		var def: ModifierDef = o["def"]
-		var text := (def.text if def.text != "" else String(def.id)).replace("%d", "#").replace("%.1f", "#").replace("%%", "%").replace("%s", "#")
-		by_line[text] = by_line.get(text, 0.0) + float(o["probability"])
-	var lines := by_line.keys()
-	lines.sort_custom(func(a, b): return by_line[a] > by_line[b])
-	var heading := "Adds one of %d modifiers:" % lines.size()
-	if preview.add_count > 1:
-		heading = "Adds %d modifiers from %d:" % [preview.add_count, lines.size()]
-	_add_mod_line(heading, HINT_COLOR)
-	for text in lines.slice(0, CRAFT_OUTCOME_LINES):
-		_add_mod_line("%s  (%.0f%%)" % [text, by_line[text] * 100.0], STAT_COLOR)
-	if lines.size() > CRAFT_OUTCOME_LINES:
-		_add_mod_line("...and %d more. Pick a family to narrow the pool." % (lines.size() - CRAFT_OUTCOME_LINES), SUBTITLE_COLOR)
 
 ## Patch v3.8 Section 4: Motion Value/Predicted Damage/Scaling Grade
 ## removed from the main card (Scaling Grade moved to Alt Info); Cast
@@ -682,14 +569,6 @@ func _add_stance_lines(w: Weapon, compact: bool = false) -> void:
 		if not compact and effect != info["desc"]:
 			_add_flavor_line(info["desc"])
 
-## A gem's two bonuses: set in gear and set in jewellery.
-func _add_gem_lines(gem: Gem) -> void:
-	_add_separator()
-	_add_section_heading("In Gear (weapons, armour, shields)")
-	_add_mod_line(_affix_text(gem.bonus(false), false), AFFIX_COLOR)
-	_add_section_heading("In Jewellery (rings, amulets, belts)")
-	_add_mod_line(_affix_text(gem.bonus(true), false), AFFIX_COLOR)
-
 ## A small dim centred line (stance effects).
 func _add_flavor_line(text: String) -> void:
 	var label := Label.new()
@@ -702,7 +581,7 @@ func _add_flavor_line(text: String) -> void:
 	_content().add_child(label)
 
 ## Alt view's modifier rows: implicits, then each explicit with its slot tag
-## on the left and tier on the right, then the socketed jewels' rows.
+## on the left and roll position on the right.
 func _add_alt_affix_tiers(item: Item) -> void:
 	var implicits := item.affixes.filter(func(a: ItemAffix): return a.is_implicit)
 	var explicits := item.affixes.filter(func(a: ItemAffix): return not a.is_implicit)
@@ -715,7 +594,6 @@ func _add_alt_affix_tiers(item: Item) -> void:
 		var color := UNIQUE_MOD_COLOR if item.rarity >= Constants.ItemRarity.UNIQUE else AFFIX_COLOR
 		for affix: ItemAffix in explicits:
 			_add_alt_affix_row(affix, item, color)
-	_add_alt_socket_section(item)
 
 func _add_alt_affix_row(affix: ItemAffix, owner: Item, color: Color, font_size: int = MOD_FONT) -> void:
 	# Tierless (ModRange): how high in its item-level range the roll landed.
@@ -728,18 +606,6 @@ func _slot_tag(affix: ItemAffix, owner: Item) -> String:
 	if owner.rarity >= Constants.ItemRarity.UNIQUE:
 		return ""
 	return "Prefix" if affix.is_prefix else "Suffix"
-
-## Alt view: the socketed jewels' modifiers in their own section under the
-## explicits, with ranges and tiers.
-func _add_alt_socket_section(item: Item) -> void:
-	var jewels := item.get_socketed_jewels()
-	if jewels.is_empty():
-		return
-	_add_separator()
-	_add_section_heading("Socketed (%d/%d)" % [jewels.size(), item.sockets])
-	for jewel in jewels:
-		for affix in item.jewel_affixes(jewel):
-			_add_alt_affix_row(affix, jewel, SOCKETED_COLOR, SMALL_FONT)
 
 const SLOT_TAG_WIDTH := 46.0
 const TIER_WIDTH := 30.0
@@ -791,71 +657,25 @@ class AffixRow extends HBoxContainer:
 
 ## Main card, one line per stat: modifiers feeding the same stat add up (two
 ## Intellect rolls read as one), and a hybrid splits into its parts so they
-## merge too. "own": stats the item itself rolls, with any jewel share added
-## in. "socket": stats only the socketed jewels give, shown in their own
-## section so they don't bury the item's identity. Alt keeps every modifier
-## separate.
-func _merged_explicit_lines(item: Item) -> Dictionary:
-	var own_affixes := item.affixes.filter(func(a: ItemAffix): return not a.is_implicit)
-	var sources: Array[ItemAffix] = []
-	sources.assign(own_affixes)
-	for jewel in item.get_socketed_jewels():
-		sources.append_array(item.jewel_affixes(jewel))
-	var own_stats: Dictionary = {}
-	for affix: ItemAffix in own_affixes:
-		for part in _line_parts(affix):
-			own_stats[part[0]] = true
+## merge too. Alt keeps every modifier separate.
+func _merged_explicit_lines(item: Item) -> Array[String]:
 	var totals: Dictionary = {}  # stat -> [template, total, first affix]
 	var order: Array[String] = []
-	for affix in sources:
+	for affix: ItemAffix in item.affixes:
+		if affix.is_implicit:
+			continue
 		for part in _line_parts(affix):
 			if not totals.has(part[0]):
 				totals[part[0]] = [part[1], 0.0, affix]
 				order.append(part[0])
 			totals[part[0]][1] += part[2]
-	var own: Array[String] = []
-	var socket: Array[String] = []
+	var lines: Array[String] = []
 	for stat in order:
 		var entry: Array = totals[stat]
-		var line := ItemRoller.describe_value(entry[0], stat, entry[1]) if entry[0] != "" else _affix_text(entry[2], false)
-		if own_stats.has(stat):
-			own.append(line)
-		else:
-			socket.append(line)
-	return {"own": own, "socket": socket}
+		lines.append(StatText.describe_value(entry[0], stat, entry[1]) if entry[0] != "" else _affix_text(entry[2], false))
+	return lines
 
-const SOCKET_HEADING := "Socketed"
-
-## Stats only the jewels give: a small heading, then smaller lines in the
-## socket colour.
-func _add_socket_only_lines(lines: Array[String]) -> void:
-	if lines.is_empty():
-		return
-	_add_separator()
-	_add_section_heading(SOCKET_HEADING)
-	if _width < WIDE_CARD_WIDTH:
-		for line in lines:
-			_add_mod_line(line, SOCKETED_COLOR, SMALL_FONT)
-		return
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 1)
-	for line in lines:
-		var label := _make_text_label(line, SOCKETED_COLOR, SOCKET_GRID_FONT)
-		label.custom_minimum_size = Vector2((_width - 8.0) / 2.0, 0)
-		grid.add_child(label)
-	_content().add_child(grid)
-
-const SOCKET_GRID_FONT := 13
-
-func _jewel_affix_count(item: Item) -> int:
-	var n := 0
-	for jewel in item.get_socketed_jewels():
-		n += item.jewel_affixes(jewel).size()
-	return n
-
-## Letter-spaced small caps between sections ("SOCKETED").
+## Letter-spaced small caps between sections.
 func _add_section_heading(text: String) -> void:
 	var label := Label.new()
 	label.text = AetherStyle.spaced(text.to_upper())
@@ -868,11 +688,11 @@ func _add_section_heading(text: String) -> void:
 ## [stat, template, value] for each stat a modifier feeds. One without a known
 ## template (Uniques, corruption implicits) keeps its own line.
 func _line_parts(affix: ItemAffix) -> Array:
-	var template := CraftingResolver._template_for(affix)
+	var template := ModRoller.template_for(affix)
 	if template == "":
 		return [["#%d" % affix.get_instance_id(), "", affix.value]]
 	if affix.key() == "local_hybrid_weapon_damage":
-		var flat := maxf(roundf(affix.value * ItemRoller.HYBRID_FLAT_PER_PERCENT), 1.0)
+		var flat := maxf(roundf(affix.value * StatText.HYBRID_FLAT_PER_PERCENT), 1.0)
 		return [["local_increased_weapon_damage", "+%d%% increased Weapon Damage", affix.value], ["local_flat_weapon_damage", "Adds %d to %d Weapon Damage", flat]]
 	return [[affix.key(), template, affix.value]]
 
@@ -885,8 +705,6 @@ func _add_alt_header(item: Item) -> void:
 
 func _render_alt_info() -> void:
 	_clear()
-	if _current_item != null and _jewel_affix_count(_current_item) >= WIDE_AT_SOCKET_LINES:
-		_width = WIDE_CARD_WIDTH
 	if _current_item != null:
 		_add_alt_header(_current_item)
 	if _current_item is Weapon:
@@ -969,16 +787,14 @@ func _stat_sheet_for_card() -> StatSheet:
 
 ## "<Type> Damage: lo to hi" - the item's own per-hit range, in the type it
 ## deals (its Infusion if infused): the base in white, or in blue with this
-## item's flat added damage, local increased Weapon Damage and its socketed
-## jewels' increased Weapon Damage applied. The
+## item's flat added damage and local increased Weapon Damage applied. The
 ## character's Strength is deliberately NOT included - the card shows the
 ## item, the character screen shows damage with stats. Primary damage type
 ## always shown; extra lines only for a
-## "gain_as_damage" affix (forward-compat - no ItemRoller.AFFIX_POOL entry
-## produces one yet).
+## "gain_as_damage" affix.
 func _build_attack_power_lines(weapon: Weapon) -> Array:
 	var lines := []
-	var local_mult := weapon.get_local_multiplier("local_increased_weapon_damage") * weapon.get_quality_multiplier() * weapon.get_jewel_attack_multiplier()
+	var local_mult := weapon.get_local_multiplier("local_increased_weapon_damage") * weapon.get_quality_multiplier()
 	var range := weapon.get_base_range()
 	var added := weapon.get_flat_added_damage()
 	var primary_color: Color = Constants.DAMAGE_TYPE_COLOR.get(weapon.get_damage_type(), Color.WHITE)
@@ -1100,35 +916,9 @@ func _add_ammo_info_line(text: String) -> void:
 func _format_num(v: float) -> String:
 	return str(int(round(v))) if v == round(v) else "%.1f" % v
 
-## Row of the item's sockets, shown once a jewel is set: a gem in the
-## jewel's rarity for each filled socket, an empty ring for the rest.
-func _add_socket_row(item: Item) -> void:
-	var row := SocketRow.new()
-	row.item = item
-	row.custom_minimum_size = Vector2(_width, 24.0)
-	_content().add_child(row)
-
-class SocketRow extends Control:
-	var item: Item
-	const SOCKET_RADIUS := 7.0
-	const SOCKET_SPACING := 20.0
-
-	func _draw() -> void:
-		var jewels := item.get_socketed_jewels()
-		var start_x: float = (size.x - item.sockets * SOCKET_SPACING) / 2.0 + SOCKET_SPACING / 2.0
-		for i in item.sockets:
-			var centre := Vector2(start_x + i * SOCKET_SPACING, size.y / 2.0)
-			draw_circle(centre, SOCKET_RADIUS + 1.0, Color(0, 0, 0, 0.5))
-			draw_arc(centre, SOCKET_RADIUS, 0.0, TAU, 24, AetherStyle.GOLD_DIM, 1.5, true)
-			if i < jewels.size():
-				var colour: Color = jewels[i].socket_color()
-				AetherStyle.diamond(self, centre, SOCKET_RADIUS * 0.8, colour.darkened(0.25), colour.lightened(0.3))
-
 ## "UNIQUE" / "MYTHIC" for those rarities, else "ITEM".
 func _item_badge(item: Item) -> String:
 	if item is PerkOrb:
-		return "CURRENCY"
-	if item is Gem:
 		return "CURRENCY"
 	if not item.perks.is_empty():
 		return "MONSTER INFREQUENT"
@@ -1141,12 +931,8 @@ func _item_badge(item: Item) -> String:
 func _item_type_line(item: Item) -> String:
 	if item is PerkOrb:
 		return "Infrequent Orb  ·  %s" % (item as PerkOrb).slot_name()
-	if item is Gem:
-		return "Gem  ·  Grade %d/%d" % [(item as Gem).grade, Gem.GRADE_COUNT]
 	if item is Lens:
 		return "Lens  ·  Radius %d" % (item as Lens).radius
-	if item is Jewel:
-		return "Jewel"
 	if item is Weapon:
 		var w := item as Weapon
 		if w.is_offhand and not w.is_main_hand:
@@ -1197,8 +983,7 @@ func _item_stat_lines(item: Item) -> Array[String]:
 		if not is_equal_approx(m.enemy_health_multiplier, 1.0):
 			lines.append("Monster Life: %.0f%%" % (m.enemy_health_multiplier * 100.0))
 		lines.append("Pack Size: +%.0f%%" % ((m.pack_size_multiplier - 1.0) * 100.0))
-		# Added to the player's own Item Quantity/Rarity on every kill here (Loot.multipliers()).
-		lines.append("Item Quantity: +%.0f%%" % ((m.loot_quantity_multiplier - 1.0) * 100.0))
+		# Added to the player's own Item Rarity on every kill here (Loot.multipliers()).
 		lines.append("Item Rarity: +%.0f%%" % ((m.loot_rarity_multiplier - 1.0) * 100.0))
 		if not m.is_levelling() and not FigmentProgress.is_band_completed(m.tileset_id, m.band()):
 			lines.append("First %s clear in this band: +1 Figment Tree point" % (MapTileset.display_name_of(m.tileset_id) if MapTileset.display_name_of(m.tileset_id) != "" else "clear"))

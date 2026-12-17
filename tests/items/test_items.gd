@@ -1,7 +1,6 @@
 extends Node
 ## Non-gear item tagging (Figments/tomes were read as Helmets), crafting
-## stones as stackable currency (incl. old saves holding them as Items),
-## and selling to the Gear Shop.
+## stones as stackable currency, and selling to the Gear Shop.
 ## Run: Godot --headless --path . res://tests/items/test_items.tscn --quit-after 3000
 
 var _checks := 0
@@ -23,7 +22,6 @@ func _ready() -> void:
 	GameState.reset_to_defaults()
 	var card: Node = load("res://ui/item_card/ItemCard.tscn").instantiate()
 	var fig := FigmentRoller.roll(1)
-	_check(GridInventory.footprint_of(fig) == Vector2i.ONE, "figments take 1x1")
 	_check(not card._item_type_line(fig).contains("Helmet"), "figments aren't labelled Helmet")
 	var tome := SkillTome.new()
 	_check(card._item_type_line(tome) == "Skill Tome", "skill tomes are labelled Skill Tome")
@@ -32,42 +30,22 @@ func _ready() -> void:
 	_check(ring.is_equipment() and ring.get_item_type() == &"ring", "rings are still equipment")
 	var helm := Armor.new()
 	helm.equip_slot = Constants.EquipmentSlot.HELMET
-	_check(helm.get_item_type() == &"helmet" and GridInventory.footprint_of(helm) == Vector2i(2, 2), "real helmets are still 2x2 helmets")
+	_check(helm.get_item_type() == &"helmet", "real helmets are still helmets")
 	card.free()
 
 	# Crafting stones are currency stacks.
-	var inv := GridInventory.new()
+	var inv := SlotInventory.new()
 	for id in Constants.CRAFTING_CONSUMABLE_IDS:
 		_check(CurrencyText.name_of(StringName(id)) != id, "%s has a display name" % id)
 		_check(CurrencyText.description_of(StringName(id)) != "", "%s has a description" % id)
 	inv.add(&"shard_of_tharsis", 3)
 	inv.add(_old_item("shard_of_tharsis"))
-	_check(inv.count_of(&"shard_of_tharsis") == 4, "an old Item shard joins the currency stack")
-	_check(inv.get_entries().size() == 1, "shards share one 1x1 stack")
-	# An old save with shards stored as separate Items loads as one stack.
-	var old_save := {"width": 12, "height": 5, "entries": [
-		{"x": 0, "y": 0, "count": 1, "item": ItemSerializer.to_dict(_old_item("shard_of_tharsis"))},
-		{"x": 2, "y": 0, "count": 1, "item": ItemSerializer.to_dict(_old_item("shard_of_tharsis"))},
-		{"x": 4, "y": 0, "count": 1, "item": ItemSerializer.to_dict(_old_item("infusion_stone"))},
-	]}
-	var loaded := GridInventory.from_dict(old_save)
-	_check(loaded.count_of(&"shard_of_tharsis") == 2 and loaded.count_of(&"infusion_stone") == 0, "old saved Shards load as currency; removed Stones are refunded")
-	_check(loaded.get_entries().all(func(e): return e.is_currency()), "no stone stays an Item after loading")
-
-	# A saved shield keeps its base line (and so its 2x2 size), also from
-	# saves written before the line was saved.
+	_check(inv.count_of(&"shard_of_tharsis") == 4, "a Stone as an Item joins the currency stack")
+	_check(inv.get_entries().size() == 1, "shards share one stack")
 	var buckler := (load("res://data/shields/instances/gen_buckler_crude_buckler.tres") as Item).duplicate(true)
 	buckler.item_id = "gen_buckler_crude_buckler_rolled_42"
-	var sd := ItemSerializer.to_dict(buckler)
-	_check(GridInventory.footprint_of(ItemSerializer.from_dict(sd)) == Vector2i(2, 2), "a reloaded buckler is 2x2")
-	for key in ["base_line_id", "item_level", "evasion_value"]:
-		sd.erase(key)
-	var old_buckler := ItemSerializer.from_dict(sd)
-	_check(GridInventory.footprint_of(old_buckler) == Vector2i(2, 2), "a buckler from an old save is 2x2")
-	_check(old_buckler.evasion_value == buckler.evasion_value and old_buckler.stat_requirement_value == buckler.stat_requirement_value, "old-save shields get their base evasion and requirements back")
-	var small := GridInventory.from_dict({"width": 12, "height": 6, "entries": []})
-	small.grow_to(Constants.INVENTORY_SIZE)
-	_check(small.width == 14 and small.height == 7, "old 12x6 inventories grow to 14x7")
+	var reloaded := ItemSerializer.from_dict(ItemSerializer.to_dict(buckler)) as Shield
+	_check(reloaded != null and reloaded.base_line_id == buckler.base_line_id and reloaded.evasion_value == buckler.evasion_value, "a saved shield keeps its base line and defences")
 
 	# Selling
 	var sold := Item.new()

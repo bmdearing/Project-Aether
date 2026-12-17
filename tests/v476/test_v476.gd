@@ -66,7 +66,29 @@ func _test_slots() -> void:
 	_check(SaveManager._last_slot() == 2, "the last-used slot is remembered")
 	SaveManager.delete_save(3)
 	_check(not SaveManager.slot_has_save(3) and SaveManager.slot_has_save(2), "deleting one slot leaves the others")
+	_test_old_saves()
 	_finished += 1
+
+## Saves and a stash from before SaveManager.SAVE_VERSION are refused, never
+## loaded, and only "start fresh" (delete_outdated_saves) clears them.
+func _test_old_saves() -> void:
+	var old := {"game_started": true, "player_name": "Old Hero", "player_level": 70, "grid_inventory": {}}
+	var file := FileAccess.open(SaveManager.slot_path(4), FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	var stash_file := FileAccess.open(SaveManager.stash_path(), FileAccess.WRITE)
+	stash_file.store_string(JSON.stringify({"tabs": [], "save_version": SaveManager.SAVE_VERSION - 1}))
+	stash_file.close()
+	_check(SaveManager.slot_is_outdated(4) and not SaveManager.slot_has_save(4), "an old save is outdated and doesn't count as a save")
+	_check(SaveManager.slot_summary(4).get("outdated", false) and SaveSlotPanel.describe(4, SaveManager.slot_summary(4)).contains("Old save"), "the slot list marks it as an old save")
+	_check(SaveManager.has_outdated_saves() and SaveManager.stash_is_outdated(), "old saves and the old stash are found")
+	SaveManager.select_slot(4)
+	_check(GameState.player_name == "" and GameState.player_level == 1 and not GameState.game_started, "selecting it loads nothing from it")
+	_check(GameState.stash.tabs.size() == Constants.STASH_TAB_COUNT + 3 and GameState.stash.tabs.all(func(t: SlotInventory): return t.get_entries().is_empty()), "an old stash loads as a fresh one")
+	SaveManager.delete_outdated_saves()
+	_check(not SaveManager.has_outdated_saves() and not FileAccess.file_exists(SaveManager.slot_path(4)), "start fresh deletes the old save and stash")
+	_check(SaveManager.slot_has_save(2), "and leaves current saves alone")
+	SaveManager.select_slot(2)
 
 func _test_character() -> void:
 	SaveManager.select_slot(1)

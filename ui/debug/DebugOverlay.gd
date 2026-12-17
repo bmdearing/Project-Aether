@@ -37,9 +37,9 @@ func _ready() -> void:
 	_append_line("(Esc to release mouse)")
 	if GameState.active_map:
 		var m := GameState.active_map
-		_append_line("Active Map: %s (dmg x%.2f, life x%.2f, qty x%.2f, rarity x%.2f)" % [
+		_append_line("Active Map: %s (dmg x%.2f, life x%.2f, rarity x%.2f)" % [
 			m.display_name, m.enemy_damage_multiplier, m.enemy_health_multiplier,
-			m.loot_quantity_multiplier, m.loot_rarity_multiplier,
+			m.loot_rarity_multiplier,
 		])
 
 func _on_aether_changed(used: int, capacity: int) -> void:

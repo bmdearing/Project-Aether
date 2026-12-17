@@ -65,16 +65,13 @@ static func build(def: Dictionary, item_level: int = 1, base: Item = null) -> It
 			weapon.native_damage_type = def["damage_type"]
 			weapon.infused_damage_type = -1
 	if from_catalog:
-		# Sockets start unrolled: an Orb of Opening rolls them.
 		item.max_sockets = mini(item.max_sockets, ItemRoller.get_socket_cap(item))
 		item.sockets = 0
-		item.sockets_rolled = false
 		# "fixed_sockets": always exactly this many, past the category cap
-		# (Blade of Runes); no Orb or corruption changes them.
+		# (Blade of Runes); corruption never changes them.
 		if def.has("fixed_sockets"):
 			item.max_sockets = def["fixed_sockets"]
 			item.sockets = def["fixed_sockets"]
-			item.sockets_rolled = true
 	return item
 
 ## One fixed unique modifier, rolled within its range.

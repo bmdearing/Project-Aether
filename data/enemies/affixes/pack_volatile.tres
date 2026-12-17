@@ -9,6 +9,5 @@ display_name = "Volatile"
 category = 0
 description = "Each member of the pack explodes a moment after it dies."
 item_rarity_bonus = 15
-item_quantity_bonus = 0.0
 mechanic = &"volatile"
 mechanic_value = 3

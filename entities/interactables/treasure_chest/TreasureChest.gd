@@ -1,9 +1,8 @@
 extends Node3D
 class_name TreasureChest
 ## A treasure chest in a Figment: walk up and press E to open it. It spills
-## gold and a handful of drops (gear, currency, now and then a Jewel, Slate
-## or Figment) around itself, scaled by Item Quantity/Rarity like enemy
-## drops. Built in code; GeneratedMap places them and remembers which were
+## gold and a handful of drops (gear, currency, now and then a Lens, Slate
+## or Figment) around itself, scaled by Item Rarity like enemy drops. Built in code; GeneratedMap places them and remembers which were
 ## opened across a portal trip.
 
 signal opened_chest
@@ -12,7 +11,7 @@ signal opened_chest
 ## chance each roll picks a category (in order; gear otherwise).
 const BASE_ROLLS := 3.0
 const CURRENCY_CHANCE := 0.4
-const JEWEL_CHANCE := 0.03
+const LENS_CHANCE := 0.03
 const SLATE_CHANCE := 0.05
 const FIGMENT_CHANCE := 0.04
 const GOLD_RANGE := Vector2i(20, 60)
@@ -153,7 +152,7 @@ func _spill_loot() -> void:
 	var gold: GoldPickup = GOLD_PICKUP_SCENE.instantiate()
 	gold.amount = roundi(randi_range(GOLD_RANGE.x, GOLD_RANGE.y) * (1.0 + (_tier() - 1) * 0.2) * roll_scale)
 	_place(gold)
-	for i in Loot.roll_count(BASE_ROLLS * roll_scale * mods["quantity"] * (1.0 + FigmentTree.effect("chest_quantity") / 100.0)):
+	for i in Loot.roll_count(BASE_ROLLS * roll_scale * (1.0 + FigmentTree.effect("chest_quantity") / 100.0)):
 		_roll_drop(mods["rarity"] + rarity_bonus)
 
 func _roll_drop(rarity_mult: float) -> void:
@@ -162,11 +161,11 @@ func _roll_drop(rarity_mult: float) -> void:
 	var roll := randf()
 	if roll < CURRENCY_CHANCE:
 		pickup.currency_id = Constants.roll_currency_drop(item_level)
-	elif roll < CURRENCY_CHANCE + JEWEL_CHANCE:
-		pickup.item = JewelRoller.roll(item_level, rarity_mult)
-	elif roll < CURRENCY_CHANCE + JEWEL_CHANCE + SLATE_CHANCE:
+	elif roll < CURRENCY_CHANCE + LENS_CHANCE:
+		pickup.item = LensRoller.roll(item_level, rarity_mult)
+	elif roll < CURRENCY_CHANCE + LENS_CHANCE + SLATE_CHANCE:
 		pickup.slate = SlateRoller.roll(item_level, rarity_mult)
-	elif roll < CURRENCY_CHANCE + JEWEL_CHANCE + SLATE_CHANCE + FIGMENT_CHANCE:
+	elif roll < CURRENCY_CHANCE + LENS_CHANCE + SLATE_CHANCE + FIGMENT_CHANCE:
 		pickup.item = FigmentRoller.roll_for_drop(item_level)
 	else:
 		pickup.item = ItemRoller.roll(item_level, rarity_mult)

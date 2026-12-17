@@ -71,8 +71,8 @@ const POOLS := {
 }
 
 ## Each site rolls its bonus from the pool and its value within
-## VALUE_ROLL of the pool value, all from the Lens's seed (like a Timeless
-## Jewel: two Lenses of a kind light different bonuses). One site in
+## VALUE_ROLL of the pool value, all from the Lens's seed (two Lenses of a
+## kind light different bonuses). One site in
 ## NOTABLE_ONE_IN (at least one per Lens from Rare up) is a notable at
 ## NOTABLE_MULT. Aether sites stay whole numbers.
 const VALUE_ROLL := Vector2(0.6, 1.4)
@@ -284,7 +284,7 @@ static func lens_star_text(lens: Lens) -> String:
 
 ## Claimed bonuses on a board, split by where they apply:
 ## {"stats": {Stat: v}, "misc": {key: v}, "mastery": {tag: fraction}}.
-## Jewel modifiers of Lenses in lit Stars count here too.
+## Modifiers of Lenses in lit Stars count here too.
 static func totals(board: FateBoard) -> Dictionary:
 	var stats := {}
 	var misc := {}

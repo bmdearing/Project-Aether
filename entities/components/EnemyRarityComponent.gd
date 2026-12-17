@@ -113,9 +113,6 @@ func get_affix_names() -> String:
 func get_effective_rarity_bonus() -> float:
 	return _own_sum("item_rarity_bonus")
 
-func get_effective_quantity_bonus() -> float:
-	return _own_sum("item_quantity_bonus")
-
 ## First (doc: conversion is "all-or-nothing", never partial/stacked)
 ## converts_drops affix, or null if this enemy has none.
 func get_drop_conversion_affix() -> EnemyAffix:

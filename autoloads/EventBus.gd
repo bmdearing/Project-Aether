@@ -61,7 +61,7 @@ signal throwable_used(throwable_type: String)
 ## Crafting and corruption.
 signal gold_spent(amount: int)
 signal item_quality_changed(item: Item)
-signal item_rarity_changed(item: Item)  # an Orb changed an item's rarity (CraftingResolver.apply())
+signal item_rarity_changed(item: Item)
 signal item_sockets_changed(item: Item)
 signal item_stats_changed(item: Item)
 signal affix_upgraded(item: Item, affix: ItemAffix)
@@ -101,12 +101,9 @@ signal enemy_count_changed(remaining: int, total: int)
 signal hit_dodged(defender: Node)
 signal hit_deflected(defender: Node)
 
-## Orb crafting (CraftingResolver). item is an Item or a Slate.
-signal craft_completed(item: Resource, result: CraftResult)
+## A craft finished or was refused. item is an Item or a Slate.
+signal craft_completed(item: Resource, result: Variant)
 signal craft_failed(item: Resource, error: int, message: String)
-## Residue pools (Residue.gd): a pool changed, and a Siphon payment went out.
-signal residue_changed(pool_id: StringName, delta: int, total: int)
-signal residue_spent(payment: Dictionary)
 
 ## Portals (GeneratedMap). opened: the T-key portal appeared in a map;
 ## returned: the player came back into a saved map through the Hub portal.

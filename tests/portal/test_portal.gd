@@ -215,11 +215,11 @@ func _test_hub() -> void:
 	sword.weapon_type = "Rapier"
 	GameState.inventory.add(sword)
 	for entry in GameState.inventory.get_entries():
-		var target: GridInventory = GameState.stash.get_tab(GridInventory.Accepts.CURRENCY) if entry.is_currency() else GameState.stash.tabs[0]
+		var target: SlotInventory = GameState.stash.get_tab(SlotInventory.Accepts.CURRENCY) if entry.is_currency() else GameState.stash.tabs[0]
 		StashScreen.send(GameState.inventory, entry, target)
 	_check(GameState.inventory.get_entries().is_empty(), "items sent to the stash leave the inventory")
-	_check(GameState.stash.tabs[0].has_content(sword) and GameState.stash.get_tab(GridInventory.Accepts.CURRENCY).count_of(&"crystallized_aether") == 3, "items land in the right stash tabs")
-	var entry: GridInventory.Entry = GameState.stash.tabs[0].get_entries()[0]
+	_check(GameState.stash.tabs[0].has_content(sword) and GameState.stash.get_tab(SlotInventory.Accepts.CURRENCY).count_of(&"crystallized_aether") == 3, "items land in the right stash tabs")
+	var entry: SlotInventory.Entry = GameState.stash.tabs[0].get_entries()[0]
 	screen._active_tab = 0
 	screen._on_entry_right_clicked(screen._stash_view, entry)
 	_check(GameState.inventory.has_content(sword) and not GameState.stash.tabs[0].has_content(sword), "right-click brings an item back")

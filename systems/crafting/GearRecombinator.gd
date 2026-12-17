@@ -15,14 +15,12 @@ static func error(base: Item, donor: Item) -> String:
 		return "Place a base item and a donor."
 	if base == donor:
 		return "Needs two different items."
-	if base is Gem or donor is Gem or base is PerkOrb or donor is PerkOrb:
-		return "Gems and Infrequent Orbs can't be recombined."
+	if base is PerkOrb or donor is PerkOrb:
+		return "Infrequent Orbs can't be recombined."
 	if base.unique_id != "" or donor.unique_id != "":
 		return "Uniques and Mythics can't be recombined."
 	if base.is_corrupted or donor.is_corrupted:
 		return "Corrupted items can't be recombined."
-	if not base.socketed.is_empty() or not donor.socketed.is_empty():
-		return "Items with socketed jewels can't be recombined."
 	if base.get_item_type() != donor.get_item_type():
 		return "Needs two items of the same type."
 	if base.perks.is_empty() and donor.perks.is_empty():

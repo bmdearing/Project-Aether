@@ -1,5 +1,5 @@
 extends Node
-## Headless checks for GridInventory, Stash and crafting from the stash.
+## Headless checks for the slot inventory and the unlimited Stash.
 ## Run: Godot --headless --path . res://tests/inventory/test_inventory.tscn
 ## Exits 0 when every check passes.
 
@@ -19,15 +19,13 @@ func _check(ok: bool, what: String) -> void:
 		print("FAIL: ", what)
 
 func _run() -> void:
-	_test_footprints()
-	_test_placement()
-	_test_no_rotation()
+	_test_slots()
+	_test_unlimited()
 	_test_stacks()
 	_test_special_tabs()
 	_test_stash_crafting()
 	_test_save_round_trip()
-	_test_debug_screen()
-	_check(_finished == 8, "every test function ran to the end (%d/8)" % _finished)
+	_check(_finished == 6, "every test function ran to the end (%d/6)" % _finished)
 	print("inventory tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -37,120 +35,73 @@ func _weapon(type: String) -> Weapon:
 	w.display_name = type
 	return w
 
-func _slot_item(slot: Constants.EquipmentSlot) -> Item:
-	var item := Item.new()
-	item.equip_slot = slot
-	return item
-
-func _test_footprints() -> void:
-	_check(GridInventory.footprint_of(_weapon("Greatsword")) == Vector2i(2, 4), "greatsword 4 tall x 2 wide")
-	_check(GridInventory.footprint_of(_weapon("Lever Action Rifle")) == Vector2i(2, 3), "lever action rifle 3x2")
-	_check(GridInventory.footprint_of(_weapon("Service Pistol")) == Vector2i(2, 2), "service pistol 2x2")
-	_check(GridInventory.footprint_of(_slot_item(Constants.EquipmentSlot.BELT)) == Vector2i(2, 1), "belt 1 tall x 2 wide")
-	_check(GridInventory.footprint_of(_slot_item(Constants.EquipmentSlot.RING)) == Vector2i.ONE, "ring 1x1")
-	_check(GridInventory.footprint_of(_slot_item(Constants.EquipmentSlot.BODY_ARMOUR)) == Vector2i(2, 3), "body armour 3x2")
-	_check(GridInventory.footprint_of(Slate.new()) == Vector2i.ONE, "slate 1x1")
-	_check(GridInventory.footprint_of(&"tempering") == Vector2i.ONE, "currency 1x1")
-	var kite := Shield.new()
-	kite.base_line_id = "kite_shield_line2"
-	_check(GridInventory.footprint_of(kite) == Vector2i(2, 3), "kite shield 3x2")
-
-	# Every shipped weapon and shield base resolves to a table entry.
-	var table := FootprintTable.get_instance()
-	var missing := {}
-	for dir in ["res://data/weapons/instances/", "res://data/shields/instances/", "res://data/armor/instances/"]:
-		for file in DirAccess.get_files_at(dir):
-			if not file.ends_with(".tres"):
-				continue
-			var item := load(dir + file) as Item
-			if item and not table.footprints.has(String(item.get_item_type())):
-				missing[String(item.get_item_type())] = true
-	_check(missing.is_empty(), "every base type has a footprint (missing: %s)" % ", ".join(missing.keys()))
-	_finished += 1
-
-func _test_placement() -> void:
-	var inv := GridInventory.new()
+func _test_slots() -> void:
+	var inv := SlotInventory.new()
 	_check(inv.width == Constants.INVENTORY_SIZE.x and inv.height == Constants.INVENTORY_SIZE.y, "default size from Constants")
 	var sword := _weapon("Greatsword")
-	_check(inv.place(sword, Vector2i(0, 0)) == 0, "place greatsword")
-	_check(inv.entry_at(Vector2i(1, 3)) != null and inv.entry_at(Vector2i(1, 3)).content == sword, "greatsword covers its footprint")
-	_check(inv.entry_at(Vector2i(2, 0)) == null and inv.entry_at(Vector2i(0, 4)) == null, "greatsword covers nothing more")
-	var ring := _slot_item(Constants.EquipmentSlot.RING)
-	_check(not inv.can_place(ring, Vector2i(1, 3)), "collision rejected")
-	_check(inv.place(ring, Vector2i(1, 3)) == 1, "collided place returns the item")
-	_check(inv.can_place(ring, Vector2i(2, 0)), "free cell accepted")
-	var rapier_size := GridInventory.footprint_of(_weapon("Rapier"))
-	_check(not inv.can_place(_weapon("Rapier"), Vector2i(inv.width - rapier_size.x + 1, 0)), "out of bounds rejected (wide)")
-	_check(not inv.can_place(_weapon("Rapier"), Vector2i(0, inv.height - rapier_size.y + 1)), "out of bounds rejected (tall)")
-	_check(not inv.can_place(ring, Vector2i(-1, 0)), "negative position rejected")
-	var armour := _slot_item(Constants.EquipmentSlot.BODY_ARMOUR)
-	_check(inv.add(armour) == 0 and inv.entry_at(Vector2i(2, 0)).content == armour, "find_space is first fit from top-left")
-	_check(inv.find_space(Vector2i(2, 4)) == Vector2i(4, 0), "find_space skips occupied columns")
-	var entry := inv.entry_at(Vector2i(2, 0))
-	_check(not inv.move(entry, Vector2i(1, 0)), "move into a collision rejected")
-	_check(inv.move(entry, Vector2i(10, 3)) and entry.position == Vector2i(10, 3), "move to free space")
-	_check(inv.move(entry, Vector2i(10, 2)), "move overlapping its own old cells")
-	_check(inv.remove_content(sword) and not inv.has_content(sword), "remove item")
-	var full := GridInventory.new(4, 4)
-	_check(full.add(_weapon("Greatsword")) == 0 and full.add(_weapon("Greatsword")) == 0, "two greatswords fill a 4x4")
-	_check(full.add(_weapon("Greatsword")) == 1 and full.find_space(Vector2i.ONE) == GridInventory.NO_SPACE, "full grid rejects pickup")
+	_check(inv.place(sword, Vector2i(0, 0)) == 0, "place a greatsword")
+	_check(inv.entry_at(Vector2i(0, 0)).content == sword and inv.entry_at(Vector2i(1, 0)) == null and inv.entry_at(Vector2i(0, 1)) == null, "every item takes one slot")
+	var ring := Item.new()
+	ring.equip_slot = Constants.EquipmentSlot.RING
+	_check(inv.place(ring, Vector2i(0, 0)) == 1, "a taken slot is refused")
+	_check(not inv.can_place(ring, Vector2i(inv.width, 0)) and not inv.can_place(ring, Vector2i(-1, 0)), "out of bounds refused")
+	_check(inv.add(ring) == 0 and inv.entry_at(Vector2i(1, 0)).content == ring, "pickup fills the first free slot")
+	var entry := inv.entry_at(Vector2i(1, 0))
+	_check(not inv.move(entry, Vector2i(0, 0)), "moving onto another item refused")
+	_check(inv.move(entry, Vector2i(5, 3)) and entry.position == Vector2i(5, 3), "move to a free slot")
+	_check(inv.remove_content(sword) and not inv.has_content(sword), "remove (drop) an item")
+	_check(inv.free_slots() == inv.width * inv.height - 1, "free_slots counts empty slots")
+	var full := SlotInventory.new(2, 1)
+	_check(full.add(_weapon("A")) == 0 and full.add(_weapon("B")) == 0, "two items fill a 2x1")
+	_check(full.add(_weapon("C")) == 1 and full.find_space() == SlotInventory.NO_SPACE, "a full inventory refuses pickup")
 	_finished += 1
 
-func _test_no_rotation() -> void:
-	var inv := GridInventory.new()
-	for method in ["rotate", "rotate_entry", "flip", "flip_entry", "set_rotation", "place_rotated"]:
-		_check(not inv.has_method(method), "no %s API" % method)
-	var info := inv.get_method_list().map(func(m): return m["name"])
-	_check(not info.any(func(n: String): return n.contains("rotat") or n.contains("flip")), "no rotation-related method at all")
-	inv.add(_weapon("Greatsword"))
-	var entry := inv.get_entries()[0]
-	_check(not ("rotation" in entry) and not ("flipped" in entry), "entries carry no orientation")
+func _test_unlimited() -> void:
+	var tab := Stash.new_tab()
+	_check(tab.unlimited and tab.width == Constants.STASH_TAB_SIZE.x, "stash tabs are unlimited")
+	var total := Constants.STASH_TAB_SIZE.x * Constants.STASH_TAB_SIZE.y + 30
+	var refused := 0
+	for i in total:
+		refused += tab.add(_weapon("W%d" % i))
+	_check(refused == 0 and tab.get_entries().size() == total, "an unlimited tab never refuses an item (%d stored)" % tab.get_entries().size())
+	_check(tab.height > Constants.STASH_TAB_SIZE.y, "it grows rows past its starting size")
+	_check(tab.place(_weapon("Far"), Vector2i(0, tab.height + 4)) == 0, "dropping below the last row grows it")
+	var copy := SlotInventory.from_dict(JSON.parse_string(JSON.stringify(tab.to_dict())))
+	_check(copy.unlimited and copy.get_entries().size() == total + 1, "unlimited survives a save")
 	_finished += 1
 
 func _test_stacks() -> void:
-	var inv := GridInventory.new()
+	var inv := SlotInventory.new()
 	_check(inv.add(&"tempering", 150) == 0, "pickup 150 orbs")
 	var stacks := inv.get_entries().filter(func(e): return e.content == &"tempering")
-	_check(stacks.size() == 2 and stacks.any(func(e): return e.count == 100) and stacks.any(func(e): return e.count == 50), "stack caps at 100 and overflows into a new cell")
-	_check(inv.add(&"tempering", 60) == 0, "pickup 60 more")
-	_check(inv.count_of(&"tempering") == 210 and inv.get_entries().size() == 3, "pickup tops up existing stack first")
-	var small: GridInventory.Entry = inv.get_entries().filter(func(e): return e.count == 10)[0]
-	var leftover := inv.place(&"tempering", small.position, 95)
-	_check(leftover == 0 and small.count == 100 and inv.count_of(&"tempering") == 305 and inv.get_entries().size() == 4, "drop merges into a stack and overflows")
-	_check(inv.place(&"shard_of_tharsis", small.position, 5) == 5, "drop on a different stack rejected")
+	_check(stacks.size() == 2 and stacks.any(func(e): return e.count == 100) and stacks.any(func(e): return e.count == 50), "stack caps at 100 and overflows into a new slot")
+	_check(inv.add(&"tempering", 60) == 0 and inv.count_of(&"tempering") == 210 and inv.get_entries().size() == 3, "pickup tops up existing stacks first")
 	inv.add(&"shard_of_tharsis", 5)
-	var sev: GridInventory.Entry = inv.get_entries().filter(func(e): return e.content == &"shard_of_tharsis")[0]
-	_check(not inv.move(sev, small.position), "moving onto a different stack rejected")
-	var partial := GridInventory.new()
-	partial.add(&"crystallized_aether", 30)
-	partial.place(&"crystallized_aether", Vector2i(5, 5), 90)
-	var a := partial.entry_at(Vector2i(0, 0))
-	var b := partial.entry_at(Vector2i(5, 5))
-	_check(partial.move(b, a.position) and a.count == 100 and b.count == 20 and partial.get_entries().size() == 2, "moving a stack onto a stack merges, remainder stays")
-	_check(partial.remove_currency(&"crystallized_aether", 30) and partial.count_of(&"crystallized_aether") == 90 and partial.get_entries().size() == 1, "remove_currency drains the smallest stack first")
-	_check(not partial.remove_currency(&"crystallized_aether", 91), "remove_currency refuses more than owned")
-	var tiny := GridInventory.new(2, 1)
+	var stone: SlotInventory.Entry = inv.get_entries().filter(func(e): return e.content == &"shard_of_tharsis")[0]
+	var temper: SlotInventory.Entry = inv.get_entries().filter(func(e): return e.content == &"tempering")[0]
+	_check(not inv.move(stone, temper.position), "moving onto a different stack refused")
+	_check(inv.remove_currency(&"tempering", 10) and inv.count_of(&"tempering") == 200, "remove_currency takes from stacks")
+	_check(not inv.remove_currency(&"tempering", 201), "remove_currency refuses more than owned")
+	var tiny := SlotInventory.new(2, 1)
 	_check(tiny.add(&"maw_fragment_ash", 250) == 50 and tiny.count_of(&"maw_fragment_ash") == 200, "pickup leftover when full")
 	_finished += 1
 
 func _test_special_tabs() -> void:
 	var stash := Stash.create_default()
 	_check(stash.tabs.size() == Constants.STASH_TAB_COUNT + 3, "stash has general + 3 special tabs")
-	var currency := stash.get_tab(GridInventory.Accepts.CURRENCY)
-	var slates := stash.get_tab(GridInventory.Accepts.SLATE)
-	_check(currency.width == Constants.STASH_CURRENCY_TAB_SIZE.x and slates.height == Constants.STASH_SLATE_TAB_SIZE.y, "special tab sizes from Constants")
+	_check(stash.tabs.all(func(t: SlotInventory): return t.unlimited), "every stash tab is unlimited")
+	var currency := stash.get_tab(SlotInventory.Accepts.CURRENCY)
+	var slates := stash.get_tab(SlotInventory.Accepts.SLATE)
 	_check(currency.add(&"maw_fragment_hollow", 3) == 0, "currency tab accepts currency")
-	_check(currency.add(_weapon("Dagger")) == 1 and currency.add(Slate.new()) == 1, "currency tab rejects gear and slates")
-	_check(currency.place(_weapon("Dagger"), Vector2i(5, 5)) == 1, "currency tab rejects placed gear")
-	_check(slates.add(Slate.new()) == 0, "slate tab accepts slates")
-	_check(slates.add(&"tempering") == 1 and slates.add(_weapon("Dagger")) == 1, "slate tab rejects currency and gear")
-	var general: GridInventory = stash.tabs[0]
+	_check(currency.add(_weapon("Dagger")) == 1 and currency.add(Slate.new()) == 1, "currency tab refuses gear and slates")
+	_check(slates.add(Slate.new()) == 0 and slates.add(&"tempering") == 1, "slate tab takes slates only")
+	var general: SlotInventory = stash.tabs[0]
 	_check(general.add(_weapon("Dagger")) == 0 and general.add(&"tempering") == 0 and general.add(Slate.new()) == 0, "general tab accepts anything")
-	var carried := GridInventory.new()
+	var carried := SlotInventory.new()
 	carried.add(_weapon("Mace"))
 	var entry := carried.get_entries()[0]
-	_check(not carried.transfer(entry, currency, Vector2i(6, 6)) and carried.has_content(entry.content), "transfer of gear to currency tab rejected")
-	_check(carried.transfer(entry, general, Vector2i(6, 6)) and not carried.has_content(entry.content) and general.has_content(entry.content), "transfer to a general tab")
+	_check(not carried.transfer(entry, currency, Vector2i(6, 6)) and carried.has_content(entry.content), "gear can't move to the currency tab")
+	_check(carried.transfer(entry, general, Vector2i(6, 6)) and general.has_content(entry.content), "transfer to a general tab")
 	_finished += 1
 
 func _test_stash_crafting() -> void:
@@ -159,44 +110,24 @@ func _test_stash_crafting() -> void:
 	stash.tabs[1].add(item)
 	var r := CraftingSystem.temper(item)
 	_check(r["success"] and item.quality >= 2 and stash.tabs[1].has_content(item), "tempering works on a stash item")
-	for pool in Residue.REGULAR:
-		GameState.residue[pool] = 1000
-	item.max_sockets = 3
-	var resolver := CraftingResolver.create_default()
-	_check(resolver.apply(item, &"sockets").success and item.sockets >= 1 and item.craft_count == 1, "the Siphon works on a stash item and counts the craft")
 	_finished += 1
 
 func _test_save_round_trip() -> void:
-	var inv := GridInventory.new()
+	var inv := SlotInventory.new()
 	var sword := _weapon("Greatsword")
 	sword.quality = 7
 	inv.place(sword, Vector2i(3, 1))
 	inv.add(&"tempering", 130)
 	var slate := Slate.new()
 	slate.display_name = "Test Slate"
-	inv.place(slate, Vector2i(11, 5))
-	var json: Dictionary = JSON.parse_string(JSON.stringify(inv.to_dict()))
-	var copy := GridInventory.from_dict(json)
+	inv.place(slate, Vector2i(11, 4))
+	var copy := SlotInventory.from_dict(JSON.parse_string(JSON.stringify(inv.to_dict())))
 	_check(copy.get_entries().size() == 4 and copy.count_of(&"tempering") == 130, "round trip keeps entries and counts")
-	var copied_sword = copy.entry_at(Vector2i(4, 4)).content
-	_check(copied_sword is Weapon and copied_sword.quality == 7 and copy.entry_at(Vector2i(3, 1)).position == Vector2i(3, 1), "round trip keeps gear position and state")
-	_check(copy.entry_at(Vector2i(11, 5)).content is Slate, "round trip keeps slates")
+	var copied_sword = copy.entry_at(Vector2i(3, 1)).content
+	_check(copied_sword is Weapon and copied_sword.quality == 7, "round trip keeps gear position and state")
+	_check(copy.entry_at(Vector2i(11, 4)).content is Slate, "round trip keeps slates")
 	var stash := Stash.create_default()
-	stash.get_tab(GridInventory.Accepts.CURRENCY).add(&"maw_fragment_storm", 7)
+	stash.get_tab(SlotInventory.Accepts.CURRENCY).add(&"maw_fragment_storm", 7)
 	var stash_copy := Stash.from_dict(JSON.parse_string(JSON.stringify(stash.to_dict())))
-	_check(stash_copy.tabs.size() == stash.tabs.size() and stash_copy.get_tab(GridInventory.Accepts.CURRENCY).count_of(&"maw_fragment_storm") == 7, "stash round trip keeps tab types and contents")
-	_finished += 1
-
-func _test_debug_screen() -> void:
-	var screen = load("res://ui/debug/inventory_debug/InventoryDebugScreen.tscn").instantiate()
-	add_child(screen)
-	GameState.inventory = GridInventory.new()
-	screen.open()
-	_check(not get_tree().paused, "opening the inventory doesn't pause")
-	screen._add_currency()
-	screen._add_gear()
-	_check(GameState.inventory.count_of(&"tempering") == 20, "debug screen adds Tempering")
-	screen.close()
-	var inventory_screen = load("res://ui/inventory/InventoryScreen.gd")
-	_check(FileAccess.get_file_as_string(inventory_screen.resource_path).contains("paused = true"), "inventory screen pauses the game")
+	_check(stash_copy.tabs.size() == stash.tabs.size() and stash_copy.get_tab(SlotInventory.Accepts.CURRENCY).count_of(&"maw_fragment_storm") == 7, "stash round trip keeps tab types and contents")
 	_finished += 1

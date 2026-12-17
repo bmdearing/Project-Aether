@@ -1,17 +1,10 @@
 extends RefCounted
 class_name Loot
-## Item Quantity and Item Rarity, and the rolls they feed.
-## Quantity scales how many drop rolls a kill gets (every drop category);
-## it comes only from the active Figment's own mods. Rarity is the one loot
-## modifier gear, the Figment Tree, Figments and enemy affixes give: it
+## Item Rarity and the rolls it feeds. Rarity is the one loot modifier
+## gear, the Figment Tree, Figments and enemy affixes give: it
 ## scales the Uncommon/Rare weights of each drop, the odds of better
 ## modifier tiers (tier_weight_scale()) and the quality gear drops with
 ## (roll_quality()).
-
-## Retired gear lines that now count as Item Rarity: one point of Magic Find
-## or of the old gear Item Quantity is worth this much Item Rarity (%).
-const MAGIC_FIND_RARITY := 2.0
-const LEGACY_QUANTITY_RARITY := 3.0
 
 ## Base rarity weights; Item Rarity multiplies every weight but Common's.
 ## Unique and Mythic roll a UniqueCatalog item (UniqueRoller).
@@ -26,7 +19,6 @@ const RARITY_WEIGHTS := {
 ## Drop rolls per kill by rank, plus extra for Elite/Champion/Ascendant.
 ## Each roll gives at most one drop (see Enemy._roll_drop()). 1.15 keeps the
 ## average of the removed hidden Normal/Magic/Rare roll (80/16/4 at 1/1.5/2.5).
-## The extras absorb the Item Quantity enemy affixes used to give.
 const RANK_DROP_ROLLS := {
 	Constants.EnemyRank.NORMAL: 1.15,
 	Constants.EnemyRank.BOSS: 5.0,
@@ -38,20 +30,11 @@ const RARITY_EXTRA_ROLLS := {
 }
 
 ## Gear stat keys (EquipmentComponent.MISC_BONUS_KEYS).
-const QUANTITY_KEY := "item_quantity"
 const RARITY_KEY := "item_rarity"
-const MAGIC_FIND_KEY := "magic_find"
 
-## % increased Item Rarity from a misc-bonus dictionary; old Magic Find and
-## gear Item Quantity lines count toward it.
+## % increased Item Rarity from a misc-bonus dictionary.
 static func rarity_percent(bonuses: Dictionary) -> float:
-	return bonuses.get(RARITY_KEY, 0.0) + bonuses.get(MAGIC_FIND_KEY, 0.0) * MAGIC_FIND_RARITY \
-		+ bonuses.get(QUANTITY_KEY, 0.0) * LEGACY_QUANTITY_RARITY
-
-## % increased Item Quantity in the active Figment (its mods are the only source).
-static func map_quantity_percent() -> float:
-	var map := GameState.active_map
-	return (map.loot_quantity_multiplier - 1.0) * 100.0 if map else 0.0
+	return bonuses.get(RARITY_KEY, 0.0)
 
 static func player_bonuses() -> Dictionary:
 	var equipment: Variant = GameState.player_equipment
@@ -59,12 +42,10 @@ static func player_bonuses() -> Dictionary:
 		return {}  # no live player (between scenes)
 	return (equipment as EquipmentComponent).compute_misc_bonuses()
 
-## {"quantity": multiplier, "rarity": multiplier} for a kill. Quantity is
-## the active Figment's mods alone; Rarity adds the player's gear, the
-## Figment, the Figment Tree and the enemy's affixes together.
+## {"rarity": multiplier} for a kill: the player's gear, the Figment, the
+## Figment Tree and the enemy's affixes added together.
 static func multipliers(enemy_rarity: EnemyRarityComponent = null, player_override: Variant = null) -> Dictionary:
 	var player: Dictionary = player_override if player_override is Dictionary else player_bonuses()
-	var quantity := map_quantity_percent()
 	var rarity := rarity_percent(player)
 	var map := GameState.active_map
 	if map:
@@ -75,9 +56,9 @@ static func multipliers(enemy_rarity: EnemyRarityComponent = null, player_overri
 		var enemy := enemy_rarity.get_parent() as Enemy
 		if enemy and enemy.definition:
 			rarity += FigmentTree.effect("faction_rarity:" + enemy.definition.faction)
-	return {"quantity": maxf(1.0 + quantity / 100.0, 0.0), "rarity": maxf(1.0 + rarity / 100.0, 0.0)}
+	return {"rarity": maxf(1.0 + rarity / 100.0, 0.0)}
 
-## Expected drop rolls for an enemy before Item Quantity.
+## Expected drop rolls for an enemy.
 static func base_drop_rolls(rank: int, enemy_rarity: EnemyRarityComponent = null) -> float:
 	var rolls: float = RANK_DROP_ROLLS.get(rank, 1.0)
 	if enemy_rarity:

@@ -50,6 +50,8 @@ func _ready() -> void:
 	_build_new_game()
 	_build_slots()
 	_restyle()
+	if SaveManager.has_outdated_saves():
+		_offer_fresh_start.call_deferred()
 
 ## ---- Look ------------------------------------------------------------------
 
@@ -266,6 +268,23 @@ func _build_slots() -> void:
 		_open_new_game())
 	slots.test_character.connect(_start_test_character)
 	_framed(slots_panel, slots)
+
+## Saves from before SaveManager.SAVE_VERSION can't be loaded; the only way
+## forward is deleting them.
+func _offer_fresh_start() -> void:
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Old Saves Found"
+	dialog.dialog_text = "This version changed items and crafting completely, so saves and the stash from earlier versions can't be loaded.\n\nStart fresh deletes them. Not now leaves them on disk, unplayable."
+	dialog.ok_button_text = "Start Fresh"
+	dialog.cancel_button_text = "Not Now"
+	dialog.confirmed.connect(func():
+		SaveManager.delete_outdated_saves()
+		continue_button.disabled = not SaveManager.has_any_save())
+	dialog.visibility_changed.connect(func():
+		if not dialog.visible:
+			dialog.queue_free())
+	add_child(dialog)
+	dialog.popup_centered()
 
 func _play_slot(n: int) -> void:
 	SaveManager.select_slot(n)

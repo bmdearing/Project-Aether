@@ -49,10 +49,9 @@ func _test_launcher() -> void:
 		return
 	_check(w.get_damage_type() == Constants.DamageType.EXPLOSIVE, "launchers deal Explosive damage")
 	_check(w.get_item_type() == &"grenade_launcher", "item type grenade_launcher")
-	_check(GridInventory.footprint_of(w) == Vector2i(2, 3), "a crossbow-sized footprint")
 	_check(Weapon.RANGED_PROFILES.has(w.weapon_type) and Weapon.RANGED_DAMAGE_SCALE.has(w.weapon_type), "ranged profile and damage scale")
 	_check(w.affixes.any(func(a: ItemAffix) -> bool: return a.is_implicit and a.stat_key == "increased_explosive_damage"), "Explosive damage implicit")
 	var round_model := WeaponModelLibrary.build_launcher_round(Color.ORANGE)
 	_check(round_model.get_child_count() > 0, "the launcher round has a model")
 	round_model.free()
-	_check(not Residue.is_free(), "headless runs always pay for crafts")
+	_check(not Dev.free_crafting(), "headless runs always pay for crafts")
