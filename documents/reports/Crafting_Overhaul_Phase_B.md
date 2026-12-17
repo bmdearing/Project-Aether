@@ -1,6 +1,6 @@
 # Crafting Overhaul — Phase B report (rarity)
 
-2026-12-16.
+2026-12-16, commit `3474434` on master.
 
 ## What was built
 
