@@ -12,6 +12,8 @@ const EMPOWER_FIGMENT_GOLD_COST := 25
 static func empower_figment(figment: FigmentItem) -> Dictionary:
 	if figment == null:
 		return {"success": false, "message": "No Figment selected."}
+	if figment.is_corrupted:
+		return {"success": false, "message": "A Hellscape can't be changed."}
 	if figment.is_levelling():
 		if figment.depth >= FigmentProgress.max_drop_depth():
 			return {"success": false, "message": "Clear Depth %d to empower past it." % figment.depth}
@@ -50,6 +52,43 @@ static func corrupt(item: Item, power_level: int = 1) -> Dictionary:
 		message += " Only Tempering works on it now."
 	EventBus.item_stats_changed.emit(item)
 	return {"success": true, "message": message, "destroyed": false}
+
+## ---- Dust of Dreams and Hellscapes (overhaul Phase F) ---------------
+
+## Dust of Dreams: rerolls every map mod, like a fresh drop of the same Tier
+## (count and values). Rarity plays no part; the colour follows the new mods.
+static func dust_figment(figment: FigmentItem) -> Dictionary:
+	if figment == null:
+		return {"success": false, "message": "Dust of Dreams only works on Figments."}
+	if figment.is_corrupted:
+		return {"success": false, "message": "A Hellscape can't be changed."}
+	if figment.is_levelling():
+		return {"success": false, "message": "A shallow Figment has no mods to reshape."}
+	var ids := FigmentMods.ids_for_tier(figment.tier)
+	ids.shuffle()
+	figment.affixes = [] as Array[ItemAffix]
+	var count := mini(FigmentMods.roll_mod_count(figment.tier) + int(FigmentTree.effect("figment_extra_mod")), ids.size())
+	for i in count:
+		FigmentRoller._set_mod(figment, ids[i])
+	FigmentRoller._finish(figment)
+	EventBus.item_stats_changed.emit(figment)
+	return {"success": true, "message": "The dream shifts: %d new mod%s." % [count, "" if count == 1 else "s"]}
+
+## Stone of Vharos on a Figment: always a Hellscape, which no craft can change.
+static func make_hellscape(figment: FigmentItem) -> Dictionary:
+	if figment == null:
+		return {"success": false, "message": "No Figment selected."}
+	if figment.is_corrupted:
+		return {"success": false, "message": "This Figment is already a Hellscape."}
+	if figment.is_levelling():
+		return {"success": false, "message": "A shallow Figment can't hold a Hellscape."}
+	figment.is_hellscape = true
+	figment.is_corrupted = true
+	figment.is_craftable = false
+	figment.display_name = "Hellscape " + figment.display_name
+	figment.recompute_rewards()
+	EventBus.item_stats_changed.emit(figment)
+	return {"success": true, "message": "The Figment burns into a Hellscape."}
 
 ## ---- Figment map-mod crafts ---------------------------------------
 

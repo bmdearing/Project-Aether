@@ -32,6 +32,7 @@ const ORBS := {
 	"severance": [Color(0.55, 0.1, 0.14), "slash"],
 	"tempering": [Color(0.74, 0.52, 0.32), "diamond"],
 	"extraction": [Color(0.3, 0.72, 0.36), "branch"],
+	"dust_of_dreams": [Color(0.62, 0.55, 0.9), "cycle"],
 }
 
 ## Brand suffix -> [colour, glyph] for the non-damage-type Brands.

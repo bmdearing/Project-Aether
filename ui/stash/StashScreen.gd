@@ -469,7 +469,7 @@ func _use_held_on(target: Resource) -> void:
 	if tab.count_of(id) <= 0:
 		_drop_held()
 		return
-	if not target is Item or target is FigmentItem:
+	if not target is Item or (target is FigmentItem and not InventoryScreen.FIGMENT_CONSUMABLES.has(id)):
 		_status.text = "%s can't be used on that." % CurrencyText.name_of(id)
 		return
 	else:

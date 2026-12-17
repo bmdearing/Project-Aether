@@ -63,6 +63,7 @@ static func to_dict(item: Item) -> Dictionary:
 		d["loot_rarity_multiplier"] = item.loot_rarity_multiplier
 		d["pack_size_multiplier"] = item.pack_size_multiplier
 		d["tileset_id"] = item.tileset_id
+		d["is_hellscape"] = item.is_hellscape
 	elif item is Weapon:
 		d["weapon_type"] = item.weapon_type
 		d["base_damage_min"] = item.base_damage_min
@@ -174,6 +175,7 @@ static func from_dict(d: Dictionary) -> Item:
 		item.loot_rarity_multiplier = d.get("loot_rarity_multiplier", 1.0)
 		item.pack_size_multiplier = d.get("pack_size_multiplier", 1.0)
 		item.tileset_id = d.get("tileset_id", "")
+		item.is_hellscape = bool(d.get("is_hellscape", false))
 	elif item is Weapon:
 		item.weapon_type = d.get("weapon_type", "")
 		item.base_damage_min = d.get("base_damage_min", 0.0)

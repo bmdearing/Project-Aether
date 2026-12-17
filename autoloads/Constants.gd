@@ -96,7 +96,7 @@ const STATUS_EFFECT_DAMAGE_TYPE := {
 
 ## The physical crafting items: Tempering, the Stone of Vharos (id
 ## shard_of_tharsis) and Extraction. Stackable currency.
-const CRAFTING_CONSUMABLE_IDS := ["tempering", "shard_of_tharsis", "extraction"]
+const CRAFTING_CONSUMABLE_IDS := ["tempering", "shard_of_tharsis", "extraction", "dust_of_dreams"]
 
 ## Every reserve is unlimited; ARROW weapons also have no
 ## magazine. THROWN: throwing weapons.
@@ -368,6 +368,14 @@ const RARITY_MOD_COUNT := {ItemRarity.COMMON: 2, ItemRarity.UNCOMMON: 3, ItemRar
 const RARITY_VALUE_LUCK := {ItemRarity.COMMON: 1.0, ItemRarity.UNCOMMON: 1.75, ItemRarity.RARE: 2.5}
 const SLATE_PAIRING := {ItemRarity.COMMON: 1.0, ItemRarity.UNCOMMON: 2.0, ItemRarity.RARE: 4.0}
 
+## ---- Figment crafting (overhaul Phase F) ---------------------------------------
+## A Hellscape (Stone of Vharos on a Figment): monster Life, damage and speed
+## (movement, attack, cast) multipliers, and % Item Rarity added on every kill.
+const HELLSCAPE_LIFE_MULT := 1.5
+const HELLSCAPE_DAMAGE_MULT := 1.5
+const HELLSCAPE_SPEED_MULT := 1.2
+const HELLSCAPE_RARITY_BONUS := 100.0
+
 # Base crit chance keyed by Weapon.weapon_type; unlisted types (e.g. Bow)
 # use DEFAULT_BASE_CRIT_CHANCE.
 const WEAPON_BASE_CRIT_CHANCE := {
@@ -584,7 +592,7 @@ const GEAR_TIER_WEIGHTS: Array[int] = [2, 4, 10, 20, 30, 36]
 const SLATE_TIER_WEIGHTS: Array[int] = [10, 30, 60]
 
 ## Drop weights for the physical crafting items (chests, secrets).
-const CRAFTING_CONSUMABLE_WEIGHTS := {&"tempering": 80.0, &"shard_of_tharsis": 13.0, &"extraction": 7.0}
+const CRAFTING_CONSUMABLE_WEIGHTS := {&"tempering": 80.0, &"shard_of_tharsis": 13.0, &"extraction": 7.0, &"dust_of_dreams": 12.0}
 
 static func roll_currency_drop(_item_level: int = 100) -> StringName:
 	var roll := randf() * 100.0

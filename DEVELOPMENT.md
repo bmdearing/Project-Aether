@@ -1108,6 +1108,14 @@ is refused.
   take Tempering. Right-click either in the inventory or the stash's
   Currency tab, then click an item. Names/errors live in
   `data/crafting/currency_text.tres`.
+- **Figment crafting** (Phase F): **Dust of Dreams** (`dust_of_dreams`, a
+  crafting consumable) rerolls every mod on a Tier Figment, like a fresh drop
+  of that Tier (`CraftingSystem.dust_figment`). The **Stone of Vharos** on a
+  Tier Figment always makes a **Hellscape** (`CraftingSystem.make_hellscape`,
+  `FigmentItem.is_hellscape`, corrupted): monster Life and damage x1.5, speed
+  x1.2 (`HELLSCAPE_*`, via `FigmentItem.monster_*_mult()`), +100% Item Rarity
+  (`HELLSCAPE_RARITY_BONUS` in `recompute_rewards`). Hellscapes can't be
+  dusted, empowered or corrupted again; Depth Figments take neither.
 - **Monster Infrequents** (`data/perks/`): one of the enemy's carried items
   (`MonsterInfrequent.roll_from`; a fresh enemy-style item when none fits)
   with one perk (`Item.perks`); its tier comes from its materials. Dropped

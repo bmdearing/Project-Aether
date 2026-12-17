@@ -26,6 +26,20 @@ class_name FigmentItem
 ## MapTileset style id (data/tilesets/styles/) the generated Map is built in;
 ## rolled at random. Empty = GeneratedMap picks one on entry.
 @export var tileset_id: String = ""
+## Corrupted by the Stone of Vharos (overhaul Phase F): harder monsters,
+## richer drops (Constants.HELLSCAPE_*).
+@export var is_hellscape: bool = false
+
+## Monster multipliers the Map applies: the legacy/Watcher fields times the
+## Hellscape's.
+func monster_life_mult() -> float:
+	return enemy_health_multiplier * (Constants.HELLSCAPE_LIFE_MULT if is_hellscape else 1.0)
+
+func monster_damage_mult() -> float:
+	return enemy_damage_multiplier * (Constants.HELLSCAPE_DAMAGE_MULT if is_hellscape else 1.0)
+
+func monster_speed_mult() -> float:
+	return Constants.HELLSCAPE_SPEED_MULT if is_hellscape else 1.0
 
 func is_levelling() -> bool:
 	return depth > 0
@@ -58,4 +72,6 @@ func recompute_rewards() -> void:
 		pack += entry.get("pack_size", 0.0)
 		rarity += entry.get("rarity", 0.0)
 	pack_size_multiplier = 1.0 + pack / 100.0
+	if is_hellscape:
+		rarity += Constants.HELLSCAPE_RARITY_BONUS
 	loot_rarity_multiplier = 1.0 + rarity / 100.0

@@ -993,6 +993,8 @@ func _item_stat_lines(item: Item) -> Array[String]:
 			lines.append("Monster Damage: %.0f%%" % (m.enemy_damage_multiplier * 100.0))
 		if not is_equal_approx(m.enemy_health_multiplier, 1.0):
 			lines.append("Monster Life: %.0f%%" % (m.enemy_health_multiplier * 100.0))
+		if m.is_hellscape:
+			lines.append("Hellscape: Monster Life x%.1f, damage x%.1f, speed x%.1f" % [Constants.HELLSCAPE_LIFE_MULT, Constants.HELLSCAPE_DAMAGE_MULT, Constants.HELLSCAPE_SPEED_MULT])
 		lines.append("Pack Size: +%.0f%%" % ((m.pack_size_multiplier - 1.0) * 100.0))
 		# Added to the player's own Item Rarity on every kill here (Loot.multipliers()).
 		lines.append("Item Rarity: +%.0f%%" % ((m.loot_rarity_multiplier - 1.0) * 100.0))

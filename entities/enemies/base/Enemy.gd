@@ -273,7 +273,7 @@ var _rarity_component: EnemyRarityComponent
 ## Rarity affixes and Champion auras on top of Map scaling.
 func get_attack_speed_multiplier() -> float:
 	var mult := rarity_component.get_attack_speed_multiplier() if rarity_component else 1.0
-	mult *= (1.0 + map_mod("monster_attack_speed")) * (1.0 + _boss_mod("boss_speed"))
+	mult *= (1.0 + map_mod("monster_attack_speed")) * (1.0 + _boss_mod("boss_speed")) * _hellscape_speed()
 	return maxf(mult * (status_effects.get_action_speed_multiplier() if status_effects else 1.0), 0.1)
 
 ## ---- Figment mods (FigmentMods) ----------------------------------------
@@ -289,8 +289,11 @@ func map_mod(key: String) -> float:
 func _boss_mod(key: String) -> float:
 	return map_mod(key) if is_map_boss_target() else 0.0
 
+func _hellscape_speed() -> float:
+	return GameState.active_map.monster_speed_mult() if GameState.active_map else 1.0
+
 func get_map_move_speed_multiplier() -> float:
-	return (1.0 + map_mod("monster_move_speed")) * (1.0 + _boss_mod("boss_speed"))
+	return (1.0 + map_mod("monster_move_speed")) * (1.0 + _boss_mod("boss_speed")) * _hellscape_speed()
 
 ## Radius scale for this enemy's area abilities (BossBrain, novas, explosions).
 func get_area_multiplier() -> float:
@@ -298,7 +301,7 @@ func get_area_multiplier() -> float:
 
 ## Speeds up ability telegraphs (BossBrain), never below MIN_TELEGRAPH_SHARE.
 func get_cast_speed_multiplier() -> float:
-	return (1.0 + map_mod("monster_cast_speed")) * (1.0 + _boss_mod("boss_speed"))
+	return (1.0 + map_mod("monster_cast_speed")) * (1.0 + _boss_mod("boss_speed")) * _hellscape_speed()
 
 func get_projectile_speed_multiplier() -> float:
 	return (1.0 + map_mod("monster_projectile_speed")) * (1.0 + _boss_mod("boss_projectile_speed"))
@@ -591,7 +594,7 @@ func _apply_map_modifiers() -> void:
 			_reset_ward()
 		return
 	var base_health: float = _level_scaled_health(level) if definition else health.max_health
-	health.max_health = base_health * GameState.active_map.enemy_health_multiplier * rarity_mult * (1.0 + _boss_mod("boss_life"))
+	health.max_health = base_health * GameState.active_map.monster_life_mult() * rarity_mult * (1.0 + _boss_mod("boss_life"))
 	health.current_health = health.max_health
 	_reset_ward()
 
@@ -604,7 +607,7 @@ func get_outgoing_damage_multiplier() -> float:
 	if GameState.active_map == null:
 		return mult
 	mult *= (1.0 + map_mod("monster_damage")) * (1.0 + _boss_mod("boss_damage"))
-	return GameState.active_map.enemy_damage_multiplier * mult
+	return GameState.active_map.monster_damage_mult() * mult
 
 ## Horizontal velocity added on top of chase movement for one physics frame
 ## (Black Hole's pull). Goes through move_and_slide(), so it can't push an

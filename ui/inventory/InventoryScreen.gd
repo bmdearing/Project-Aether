@@ -591,7 +591,7 @@ func _hint_for(entry: SlotInventory.Entry) -> String:
 ## Uses the picked-up Tempering or Stone on target (a grid or equipped item).
 func _use_armed_on(target: Resource) -> void:
 	var id := _armed
-	if not target is Item or target is FigmentItem:
+	if not target is Item or (target is FigmentItem and not FIGMENT_CONSUMABLES.has(id)) or (id == &"dust_of_dreams" and not target is FigmentItem):
 		status_label.text = "%s can't be used on that." % CurrencyText.name_of(id)
 		return
 	if target.resource_path != "":
@@ -605,8 +605,18 @@ func _use_armed_on(target: Resource) -> void:
 		_armed = &""
 	_after_craft(target)
 
+## Consumables that work on Figments (Dust of Dreams, and the Stone's Hellscape).
+const FIGMENT_CONSUMABLES: Array[StringName] = [&"dust_of_dreams", &"shard_of_tharsis"]
+
 static func use_consumable(id: StringName, target: Resource) -> Dictionary:
+	if target is FigmentItem:
+		match String(id):
+			"dust_of_dreams": return CraftingSystem.dust_figment(target)
+			"shard_of_tharsis": return CraftingSystem.make_hellscape(target)
+		return {"success": false, "message": "That can't be used on a Figment."}
 	match String(id):
+		"dust_of_dreams":
+			return {"success": false, "message": "Dust of Dreams only works on Figments."}
 		"tempering":
 			return CraftingSystem.temper(target) if target is Item else {"success": false, "message": "Tempering only works on weapons and armour."}
 		"extraction":
