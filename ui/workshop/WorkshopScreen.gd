@@ -125,8 +125,7 @@ func _refresh() -> void:
 		&"salvage": _build_salvage()
 		&"recombine":
 			_body.add_child(_label("Use the Recombinator by the east platform.", 16, AetherStyle.TEXT))
-		_:
-			_body.add_child(_label("The Extractor isn't working yet.", 16, AetherStyle.TEXT))
+		_: _build_extract()
 
 func _station_profession() -> StringName:
 	for def in StyleCatalog.for_station(station):
@@ -422,6 +421,71 @@ func _salvage(item: Item) -> void:
 	for key in back:
 		source.add(key, back[key])
 	_status.text = "Salvaged %s: got %s." % [item.display_name, _list(back)]
+	_refresh()
+
+## ---- Extractor ----------------------------------------------------------------
+
+var _extract_source: Item
+var _extract_target: Item
+
+func _build_extract() -> void:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_child(col)
+	col.add_child(_label("Rips every perk out of a Monster Infrequent and moves them onto another item from your inventory. The infrequent is destroyed. Costs %d Gold." % Constants.EXTRACT_COST, 15, AetherStyle.TEXT_DIM))
+	var sources: Array[Item] = []
+	var targets: Array[Item] = []
+	for entry in GameState.inventory.get_entries():
+		if entry.content is Item and not entry.content is PerkOrb and (entry.content as Item).is_equipment():
+			targets.append(entry.content)
+			if not (entry.content as Item).perks.is_empty():
+				sources.append(entry.content)
+	if not sources.has(_extract_source):
+		_extract_source = null
+	if not targets.has(_extract_target):
+		_extract_target = null
+	col.add_child(_item_row("Infrequent", sources, _extract_source, func(item: Item) -> void: _extract_source = item))
+	col.add_child(_item_row("Target", targets, _extract_target, func(item: Item) -> void: _extract_target = item))
+	var why := Extractor.error(_extract_source, _extract_target)
+	if why == "" and GameState.gold < Constants.EXTRACT_COST and not Dev.free_crafting():
+		why = "Need %d Gold." % Constants.EXTRACT_COST
+	col.add_child(_label(why, 15, AetherStyle.DANGER if why != "" else AetherStyle.TEXT))
+	var button := Button.new()
+	button.text = "Extract"
+	button.custom_minimum_size = Vector2(220, 42)
+	button.disabled = why != ""
+	button.pressed.connect(_extract)
+	col.add_child(button)
+
+func _item_row(text: String, items: Array[Item], current: Item, on_pick: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var label := _label(text, 15, AetherStyle.TEXT)
+	label.custom_minimum_size = Vector2(160, 0)
+	row.add_child(label)
+	var pick := OptionButton.new()
+	pick.custom_minimum_size = Vector2(520, 0)
+	pick.add_item("None")
+	for item in items:
+		pick.add_item(item.display_name)
+		if item == current:
+			pick.select(pick.item_count - 1)
+	pick.item_selected.connect(func(i: int) -> void:
+		on_pick.call(items[i - 1] if i > 0 else null)
+		_refresh())
+	row.add_child(pick)
+	return row
+
+func _extract() -> void:
+	var source := _extract_source
+	var target := _extract_target
+	if not Extractor.extract(source, target):
+		return
+	if not Dev.free_crafting():
+		GameState.gold -= Constants.EXTRACT_COST
+	GameState.inventory.remove_content(source)
+	_extract_source = null
+	_status.text = "Moved the perks onto %s." % target.display_name
 	_refresh()
 
 func _label(text: String, size_px: int, color: Color) -> Label:

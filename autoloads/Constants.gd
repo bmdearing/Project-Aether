@@ -338,6 +338,36 @@ const SALVAGE_CAP := 0.7
 const STYLE_RECIPE_DROP_CHANCE := 0.004
 const STYLE_RECIPE_WEIGHT_FALLOFF := 20.0
 
+## ---- Drops, enemy gear, infrequents, Slates (overhaul Phase E) ------------------
+## Enemy loadouts: one item, plus a second at this chance by enemy rarity
+## (Bosses always carry two).
+const ENEMY_GEAR_SECOND_CHANCE := {EnemyRarity.NORMAL: 0.25, EnemyRarity.ELITE: 0.6, EnemyRarity.CHAMPION: 1.0, EnemyRarity.ASCENDANT: 1.0}
+## Gear quality steps by enemy rarity (a Boss adds ENEMY_GEAR_BOSS_QUALITY).
+const ENEMY_GEAR_QUALITY := {EnemyRarity.NORMAL: 0, EnemyRarity.ELITE: 1, EnemyRarity.CHAMPION: 2, EnemyRarity.ASCENDANT: 3}
+const ENEMY_GEAR_BOSS_QUALITY := 2
+## Each quality step tilts material picks toward higher rarity values and
+## adds this much to the Trophy grade roll's Item Rarity.
+const ENEMY_GEAR_QUALITY_BIAS := 0.5
+## Item Rarity's lean toward higher-value materials: (rarity mult - 1) x this.
+const ENEMY_GEAR_RARITY_BIAS := 1.0
+## How hard lean tilts picks: weight 1 + lean x this x value / RARITY_SCORE_MAX.
+const ENEMY_GEAR_VALUE_LEAN := 4.0
+## A slot that takes Trophies uses one of the enemy's own at this chance.
+const ENEMY_GEAR_TROPHY_CHANCE := 0.35
+const ENEMY_GEAR_GEM_CHANCE := 0.1
+## A material is carried from item level rarity_value x this.
+const MATERIAL_LEVEL_PER_VALUE := 0.8
+## Trophy grade lift from Item Rarity: x (1 + bias x (rarity mult - 1)).
+const TROPHY_RARITY_BIAS := 0.3
+## Every MonsterInfrequent.DROP_CHANCE rate is scaled by this.
+const MI_RARITY_SCALE := 0.5
+const EXTRACT_COST := 200
+## Slate and Lens drops: modifier count, value luck (x Item Rarity) and the
+## pairing weight for modifiers sharing a damage type or family, by rarity.
+const RARITY_MOD_COUNT := {ItemRarity.COMMON: 2, ItemRarity.UNCOMMON: 3, ItemRarity.RARE: 4}
+const RARITY_VALUE_LUCK := {ItemRarity.COMMON: 1.0, ItemRarity.UNCOMMON: 1.75, ItemRarity.RARE: 2.5}
+const SLATE_PAIRING := {ItemRarity.COMMON: 1.0, ItemRarity.UNCOMMON: 2.0, ItemRarity.RARE: 4.0}
+
 # Base crit chance keyed by Weapon.weapon_type; unlisted types (e.g. Bow)
 # use DEFAULT_BASE_CRIT_CHANCE.
 const WEAPON_BASE_CRIT_CHANCE := {
@@ -518,13 +548,13 @@ static func get_contrasting_text_color(bg: Color) -> Color:
 
 ## Max prefixes (x) / suffixes (y) per rarity.
 const AFFIX_LIMITS_LENS := {
-	ItemRarity.COMMON: Vector2i(0, 0),
-	ItemRarity.UNCOMMON: Vector2i(1, 1),
+	ItemRarity.COMMON: Vector2i(1, 1),
+	ItemRarity.UNCOMMON: Vector2i(2, 2),
 	ItemRarity.RARE: Vector2i(2, 2),
 }
 const AFFIX_LIMITS_SLATE := {
-	ItemRarity.COMMON: Vector2i(0, 0),
-	ItemRarity.UNCOMMON: Vector2i(1, 1),
+	ItemRarity.COMMON: Vector2i(1, 1),
+	ItemRarity.UNCOMMON: Vector2i(2, 2),
 	ItemRarity.RARE: Vector2i(2, 2),
 }
 

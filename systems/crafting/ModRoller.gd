@@ -7,17 +7,18 @@ class_name ModRoller
 ## Up to `count` new modifiers on `affixes`, skipping groups already present
 ## and affix types that are full under `limits` (prefixes, suffixes).
 ## rarity: Item Rarity, tilting each modifier toward its better tiers.
-static func add_random(affixes: Array[ItemAffix], defs: Array[ModifierDef], count: int, limits: Vector2i, rng: RandomNumberGenerator, rarity: float = 1.0) -> void:
+## pairing: weight for modifiers that pair with one already there (pairs()).
+static func add_random(affixes: Array[ItemAffix], defs: Array[ModifierDef], count: int, limits: Vector2i, rng: RandomNumberGenerator, rarity: float = 1.0, pairing: float = 1.0) -> void:
 	for i in count:
 		if affixes.size() >= limits.x + limits.y:
 			return
-		var cands := candidates(affixes, defs, limits, rarity)
+		var cands := candidates(affixes, defs, limits, rarity, pairing)
 		if cands.is_empty():
 			return
 		affixes.append(roll_affix(pick(cands, rng), rng))
 
 ## Every {"def", "tier", "weight"} that could be added next.
-static func candidates(affixes: Array[ItemAffix], defs: Array[ModifierDef], limits: Vector2i, rarity: float = 1.0) -> Array[Dictionary]:
+static func candidates(affixes: Array[ItemAffix], defs: Array[ModifierDef], limits: Vector2i, rarity: float = 1.0, pairing: float = 1.0) -> Array[Dictionary]:
 	var groups := affixes.map(func(a: ItemAffix): return a.get_group())
 	var prefixes := affixes.filter(func(a: ItemAffix): return a.is_prefix).size()
 	var suffixes := affixes.size() - prefixes
@@ -28,6 +29,7 @@ static func candidates(affixes: Array[ItemAffix], defs: Array[ModifierDef], limi
 		var is_prefix := def.affix_type == ModifierDef.AffixType.PREFIX
 		if (is_prefix and prefixes >= limits.x) or (not is_prefix and suffixes >= limits.y):
 			continue
+		var pair_mult := pairing if pairing != 1.0 and pairs_with_any(def, affixes) else 1.0
 		var best := 1 << 30
 		var worst := 0
 		for tier in def.tiers:
@@ -37,8 +39,55 @@ static func candidates(affixes: Array[ItemAffix], defs: Array[ModifierDef], limi
 			if tier.weight <= 0:
 				continue
 			var closeness := float(worst - tier.tier) / float(maxi(worst - best, 1))
-			cands.append({"def": def, "tier": tier, "weight": maxi(roundi(tier.weight * Loot.tier_weight_scale(rarity, closeness)), 1)})
+			cands.append({"def": def, "tier": tier, "weight": maxi(roundi(tier.weight * pair_mult * Loot.tier_weight_scale(rarity, closeness)), 1)})
 	return cands
+
+## Placeholder modifier families (stat key fragments) for pairing.
+const FAMILIES := {
+	"life": ["life"], "mana": ["mana"], "defence": ["armor", "evasion", "ward"],
+	"resistance": ["resistance"], "crit": ["crit"], "speed": ["speed", "fire_rate"],
+	"ailment": ["ailment", "bleed", "ignite", "aetherburn", "debuff"],
+	"attribute": ["strength", "agility", "intellect"], "accuracy": ["accuracy"],
+	"area": ["area", "aoe"], "minion": ["minion"],
+	"fire": ["fire_"], "cold": ["cold"], "lightning": ["lightning"], "esoteric": ["esoteric"],
+	"physical": ["physical"], "spell": ["spell", "cast"], "attack": ["attack"],
+}
+
+static func families_of(stat_key: String) -> Array[String]:
+	var result: Array[String] = []
+	for family in FAMILIES:
+		for part in FAMILIES[family]:
+			if stat_key.contains(part):
+				result.append(family)
+				break
+	return result
+
+## Whether two modifiers work together: the same damage type or a shared family.
+static func pairs(def: ModifierDef, affix: ItemAffix) -> bool:
+	if def.damage_type >= 0 and def.damage_type == affix.damage_type:
+		return true
+	var mine := families_of(def.stat_key)
+	for family in families_of(affix.stat_key):
+		if mine.has(family):
+			return true
+	return false
+
+static func pairs_with_any(def: ModifierDef, affixes: Array[ItemAffix]) -> bool:
+	for affix in affixes:
+		if pairs(def, affix):
+			return true
+	return false
+
+## Share of adjacent modifier pairs that pair (the pairing rate tests read).
+static func pairing_rate(affixes: Array[ItemAffix]) -> float:
+	if affixes.size() < 2:
+		return 0.0
+	var hits := 0
+	for i in range(1, affixes.size()):
+		var earlier: Array[ItemAffix] = affixes.slice(0, i)
+		if affixes[i].def != null and pairs_with_any(affixes[i].def, earlier):
+			hits += 1
+	return float(hits) / float(affixes.size() - 1)
 
 static func pick(cands: Array[Dictionary], rng: RandomNumberGenerator) -> Dictionary:
 	var total := 0

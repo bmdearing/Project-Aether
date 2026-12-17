@@ -73,8 +73,9 @@ func _test_roll() -> void:
 		var lens := LensRoller.roll(60, 3.0)
 		radii[lens.radius] = true
 		mods[lens.radius_mod] = true
-		_check(lens.affixes.size() <= 2 and lens.radius_text() != "", "a Lens has a radius modifier and at most 2 other modifiers")
-		if lens.affixes.size() > 2 or lens.radius_text() == "":
+		var ok := lens.affixes.size() >= 2 and lens.affixes.size() <= 4 and lens.radius_text() != ""
+		_check(ok, "a Lens has a radius modifier and 2-4 other modifiers")
+		if not ok:
 			break
 	_check(radii.has(2) and radii.has(3) and radii.has(4), "Lenses roll Small, Medium and Large radii")
 	_check(mods.size() == LensRoller.RADIUS_MODS.size(), "every radius modifier can roll")

@@ -180,7 +180,7 @@ func _open_services_list() -> void:
 			continue
 		var color: Color = Constants.ITEM_RARITY_COLOR.get(lens.rarity, Color.WHITE)
 		entries.append(_service_row("Recut: %s" % _lens_label(lens), lens, RECUT_COST, "Recut", color, recut.bind(lens)))
-		if LensRoller.MODS_BY_RARITY.get(lens.rarity, 0) > 0:
+		if LensRoller.mod_count(lens) > 0:
 			entries.append(_service_row("Regrind: %s" % _lens_label(lens), lens, REGRIND_COST, "Regrind", color, regrind.bind(lens)))
 		if POLISH_COST.has(lens.rarity):
 			entries.append(_service_row("Polish: %s" % _lens_label(lens), lens, POLISH_COST[lens.rarity], "Polish", color, polish.bind(lens)))
@@ -214,7 +214,7 @@ static func recut(lens: Lens, rng: RandomNumberGenerator = null) -> void:
 static func regrind(lens: Lens, rng: RandomNumberGenerator = null) -> void:
 	rng = _rng(rng)
 	lens.affixes.clear()
-	LensRoller.add_random_modifiers(lens, LensRoller.MODS_BY_RARITY.get(lens.rarity, 0), rng)
+	LensRoller.add_random_modifiers(lens, LensRoller.mod_count(lens), rng)
 	EventBus.item_stats_changed.emit(lens)
 
 static func polish(lens: Lens, rng: RandomNumberGenerator = null) -> void:
@@ -222,7 +222,7 @@ static func polish(lens: Lens, rng: RandomNumberGenerator = null) -> void:
 		return
 	rng = _rng(rng)
 	lens.rarity = (lens.rarity + 1) as Constants.ItemRarity
-	var want: int = LensRoller.MODS_BY_RARITY.get(lens.rarity, 0)
+	var want: int = LensRoller.mod_count(lens)
 	LensRoller.add_random_modifiers(lens, maxi(want - lens.affixes.size(), 0), rng)
 	EventBus.item_stats_changed.emit(lens)
 

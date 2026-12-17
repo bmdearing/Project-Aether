@@ -117,14 +117,15 @@ static func roll_quality(rarity_multiplier: float, rng: RandomNumberGenerator = 
 	return 1 + floori(_randf(rng) * top)
 
 ## Chaff culling: from COMMON_CULL_LEVEL up, only COMMON_KEEP_CHANCE of
-## Common gear drops survive (enough crafting bases, far less floor
-## clutter). Item Rarity already turns more drops Uncommon or better.
+## Basic gear drops without a perk survive (far less floor clutter).
 const COMMON_CULL_LEVEL := 20
 const COMMON_KEEP_CHANCE := 0.35
 
 ## Whether a rolled gear drop is chaff that shouldn't hit the floor.
 static func is_culled(item: Item, area_level: int, rng: RandomNumberGenerator = null) -> bool:
 	if item == null or item.rarity != Constants.ItemRarity.COMMON or area_level < COMMON_CULL_LEVEL:
+		return false
+	if item.crafted_rarity != Constants.CraftedRarity.BASIC or not item.perks.is_empty():
 		return false
 	return _randf(rng) >= COMMON_KEEP_CHANCE
 

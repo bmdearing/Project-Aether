@@ -1,0 +1,219 @@
+extends Node
+## Drops, enemy gear, infrequents, Slates (overhaul Phase E).
+## Run: Godot --headless --path . res://tests/crafting/test_drops.tscn
+## Exits 0 when every check passes.
+
+var _checks := 0
+var _failures := 0
+
+func _ready() -> void:
+	_run.call_deferred()
+
+func _check(ok: bool, what: String) -> void:
+	_checks += 1
+	if not ok:
+		_failures += 1
+		print("FAIL: ", what)
+
+func _run() -> void:
+	_test_loadout()
+	_test_drop_matches()
+	_test_item_rarity()
+	_test_infrequents()
+	_test_extractor()
+	_test_slates()
+	_test_lenses()
+	print("drop tests: %d checks, %d failures" % [_checks, _failures])
+	get_tree().quit(1 if _failures > 0 else 0)
+
+func _rng(s: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = s
+	return rng
+
+func _grunt() -> EnemyDefinition:
+	return load("res://data/enemies/definitions/orc_grunt.tres") as EnemyDefinition
+
+func _test_loadout() -> void:
+	var rng := _rng(1)
+	var sizes := {}
+	for i in 200:
+		var gear := EnemyLoadout.generate(_grunt(), 40, 0, 0.5, 1.0, rng)
+		sizes[gear.size()] = true
+		for item in gear:
+			if item.crafted_style == &"" or item.craft_materials.is_empty():
+				_check(false, "carried gear is crafted from a style and materials")
+				return
+	_check(sizes.has(1) and sizes.has(2) and sizes.size() == 2, "enemies carry 1-2 items")
+	# A level-1 enemy only uses materials carried at level 1 (or the cheapest).
+	var cheap := EnemyLoadout.pick_material([&"metal"], 1, 0.0, rng)
+	_check(EnemyLoadout.material_level(MaterialCatalog.get_def(cheap)) <= 1 or MaterialCatalog.get_def(cheap).rarity_value <= 10.0, "low level picks low-level metal")
+	_check(_avg_score(0, 1.0, 2) < _avg_score(4, 1.0, 2), "better enemies carry higher-value materials")
+
+func _avg_score(quality: int, rarity: float, s: int) -> float:
+	var rng := _rng(s)
+	var total := 0.0
+	var n := 0
+	for i in 300:
+		for item in EnemyLoadout.generate(_grunt(), 60, quality, 0.0, rarity, rng):
+			total += item.rarity_score
+			n += 1
+	return total / maxf(n, 1.0)
+
+func _enemy() -> Enemy:
+	var e := Enemy.new()
+	e.definition = _grunt()
+	e.level = 40
+	return e
+
+func _test_drop_matches() -> void:
+	var e := _enemy()
+	var carried := e.carried_gear().duplicate()
+	_check(not carried.is_empty(), "an enemy carries gear")
+	var seen := 0
+	for i in 20:
+		var item := e._gear_drop(1.0)
+		if item == null:
+			break
+		if item.unique_id != "":
+			continue
+		_check(carried.has(item), "a gear drop is one of the carried items")
+		seen += 1
+	_check(seen == carried.size(), "every carried item drops once, then nothing")
+	_check(e.carried_gear().is_empty(), "dropped gear leaves the loadout")
+	e.free()
+
+func _test_item_rarity() -> void:
+	var low := _avg_score(0, 1.0, 3)
+	var high := _avg_score(0, 3.0, 3)
+	_check(high > low, "Item Rarity raises carried gear rarity (%.1f -> %.1f)" % [low, high])
+	var g_low := 0.0
+	var g_high := 0.0
+	var rng_a := _rng(4)
+	var rng_b := _rng(4)
+	for i in 3000:
+		g_low += Trophies.roll_grade(40, rng_a, 1.0)
+		g_high += Trophies.roll_grade(40, rng_b, 3.0)
+	_check(g_high > g_low, "Item Rarity raises Trophy grades (%.2f -> %.2f)" % [g_low / 3000.0, g_high / 3000.0])
+
+func _test_infrequents() -> void:
+	var def := load("res://data/enemies/definitions/unchartered_brigand.tres") as EnemyDefinition
+	if def == null or PerkCatalog.perks_from(MonsterInfrequent.source_of(def)).is_empty():
+		for path in DirAccess.get_files_at("res://data/enemies/definitions/"):
+			var d := load("res://data/enemies/definitions/" + path.trim_suffix(".remap")) as EnemyDefinition
+			if d and not PerkCatalog.perks_from(MonsterInfrequent.source_of(d)).is_empty():
+				def = d
+				break
+	var mi: Item = null
+	for i in 20:
+		mi = MonsterInfrequent.roll(def, 50)
+		if mi:
+			break
+	_check(mi != null and MonsterInfrequent.is_mi(mi), "an infrequent carries a perk")
+	if mi:
+		_check(mi.crafted_style != &"" or mi.craft_materials.is_empty(), "an infrequent is enemy-style gear when a style fits")
+	var bare := MonsterInfrequent.drop_chance(def, Constants.EnemyRarity.NORMAL, 1.0)
+	_check(is_equal_approx(bare, MonsterInfrequent.DROP_CHANCE.get(def.archetype_category, 0.006) * Constants.MI_RARITY_SCALE), "infrequent rates are scaled by MI_RARITY_SCALE")
+	# The Recombinator takes infrequents only.
+	var a := MonsterInfrequent.roll_perk(&"opening_strike", 60)
+	var plain := a.duplicate(true) as Item
+	plain.perks = {}
+	_check(GearRecombinator.error(a, plain) != "", "the Recombinator refuses a non-infrequent")
+
+func _gear(perks: Dictionary) -> Item:
+	var item := EnemyLoadout.build(StyleCatalog.get_def(&"plate"), null, 50, 0.0, 1.0, _rng(9))
+	item.perks = perks.duplicate()
+	return item
+
+func _any_perk_for(item: Item, skip: Array) -> StringName:
+	for id in PerkCatalog.PERKS:
+		if not skip.has(id) and not PerkCatalog.is_boss(id) and PerkCatalog.fits(id, item):
+			return id
+	return &""
+
+func _test_extractor() -> void:
+	var target := _gear({})
+	var p1 := _any_perk_for(target, [])
+	var p2 := _any_perk_for(target, [p1])
+	var p3 := _any_perk_for(target, [p1, p2])
+	_check(p1 != &"" and p2 != &"" and p3 != &"", "three body-armour perks exist")
+	# One perk moves; the source is emptied.
+	var source := _gear({String(p1): 5.0})
+	_check(Extractor.extract(source, target), "a 1-perk extraction succeeds")
+	_check(target.perks.has(String(p1)) and source.perks.is_empty(), "the perk moves and leaves the source")
+	# Two perks move as one package.
+	var two := _gear({String(p2): 3.0, String(p3): 4.0})
+	var empty := _gear({})
+	_check(Extractor.extract(two, empty) and empty.perks.size() == 2, "a 2-perk package moves whole")
+	# Overflow: refused before anything changes.
+	var full := _gear({String(p1): 1.0, String(p2): 1.0})
+	var src := _gear({String(p3): 2.0})
+	_check(Extractor.error(src, full) != "", "an overflow is refused")
+	_check(not Extractor.extract(src, full), "a refused extraction does nothing")
+	_check(src.perks.size() == 1 and full.perks.size() == 2, "a refusal consumes nothing")
+	# Screen path: the source item leaves the inventory.
+	_clear_inventory()
+	var inv_src := _gear({String(p1): 2.0})
+	var inv_tgt := _gear({})
+	GameState.inventory.add(inv_src)
+	GameState.inventory.add(inv_tgt)
+	GameState.gold = 1000
+	var screen := WorkshopScreen.open_for(get_tree(), &"extractor")
+	screen._extract_source = inv_src
+	screen._extract_target = inv_tgt
+	screen._extract()
+	_check(not GameState.inventory.has_content(inv_src) and inv_tgt.perks.has(String(p1)), "the Extractor destroys the source item")
+	_check(GameState.gold == 1000 - Constants.EXTRACT_COST, "extraction costs Gold")
+	screen.close()
+	_clear_inventory()
+
+func _clear_inventory() -> void:
+	for e in GameState.inventory.get_entries().duplicate():
+		GameState.inventory.remove(e)
+
+func _slate_batch(rarity: int, s: int) -> Dictionary:
+	var rng := _rng(s)
+	var pair_hits := 0
+	var tiers := 0.0
+	var lines := 0
+	var counts := {}
+	for i in 400:
+		var slate := Slate.new()
+		slate.tag = SlateRoller.REAL_DAMAGE_TYPES[i % SlateRoller.REAL_DAMAGE_TYPES.size()]
+		SlateRoller.roll_rarity_modifiers(slate, rarity, rng)
+		var ex := CraftTarget.wrap(slate).get_explicits()
+		counts[ex.size()] = counts.get(ex.size(), 0) + 1
+		if ex.size() >= 2 and ModRoller.pairs_with_any(ex[1].def, ex.slice(0, 1)):
+			pair_hits += 1
+		for a in ex:
+			tiers += a.tier
+			lines += 1
+	return {"pair": pair_hits / 400.0, "tier": tiers / maxf(lines, 1.0), "counts": counts}
+
+func _test_slates() -> void:
+	var c := _slate_batch(Constants.ItemRarity.COMMON, 5)
+	var u := _slate_batch(Constants.ItemRarity.UNCOMMON, 5)
+	var r := _slate_batch(Constants.ItemRarity.RARE, 5)
+	_check(c["counts"].keys() == [2], "Common Slates roll 2 modifiers %s" % c["counts"])
+	_check(u["counts"].keys() == [3], "Uncommon Slates roll 3 modifiers %s" % u["counts"])
+	_check(r["counts"].keys() == [4], "Rare Slates roll 4 modifiers %s" % r["counts"])
+	_check(r["pair"] > c["pair"], "higher rarity pairs more (%.2f -> %.2f)" % [c["pair"], r["pair"]])
+	_check(r["tier"] < c["tier"], "higher rarity rolls better tiers (%.2f -> %.2f)" % [c["tier"], r["tier"]])
+	# A dropped Slate has 2-4 modifiers.
+	for i in 50:
+		var slate := SlateRoller.roll(1, 1.0)
+		if slate and slate.rarity < Constants.SlateRarity.UNIQUE:
+			var n := CraftTarget.wrap(slate).get_explicits().size()
+			if n < 2 or n > 4:
+				_check(false, "dropped Slates roll 2-4 modifiers (got %d)" % n)
+				return
+	_check(true, "dropped Slates roll 2-4 modifiers")
+
+func _test_lenses() -> void:
+	var rng := _rng(6)
+	for rarity in [Constants.ItemRarity.COMMON, Constants.ItemRarity.UNCOMMON, Constants.ItemRarity.RARE]:
+		var lens := Lens.new()
+		lens.item_level = 80
+		lens.rarity = rarity
+		LensRoller.add_random_modifiers(lens, LensRoller.mod_count(lens), rng)
+		_check(lens.affixes.size() == Constants.RARITY_MOD_COUNT[rarity], "Lens rarity %d rolls %d modifiers (got %d)" % [rarity, Constants.RARITY_MOD_COUNT[rarity], lens.affixes.size()])

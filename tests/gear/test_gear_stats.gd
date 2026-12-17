@@ -188,9 +188,9 @@ func _test_slates() -> void:
 	_check(rare > 0 and with_mods == rare, "Rare Slate drops carry 3-4 modifiers (%d/%d)" % [with_mods, rare])
 	var commons := 0
 	for i in 50:
-		if SlateRoller.roll(40, 0.0).explicits.is_empty():
+		if SlateRoller.roll(40, 0.0).explicits.size() == Constants.RARITY_MOD_COUNT[Constants.ItemRarity.COMMON]:
 			commons += 1
-	_check(commons == 50, "Common Slates have no modifiers")
+	_check(commons == 50, "Common Slates have 2 modifiers")
 	var stubs := 0
 	for tag in SlateAffixPool.get_all_tags():
 		for a in SlateAffixPool.get_pool_for_tag(tag):

@@ -84,27 +84,22 @@ static func roll(power_level: int = 1, rarity_multiplier: float = 1.0) -> Slate:
 	slate.modifiers = _roll_modifiers(slate.tag, tile_count, power_level)
 	slate.aether_cost = tile_count + RARITY_AETHER_BONUS.get(bracket_rarity, 0)
 	slate.sockets = _roll_sockets(tile_count)
-	roll_rarity_modifiers(slate, Loot.roll_rarity(rarity_multiplier))
+	roll_rarity_modifiers(slate, Loot.roll_rarity(rarity_multiplier), null, rarity_multiplier)
 	return slate
 
-## Uncommon: 1-2 modifiers; Rare and above: 3-4, from SlateModifierPool
-## (the Slate's own tags).
-static func roll_rarity_modifiers(slate: Slate, item_rarity: int, rng: RandomNumberGenerator = null) -> void:
+## Modifiers by rarity (Constants.RARITY_MOD_COUNT, 2-4) from SlateModifierPool
+## (the Slate's own tags). Higher rarity rolls better values
+## (RARITY_VALUE_LUCK x Item Rarity) and favours pairing modifiers (SLATE_PAIRING).
+static func roll_rarity_modifiers(slate: Slate, item_rarity: int, rng: RandomNumberGenerator = null, rarity_multiplier: float = 1.0) -> void:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
-	var count := 0
-	if item_rarity == Constants.ItemRarity.UNCOMMON:
-		count = rng.randi_range(1, 2)
-	elif item_rarity >= Constants.ItemRarity.RARE:
-		item_rarity = Constants.ItemRarity.RARE
-		count = rng.randi_range(3, 4)
-	if count == 0:
-		return
+	item_rarity = mini(item_rarity, Constants.ItemRarity.RARE)
 	var target := CraftTarget.wrap(slate)
 	target.set_rarity(item_rarity)
 	var explicits := target.get_explicits()
-	ModRoller.add_random(explicits, SlateModifierPool.defs_for(slate), count, target.get_affix_limits(item_rarity), rng)
+	ModRoller.add_random(explicits, SlateModifierPool.defs_for(slate), Constants.RARITY_MOD_COUNT[item_rarity], target.get_affix_limits(item_rarity), rng,
+		Constants.RARITY_VALUE_LUCK[item_rarity] * rarity_multiplier, Constants.SLATE_PAIRING[item_rarity])
 	target.set_explicits(explicits)
 
 static func _pick_shape_template(bracket: Dictionary) -> Array:

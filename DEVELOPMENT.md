@@ -1042,7 +1042,7 @@ is refused.
   Colour, beam (`CRAFTED_RARITY_BEAM`) and card frame lines
   (`CRAFTED_RARITY_FRAME`) per tier; `Item.uses_crafted_rarity()` picks it.
   Uniques/Mythics, Lenses and Monster Infrequent green are unchanged.
-  Nothing sets a tier yet (styles/crafting come in Phase D), so drops are Basic.
+  Enemy gear (Phase E) takes its tier from its materials.
 - **Materials** (Phase C): 125 `MaterialDef`s in `data/materials/<id>.tres`
   (generated; ids listed in `MaterialCatalog.IDS`, names in
   `material_text.tres`). Group, line, rarity value (flat 6.0) and
@@ -1083,13 +1083,24 @@ is refused.
   (`MemoryNexus._build_workshop`) holds a `CraftingStation` per station,
   each opening `WorkshopScreen` (functional placeholder UI; Dev mode adds a
   fill button). The Recombinator stays where it was.
-- **Gear drops are bare bases** (`ItemRoller.roll`: rarity rolls, no explicit
-  modifiers) until materials and styles land in Phases C-D. Uniques,
-  Mythics and Monster Infrequents (perks) are unchanged. Stat keys combat
-  reads are kept; their text lives in `data/items/stat_text.gd` (`StatText`).
-- **Modifier rolling that remains**: Lenses (`LensModifierPool`,
-  `LensRoller.MODS_BY_RARITY`) and Slates (`SlateModifierPool`), both through
-  `systems/crafting/ModRoller.gd`. The wiki Modifiers page shows only these.
+- **Enemy gear and drops** (Phase E): each enemy carries 1-2 items
+  (`EnemyLoadout`, generated at first ask, usually death) crafted from random
+  styles and materials carried at its level (`MATERIAL_LEVEL_PER_VALUE`).
+  Enemy rarity/Boss quality steps and Item Rarity lean picks toward
+  higher-value materials and Trophies (its own, `ENEMY_GEAR_TROPHY_CHANCE`),
+  so the gear's crafted tier rises. A gear drop (`Enemy._gear_drop`) is a
+  Unique/Mythic when the rarity roll reaches one, else the next carried item
+  (with Item Rarity's quality roll). Trophy grades also take Item Rarity
+  (`TROPHY_RARITY_BIAS`). The Common cull spares perk items and non-Basic
+  tiers. Stat keys combat reads are kept; their text lives in
+  `data/items/stat_text.gd` (`StatText`).
+- **Modifier rolling that remains**: Lenses (`LensModifierPool`) and Slates
+  (`SlateModifierPool`), both through `systems/crafting/ModRoller.gd`, on one
+  rarity system (Phase E): `RARITY_MOD_COUNT` 2/3/4 for Common/Uncommon/Rare,
+  `RARITY_VALUE_LUCK` (x Item Rarity) tilting toward better tiers, and
+  `SLATE_PAIRING` weighting modifiers that pair with one already rolled (same
+  damage type or a shared `ModRoller.FAMILIES` family). The wiki Modifiers
+  page shows only these.
 - **Physical crafting items**: Orb of Tempering (quality on weapons and
   armour) and the **Stone of Vharos** (the old Shard of Tharsis, id still
   `shard_of_tharsis`): corrupts an item, 50% No Change, 50% Resocket
@@ -1097,12 +1108,17 @@ is refused.
   take Tempering. Right-click either in the inventory or the stash's
   Currency tab, then click an item. Names/errors live in
   `data/crafting/currency_text.tres`.
-- **Monster Infrequents** (`data/perks/`): an Uncommon or Rare item with one
-  perk (`Item.perks`), dropped only by the perk's source enemies
-  (`PerkCatalog`, 20 placeholder perks), shown green with a bigger beam.
+- **Monster Infrequents** (`data/perks/`): one of the enemy's carried items
+  (`MonsterInfrequent.roll_from`; a fresh enemy-style item when none fits)
+  with one perk (`Item.perks`); its tier comes from its materials. Dropped
+  only by the perk's source enemies (`PerkCatalog`, 20 placeholder perks) at
+  `DROP_CHANCE x MI_RARITY_SCALE`, shown green with a bigger beam.
   `PerkEffects` (on the Player) runs them; two copies count once. The
-  Recombinator's Gear tab (`GearRecombinator`) combines two infrequents of the
-  same type; each perk survives at 65%, 1-2 kept. Dev: the Gear Shop stocks 6
+  Recombinator's Gear tab (`GearRecombinator`) takes two infrequents of the
+  same type; each perk survives at 65%, 1-2 kept. The workshop's Extractor
+  (`Extractor`, `EXTRACT_COST` Gold) moves all of an infrequent's perks onto
+  another gear item as one package and destroys the source; refused up front
+  past `MAX_PERKS` or when a perk doesn't fit. Dev: the Gear Shop stocks 6
   MIs at 1 Gold.
 - **Inventory (B)**: a slot inventory (`systems/inventory/SlotInventory.gd`,
   `GameState.inventory`, `Constants.INVENTORY_SIZE` 14x5 slots). Every item

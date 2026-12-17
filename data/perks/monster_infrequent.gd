@@ -1,8 +1,9 @@
 extends RefCounted
 class_name MonsterInfrequent
-## Monster Infrequent drops: an Uncommon or Rare item carrying one perk from
-## the enemy that dropped it (PerkCatalog sources). Rolled per kill, apart
-## from the normal gear roll. Numbers are placeholders.
+## Monster Infrequent drops: one of the enemy's own gear items (EnemyLoadout)
+## carrying one of its perks (PerkCatalog sources); its rarity comes from its
+## materials. Rolled per kill, apart from the normal gear roll. Numbers are
+## placeholders; every DROP_CHANCE rate is scaled by Constants.MI_RARITY_SCALE.
 
 const DEFINITIONS_DIR := "res://data/enemies/definitions/%s.tres"
 const DROP_CHANCE := {"light": 0.004, "standard": 0.006, "heavy": 0.012, "elite": 0.04, "boss": 0.5}
@@ -12,8 +13,6 @@ const RARITY_MULT := {
 	Constants.EnemyRarity.CHAMPION: 4.0,
 	Constants.EnemyRarity.ASCENDANT: 8.0,
 }
-const UNCOMMON_WEIGHT := 3.0
-const RARE_WEIGHT := 1.0
 const MAX_PERKS := 2
 
 ## The enemy definition's file name, which PerkCatalog sources list.
@@ -39,21 +38,42 @@ static func source_display_name(source: String) -> String:
 static func drop_chance(definition: EnemyDefinition, enemy_rarity: int, reward_mult: float) -> float:
 	if PerkCatalog.perks_from(source_of(definition)).is_empty():
 		return 0.0
-	return DROP_CHANCE.get(definition.archetype_category, 0.006) * RARITY_MULT.get(enemy_rarity, 1.0) * reward_mult
+	return DROP_CHANCE.get(definition.archetype_category, 0.006) * Constants.MI_RARITY_SCALE * RARITY_MULT.get(enemy_rarity, 1.0) * reward_mult
+
+## An MI from a dying enemy: one of its carried items that fits one of its
+## perks (taken out of its loadout), else a fresh item.
+static func roll_from(enemy: Enemy, rarity_mult: float = 1.0) -> Item:
+	var perks := PerkCatalog.perks_from(source_of(enemy.definition))
+	if perks.is_empty():
+		return null
+	perks.shuffle()
+	for perk in perks:
+		var carried := enemy.take_carried_gear(func(item: Item) -> bool: return PerkCatalog.fits(perk, item))
+		if carried:
+			return _mark(carried, perk)
+	return roll(enemy.definition, enemy._compute_item_level(), rarity_mult)
 
 ## An MI from this enemy at `item_level`, or null when no base fits.
 static func roll(definition: EnemyDefinition, item_level: int, rarity_mult: float = 1.0) -> Item:
 	var perks := PerkCatalog.perks_from(source_of(definition))
 	if perks.is_empty():
 		return null
-	return roll_perk(perks.pick_random(), item_level, rarity_mult)
+	return roll_perk(perks.pick_random(), item_level, rarity_mult, definition)
 
-## An MI carrying `perk`, named after its first source enemy.
-static func roll_perk(perk: StringName, item_level: int, rarity_mult: float = 1.0) -> Item:
-	var rarity: int = Constants.ItemRarity.RARE if randf() * (UNCOMMON_WEIGHT + RARE_WEIGHT) < RARE_WEIGHT * rarity_mult else Constants.ItemRarity.UNCOMMON
-	var item := ItemRoller.roll(item_level, 1.0, func(base: Item) -> bool: return PerkCatalog.fits(perk, base), rarity)
+## An MI carrying `perk`: enemy-style gear from a style that fits it, else a
+## bare base where no style does yet. Named after its first source enemy.
+static func roll_perk(perk: StringName, item_level: int, rarity_mult: float = 1.0, definition: EnemyDefinition = null) -> Item:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var style := EnemyLoadout.random_style(item_level, rng, func(s: StyleDef) -> bool: return PerkCatalog.fits(perk, ItemRoller.base_for_line(s.item_kind, item_level)))
+	var item: Item = EnemyLoadout.build(style, definition, item_level, EnemyLoadout.lean_for(0, rarity_mult), rarity_mult, rng) if style else null
+	if item == null:
+		item = ItemRoller.roll(item_level, 1.0, func(base: Item) -> bool: return PerkCatalog.fits(perk, base), Constants.ItemRarity.COMMON)
 	if item == null:
 		return null
+	return _mark(item, perk)
+
+static func _mark(item: Item, perk: StringName) -> Item:
 	add_perk(item, perk, PerkCatalog.roll_value(perk))
 	var sources: Array = PerkCatalog.PERKS[perk]["sources"]
 	item.display_name = "%s's %s" % [source_display_name(sources[0]), item.display_name]

@@ -1403,7 +1403,7 @@ func _maybe_drop_monster_infrequent(rarity_mult: float) -> void:
 	var enemy_rarity: int = rarity_component.rarity if rarity_component else Constants.EnemyRarity.NORMAL
 	if randf() >= MonsterInfrequent.drop_chance(definition, enemy_rarity, _reward_mult("gear")):
 		return
-	var mi := MonsterInfrequent.roll(definition, _compute_item_level(), rarity_mult)
+	var mi := MonsterInfrequent.roll_from(self, rarity_mult)
 	if mi:
 		_spawn_pickup(mi)
 
@@ -1455,10 +1455,23 @@ func _roll_drop(rarity_mult: float) -> void:
 
 	if randf() > BASE_LOOT_DROP_CHANCE * _reward_mult("gear"):
 		return
-	var item := ItemRoller.roll(_compute_item_level(), rarity_mult)
+	var item := _gear_drop(rarity_mult)
 	if item == null or Loot.is_culled(item, drop_area_level()):
 		return
 	_spawn_pickup(item)
+
+## A Unique or Mythic when the rarity roll reaches one, else a carried item
+## (with Item Rarity's quality roll).
+func _gear_drop(rarity_mult: float) -> Item:
+	var rarity := Loot.roll_rarity(rarity_mult)
+	if rarity >= Constants.ItemRarity.UNIQUE:
+		var unique := UniqueRoller.roll(rarity, _compute_item_level())
+		if unique:
+			return unique
+	var item := take_carried_gear()
+	if item and (item is Weapon or item is Armor or item is Shield):
+		item.quality = maxi(item.quality, Loot.roll_quality(rarity_mult))
+	return item
 
 ## Lenses (LensRoller), for Slate sockets.
 const LENS_DROP_CHANCE := 0.025
@@ -1486,9 +1499,35 @@ func _maybe_drop_trophy() -> void:
 		return
 	if rank != Constants.EnemyRank.BOSS and randf() > Constants.TROPHY_DROP_CHANCE:
 		return
-	var key := Trophies.roll_for(definition, level)
+	var key := Trophies.roll_for(definition, level, null, Loot.multipliers(rarity_component)["rarity"])
 	if key != &"":
 		_spawn_currency_pickup(key)
+
+## ---- Carried gear (overhaul Phase E) ------------------------------------------
+
+var _carried: Array[Item] = []
+var _carried_ready := false
+
+## The gear this enemy carries, generated on first ask (usually at death,
+## with the killer's Item Rarity).
+func carried_gear() -> Array[Item]:
+	if not _carried_ready:
+		_carried_ready = true
+		var enemy_rarity: int = rarity_component.rarity if rarity_component else Constants.EnemyRarity.NORMAL
+		var quality: int = Constants.ENEMY_GEAR_QUALITY.get(enemy_rarity, 0) + (Constants.ENEMY_GEAR_BOSS_QUALITY if rank == Constants.EnemyRank.BOSS else 0)
+		var second: float = 1.0 if rank == Constants.EnemyRank.BOSS else float(Constants.ENEMY_GEAR_SECOND_CHANCE.get(enemy_rarity, 0.25))
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		_carried = EnemyLoadout.generate(definition, _compute_item_level(), quality, second, Loot.multipliers(rarity_component)["rarity"], rng)
+	return _carried
+
+## The next carried item to drop (removed from the loadout), or null.
+func take_carried_gear(filter: Callable = Callable()) -> Item:
+	for item in carried_gear():
+		if not filter.is_valid() or filter.call(item):
+			_carried.erase(item)
+			return item
+	return null
 
 func _maybe_drop_aether() -> void:
 	var rank_bonus: int = 5 if rank == Constants.EnemyRank.BOSS else item_level_offset()

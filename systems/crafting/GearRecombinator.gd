@@ -1,6 +1,6 @@
 extends RefCounted
 class_name GearRecombinator
-## The Recombinator's gear mode: a base item and a donor of the same type go
+## The Recombinator's gear mode: two Monster Infrequents of the same type go
 ## in, both are consumed, and one item comes out. The result is the base
 ## (its modifiers, implicits, sockets and quality untouched); the donor gives
 ## perks only. Each perk on either item survives at KEEP_CHANCE, at most
@@ -23,8 +23,8 @@ static func error(base: Item, donor: Item) -> String:
 		return "Corrupted items can't be recombined."
 	if base.get_item_type() != donor.get_item_type():
 		return "Needs two items of the same type."
-	if base.perks.is_empty() and donor.perks.is_empty():
-		return "Neither item has a perk."
+	if base.perks.is_empty() or donor.perks.is_empty():
+		return "Both items must be Monster Infrequents."
 	return ""
 
 ## Every perk the pair could pass on, with its best roll.

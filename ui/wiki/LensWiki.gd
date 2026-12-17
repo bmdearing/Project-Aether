@@ -57,8 +57,8 @@ func _ready() -> void:
 			list.add_child(ModifierWiki._text("      " + FateStars.bonus_text(bonus, -1).replace("Tag", "<Damage type>"), 13, AetherStyle.TEXT))
 
 	var counts := PackedStringArray()
-	for rarity in LensRoller.MODS_BY_RARITY:
-		counts.append("%s %d" % [Constants.ItemRarity.keys()[rarity].capitalize(), LensRoller.MODS_BY_RARITY[rarity]])
+	for rarity in Constants.RARITY_MOD_COUNT:
+		counts.append("%s %d" % [Constants.ItemRarity.keys()[rarity].capitalize(), Constants.RARITY_MOD_COUNT[rarity]])
 	list.add_child(ModifierWiki._text("Lens modifiers (%s)" % ", ".join(counts), 18, AetherStyle.GOLD))
 	var tier_note := ModifierWiki._text("Tier 3 from item level 1, Tier 2 from 41, Tier 1 from 80.", 13, ModifierWiki.MUTED)
 	list.add_child(tier_note)
