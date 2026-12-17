@@ -67,6 +67,8 @@ func _run() -> void:
 				for child in screen._panel.get_children():
 					if not child is StationBackdrop:
 						child.modulate.a = 0.0
+					elif (child as StationBackdrop)._painted:
+						((child as StationBackdrop)._painted.material as ShaderMaterial).set_shader_parameter("opacity", 1.0)
 			await get_tree().create_timer(1.5).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(out)

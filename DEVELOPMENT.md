@@ -1106,9 +1106,17 @@ is refused.
   equipment and drifting motes behind each station screen; `capture_ui
   station <id> [bare]` shoots one. A station with
   `ui/workshop/backdrops/<id>.gdshader` gets that painted scene instead
-  (Forge only so far: SDF smithy lit by the hearth, soft shadows, bevelled
-  stone wall vs fire-brick hearth, riveted iron hood and oak mantle,
-  stone, embers, smoke, heat shimmer, moonlit window).
+  (all ten have one). Forge is standalone; the other nine include
+  `backdrop_common.gdshaderinc` (hashes, SDFs, wall materials, motes, light
+  shafts, `finish`, `edge_shade`) at the top, define `scene(p)` (distance,
+  material id) and `sd_occ(p)`, then include `backdrop_lighting.gdshaderinc`
+  (normals, soft shadows). `opacity` (0.45) keeps menus readable; bare
+  capture mode raises it to 1 to judge the art. Each station has its own
+  scene, materials and light: Smelter clay furnace and pour, Refinery copper
+  still, Tannery hides in a sunbeam, Loom with twill cloth and shuttle, Gem
+  Bench lapidary wheel and crystal caustics, Engineering pegboard/gears/
+  pendulum, Laboratory alembic and flasks, Salvage scrap heap and grinder
+  sparks, Extractor rune wall and crystal arc.
 - **Enemy gear and drops** (Phase E): each enemy carries 1-2 items
   (`EnemyLoadout`, generated at first ask, usually death) crafted from random
   styles and materials carried at its level (`MATERIAL_LEVEL_PER_VALUE`).
