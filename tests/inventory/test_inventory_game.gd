@@ -203,18 +203,18 @@ func _test_shop_refund() -> void:
 	var saved := GameState.inventory
 	GameState.inventory = SlotInventory.new(1, 1)
 	GameState.inventory.add(&"tempering")
-	GameState.gold = 1000  # new games start with none
-	var gold := GameState.gold
+	GameState.coin = 1000  # new games start with none
+	var gold := GameState.coin
 	var item := _weapon("Dagger", false)
 	var stock := SlotInventory.new(12, 8)
 	stock.add(item)
 	var screen := VendorScreen.open_for(get_tree(), {"stock": stock, "buy_price": func(_c): return 50, "sell_price": func(c): return GearShop.sell_price(c)})
 	var entry: SlotInventory.Entry = stock.get_entries()[0]
-	_check(not screen.buy(entry) and GameState.gold == gold and stock.has_content(item), "a purchase with no room costs nothing")
+	_check(not screen.buy(entry) and GameState.coin == gold and stock.has_content(item), "a purchase with no room costs nothing")
 	GameState.inventory = saved
-	_check(screen.buy(entry) and GameState.gold == gold - 50 and GameState.inventory.has_content(item) and not stock.has_content(item), "a purchase lands in the grid")
+	_check(screen.buy(entry) and GameState.coin == gold - 50 and GameState.inventory.has_content(item) and not stock.has_content(item), "a purchase lands in the grid")
 	var own: SlotInventory.Entry = GameState.inventory.get_entries().filter(func(e): return e.content == item)[0]
-	_check(screen.sell(own) and GameState.gold == gold - 50 + GearShop.sell_price(item) and stock.has_content(item), "selling pays and offers it back")
+	_check(screen.sell(own) and GameState.coin == gold - 50 + GearShop.sell_price(item) and stock.has_content(item), "selling pays and offers it back")
 	_check(screen.price_to_buy(item) == GearShop.sell_price(item), "buyback costs what it sold for")
 	screen.close()
 	_check(not stock.has_content(item), "unsold buyback leaves when the shop closes")

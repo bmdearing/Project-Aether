@@ -14,7 +14,8 @@ const CURRENCY_CHANCE := 0.4
 const LENS_CHANCE := 0.03
 const SLATE_CHANCE := 0.05
 const FIGMENT_CHANCE := 0.04
-const GOLD_RANGE := Vector2i(20, 60)
+## Coin drop points (AreaLevel.coin_per_point at the chest's tier), elite-sized.
+const GOLD_RANGE := Vector2i(15, 45)
 const DROP_RADIUS := 1.8
 const SIZE := Vector3(1.1, 0.7, 0.7)
 const WOOD := Color(0.36, 0.22, 0.1)
@@ -150,7 +151,7 @@ func set_opened() -> void:
 func _spill_loot() -> void:
 	var mods := Loot.multipliers()
 	var gold: GoldPickup = GOLD_PICKUP_SCENE.instantiate()
-	gold.amount = roundi(randi_range(GOLD_RANGE.x, GOLD_RANGE.y) * (1.0 + (_tier() - 1) * 0.2) * roll_scale)
+	gold.amount = AreaLevel.coin_drop(roundi(randi_range(GOLD_RANGE.x, GOLD_RANGE.y) * roll_scale), _tier())
 	_place(gold)
 	for i in Loot.roll_count(BASE_ROLLS * roll_scale * (1.0 + FigmentTree.effect("chest_quantity") / 100.0)):
 		_roll_drop(mods["rarity"] + rarity_bonus)

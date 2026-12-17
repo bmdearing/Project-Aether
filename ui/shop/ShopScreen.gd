@@ -101,7 +101,7 @@ func _build_sell_list(sell_entries: Array) -> void:
 		var row := _build_row(entry)
 		var price: int = entry.get("price", 0)
 		var price_label: Label = row.get_child(1)
-		price_label.text = "+%d Gold" % price
+		price_label.text = "+%s" % Coin.format(price)
 		var sell_button: Button = row.get_child(2)
 		sell_button.text = "Sell"
 		for c in sell_button.pressed.get_connections():
@@ -116,7 +116,7 @@ func _on_sell_pressed(entry: Dictionary, sell_button: Button, price_label: Label
 	if on_sell.is_valid() and on_sell.call() == false:
 		price_label.text = "Can't sell"
 		return
-	GameState.gold += entry.get("price", 0)
+	GameState.coin += entry.get("price", 0)
 	sell_button.disabled = true
 	sell_button.text = "Sold"
 	_refresh_gold_label()
@@ -145,7 +145,7 @@ func _build_row(entry: Dictionary) -> HBoxContainer:
 
 	var cost: int = entry.get("cost", 0)
 	var cost_label := Label.new()
-	cost_label.text = entry.get("cost_text", "Free" if cost <= 0 else "%d Gold" % cost)
+	cost_label.text = entry.get("cost_text", "Free" if cost <= 0 else Coin.format(cost))
 	cost_label.custom_minimum_size = Vector2(90, 0)
 	row.add_child(cost_label)
 
@@ -161,15 +161,15 @@ func _on_buy_pressed(entry: Dictionary, buy_button: Button, cost_label: Label) -
 	# Crafting services (free_in_dev) cost nothing in Dev mode.
 	if entry.get("free_in_dev", false) and Dev.free_crafting():
 		cost = 0
-	if cost > 0 and GameState.gold < cost:
-		cost_label.text = "Need %d Gold" % cost
+	if cost > 0 and GameState.coin < cost:
+		cost_label.text = "Need %s" % Coin.format(cost)
 		return
 	if cost > 0:
-		GameState.gold -= cost
+		GameState.coin -= cost
 	var on_buy: Callable = entry.get("on_buy", Callable())
 	# An on_buy that returns false (e.g. no inventory room) is refunded.
 	if on_buy.is_valid() and on_buy.call() == false:
-		GameState.gold += cost
+		GameState.coin += cost
 		cost_label.text = entry.get("fail_text", "No room")
 		_refresh_gold_label()
 		return
@@ -195,15 +195,15 @@ func _build_action(action: Dictionary) -> void:
 	action_button.visible = true
 	var cost: int = action.get("cost", 0)
 	var label: String = action.get("label", "Action")
-	action_button.text = "%s (%d Gold)" % [label, cost] if cost > 0 else label
+	action_button.text = "%s (%s)" % [label, Coin.format(cost)] if cost > 0 else label
 	action_button.pressed.connect(_on_action_pressed.bind(action))
 
 func _on_action_pressed(action: Dictionary) -> void:
 	var cost: int = action.get("cost", 0)
-	if cost > 0 and GameState.gold < cost:
+	if cost > 0 and GameState.coin < cost:
 		return
 	if cost > 0:
-		GameState.gold -= cost
+		GameState.coin -= cost
 	var on_action: Callable = action.get("on_action", Callable())
 	if on_action.is_valid():
 		on_action.call()

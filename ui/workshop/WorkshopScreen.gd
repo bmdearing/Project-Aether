@@ -160,7 +160,7 @@ func _refresh_header() -> void:
 	var profession := _station_profession()
 	if profession != &"" and _kind() != &"craft":
 		lines.append("%s expertise: %d / %d" % [StyleText.profession_name(profession), _progress().expertise(profession), Constants.EXPERTISE_MAX_LEVEL])
-	lines.append("Gold: %d" % GameState.gold)
+	lines.append("Coin: %s" % Coin.format(GameState.coin))
 	_info.text = "  ·  ".join(lines)
 	_build_upgrades()
 
@@ -192,11 +192,11 @@ func _upgrade_button(id: StringName, label: String, cost: int) -> Button:
 		button.text = "%s installed" % label
 		button.disabled = true
 	else:
-		button.text = "Buy %s (%d Gold)" % [label, cost]
-		button.disabled = GameState.gold < cost and not Dev.free_crafting()
+		button.text = "Buy %s (%s)" % [label, Coin.format(cost)]
+		button.disabled = GameState.coin < cost and not Dev.free_crafting()
 		button.pressed.connect(func() -> void:
 			if not Dev.free_crafting():
-				GameState.gold -= cost
+				GameState.coin -= cost
 			_progress().add_upgrade(id)
 			_status.text = "%s installed." % label
 			_refresh())
@@ -307,7 +307,7 @@ func _build_extract() -> void:
 	col.add_theme_constant_override("separation", 8)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(col)
-	col.add_child(_label("Rips every perk out of a Monster Infrequent and moves them onto another item from your inventory. The infrequent is destroyed. Costs %d Gold." % Constants.EXTRACT_COST, 15, AetherStyle.TEXT_DIM))
+	col.add_child(_label("Rips every perk out of a Monster Infrequent and moves them onto another item from your inventory. The infrequent is destroyed. Costs %s." % Coin.format(Constants.EXTRACT_COST), 15, AetherStyle.TEXT_DIM))
 	var sources: Array[Item] = []
 	var targets: Array[Item] = []
 	for entry in GameState.inventory.get_entries():
@@ -322,8 +322,8 @@ func _build_extract() -> void:
 	col.add_child(_item_row("Infrequent", sources, _extract_source, func(item: Item) -> void: _extract_source = item))
 	col.add_child(_item_row("Target", targets, _extract_target, func(item: Item) -> void: _extract_target = item))
 	var why := Extractor.error(_extract_source, _extract_target)
-	if why == "" and GameState.gold < Constants.EXTRACT_COST and not Dev.free_crafting():
-		why = "Need %d Gold." % Constants.EXTRACT_COST
+	if why == "" and GameState.coin < Constants.EXTRACT_COST and not Dev.free_crafting():
+		why = "Need %s." % Coin.format(Constants.EXTRACT_COST)
 	col.add_child(_label(why, 15, AetherStyle.DANGER if why != "" else AetherStyle.TEXT))
 	var button := Button.new()
 	button.text = "Extract"
@@ -356,7 +356,7 @@ func _extract() -> void:
 	if not Extractor.extract(source, target):
 		return
 	if not Dev.free_crafting():
-		GameState.gold -= Constants.EXTRACT_COST
+		GameState.coin -= Constants.EXTRACT_COST
 	GameState.inventory.remove_content(source)
 	_extract_source = null
 	_status.text = "Moved the perks onto %s." % target.display_name

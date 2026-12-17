@@ -7,8 +7,9 @@ class_name SlateRecombinator
 ## Recombine: two Slates of the same base become one, keeping a random share
 ## of their combined modifiers within the Rare limits. Both are consumed.
 
-const SPLIT_COST := 150
-const RECOMBINE_COST := 100
+## Copper.
+const SPLIT_COST := 1500
+const RECOMBINE_COST := 1000
 ## Chance each candidate modifier survives a Recombine (at least one always does).
 const KEEP_CHANCE := 0.65
 

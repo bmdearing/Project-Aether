@@ -13,7 +13,8 @@ class_name FigmentBoss
 const BOSS_HEALTH := 700.0
 const RANGED_DAMAGE := 30.0
 const BOSS_XP_REWARD := 250.0
-const BOSS_GOLD_REWARD := 120
+## Coin drop points (AreaLevel.coin_per_point), a strong elite's worth.
+const BOSS_GOLD_REWARD := 40
 const PHASE_TWO_AT := 0.5
 
 ## Abilities are BossAbility fields (see BossAbility.make()). Kinds:
@@ -124,7 +125,7 @@ func _ready() -> void:
 	health.current_health = health.max_health
 	var reward_mult := 1.0 + FigmentTree.effect("boss_reward") / 100.0
 	xp_reward = BOSS_XP_REWARD * reward_mult
-	gold_reward = roundi(BOSS_GOLD_REWARD * reward_mult * AreaLevel.gold_scale(level))
+	gold_reward = AreaLevel.coin_drop(roundi(BOSS_GOLD_REWARD * reward_mult), level, true)
 	var melee := get_node_or_null("MeleeAttack") as EnemyMeleeAttack
 	if melee:
 		melee.damage_type = profile["damage_type"]

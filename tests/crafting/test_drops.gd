@@ -157,13 +157,13 @@ func _test_extractor() -> void:
 	var inv_tgt := _gear({})
 	GameState.inventory.add(inv_src)
 	GameState.inventory.add(inv_tgt)
-	GameState.gold = 1000
+	GameState.coin = 1000
 	var screen := WorkshopScreen.open_for(get_tree(), &"extractor")
 	screen._extract_source = inv_src
 	screen._extract_target = inv_tgt
 	screen._extract()
 	_check(not GameState.inventory.has_content(inv_src) and inv_tgt.perks.has(String(p1)), "the Extractor destroys the source item")
-	_check(GameState.gold == 1000 - Constants.EXTRACT_COST, "extraction costs Gold")
+	_check(GameState.coin == 1000 - Constants.EXTRACT_COST, "extraction costs Gold")
 	screen.close()
 	_clear_inventory()
 

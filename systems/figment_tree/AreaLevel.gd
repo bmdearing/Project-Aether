@@ -90,6 +90,33 @@ static func gap_damage_multiplier(monster_level: int, player_level: int) -> floa
 static func xp_scale(level: int) -> float:
 	return pow(XP_GROWTH, maxi(level, 1) - 1)
 
+## Copper per coin drop point by monster level (log-interpolated). A common
+## monster rolls ~2-8 points: Copper early, low Silver at 30-50, two-digit
+## Silver at 60-90; elites roll ~15-45, pinnacle bosses ~150-250.
+const COIN_PER_POINT: Array[Vector2] = [Vector2(1, 3), Vector2(10, 5), Vector2(20, 10), Vector2(30, 20), Vector2(40, 35), Vector2(50, 60), Vector2(60, 250), Vector2(75, 400), Vector2(90, 600), Vector2(100, 800)]
+## From this level a monster has RARE_GOLD_CHANCE to drop a whole Gold on top.
+const RARE_GOLD_LEVEL := 90
+const RARE_GOLD_CHANCE := 0.01
+
+static func coin_per_point(level: int) -> float:
+	var l := float(maxi(level, 1))
+	for i in range(1, COIN_PER_POINT.size()):
+		var a := COIN_PER_POINT[i - 1]
+		var b := COIN_PER_POINT[i]
+		if l <= b.x:
+			return exp(lerpf(log(a.y), log(b.y), (l - a.x) / (b.x - a.x)))
+	return COIN_PER_POINT[-1].y
+
+## Copper for a drop roll of `points` at `level`, with the rare Gold. Unless
+## `boss`, the roll stops just short of a Gold, so Gold only comes rarely.
+static func coin_drop(points: int, level: int, boss := false) -> int:
+	var copper := roundi(points * coin_per_point(level))
+	if not boss:
+		copper = mini(copper, Coin.COPPER_PER_GOLD - 1)
+	if level >= RARE_GOLD_LEVEL and randf() < RARE_GOLD_CHANCE:
+		copper += Coin.COPPER_PER_GOLD
+	return copper
+
 static func gold_scale(level: int) -> float:
 	return pow(GOLD_GROWTH, maxi(level, 1) - 1)
 

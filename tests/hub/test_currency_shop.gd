@@ -32,7 +32,7 @@ func _run() -> void:
 	_check(shop != null, "the Hub has a Currency Exchange")
 	var ids := CurrencyShop.currency_ids()
 	_check(ids.size() == Constants.CRAFTING_CONSUMABLE_IDS.size() and ids.has(&"tempering"), "it sells Tempering and the Shard (%d)" % ids.size())
-	GameState.gold = 200
+	GameState.coin = 200
 	var vendor := shop.open()
 	var stock: SlotInventory = vendor.config["stock"]
 	_check(vendor._is_open and ids.all(func(id): return stock.count_of(id) == 1), "the stock shows every currency")
@@ -41,7 +41,7 @@ func _run() -> void:
 	var entry: SlotInventory.Entry = stock.get_entries().filter(func(e): return e.content == edict)[0]
 	vendor.buy(entry)
 	vendor.buy(entry)
-	_check(GameState.gold == 198 and _owned(edict) == before + 2, "each costs 1 Gold")
+	_check(GameState.coin == 198 and _owned(edict) == before + 2, "each costs 1 Gold")
 	_check(stock.count_of(edict) == 1, "buying never draws the stock down")
 	var shift := InputEventKey.new()
 	shift.keycode = KEY_SHIFT
@@ -50,7 +50,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	if Input.is_key_pressed(KEY_SHIFT):
 		vendor.buy(entry)
-		_check(GameState.gold == 198 - VendorScreen.INFINITE_BULK and _owned(edict) == before + 2 + VendorScreen.INFINITE_BULK, "shift buys ten")
+		_check(GameState.coin == 198 - VendorScreen.INFINITE_BULK and _owned(edict) == before + 2 + VendorScreen.INFINITE_BULK, "shift buys ten")
 	_check(vendor.price_to_sell(edict) == 0, "the exchange doesn't buy")
 	get_tree().get_first_node_in_group("vendor_screen")
 	vendor.close()

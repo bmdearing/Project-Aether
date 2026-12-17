@@ -479,7 +479,7 @@ func _refresh_web() -> void:
 	_web_title.text = _web_ability.display_name
 	_web_level.text = "Level %d/%d" % [_web_ability.level, Ability.MAX_LEVEL]
 	if _web_ability.can_upgrade():
-		_web_upgrade.text = "Level Up (%d Gold, %d %s)" % [_web_ability.get_upgrade_gold_cost(), _web_ability.get_upgrade_aether_cost(), CurrencyText.name_of(Ability.AETHER_CURRENCY)]
+		_web_upgrade.text = "Level Up (%s, %d %s)" % [Coin.format(_web_ability.get_upgrade_gold_cost()), _web_ability.get_upgrade_aether_cost(), CurrencyText.name_of(Ability.AETHER_CURRENCY)]
 		_web_upgrade.disabled = not _can_afford(_web_ability)
 	else:
 		_web_upgrade.text = "Max Level"
@@ -517,11 +517,11 @@ func _in_hub() -> bool:
 	return scene != null and scene.scene_file_path == GameState.HUB_SCENE
 
 func _can_afford(ability: Ability) -> bool:
-	return GameState.gold >= ability.get_upgrade_gold_cost() and _aether_available() >= ability.get_upgrade_aether_cost()
+	return GameState.coin >= ability.get_upgrade_gold_cost() and _aether_available() >= ability.get_upgrade_aether_cost()
 
 func _on_upgrade_pressed(ability: Ability) -> void:
 	if ability.can_upgrade() and _can_afford(ability):
-		GameState.gold -= ability.get_upgrade_gold_cost()
+		GameState.coin -= ability.get_upgrade_gold_cost()
 		_spend_aether(ability.get_upgrade_aether_cost())
 		ability.level += 1
 		GameState.ability_levels[ability.ability_id] = ability.level

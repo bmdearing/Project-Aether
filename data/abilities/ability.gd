@@ -151,7 +151,8 @@ const OVERCAP_LEVELS_PER_LIMIT := 4
 const AETHER_COST_MIN := 2.0
 const AETHER_COST_MAX := 120.0
 const AETHER_COST_CURVE := 1.6
-const GOLD_COST_BASE := 20.0
+## Level-up coin cost in Copper: GOLD_COST_BASE x level ^ GOLD_COST_EXPONENT.
+const GOLD_COST_BASE := 200.0
 const GOLD_COST_EXPONENT := 1.4
 const AETHER_CURRENCY := &"crystallized_aether"
 

@@ -14,7 +14,7 @@ func _run() -> void:
 	var mode: String = args[1] if args.size() > 1 else "hud"
 	GameState.reset_to_defaults()
 	GameState.debug_overlay_enabled = false
-	GameState.gold = 12480
+	GameState.coin = Coin.of(3, 47, 25)
 	var hub: Node = load("res://levels/hub/Hub.tscn").instantiate()
 	get_tree().root.add_child(hub)
 	await get_tree().create_timer(1.0).timeout

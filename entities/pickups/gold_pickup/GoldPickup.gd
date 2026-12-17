@@ -10,14 +10,15 @@ const BOB_SPEED := 2.5
 const BOB_HEIGHT := 0.1
 const COIN_COLOR := Color(0.95, 0.8, 0.25)
 ## Pile model by amount: the first threshold the amount is under, else large.
-const PILE_THRESHOLDS := [[10, "gold_tiny"], [50, "gold_small"], [200, "gold_medium"]]
+const PILE_THRESHOLDS := [[100, "gold_tiny"], [500, "gold_small"], [2000, "gold_medium"]]
 ## A thin gold beam, taller, wider and brighter the bigger the pile
 ## (full at BEAM_FULL_AMOUNT).
-const BEAM_FULL_AMOUNT := 500.0
+const BEAM_FULL_AMOUNT := 5000.0
 const BEAM_HEIGHT := Vector2(0.7, 2.0)
 const BEAM_RADIUS := Vector2(0.007, 0.02)
 const BEAM_ALPHA := Vector2(0.3, 0.85)
 
+## Copper.
 @export var amount: int = 0
 
 @onready var mesh: MeshInstance3D = $MeshInstance3D
@@ -95,6 +96,6 @@ func _add_beam() -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if amount <= 0 or not (body is Player):
 		return
-	GameState.gold += amount
+	GameState.coin += amount
 	EventBus.gold_picked_up.emit(amount)
 	queue_free()

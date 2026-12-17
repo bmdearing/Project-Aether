@@ -48,7 +48,7 @@ static func warm_drops(tree: SceneTree) -> void:
 	var cp: LootPickup = (load(LOOT_SCENE) as PackedScene).instantiate()
 	cp.currency_id = Ability.AETHER_CURRENCY
 	nodes.append(cp)
-	for amount in [5, 30, 120, 600]:
+	for amount in [50, 300, 1200, 6000]:
 		var gold: GoldPickup = (load(GOLD_SCENE) as PackedScene).instantiate()
 		gold.amount = amount
 		nodes.append(gold)

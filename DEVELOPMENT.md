@@ -979,8 +979,19 @@ on touch — rather than being granted instantly.
 **Coin (2026-12-11):** money is Copper, Silver and Gold, 100 to the next
 (`systems/economy/Coin.gd`). It's stored as one Copper total,
 `GameState.coin`, and shown as "12g 4s 50c" on the HUD and shops.
-`GameState.gold` still reads and writes whole Gold on top of it, so every
-existing price is in Gold for now. Old saves convert their Gold. **Gear**: invented `35%`
+**Coin rescale (2026-12-17, user: "make gold scarce"):** every price and
+drop is in Copper. Enemy definitions roll drop points
+(`gold_reward_min/max`); `AreaLevel.coin_per_point(level)` (a log-interpolated
+table, user's bands) turns them into Copper: commons drop Copper early, low
+Silver at 30-50, two-digit Silver at 60-90, and from 90 any monster has a 1%
+chance of a whole Gold (`coin_drop`). Non-boss drops stop at 99s 99c, so
+elites cap there too. Figment bosses roll 40 points (uncapped) and chests
+15-45 at their tier. Shops (1 old Gold = 10 Copper), Lenscrafter, Slate bench, ability level-ups and Figment empowering
+are x10 in Copper; the crafting stations went lower (Master's upgrade 1
+Gold, Rime Tar Condenser 40 Silver, Extractor 5 Silver). Gold is meant to
+be a savings milestone, not pocket change. Money code uses `GameState.coin`
+and `Coin.format`; `GameState.gold` (whole Gold) is left for old callers.
+Saves carry `coin_scale`; older ones are divided by 1000 on load. **Gear**: invented `35%`
 base chance — `ItemRoller.roll()` duplicates
 one of the existing hand-authored base items (a real weapon, armor piece,
 shield, or accessory — see gap below for why) and re-rolls its rarity +

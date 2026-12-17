@@ -153,9 +153,9 @@ func _test_marks_and_trash() -> void:
 		GameState.inventory.add(item)
 	var copy := ItemSerializer.from_dict(ItemSerializer.to_dict(favored))
 	_check(copy.mark == Item.Mark.FAVORED, "mark survives a save")
-	GameState.gold = 0
+	GameState.coin = 0
 	var sold := GearShop.sell_trash()
-	_check(sold.x == 1 and GameState.gold == GearShop.sell_price(trash), "only the Trash item auto-sold (%d)" % sold.x)
+	_check(sold.x == 1 and GameState.coin == GearShop.sell_price(trash), "only the Trash item auto-sold (%d)" % sold.x)
 	_check(not GameState.inventory.has_content(trash) and GameState.inventory.has_content(kept) and GameState.inventory.has_content(favored), "the rest stays")
 	# The shop stocks Tomes of basic skills the player lacks; buying one learns it.
 	GameState.owned_ability_ids = ["spark"]

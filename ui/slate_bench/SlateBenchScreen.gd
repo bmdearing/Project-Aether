@@ -119,15 +119,15 @@ func craft_error() -> String:
 		_: error = SlateRecombinator.recombine_error(_inputs[0].slate, _inputs[1].slate)
 	if error != "":
 		return error
-	if GameState.gold < cost() and not Dev.free_crafting():
-		return "Need %d Gold." % cost()
+	if GameState.coin < cost() and not Dev.free_crafting():
+		return "Need %s." % Coin.format(cost())
 	return ""
 
 func craft() -> bool:
 	if craft_error() != "":
 		return false
 	if not Dev.free_crafting():
-		GameState.gold -= cost()
+		GameState.coin -= cost()
 	var results: Array[Resource] = []
 	match mode:
 		Mode.SPLIT:
@@ -208,7 +208,7 @@ func _refresh() -> void:
 	_inventory_view.refresh()
 	_gold.set_amount("Your coin:", GameState.coin)
 	var error := craft_error()
-	_craft_button.text = "%s (%d Gold)" % ["Split" if mode == Mode.SPLIT else "Recombine", cost()]
+	_craft_button.text = "%s (%s)" % ["Split" if mode == Mode.SPLIT else "Recombine", Coin.format(cost())]
 	_craft_button.disabled = error != ""
 	_craft_button.tooltip_text = error
 	for slot in _inputs + _outputs:

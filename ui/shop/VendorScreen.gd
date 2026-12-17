@@ -9,8 +9,8 @@ class_name VendorScreen
 ## A vendor opens it with VendorScreen.open_for(tree, config). config:
 ##   title: String
 ##   stock: SlotInventory - the vendor's goods, kept by the vendor between visits
-##   buy_price: Callable(content) -> int - Gold to buy one
-##   sell_price: Callable(content) -> int - Gold paid for it; 0 = won't buy it
+##   buy_price: Callable(content) -> int - Copper to buy one
+##   sell_price: Callable(content) -> int - Copper paid for it; 0 = won't buy it
 ##   on_bought: Callable(content) (optional) - after a purchase
 ##   infinite: bool (optional) - buying never draws the stock down (counts hidden);
 ##     shift + right-click buys INFINITE_BULK of a currency at once
@@ -118,8 +118,8 @@ func buy(entry: SlotInventory.Entry) -> bool:
 	var infinite: bool = config.get("infinite", false)
 	var amount := INFINITE_BULK if infinite and entry.is_currency() and Input.is_key_pressed(KEY_SHIFT) else 1
 	var price := price_to_buy(content) * amount
-	if GameState.gold < price:
-		_set_hint("Need %d Gold" % price)
+	if GameState.coin < price:
+		_set_hint("Need %s" % Coin.format(price))
 		return false
 	if entry.is_currency():
 		var left := GameState.inventory.add(content, amount)
@@ -134,12 +134,12 @@ func buy(entry: SlotInventory.Entry) -> bool:
 			_set_hint("No room in your inventory")
 			return false
 		stock.remove(entry)
-	GameState.gold -= price
+	GameState.coin -= price
 	_buyback.erase(content)
 	var on_bought: Callable = config.get("on_bought", Callable())
 	if on_bought.is_valid():
 		on_bought.call(content)
-	_set_hint("Bought for %d Gold" % price)
+	_set_hint("Bought for %s" % Coin.format(price))
 	_after_trade()
 	return true
 
@@ -153,11 +153,11 @@ func sell(entry: SlotInventory.Entry) -> bool:
 		_set_hint("Favored - unmark it to sell" if content is Item and content.mark == Item.Mark.FAVORED else "The vendor won't buy that")
 		return false
 	GameState.inventory.remove(entry)
-	GameState.gold += price
+	GameState.coin += price
 	var stock: SlotInventory = config["stock"]
 	if stock.add(content) == 0:
 		_buyback[content] = price
-	_set_hint("Sold for %d Gold" % price)
+	_set_hint("Sold for %s" % Coin.format(price))
 	_after_trade()
 	return true
 
@@ -204,9 +204,9 @@ func _build() -> void:
 	_stock_view.cell_size = STOCK_CELL
 	_stock_view.allow_drag = false
 	_stock_view.allow_drop = false
-	_stock_view.price_text = func(entry: SlotInventory.Entry) -> String: return "%d g" % price_to_buy(entry.content)
+	_stock_view.price_text = func(entry: SlotInventory.Entry) -> String: return Coin.format(price_to_buy(entry.content))
 	_stock_view.entry_right_clicked.connect(func(_v, entry): buy(entry))
-	_stock_view.entry_hovered.connect(func(_v, entry): _set_hint("Right-click to buy: %d Gold%s" % [price_to_buy(entry.content), " (buyback)" if _buyback.has(entry.content) else ""]))
+	_stock_view.entry_hovered.connect(func(_v, entry): _set_hint("Right-click to buy: %s%s" % [Coin.format(price_to_buy(entry.content)), " (buyback)" if _buyback.has(entry.content) else ""]))
 	left.add_child(_stock_view)
 	_action_button = Button.new()
 	_action_button.visible = false
@@ -239,7 +239,7 @@ func _hover_own(_view: InventoryGridView, entry: SlotInventory.Entry) -> void:
 		_set_hint("The vendor doesn't buy currency")
 		return
 	var price := price_to_sell(entry.content)
-	_set_hint("Right-click to sell: +%d Gold" % price if price > 0 else ("Favored - unmark it to sell" if entry.content is Item and entry.content.mark == Item.Mark.FAVORED else "The vendor won't buy that"))
+	_set_hint("Right-click to sell: +%s" % Coin.format(price) if price > 0 else ("Favored - unmark it to sell" if entry.content is Item and entry.content.mark == Item.Mark.FAVORED else "The vendor won't buy that"))
 
 func _build_action() -> void:
 	for c in _action_button.pressed.get_connections():
@@ -249,12 +249,12 @@ func _build_action() -> void:
 	if action.is_empty():
 		return
 	var cost: int = action.get("cost", 0)
-	_action_button.text = "%s (%d Gold)" % [action.get("label", "Action"), cost] if cost > 0 else action.get("label", "Action")
+	_action_button.text = "%s (%s)" % [action.get("label", "Action"), Coin.format(cost)] if cost > 0 else action.get("label", "Action")
 	_action_button.pressed.connect(func():
-		if GameState.gold < cost:
-			_set_hint("Need %d Gold" % cost)
+		if GameState.coin < cost:
+			_set_hint("Need %s" % Coin.format(cost))
 			return
-		GameState.gold -= cost
+		GameState.coin -= cost
 		var on_action: Callable = action.get("on_action", Callable())
 		if on_action.is_valid():
 			on_action.call()

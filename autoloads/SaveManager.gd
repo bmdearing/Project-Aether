@@ -10,6 +10,8 @@ extends Node
 const SLOT_COUNT := 5
 ## 3: the crafting overhaul (materials, slot inventory) wiped every save.
 const SAVE_VERSION := 3
+## 2: prices and drops in Copper (1 old Gold = 10 Copper); older saves are scaled down on load.
+const COIN_SCALE := 2
 
 ## The slot being played, 1..SLOT_COUNT.
 var slot: int = 1
@@ -146,6 +148,7 @@ func save_game() -> void:
 		"player_level": GameState.player_level,
 		"player_xp": GameState.player_xp,
 		"coin": GameState.coin,
+		"coin_scale": COIN_SCALE,
 		"play_time": GameState.play_time,
 		"shop_stock": GameState.shop_stock.to_dict() if GameState.shop_stock else {},
 		"shop_stock_level": GameState.shop_stock_level,
@@ -235,6 +238,9 @@ func load_game() -> void:
 	GameState.player_level = int(parsed.get("player_level", GameState.player_level))
 	GameState.player_xp = float(parsed.get("player_xp", GameState.player_xp))
 	GameState.coin = int(parsed.get("coin", 0))
+	# Saves from before the coin rescale held 1000x the money for the same play.
+	if int(parsed.get("coin_scale", 1)) < COIN_SCALE:
+		GameState.coin = floori(GameState.coin / 1000.0)
 	GameState.play_time = float(parsed.get("play_time", 0.0))
 	var shop_raw: Variant = parsed.get("shop_stock", {})
 	GameState.shop_stock = SlotInventory.from_dict(shop_raw) if shop_raw is Dictionary and not shop_raw.is_empty() else null

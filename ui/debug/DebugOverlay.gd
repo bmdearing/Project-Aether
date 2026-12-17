@@ -117,7 +117,7 @@ func _on_tome_picked_up(tome: SkillTome) -> void:
 	_append_line("Learned: %s" % tome.display_name)
 
 func _on_gold_picked_up(amount: int) -> void:
-	_append_line("Picked up %d Gold" % amount)
+	_append_line("Picked up %s" % Coin.format(amount))
 
 ## Enemy.get_display_name() falls back to the node name if never set; the
 ## Player reads as "YOU", matching the rest of this log.

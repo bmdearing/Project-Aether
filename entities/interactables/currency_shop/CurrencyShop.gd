@@ -1,7 +1,7 @@
 extends Node3D
 class_name CurrencyShop
 ## Hub interactable (proximity + E, like GearShop) opening a VendorScreen with
-## infinite stock: Tempering and the Stone of Vharos at PRICE Gold each
+## infinite stock: Tempering and the Stone of Vharos at PRICE Copper each
 ## (shift + right-click buys VendorScreen.INFINITE_BULK). Dev builds only.
 
 const PRICE := 1

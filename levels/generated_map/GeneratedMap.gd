@@ -557,7 +557,7 @@ func _apply_restore(state: Dictionary) -> void:
 		var pos := _array_to_vec(entry.get("pos", []))
 		if entry.has("gold"):
 			var gold: GoldPickup = GOLD_PICKUP_SCENE.instantiate()
-			gold.amount = int(entry["gold"])
+			gold.amount = int(entry["gold"]) * Enemy.COPPER_PER_DROP_POINT
 			gold.position = pos
 			add_child(gold)
 			continue

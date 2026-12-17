@@ -61,6 +61,7 @@ class_name EnemyDefinition
 ## Model turn rate toward the player; 0 = Enemy.MODEL_TURN_SPEED.
 @export var turn_speed: float = 0.0
 @export var xp_reward: float = 10.0
+## Coin drop roll in points; AreaLevel.coin_per_point turns them into Copper by level.
 @export var gold_reward_min: int = 3
 @export var gold_reward_max: int = 8
 ## Trophy types (MaterialCatalog ids) this enemy can drop.

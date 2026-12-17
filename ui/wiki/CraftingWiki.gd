@@ -149,9 +149,9 @@ func _stations(list: Control) -> void:
 		for recipe in ProcessingRecipes.for_station(id):
 			_row(list, "  " + _recipe_text(recipe))
 		if info.get("master", false):
-			_row(list, "  Master's upgrade (%d Gold): x%.1f failure chance; needed for Celestial and Divine crafts and Pristine leather." % [Constants.MASTER_UPGRADE_COST, Constants.MASTER_FAILURE_MULT], AetherStyle.GOLD)
+			_row(list, "  Master's upgrade (%s): x%.1f failure chance; needed for Celestial and Divine crafts and Pristine leather." % [Coin.format(Constants.MASTER_UPGRADE_COST), Constants.MASTER_FAILURE_MULT], AetherStyle.GOLD)
 		if id == &"refinery":
-			_row(list, "  Rime Tar Condenser (%d Gold): refining Crude Oil also yields Rime Tar." % Constants.CONDENSER_UPGRADE_COST, AetherStyle.GOLD)
+			_row(list, "  Rime Tar Condenser (%s): refining Crude Oil also yields Rime Tar." % Coin.format(Constants.CONDENSER_UPGRADE_COST), AetherStyle.GOLD)
 
 func _recipe_text(id: StringName) -> String:
 	var recipe: Dictionary = ProcessingRecipes.RECIPES[id]

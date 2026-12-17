@@ -641,12 +641,12 @@ func _learn_style(recipe: StyleRecipe) -> void:
 	_build_inventory_grid()
 
 func _empower_figment(figment: FigmentItem) -> void:
-	if GameState.gold < CraftingSystem.EMPOWER_FIGMENT_GOLD_COST and not Dev.free_crafting():
-		status_label.text = "Empowering a Figment costs %d Gold." % CraftingSystem.EMPOWER_FIGMENT_GOLD_COST
+	if GameState.coin < CraftingSystem.EMPOWER_FIGMENT_GOLD_COST and not Dev.free_crafting():
+		status_label.text = "Empowering a Figment costs %s." % Coin.format(CraftingSystem.EMPOWER_FIGMENT_GOLD_COST)
 		return
 	var result := CraftingSystem.empower_figment(figment)
 	if result["success"] and not Dev.free_crafting():
-		GameState.gold -= CraftingSystem.EMPOWER_FIGMENT_GOLD_COST
+		GameState.coin -= CraftingSystem.EMPOWER_FIGMENT_GOLD_COST
 	status_label.text = result["message"]
 	_build_inventory_grid()
 

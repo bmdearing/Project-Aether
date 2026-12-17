@@ -123,12 +123,12 @@ func _card_text(node: Node) -> String:
 func _test_upgrade_flow() -> void:
 	var spark := _ability("spark")
 	spark.level = 1
-	GameState.gold = 0
+	GameState.coin = 0
 	var screen: AbilitiesScreen = load("res://ui/abilities/AbilitiesScreen.tscn").instantiate()
 	add_child(screen)
 	screen._on_upgrade_pressed(spark)
 	_check(spark.level == 1, "no upgrade without gold/Aether")
-	GameState.gold = 10000
+	GameState.coin = 10000
 	GameState.inventory.add(Ability.AETHER_CURRENCY, 5)
 	var aether_before := GameState.inventory.count_of(Ability.AETHER_CURRENCY)
 	var cost := spark.get_upgrade_aether_cost()

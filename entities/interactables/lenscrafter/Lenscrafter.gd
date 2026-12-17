@@ -7,15 +7,15 @@ class_name Lenscrafter
 ##   Recut   - rerolls the radius modifier (and its tag and value)
 ##   Regrind - rerolls the jewel modifiers, same rarity
 ##   Polish  - raises rarity by one (up to Rare), adding a jewel modifier
-## All prices are placeholders.
+## All prices are placeholders, in Copper.
 
 const STOCK_SIZE := 6
 const STOCK_GRID := Vector2i(12, 8)
-const BUY_PRICE := {Constants.ItemRarity.COMMON: 40, Constants.ItemRarity.UNCOMMON: 90, Constants.ItemRarity.RARE: 200}
-const SELL_PRICE := {Constants.ItemRarity.COMMON: 8, Constants.ItemRarity.UNCOMMON: 20, Constants.ItemRarity.RARE: 50}
-const RECUT_COST := 60
-const REGRIND_COST := 80
-const POLISH_COST := {Constants.ItemRarity.COMMON: 120, Constants.ItemRarity.UNCOMMON: 300}
+const BUY_PRICE := {Constants.ItemRarity.COMMON: 400, Constants.ItemRarity.UNCOMMON: 900, Constants.ItemRarity.RARE: 2000}
+const SELL_PRICE := {Constants.ItemRarity.COMMON: 80, Constants.ItemRarity.UNCOMMON: 200, Constants.ItemRarity.RARE: 500}
+const RECUT_COST := 600
+const REGRIND_COST := 800
+const POLISH_COST := {Constants.ItemRarity.COMMON: 1200, Constants.ItemRarity.UNCOMMON: 3000}
 ## Loot rarity multiplier for the stock: better odds of Uncommon/Rare than drops.
 const STOCK_RARITY := 2.0
 
@@ -156,8 +156,8 @@ func _open_shop() -> void:
 	VendorScreen.open_for(get_tree(), {
 		"title": "Lenscrafter",
 		"stock": _stock,
-		"buy_price": func(content) -> int: return BUY_PRICE.get((content as Lens).rarity, 40) if content is Lens else 0,
-		"sell_price": func(content) -> int: return SELL_PRICE.get((content as Lens).rarity, 8) if content is Lens else 0,
+		"buy_price": func(content) -> int: return BUY_PRICE.get((content as Lens).rarity, 400) if content is Lens else 0,
+		"sell_price": func(content) -> int: return SELL_PRICE.get((content as Lens).rarity, 80) if content is Lens else 0,
 		"action": {"label": "Lens Services", "cost": 0, "on_action": _open_services},
 		"notice": "Buys Lenses only.",
 	})

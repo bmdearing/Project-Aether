@@ -7,7 +7,8 @@ class_name CraftingSystem
 ## Figment "affixes" are FigmentMods mods, not player stats, so empowering
 ## is its own Gold-priced action. It can't pass the highest tier a Figment
 ## can drop at (FigmentProgress.max_drop_tier()).
-const EMPOWER_FIGMENT_GOLD_COST := 25
+## Copper.
+const EMPOWER_FIGMENT_GOLD_COST := 250
 
 static func empower_figment(figment: FigmentItem) -> Dictionary:
 	if figment == null:

@@ -54,7 +54,7 @@ func _ready() -> void:
 	sold.equip_slot = Constants.EquipmentSlot.RING
 	sold.rarity = Constants.ItemRarity.RARE
 	_check(GameState.add_to_inventory(sold), "ring goes in the inventory")
-	var gold_before := GameState.gold
+	var gold_before := GameState.coin
 	var screen: ShopScreen = load("res://ui/shop/ShopScreen.tscn").instantiate()
 	add_child(screen)
 	var entry := {"label": sold.display_name, "price": GearShop.sell_price(sold), "item": sold,
@@ -68,10 +68,10 @@ func _ready() -> void:
 	if sell_button:
 		sell_button.pressed.emit()
 	_check(not GameState.get_inventory_items().has(sold), "selling removes the item")
-	_check(GameState.gold == gold_before + GearShop.sell_price(sold), "selling pays gold")
+	_check(GameState.coin == gold_before + GearShop.sell_price(sold), "selling pays gold")
 	if sell_button:
 		sell_button.pressed.emit()
-	_check(GameState.gold == gold_before + GearShop.sell_price(sold), "a sold row can't be sold twice")
+	_check(GameState.coin == gold_before + GearShop.sell_price(sold), "a sold row can't be sold twice")
 	screen.close()
 
 	print("item tests: %d checks, %d failures" % [_checks, _failures])

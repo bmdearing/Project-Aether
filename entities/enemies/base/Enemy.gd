@@ -20,7 +20,10 @@ class_name Enemy
 @export var jump_velocity: float = 7.0
 ## Invented placeholder; definitions override it.
 @export var xp_reward: float = 10.0
+## Copper dropped on death.
 @export var gold_reward: int = 5
+## Copper per point of a coin pile placed in map data.
+const COPPER_PER_DROP_POINT := 10
 ## Monster level: the Area Level, or the definition's own outside one.
 var level: int = 1
 ## Set before add_child(): a level that beats the Area Level (Dredge's corpses).
@@ -201,7 +204,7 @@ func _apply_definition() -> void:
 	health.current_health = scaled_health
 	_reset_ward()
 	xp_reward = definition.xp_reward
-	gold_reward = roundi(randi_range(definition.gold_reward_min, definition.gold_reward_max) * AreaLevel.gold_scale(level))
+	gold_reward = AreaLevel.coin_drop(randi_range(definition.gold_reward_min, definition.gold_reward_max), level, definition.archetype_category == "boss")
 
 	var melee := get_node_or_null("MeleeAttack") as EnemyMeleeAttack
 	if melee:

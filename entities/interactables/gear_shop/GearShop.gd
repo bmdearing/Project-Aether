@@ -3,7 +3,7 @@ class_name GearShop
 ## Hub interactable, same proximity+E pattern as RealityEngine, opens the
 ## VendorScreen. Stock is ItemRoller.roll()'d and kept (GameState.shop_stock,
 ## saved) until the player levels up or RESTOCK_SECONDS of play pass, or
-## rerolled on demand via "Reroll Stock" (REROLL_COST Gold).
+## rerolled on demand via "Reroll Stock" (REROLL_COST Copper).
 ##
 ## Also sells Tomes of the basic skills (TOME_ABILITY_IDS) the player
 ## doesn't own yet, so those don't hang on a rare drop; buying one learns it.
@@ -19,22 +19,22 @@ const TOME_ABILITY_IDS := ["spark", "cinder_lance", "thunder_javelin", "ice_puls
 	"puncture", "rake", "manasaber", "booming_blade", "blink", "battle_cry", "frost_armor", "mage_armor"]
 ## Tomes in stock at once, and their price before AreaLevel.gold_scale().
 const TOME_STOCK := 3
-const TOME_PRICE := 60
-const REROLL_COST := 15
+const TOME_PRICE := 600
+const REROLL_COST := 150
 ## Four hours of play.
 const RESTOCK_SECONDS := 4.0 * 3600.0
 const COST_BY_RARITY := {
-	0: 20,   # Constants.ItemRarity.COMMON
-	1: 50,   # UNCOMMON
-	2: 120,  # RARE
+	0: 200,   # Constants.ItemRarity.COMMON
+	1: 500,   # UNCOMMON
+	2: 1200,  # RARE
 }
 ## Selling pays a fraction of what that rarity would cost to buy.
 const SELL_PRICE_BY_RARITY := {
-	0: 5,    # COMMON
-	1: 12,   # UNCOMMON
-	2: 30,   # RARE
-	3: 75,   # UNIQUE
-	4: 150,  # MYTHIC
+	0: 50,    # COMMON
+	1: 120,   # UNCOMMON
+	2: 300,   # RARE
+	3: 750,   # UNIQUE
+	4: 1500,  # MYTHIC
 }
 
 @onready var prompt_label: Label3D = $PromptLabel
@@ -120,7 +120,7 @@ func _open_shop() -> void:
 		"on_bought": _on_bought,
 		"sell_price": func(content) -> int: return sell_price(content) if content is Item else 0,
 		"action": {"label": "Reroll Stock", "cost": REROLL_COST, "on_action": _reroll_and_reopen},
-		"notice": "Sold %d Trash item%s for %d Gold." % [sold.x, "" if sold.x == 1 else "s", sold.y] if sold.x > 0 else "",
+		"notice": "Sold %d Trash item%s for %s." % [sold.x, "" if sold.x == 1 else "s", Coin.format(sold.y)] if sold.x > 0 else "",
 	})
 
 func buy_price(content) -> int:
@@ -129,7 +129,7 @@ func buy_price(content) -> int:
 		return 0
 	if item is SkillTome:
 		return tome_price()
-	return TEST_STOCK_COST if TEST_STOCK.has(item.unique_id) or (Dev.enabled and MonsterInfrequent.is_mi(item)) else COST_BY_RARITY.get(item.rarity, 20)
+	return TEST_STOCK_COST if TEST_STOCK.has(item.unique_id) or (Dev.enabled and MonsterInfrequent.is_mi(item)) else COST_BY_RARITY.get(item.rarity, 200)
 
 static func tome_price() -> int:
 	return roundi(TOME_PRICE * AreaLevel.gold_scale(GameState.player_level))
@@ -151,11 +151,11 @@ static func sell_trash() -> Vector2i:
 		var item := content as Item
 		if item and item.mark == Item.Mark.TRASH and GameState.remove_from_inventory(item):
 			sold += Vector2i(1, sell_price(item))
-	GameState.gold += sold.y
+	GameState.coin += sold.y
 	return sold
 
 static func sell_price(item: Item) -> int:
-	return SELL_PRICE_BY_RARITY.get(item.rarity, 5)
+	return SELL_PRICE_BY_RARITY.get(item.rarity, 50)
 
 ## A fresh stock grid, reopened so the screen shows it.
 func _reroll_and_reopen() -> void:

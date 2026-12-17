@@ -317,8 +317,9 @@ const FAILURE_LOSS_SCOPE: Array[float] = [0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0, 1.0
 ## Hub stations (until Connections workshops) and the Master's upgrade.
 const STATION_FAILURE_MULT := 1.0
 const MASTER_FAILURE_MULT := 0.7
-const MASTER_UPGRADE_COST := 5000
-const CONDENSER_UPGRADE_COST := 2000
+## Prices are in Copper (Coin.gd). Gold is scarce: the Master's upgrade is 1 Gold.
+const MASTER_UPGRADE_COST := 10000
+const CONDENSER_UPGRADE_COST := 4000
 ## Expertise: level from crafting XP; failure x lerp(1, EXPERTISE_MAX_FAILURE_MULT, level / max).
 const EXPERTISE_MAX_LEVEL := 10
 const EXPERTISE_XP_BASE := 100.0
@@ -361,7 +362,7 @@ const MATERIAL_LEVEL_PER_VALUE := 0.8
 const TROPHY_RARITY_BIAS := 0.3
 ## Every MonsterInfrequent.DROP_CHANCE rate is scaled by this.
 const MI_RARITY_SCALE := 0.5
-const EXTRACT_COST := 200
+const EXTRACT_COST := 500
 ## Slate and Lens drops: modifier count, value luck (x Item Rarity) and the
 ## pairing weight for modifiers sharing a damage type or family, by rarity.
 const RARITY_MOD_COUNT := {ItemRarity.COMMON: 2, ItemRarity.UNCOMMON: 3, ItemRarity.RARE: 4}

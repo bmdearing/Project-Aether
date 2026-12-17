@@ -14,7 +14,8 @@ const GEAR_RARITY := 6.0
 const SPELLS := ["thunder_javelin", "flame_jets", "stormcall", "frost_armor"]
 const SPELL_LEVEL := 20
 const FIGMENT_TIERS := [1, 7, 8, 14, 15, 21]
-const GOLD := 50000
+## Copper (50 Gold).
+const GOLD := 500000
 const ORBS_EACH := 20
 const AETHER := 200
 const SLATES := 8
@@ -29,7 +30,7 @@ static func build(player_name: String = "Endgame Test") -> void:
 	GameState.player_level = LEVEL
 	GameState.player_xp = 0.0
 	GameState.depth_cleared = AreaLevel.DEPTHS
-	GameState.gold = GOLD
+	GameState.coin = GOLD
 	_equip_gear()
 	_learn_spells()
 	_stock_currency()

@@ -172,8 +172,8 @@ static func _build() -> void:
 			["chest_notable", "Treasure Hoard", "Treasure chests drop 50% more items", {"chest_quantity": 50.0}, 2],
 		],
 		[
-			["boss_1", "Spoils of the Vault", "Figment bosses grant 15% more Gold and XP", {"boss_reward": 15.0}],
-			["boss_2", "Spoils of the Vault", "Figment bosses grant 15% more Gold and XP", {"boss_reward": 15.0}],
+			["boss_1", "Spoils of the Vault", "Figment bosses grant 15% more coin and XP", {"boss_reward": 15.0}],
+			["boss_2", "Spoils of the Vault", "Figment bosses grant 15% more coin and XP", {"boss_reward": 15.0}],
 			["boss_notable", "Echoing Boss", "Figment bosses get 3 extra drop rolls", {"boss_extra_rolls": 3.0}, 2],
 		],
 		[
