@@ -314,6 +314,9 @@ func _add_material_lines(key: StringName) -> void:
 	if grade >= 0:
 		_add_value_line("Grade", STAT_LABEL_COLOR, RarityText.crafted_name(grade))
 		_add_value_line("Taken from", STAT_LABEL_COLOR, Trophies.source_name(MaterialCatalog.source_of(key)))
+	var tier := MaterialCatalog.tier_of(key)
+	if grade < 0:
+		_add_leader_row("Rarity", STAT_LABEL_COLOR, RarityText.crafted_name(tier), Constants.CRAFTED_RARITY_COLOR[tier])
 	_add_value_line("Rarity value", STAT_LABEL_COLOR, "%d" % roundi(MaterialCatalog.value_of(key)))
 	if def.broad_lean != MaterialDef.BroadLean.NONE:
 		_add_value_line("Lean", STAT_LABEL_COLOR, String(MaterialDef.BroadLean.keys()[def.broad_lean]).capitalize())

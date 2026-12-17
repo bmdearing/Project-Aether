@@ -81,6 +81,10 @@ static func value_of(key) -> float:
 		return Constants.TROPHY_GRADE_VALUE[clampi(grade, 0, Constants.TROPHY_GRADE_VALUE.size() - 1)]
 	return def.rarity_value
 
+## The material's rarity tier (Constants.CraftedRarity): the band its value falls in.
+static func tier_of(key) -> int:
+	return RarityScore.tier_for(value_of(key))
+
 static func name_of(key) -> String:
 	var name := MaterialText.name_of(id_of(key))
 	var grade := grade_of(key)

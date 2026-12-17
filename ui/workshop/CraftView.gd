@@ -286,10 +286,13 @@ func _picker() -> Control:
 	for key in keys:
 		var tile := MaterialTile.new()
 		tile.key = key
-		tile.detail = "Have %d  ·  value %d" % [source.count(key), roundi(MaterialCatalog.value_of(key))]
+		var tier := MaterialCatalog.tier_of(key)
+		tile.detail = "Have %d  ·  %s %d" % [source.count(key), RarityText.crafted_name(tier), roundi(MaterialCatalog.value_of(key))]
+		tile.detail_color = Constants.CRAFTED_RARITY_COLOR[tier].lerp(AetherStyle.TEXT_DIM, 0.3)
 		tile.selected = key == _current(active_slot)
-		tile.dimmed = source.count(key) < want
-		tile.hint = "Click to use it as %s." % _slot_name(active_slot).to_lower()
+		var locked := MaterialCatalog.def_of(key).master and not _progress().has_upgrade(station)
+		tile.dimmed = source.count(key) < want or locked
+		tile.hint = "A Master's material: needs this station's Master's workbench." if locked else "Click to use it as %s." % _slot_name(active_slot).to_lower()
 		tile.chosen.connect(func() -> void: _pick(key))
 		grid.add_child(tile)
 	if keys.is_empty():

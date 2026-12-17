@@ -62,7 +62,7 @@ func _materials(list: Control) -> void:
 			_row(list, "  " + _material_text(def), def.icon_color.lerp(AetherStyle.TEXT, 0.35))
 
 func _material_text(def: MaterialDef) -> String:
-	var parts: Array[String] = ["%s: value %d" % [MaterialText.name_of(def.id), roundi(def.rarity_value)]]
+	var parts: Array[String] = ["%s: %s, value %d" % [MaterialText.name_of(def.id), RarityText.crafted_name(MaterialCatalog.tier_of(def.id)), roundi(def.rarity_value)]]
 	if def.broad_lean != MaterialDef.BroadLean.NONE:
 		parts.append("%s lean" % String(MaterialDef.BroadLean.keys()[def.broad_lean]).capitalize())
 	if def.affinity != &"":

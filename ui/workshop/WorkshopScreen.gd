@@ -198,7 +198,7 @@ func _upgrade_button(id: StringName, label: String, cost: int) -> Button:
 		button.text = "%s installed" % label
 		button.disabled = true
 	else:
-		button.text = "Buy %s (%s)" % [label, Coin.format(cost)]
+		button.text = "Buy %s (%s)" % [label, Coin.format(cost)] if cost > 0 else label
 		button.disabled = GameState.coin < cost and not Dev.free_crafting()
 		button.pressed.connect(func() -> void:
 			if not Dev.free_crafting():

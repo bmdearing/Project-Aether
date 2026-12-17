@@ -1094,7 +1094,11 @@ is refused.
   Starlite, Abyssium, Adamantium, Darksteel, Orichalcum, Godseye, Amphyere,
   Bloody Heart, Kilaxes, Entwood, Ivorywood, Pristine Leather, the seven
   dragonhides, Wraithskin, Krakenskin, Aetherweave, Temporal Silk, Voided Silk,
-  Demonhair. No style is master yet. Crafted weapons take their dominant damage type's range.
+  Demonhair. No style is master yet. **Material tiers:** a material's tier
+  is the band its `rarity_value` falls in (`MaterialCatalog.tier_of`), on the
+  same eight-tier ladder as crafted items; values sit inside their band
+  (`documents/reports/Material_Rarity_Ladder.md`). Master's materials are all
+  Arcana or higher; the picker dims them without the workbench. Crafted weapons take their dominant damage type's range.
   `ProcessingRecipes` (Smelter, Tannery, Refinery + Rime Tar Condenser),
   `Salvage` (per-unit returns, capped). `GameState.crafting`
   (`CraftingProgress`: known styles, expertise XP, upgrades, nonce) saves
