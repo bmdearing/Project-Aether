@@ -6,6 +6,8 @@ shader_type canvas_item;
 
 uniform vec2 rect_size = vec2(1440.0, 860.0);
 uniform float exposure = 1.5;
+// How much of the scene shows over the panel; low keeps the menu readable.
+uniform float opacity : hint_range(0.0, 1.0) = 0.45;
 
 const vec3 FIRE = vec3(1.0, 0.52, 0.2);
 const vec3 MOON = vec3(0.42, 0.55, 0.78);
@@ -326,5 +328,5 @@ void fragment() {
 	col *= 1.0 - dot(v, v) * 1.1;
 	// Keep the left, where the lists sit, a little darker.
 	col *= mix(0.72, 1.0, smoothstep(0.0, 0.7, UV.x));
-	COLOR = vec4(col, 1.0);
+	COLOR = vec4(col, opacity);
 }
