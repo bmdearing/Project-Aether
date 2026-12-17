@@ -4,6 +4,21 @@
 
 [resource]
 script = ExtResource("1")
+categories = {
+"body_armour": "Body Armour",
+"helmets": "Helmets",
+"gloves": "Gloves",
+"boots": "Boots",
+"shields": "Shields",
+"blades": "Blades",
+"hafted": "Hafted Weapons",
+"polearms": "Polearms",
+"bows": "Bows",
+"firearms": "Firearms",
+"fist_weapons": "Fist Weapons",
+"staves": "Staves and Wands",
+"jewellery": "Jewellery"
+}
 styles = {
 "plate": "Plate",
 "gambeson": "Gambeson",

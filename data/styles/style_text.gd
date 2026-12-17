@@ -6,6 +6,8 @@ const PATH := "res://data/styles/style_text.tres"
 
 @export var styles: Dictionary = {}
 @export var stations: Dictionary = {}
+## Style list groups (StyleDef.category), in the order shown.
+@export var categories: Dictionary = {}
 @export var station_descriptions: Dictionary = {}
 @export var professions: Dictionary = {}
 @export var roles: Dictionary = {}
@@ -24,6 +26,9 @@ static func get_instance() -> StyleText:
 
 static func style_name(id: StringName) -> String:
 	return get_instance().styles.get(String(id), String(id).capitalize())
+
+static func category_name(id: StringName) -> String:
+	return get_instance().categories.get(String(id), String(id).capitalize())
 
 static func station_name(id: StringName) -> String:
 	return get_instance().stations.get(String(id), String(id).capitalize())

@@ -15,6 +15,8 @@ enum CountRule { ONE, INGOTS }
 ## Gem enhancement sockets; -1 follows the base's socket rules.
 @export var socket_count: int = -1
 @export var min_level: int = 1
+## Groups the style in the crafting screen's list (StyleText.categories).
+@export var category: StringName = &""
 @export var station: StringName = &"forge"
 @export var profession: StringName = &"armorsmith"
 

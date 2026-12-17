@@ -65,16 +65,40 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 		var none := _label("You know no styles for this station yet. Style recipes drop from monsters: right-click one in your inventory to learn it.", 14, AetherStyle.TEXT_DIM)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(none)
-	for def in styles:
-		var button := Button.new()
-		var base := ItemRoller.base_for_line(def.item_kind, plan.level if plan else 1)
-		button.text = "%s\n%s" % [StyleText.style_name(def.id), base.display_name if base else ""]
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.toggle_mode = true
-		button.button_pressed = plan != null and plan.style == def
-		button.custom_minimum_size = Vector2(250, 52)
-		button.pressed.connect(func() -> void: select_style(def))
-		col.add_child(button)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(250, 430)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 4)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	var groups := group_styles(styles)
+	for category in groups:
+		var members: Array = groups[category]
+		var open := is_expanded(category)
+		var header := Button.new()
+		header.text = "%s  %s  (%d)" % ["▾" if open else "▸", StyleText.category_name(category), members.size()]
+		header.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		header.flat = true
+		header.add_theme_color_override("font_color", AetherStyle.GOLD)
+		header.add_theme_font_size_override("font_size", 16)
+		header.pressed.connect(func() -> void:
+			expanded[category] = not open
+			rebuild())
+		list.add_child(header)
+		if not open:
+			continue
+		for def: StyleDef in members:
+			var button := Button.new()
+			var base := ItemRoller.base_for_line(def.item_kind, plan.level if plan else 1)
+			button.text = "%s\n%s" % [StyleText.style_name(def.id), base.display_name if base else ""]
+			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.toggle_mode = true
+			button.button_pressed = plan != null and plan.style == def
+			button.custom_minimum_size = Vector2(236, 52)
+			button.pressed.connect(func() -> void: select_style(def))
+			list.add_child(button)
 	if plan == null:
 		return col
 	col.add_child(_spacer(10))
@@ -98,6 +122,32 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 	col.add_child(_meter(_expertise_fraction(profession, level), "%d / %d" % [level, Constants.EXPERTISE_MAX_LEVEL]))
 	col.add_child(_small("Lowers the failure chance. Each tier asks for a level; short levels add failure."))
 	return col
+
+## Category -> open; a category opens by default when it holds the
+## selected style.
+var expanded := {}
+
+func is_expanded(category: StringName) -> bool:
+	if expanded.has(category):
+		return expanded[category]
+	return plan != null and plan.style.category == category
+
+## Styles by category, in StyleText.categories order (unknown ones last).
+static func group_styles(styles: Array[StyleDef]) -> Dictionary:
+	var order: Array = StyleText.get_instance().categories.keys()
+	var sorted := styles.duplicate()
+	sorted.sort_custom(func(a: StyleDef, b: StyleDef) -> bool:
+		var ia := order.find(String(a.category))
+		var ib := order.find(String(b.category))
+		ia = ia if ia >= 0 else order.size()
+		ib = ib if ib >= 0 else order.size()
+		return ia < ib if ia != ib else StyleText.style_name(a.id) < StyleText.style_name(b.id))
+	var groups := {}
+	for def: StyleDef in sorted:
+		if not groups.has(def.category):
+			groups[def.category] = []
+		(groups[def.category] as Array).append(def)
+	return groups
 
 func _set_level(level: int) -> void:
 	plan.level = level

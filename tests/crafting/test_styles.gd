@@ -266,6 +266,9 @@ func _test_screen() -> void:
 		view.active_slot = role
 		view._pick({&"main": &"iron", &"secondary": &"copper", &"liner": &"linen", &"trim": &"granite"}[role])
 	_check(_count(view, func(n: Node) -> bool: return n is RarityBar) == 1 and _count(view, func(n: Node) -> bool: return n is ItemCard) == 1, "the forge previews the item and its rarity")
+	var groups := CraftView.group_styles(view.known_styles())
+	_check(groups.keys().has(&"body_armour") and (groups[&"body_armour"] as Array).size() == 2 and groups.keys().find(&"body_armour") == 0, "the forge groups its styles by category, Body Armour first (%s)" % groups.keys())
+	_check(view.is_expanded(&"body_armour") and not view.is_expanded(&"blades"), "only the selected style's category starts open")
 	var before := GameState.inventory.get_entries().size()
 	view.craft()
 	_check(screen._status.text.begins_with("Made") and GameState.inventory.get_entries().any(func(e: SlotInventory.Entry) -> bool: return e.content is Item and (e.content as Item).crafted_style == &"plate"), "crafting at the forge makes a Plate (%s)" % screen._status.text)
