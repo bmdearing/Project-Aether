@@ -1104,7 +1104,10 @@ is refused.
   **Station backdrops** (`StationBackdrop`, code-painted placeholders until
   generated art): a tinted glow, a faint silhouette of the station's
   equipment and drifting motes behind each station screen; `capture_ui
-  station <id>` shoots one.
+  station <id> [bare]` shoots one. A station with
+  `ui/workshop/backdrops/<id>.gdshader` gets that painted scene instead
+  (Forge only so far: SDF smithy lit by the hearth, soft shadows, bevelled
+  stone, embers, smoke, heat shimmer, moonlit window).
 - **Enemy gear and drops** (Phase E): each enemy carries 1-2 items
   (`EnemyLoadout`, generated at first ask, usually death) crafted from random
   styles and materials carried at its level (`MATERIAL_LEVEL_PER_VALUE`).

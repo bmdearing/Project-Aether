@@ -23,7 +23,11 @@ const LOOKS := {
 ## Silhouette strength, one knob for every motif.
 const ALPHA_SCALE := 1.35
 
+## A painted shader scene replaces the drawn motif when one exists.
+const SHADER_PATH := "res://ui/workshop/backdrops/%s.gdshader"
+
 var station: StringName = &"forge"
+var _painted: ColorRect
 var _time := 0.0
 var _motes: Array[Vector4] = []  # x, y (0-1), phase, size
 var _rng := RandomNumberGenerator.new()
@@ -39,6 +43,17 @@ func _init(p_station: StringName = &"forge") -> void:
 	for i in int(look.count):
 		_motes.append(Vector4(_rng.randf(), _rng.randf(), _rng.randf() * TAU, _rng.randf_range(0.6, 1.4)))
 	_glow = _radial(Color(look.tint, 0.32), Color(look.tint, 0.0))
+	var path := SHADER_PATH % station
+	if ResourceLoader.exists(path):
+		var mat := ShaderMaterial.new()
+		mat.shader = load(path) as Shader
+		_painted = ColorRect.new()
+		_painted.material = mat
+		_painted.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_painted.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_painted)
+		_painted.resized.connect(func() -> void: mat.set_shader_parameter("rect_size", _painted.size))
+		set_process(false)
 	_shade = _radial(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.55))
 
 func _look() -> Dictionary:
@@ -86,6 +101,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if _painted:
+		return
 	var look := _look()
 	var tint: Color = look.tint
 	var full := Rect2(Vector2.ZERO, size)

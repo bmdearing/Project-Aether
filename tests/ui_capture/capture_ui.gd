@@ -57,12 +57,16 @@ func _run() -> void:
 			get_tree().quit()
 			return
 		"station":
-			# station <id>: that station's screen, e.g. to check its backdrop.
+			# station <id> [bare]: that station's screen; bare hides all but the backdrop.
 			for id in StyleCatalog.IDS:
 				GameState.crafting.learn(id)
 			var screen := WorkshopScreen.open_for(get_tree(), StringName(args[2] if args.size() > 2 else "forge"))
 			screen._dev_fill()
 			screen._status.text = ""
+			if args.size() > 3 and args[3] == "bare":
+				for child in screen._panel.get_children():
+					if not child is StationBackdrop:
+						child.modulate.a = 0.0
 			await get_tree().create_timer(1.5).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(out)
