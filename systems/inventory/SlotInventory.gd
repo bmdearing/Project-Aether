@@ -42,9 +42,9 @@ static func as_currency_if_consumable(content):
 func accepts_content(content) -> bool:
 	match accepts:
 		Accepts.CURRENCY:
-			return content is StringName and not MaterialCatalog.is_material(content)
+			return content is StringName and not MaterialCatalog.is_material(content) and not MonsterLoot.is_loot(content)
 		Accepts.MATERIAL:
-			return MaterialCatalog.is_material(content)
+			return MaterialCatalog.is_material(content) or MonsterLoot.is_loot(content)
 		Accepts.SLATE:
 			return content is Slate
 		Accepts.FIGMENT:

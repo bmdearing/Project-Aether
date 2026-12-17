@@ -140,12 +140,25 @@ func display_currency(id: StringName, count: int, hint: String = "") -> void:
 	if MaterialCatalog.is_material(id):
 		kind = "TROPHY" if MaterialCatalog.def_of(id).is_trophy() else "MATERIAL"
 		color = MaterialCatalog.color_of(id) if MaterialCatalog.grade_of(id) >= 0 else CURRENCY_COLOR
+	elif MonsterLoot.is_loot(id):
+		kind = "MONSTER LOOT"
+		color = MonsterLoot.color_of(id)
 	_set_card_style(color, ITEM_BG, ITEM_CORNER_RADIUS, ITEM_BORDER_WIDTH, AetherStyle.GOLD)
 	_add_type_badge(kind, color)
 	_add_title(CurrencyText.name_of(id), color)
 	if MaterialCatalog.is_material(id):
 		_add_subtitle("%s · Stack: %d" % [MaterialText.category_name(MaterialCatalog.def_of(id).category_key()), count])
 		_add_material_lines(id)
+	elif MonsterLoot.is_loot(id):
+		_add_subtitle("Stack: %d" % count)
+		_add_separator()
+		_add_mod_line(MonsterLoot.description_of(id), STAT_COLOR)
+		_add_value_line("Sells for", STAT_LABEL_COLOR, "%s each" % Coin.format(MonsterLoot.sell_price(id)))
+		var parts: Array[String] = []
+		var yields := MonsterLoot.yields(id)
+		for mat in yields:
+			parts.append("%d %s" % [yields[mat], MaterialCatalog.name_of(mat)])
+		_add_mod_line("Salvage: up to %s each, %d%% per unit." % [", ".join(parts), roundi(Constants.LOOT_SALVAGE_CHANCE * 100.0)], STAT_LABEL_COLOR, SMALL_FONT)
 	else:
 		_add_subtitle("Stack: %d" % count)
 		var desc := CurrencyText.description_of(id)

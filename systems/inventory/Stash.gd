@@ -53,7 +53,7 @@ func reset_affinities() -> void:
 static func categories_of(content) -> Array[String]:
 	var result: Array[String] = []
 	if content is StringName:
-		result.append("materials" if MaterialCatalog.is_material(content) else "currency")
+		result.append("materials" if MaterialCatalog.is_material(content) or MonsterLoot.is_loot(content) else "currency")
 	elif content is Slate:
 		result.append("slates")
 	elif content is FigmentItem:

@@ -52,7 +52,7 @@ station_descriptions = {
 "gem_bench": "Jewellery styles will be worked here.",
 "engineering_bench": "Engineering recipes will be built here.",
 "laboratory": "Alchemy recipes will be brewed here.",
-"salvage_station": "Breaks crafted gear back into some of its materials.",
+"salvage_station": "Breaks crafted gear and monster loot down into materials.",
 "extractor": "Rips the perks out of Monster Infrequents.",
 "recombinator": "Combines two items or two Slates."
 }

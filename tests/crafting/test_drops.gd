@@ -23,6 +23,7 @@ func _run() -> void:
 	_test_extractor()
 	_test_slates()
 	_test_lenses()
+	_test_monster_loot()
 	print("drop tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -217,3 +218,38 @@ func _test_lenses() -> void:
 		lens.rarity = rarity
 		LensRoller.add_random_modifiers(lens, LensRoller.mod_count(lens), rng)
 		_check(lens.affixes.size() == Constants.RARITY_MOD_COUNT[rarity], "Lens rarity %d rolls %d modifiers (got %d)" % [rarity, Constants.RARITY_MOD_COUNT[rarity], lens.affixes.size()])
+
+## Monster loot: faction tables, tiers by level, yields, selling and stash rules.
+func _test_monster_loot() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var bandit := load("res://data/enemies/definitions/unchartered_bandit.tres") as EnemyDefinition
+	var k := MonsterLoot.roll_for(bandit, 40, 1.0, rng)
+	_check(MonsterLoot.is_loot(k) and MonsterLoot.ids_for("unchartered").has(MonsterLoot.id_of(k)), "a bandit drops Unchartered loot (%s)" % k)
+	_check(MonsterLoot.ids_for("nobody") == [&"tarnished_trinket"], "an unknown faction gets the generic trinket")
+	var low := 0.0
+	var high := 0.0
+	for i in 200:
+		low += MonsterLoot.roll_tier(5, 1.0, rng)
+		high += MonsterLoot.roll_tier(95, 1.0, rng)
+	_check(low / 200.0 < 0.6 and high / 200.0 > 5.5, "loot tier follows Area Level (%.1f at 5, %.1f at 95)" % [low / 200.0, high / 200.0])
+	var ok := true
+	for id in MonsterLoot.DEFS:
+		for t in 8:
+			var key := MonsterLoot.key(id, t)
+			var y := MonsterLoot.yields(key)
+			if y.is_empty() or MonsterLoot.sell_price(key) <= 0:
+				ok = false
+			for mat in y:
+				if MaterialCatalog.tier_of(mat) > maxi(t, 1):
+					ok = false
+	_check(ok, "every loot yields materials near its tier and sells")
+	var key := MonsterLoot.key(&"notched_blade", 2)
+	var got := MonsterLoot.salvage(key, 20, CraftingProgress.new(), rng)
+	var units := 0
+	for v in got.values():
+		units += int(v)
+	_check(units > 0 and units < 40, "salvaging 20 Notched Blades returns some of their 40 units (%d)" % units)
+	var mats := SlotInventory.new(4, 4, SlotInventory.Accepts.MATERIAL)
+	var cur := SlotInventory.new(4, 4, SlotInventory.Accepts.CURRENCY)
+	_check(mats.accepts_content(key) and not cur.accepts_content(key), "loot goes in the Materials tab, not Currency")

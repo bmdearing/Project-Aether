@@ -274,6 +274,14 @@ const AFFINITY_STRONG := 1.0
 const AFFINITY_BROAD := 0.35
 ## Chance an enemy with Trophies drops one; Bosses always drop one.
 const TROPHY_DROP_CHANCE := 0.08
+## Monster loot (MonsterLoot): chance per kill (Bosses drop LOOT_BOSS_COUNT),
+## copper multiplier per tier, and the per-unit salvage return (worse than gear).
+const LOOT_DROP_CHANCE := 0.3
+const LOOT_BOSS_COUNT := 3
+const LOOT_TIER_SELL_MULT: Array[float] = [1.0, 3.0, 8.0, 18.0, 35.0, 60.0, 100.0, 160.0]
+const LOOT_SALVAGE_CHANCE := 0.35
+## Loot tier centre = the band of Area Level x this; Item Rarity lifts the roll.
+const LOOT_TIER_PER_LEVEL := 0.9
 ## Trophy grade (CraftedRarity index) weights at monster level 0.
 const TROPHY_GRADE_WEIGHTS: Array[float] = [500.0, 250.0, 120.0, 60.0, 30.0, 12.0, 5.0, 1.0]
 ## Each grade's weight is scaled by (1 + bias * level) ^ grade.

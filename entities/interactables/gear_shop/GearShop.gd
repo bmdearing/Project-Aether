@@ -118,7 +118,7 @@ func _open_shop() -> void:
 		"stock": _stock,
 		"buy_price": buy_price,
 		"on_bought": _on_bought,
-		"sell_price": func(content) -> int: return sell_price(content) if content is Item else 0,
+		"sell_price": func(content) -> int: return sell_price(content) if content is Item else (MonsterLoot.sell_price(content) if MonsterLoot.is_loot(content) else 0),
 		"action": {"label": "Reroll Stock", "cost": REROLL_COST, "on_action": _reroll_and_reopen},
 		"notice": "Sold %d Trash item%s for %s." % [sold.x, "" if sold.x == 1 else "s", Coin.format(sold.y)] if sold.x > 0 else "",
 	})

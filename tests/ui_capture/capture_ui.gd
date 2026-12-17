@@ -77,6 +77,13 @@ func _run() -> void:
 				var made := CraftResolver.build_item(plan, CraftResolver.rng_for(plan, GameState.crafting))
 				GameState.add_to_inventory(made)
 				sv.picked = made
+				# CAPTURE_LOOT=1 adds monster loot and picks a stack of it.
+				if OS.get_environment("CAPTURE_LOOT") != "":
+					GameState.inventory.add(MonsterLoot.key(&"notched_blade", 2), 6)
+					GameState.inventory.add(MonsterLoot.key(&"inscribed_vellum", 3), 3)
+					GameState.inventory.add(MonsterLoot.key(&"aether_cluster", 5), 2)
+					sv.picked = null
+					sv.picked_loot = MonsterLoot.key(&"notched_blade", 2)
 				sv.rebuild()
 				if OS.get_environment("CAPTURE_STRIKE") != "":
 					await get_tree().create_timer(0.6).timeout
@@ -279,7 +286,18 @@ func _run() -> void:
 		"shop":
 			for i in 6:
 				GameState.add_to_inventory(ItemRoller.roll(60, 1.0))
+			# CAPTURE_LOOT=1 adds monster loot and sells one stack.
+			if OS.get_environment("CAPTURE_LOOT") != "":
+				GameState.inventory.add(MonsterLoot.key(&"cutpurse_pouch", 4), 5)
+				GameState.inventory.add(MonsterLoot.key(&"golem_plating", 2), 3)
 			(hub.get_node("GearShop") as GearShop)._open_shop()
+			if OS.get_environment("CAPTURE_LOOT") != "":
+				await get_tree().process_frame
+				var vendor := get_tree().root.find_children("*", "VendorScreen", true, false)
+				for entry in GameState.inventory.get_entries():
+					if MonsterLoot.is_loot(entry.content) and MonsterLoot.id_of(entry.content) == &"cutpurse_pouch" and not vendor.is_empty():
+						(vendor[0] as VendorScreen).sell(entry)
+						break
 		"stash", "stash_currency":
 			_fill_stash(mode == "stash_currency")
 		"spell_assign":

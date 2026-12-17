@@ -23,11 +23,15 @@ static func get_instance() -> CurrencyText:
 static func name_of(id: StringName) -> String:
 	if MaterialCatalog.is_material(id):
 		return MaterialCatalog.name_of(id)
+	if MonsterLoot.is_loot(id):
+		return MonsterLoot.name_of(id)
 	return get_instance().names.get(String(id), String(id))
 
 static func description_of(id: StringName) -> String:
 	if MaterialCatalog.is_material(id):
 		return MaterialCatalog.description_of(id)
+	if MonsterLoot.is_loot(id):
+		return MonsterLoot.description_of(id)
 	return get_instance().descriptions.get(String(id), "")
 
 static func error_message(error_name: String) -> String:

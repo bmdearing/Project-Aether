@@ -231,6 +231,9 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 	if MaterialCatalog.is_material(key):
 		_material(pen, MaterialCatalog.def_of(key))
 		return
+	if MonsterLoot.is_loot(key):
+		_loot(pen, MonsterLoot.def_of(key))
+		return
 	if k.begins_with("vestige"):
 		_plate(pen, Color(0.7, 0.2, 0.25), "skull")
 		return
@@ -327,6 +330,26 @@ static func _material(pen: Pen, def: MaterialDef) -> void:
 		MaterialDef.Category.LEATHER, MaterialDef.Category.FABRIC:
 			pen.poly([0.18, 0.22, 0.82, 0.2, 0.86, 0.78, 0.5, 0.84, 0.14, 0.76], c)
 			pen.poly([0.18, 0.22, 0.82, 0.2, 0.78, 0.34, 0.22, 0.36], c.lightened(0.2))
+		_:
+			_plate(pen, c, "diamond")
+
+static func _loot(pen: Pen, def: Dictionary) -> void:
+	var c: Color = def.get("color", Color(0.6, 0.55, 0.45))
+	match String(def.get("art", "")):
+		"pouch":
+			pen.circle(0.5, 0.6, 0.28, c)
+			pen.poly([0.38, 0.36, 0.62, 0.36, 0.56, 0.24, 0.44, 0.24], c.lightened(0.15))
+			pen.line([0.38, 0.36, 0.62, 0.36], c.darkened(0.5), 0.04)
+		"scrap":
+			pen.poly([0.16, 0.66, 0.44, 0.3, 0.84, 0.4, 0.7, 0.74, 0.34, 0.8], c.darkened(0.2))
+			pen.poly([0.44, 0.3, 0.84, 0.4, 0.74, 0.48, 0.42, 0.4], c.lightened(0.25))
+			pen.shine(0.5, 0.42, 0.04)
+		"cloth":
+			pen.poly([0.16, 0.3, 0.84, 0.26, 0.8, 0.74, 0.2, 0.78], c)
+			pen.line([0.22, 0.44, 0.78, 0.4], c.darkened(0.35), 0.03)
+			pen.line([0.22, 0.6, 0.78, 0.56], c.darkened(0.35), 0.03)
+		"crystal":
+			_jewel(pen, c)
 		_:
 			_plate(pen, c, "diamond")
 

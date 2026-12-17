@@ -1106,7 +1106,14 @@ is refused.
   (`StyleDef.is_weapon`). Values come from `tools/crafting/material_parts.py`
   (category templates x 1 + 0.1 per tier, extra main line at Epic+,
   elemental resist lines); see `documents/reports/Material_Part_Rules.md`.
-  Crafted weapons take their dominant damage type's range.
+  **Monster loot** (`systems/loot/MonsterLoot.gd`): faction junk stacked as
+  `loot_<id>#<tier>` (Materials tab), dropped by `Enemy._maybe_drop_monster_loot`
+  (`LOOT_DROP_CHANCE`, bosses `LOOT_BOSS_COUNT`), tier centred on Area Level
+  (`LOOT_TIER_PER_LEVEL`). Sells to the Gear Shop by the stack
+  (`LOOT_TIER_SELL_MULT`; `VendorScreen._sell_stack`) or breaks down whole at
+  the Salvage Station (`LOOT_SALVAGE_CHANCE`, worse than gear); yields pick a
+  material of the category at the loot's tier. `CAPTURE_LOOT=1` with the
+  salvage station or shop capture. Crafted weapons take their dominant damage type's range.
   `ProcessingRecipes` (Smelter, Tannery, Refinery + Rime Tar Condenser),
   `Salvage` (per-unit returns, capped). `GameState.crafting`
   (`CraftingProgress`: known styles, expertise XP, upgrades, nonce) saves

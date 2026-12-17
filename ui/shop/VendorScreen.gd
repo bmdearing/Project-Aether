@@ -146,8 +146,7 @@ func buy(entry: SlotInventory.Entry) -> bool:
 func sell(entry: SlotInventory.Entry) -> bool:
 	var content = entry.content
 	if entry.is_currency():
-		_set_hint("The vendor doesn't buy currency")
-		return false
+		return _sell_stack(entry)
 	var price := price_to_sell(content)
 	if price <= 0:
 		_set_hint("Favored - unmark it to sell" if content is Item and content.mark == Item.Mark.FAVORED else "The vendor won't buy that")
@@ -158,6 +157,18 @@ func sell(entry: SlotInventory.Entry) -> bool:
 	if stock.add(content) == 0:
 		_buyback[content] = price
 	_set_hint("Sold for %s" % Coin.format(price))
+	_after_trade()
+	return true
+
+## A stack the vendor buys (monster loot) sells whole.
+func _sell_stack(entry: SlotInventory.Entry) -> bool:
+	var price := price_to_sell(entry.content) * entry.count
+	if price <= 0:
+		_set_hint("The vendor doesn't buy currency")
+		return false
+	GameState.inventory.remove(entry)
+	GameState.coin += price
+	_set_hint("Sold %d for %s" % [entry.count, Coin.format(price)])
 	_after_trade()
 	return true
 

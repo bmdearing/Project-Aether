@@ -1400,6 +1400,7 @@ func _maybe_drop_loot() -> void:
 	_maybe_drop_aether()
 	_maybe_drop_trophy()
 	var mods := Loot.multipliers(rarity_component)
+	_maybe_drop_monster_loot(mods["rarity"])
 	var dust := Constants.roll_dust_count(mods["rarity"] * _reward_mult("currency"))
 	if dust > 0:
 		_spawn_currency_pickup(&"dust_of_dreams", dust)
@@ -1508,6 +1509,14 @@ func _spawn_pickup(item: Item) -> void:
 	get_parent().add_child(pickup)
 	pickup.global_position = _drop_position()
 	EventBus.loot_dropped.emit(item, global_position)
+
+## Monster loot (MonsterLoot): faction junk to sell or salvage.
+func _maybe_drop_monster_loot(rarity_mult: float) -> void:
+	var count := Constants.LOOT_BOSS_COUNT if rank == Constants.EnemyRank.BOSS else (1 if randf() < Constants.LOOT_DROP_CHANCE * _reward_mult("currency") else 0)
+	for i in count:
+		var key := MonsterLoot.roll_for(definition, drop_area_level(), rarity_mult)
+		if key != &"":
+			_spawn_currency_pickup(key)
 
 ## Trophies (overhaul Phase C): one of this enemy's Trophy types, graded by level.
 func _maybe_drop_trophy() -> void:

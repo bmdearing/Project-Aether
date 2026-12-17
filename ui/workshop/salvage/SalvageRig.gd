@@ -4,8 +4,9 @@ class_name SalvageRig
 ## beside a grinding wheel. Breaking it down runs the wheel up, throws
 ## sparks, and splits the piece in two as it falls apart.
 
-## The piece in the vice (kept after it's broken, for the animation).
-var item: Item
+## The piece in the vice (kept after it's broken, for the animation): an
+## Item, or a monster loot stack key.
+var item
 ## The rarity colour of the piece, for its glow.
 var item_color := Color.WHITE
 
