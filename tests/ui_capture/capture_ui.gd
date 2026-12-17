@@ -69,6 +69,17 @@ func _run() -> void:
 						child.modulate.a = 0.0
 					elif (child as StationBackdrop)._painted:
 						((child as StationBackdrop)._painted.material as ShaderMaterial).set_shader_parameter("opacity", 1.0)
+			# CAPTURE_STRIKE=1 at the Tannery tans a batch and shoots mid-scrape.
+			if OS.get_environment("CAPTURE_STRIKE") != "" and screen.tannery_view:
+				await get_tree().create_timer(0.6).timeout
+				screen.tannery_view.recipe = &"fine_leather"
+				screen.tannery_view._set_batch(10)
+				screen.tannery_view.tan_hides()
+				await get_tree().create_timer(0.55).timeout
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(out)
+				get_tree().quit()
+				return
 			await get_tree().create_timer(1.5).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(out)

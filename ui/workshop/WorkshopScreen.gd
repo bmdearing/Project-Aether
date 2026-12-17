@@ -234,7 +234,17 @@ func _list(d: Dictionary) -> String:
 
 ## ---- Processing -----------------------------------------------------------
 
+## The Tannery has its own screen; the other processing stations use the list.
+var tannery_view: TanneryView
+
 func _build_process() -> void:
+	if station == &"tannery":
+		tannery_view = TanneryView.new(station)
+		tannery_view.status.connect(func(text: String) -> void:
+			_status.text = text
+			_refresh_header())
+		_body.add_child(tannery_view)
+		return
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL

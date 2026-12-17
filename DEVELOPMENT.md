@@ -1120,7 +1120,14 @@ is refused.
   crosses the shed, or warp threads snap on failure). Words: Drafts / On the
   loom / Off the loom / Chance to snag. `CAPTURE_STRIKE=1` with
   `capture_ui workshop [loom]` shoots it mid-strike; add `CAPTURE_FAIL=1`
-  for the failure look.
+  for the failure look. The Tannery (`ui/workshop/tannery/`, a processing
+  station, so `TanneryView` is built by `WorkshopScreen._build_process`)
+  has leather-tag recipes, a hide laced into a stretching frame
+  (`TanneryRack`), input and output tags (`TannerySlot`), a batch picker
+  (-, +, 10, Max) with Tanner expertise, and Tan: a fleshing blade scrapes
+  the raw hide into the output leather's colour, shedding salt, and the
+  yield rises off it. `CAPTURE_STRIKE=1` with `capture_ui station tannery`
+  tans 10 Fine Leather and shoots mid-scrape.
   **Station backdrops** (`StationBackdrop`, code-painted placeholders until
   generated art): a tinted glow, a faint silhouette of the station's
   equipment and drifting motes behind each station screen; `capture_ui
