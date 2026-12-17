@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"bone"])
 display_name = "Unchartered Enforcer"
 faction = "unchartered"
 lore_description = "A heavyset debt collector who kept working after the charters stopped paying."

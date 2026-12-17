@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"bone"])
 display_name = "Synod Vindicator"
 faction = "synod"
 lore_description = "A Synod field agent who recovers Aether-touched relics and anyone who has seen them."

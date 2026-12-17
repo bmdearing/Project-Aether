@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"ichor", &"claws", &"bone"])
 display_name = "Hollowed Crypt Fiend"
 faction = "hollowed"
 lore_description = "A burrowing thing the Hollowing reached before it reached the surface. Spits barbed bone from a distance."

@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"horn", &"ichor", &"scales"])
 display_name = "Legion Infernal"
 faction = "karvis_legion"
 lore_description = "A burning stone the Karvis Legion drops on a place it wants emptied. It keeps walking after it lands."

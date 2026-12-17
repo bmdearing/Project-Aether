@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"core", &"brain"])
 display_name = "Lord of the Elements"
 faction = "refined_aetherial"
 lore_description = "A Refined Aetherial. Its body holds the light of stars it has already consumed."

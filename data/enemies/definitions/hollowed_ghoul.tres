@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"bone", &"teeth", &"claws"])
 display_name = "Hollowed Ghoul"
 faction = "hollowed"
 lore_description = "A Hollowed corpse that kept its hunger and lost everything else. Runs on all fours and never tires."

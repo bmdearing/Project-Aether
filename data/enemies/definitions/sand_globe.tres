@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"core"])
 display_name = "Sand Globe"
 faction = "refined_aetherial"
 lore_description = "Sand that remembers being a storm."

@@ -1,0 +1,108 @@
+extends RefCounted
+class_name MaterialCatalog
+## Every MaterialDef by id, and the stack keys materials are stored under.
+## A plain material stacks by its id. A Trophy's key also carries its grade
+## (CraftedRarity index) and source enemy: "teeth#3@orc_grunt", so only
+## matching Trophies stack.
+
+const DIR := "res://data/materials/%s.tres"
+const IDS: Array[StringName] = [
+	&"soranite", &"iron", &"copper", &"tin", &"silver", &"mithril", &"pharamsite", &"titanium", &"palladium", &"starlite",
+	&"abyssium", &"steel", &"bronze", &"adamantium", &"darksteel", &"sulfur", &"salt", &"orichalcum", &"coal", &"coal_coke",
+	&"crude_oil", &"refined_naphtha", &"fluxed_coal", &"rime_tar", &"alabaster", &"limestone", &"marble", &"granite", &"ruby", &"sapphire",
+	&"emerald", &"jasper", &"diamond", &"tourmaline", &"onyx", &"opal", &"iolite", &"topaz", &"moss_agate", &"amphyere",
+	&"godseye", &"zircon", &"bloodstone", &"bloody_heart", &"kilaxes", &"dewbloom", &"bitter_lovage", &"arcane_sage", &"sour_grass", &"cucorel",
+	&"thornsorrel", &"muddy_rue", &"baveolote", &"flax", &"cotton", &"corn", &"spelt_wheat", &"oranges", &"lemons", &"entwood",
+	&"oak", &"mahogany", &"ebony", &"aspen", &"rosewood", &"ivorywood", &"snakewood", &"birch", &"acacia", &"rugged_leather",
+	&"fine_leather", &"pristine_leather", &"hardy_leather", &"nubuck_leather", &"hardened_leather", &"soft_leather", &"drakeshide", &"farradine", &"red_dragonhide", &"gold_dragonhide",
+	&"black_dragonhide", &"blue_dragonhide", &"green_dragonhide", &"orange_dragonhide", &"purple_dragonhide", &"salamander_skin", &"frostmaw_hide", &"stormhide", &"basilisk_leather", &"manticore_hide",
+	&"wraithskin", &"krakenskin", &"linen", &"silk", &"aetherweave", &"demonhair", &"pale_cloth", &"wool", &"fyrweave", &"temporal_silk",
+	&"glaciersilk", &"canvas", &"hemp", &"jute", &"burlap", &"velvet", &"brocade", &"muslin", &"firecloth", &"voided_silk",
+	&"stormlinen", &"spidersilk", &"blood", &"hair", &"bone", &"wingspan", &"organ", &"teeth", &"claws", &"brain",
+	&"core", &"ichor", &"scales", &"horn", &"hide",
+]
+
+static var _defs: Dictionary = {}
+
+static func get_def(id: StringName) -> MaterialDef:
+	if not _defs.has(id):
+		_defs[id] = load(DIR % id) as MaterialDef if IDS.has(id) else null
+	return _defs[id]
+
+static func all() -> Array[MaterialDef]:
+	var result: Array[MaterialDef] = []
+	for id in IDS:
+		var def := get_def(id)
+		if def:
+			result.append(def)
+	return result
+
+static func of_category(category: MaterialDef.Category) -> Array[MaterialDef]:
+	return all().filter(func(d: MaterialDef) -> bool: return d.category == category)
+
+## ---- Stack keys ------------------------------------------------------------
+
+static func stack_key(id: StringName, grade: int = -1, source: StringName = &"") -> StringName:
+	if grade < 0:
+		return id
+	return StringName("%s#%d@%s" % [id, grade, source])
+
+static func id_of(key) -> StringName:
+	var s := String(key)
+	var cut := s.find("#")
+	return StringName(s if cut < 0 else s.substr(0, cut))
+
+static func grade_of(key) -> int:
+	var s := String(key)
+	var cut := s.find("#")
+	if cut < 0:
+		return -1
+	var at := s.find("@", cut)
+	return int(s.substr(cut + 1, (at - cut - 1) if at >= 0 else -1))
+
+static func source_of(key) -> StringName:
+	var s := String(key)
+	var at := s.find("@")
+	return StringName(s.substr(at + 1)) if at >= 0 else &""
+
+static func is_material(content) -> bool:
+	return content is StringName and IDS.has(id_of(content))
+
+static func def_of(key) -> MaterialDef:
+	return get_def(id_of(key))
+
+## Rarity value of one unit: a Trophy's comes from its grade.
+static func value_of(key) -> float:
+	var def := def_of(key)
+	if def == null:
+		return 0.0
+	var grade := grade_of(key)
+	if def.is_trophy() and grade >= 0:
+		return Constants.TROPHY_GRADE_VALUE[clampi(grade, 0, Constants.TROPHY_GRADE_VALUE.size() - 1)]
+	return def.rarity_value
+
+static func name_of(key) -> String:
+	var name := MaterialText.name_of(id_of(key))
+	var grade := grade_of(key)
+	return name if grade < 0 else "%s %s" % [RarityText.crafted_name(grade), name]
+
+## Category, affinity and (Trophies) source, one per line.
+static func description_of(key) -> String:
+	var def := def_of(key)
+	if def == null:
+		return ""
+	var text := MaterialText.get_instance()
+	var lines: Array[String] = [MaterialText.category_name(def.category_key())]
+	if def.affinity != &"":
+		lines.append(text.steers % MaterialText.family_name(def.affinity))
+	var source := source_of(key)
+	if source != &"":
+		lines.append(text.trophy_source % Trophies.source_name(source))
+	return "\n".join(lines)
+
+static func color_of(key) -> Color:
+	var grade := grade_of(key)
+	if grade >= 0:
+		return Constants.CRAFTED_RARITY_COLOR.get(grade, Color.WHITE)
+	var def := def_of(key)
+	return def.icon_color if def else Color.WHITE

@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"hide", &"teeth", &"claws", &"blood"])
 display_name = "Dire Wolf"
 faction = "beasts"
 lore_description = "A grey wolf the size of a pony. They hunt in packs and circle before they close."

@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"hide", &"teeth", &"horn", &"blood"])
 display_name = "Bristleback Boar"
 faction = "beasts"
 lore_description = "A heavy-shouldered boar with tusks like hooks and a ridge of black bristles."

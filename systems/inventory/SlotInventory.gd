@@ -5,7 +5,7 @@ class_name SlotInventory
 ## Constants.MAX_STACK per slot. An unlimited inventory (the Hub stash tabs)
 ## adds rows whenever it runs out of room.
 
-enum Accepts { ANY, CURRENCY, SLATE, FIGMENT }
+enum Accepts { ANY, CURRENCY, SLATE, FIGMENT, MATERIAL }
 
 class Entry:
 	## Item, Slate, or StringName for a stack.
@@ -42,7 +42,9 @@ static func as_currency_if_consumable(content):
 func accepts_content(content) -> bool:
 	match accepts:
 		Accepts.CURRENCY:
-			return content is StringName
+			return content is StringName and not MaterialCatalog.is_material(content)
+		Accepts.MATERIAL:
+			return MaterialCatalog.is_material(content)
 		Accepts.SLATE:
 			return content is Slate
 		Accepts.FIGMENT:

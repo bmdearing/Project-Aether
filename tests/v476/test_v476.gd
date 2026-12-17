@@ -84,7 +84,7 @@ func _test_old_saves() -> void:
 	_check(SaveManager.has_outdated_saves() and SaveManager.stash_is_outdated(), "old saves and the old stash are found")
 	SaveManager.select_slot(4)
 	_check(GameState.player_name == "" and GameState.player_level == 1 and not GameState.game_started, "selecting it loads nothing from it")
-	_check(GameState.stash.tabs.size() == Constants.STASH_TAB_COUNT + 3 and GameState.stash.tabs.all(func(t: SlotInventory): return t.get_entries().is_empty()), "an old stash loads as a fresh one")
+	_check(GameState.stash.tabs.size() == Constants.STASH_TAB_COUNT + 4 and GameState.stash.tabs.all(func(t: SlotInventory): return t.get_entries().is_empty()), "an old stash loads as a fresh one")
 	SaveManager.delete_outdated_saves()
 	_check(not SaveManager.has_outdated_saves() and not FileAccess.file_exists(SaveManager.slot_path(4)), "start fresh deletes the old save and stash")
 	_check(SaveManager.slot_has_save(2), "and leaves current saves alone")

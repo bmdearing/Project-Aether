@@ -137,6 +137,9 @@ func display_currency(id: StringName, count: int, hint: String = "") -> void:
 	_clear()
 	var kind := "BRAND" if String(id).begins_with("brand_") else ("EDICT" if String(id).begins_with("edict_") else "CURRENCY")
 	var color := BRAND_COLOR if kind == "BRAND" else CURRENCY_COLOR
+	if MaterialCatalog.is_material(id):
+		kind = "TROPHY" if MaterialCatalog.def_of(id).is_trophy() else "MATERIAL"
+		color = MaterialCatalog.color_of(id) if MaterialCatalog.grade_of(id) >= 0 else CURRENCY_COLOR
 	_set_card_style(color, ITEM_BG, ITEM_CORNER_RADIUS, ITEM_BORDER_WIDTH, AetherStyle.GOLD)
 	_add_type_badge(kind, color)
 	_add_title(CurrencyText.name_of(id), color)

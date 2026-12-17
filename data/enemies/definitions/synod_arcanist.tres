@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"brain"])
 display_name = "Synod Arcanist"
 faction = "synod"
 lore_description = "A Synod field caster who draws Aether straight through the body. The glow under the skin never quite fades."

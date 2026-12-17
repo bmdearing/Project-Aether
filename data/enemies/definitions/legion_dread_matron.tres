@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"horn", &"blood", &"brain"])
 display_name = "Dread Matron"
 faction = "karvis_legion"
 lore_description = "A Nathrezim matriarch who wears a stolen face. She bargains first and casts second, but never for long."

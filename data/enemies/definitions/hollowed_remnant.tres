@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"bone", &"ichor", &"organ"])
 faction = "hollowed"
 model_scene = ExtResource("2")
 animation_set = ExtResource("3")

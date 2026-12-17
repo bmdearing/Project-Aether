@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"bone"])
 display_name = "Directorate Duelist"
 faction = "directorate"
 lore_description = "Light skirmisher with a blade in each hand, sent ahead of the line to break up whatever stands in front of it."

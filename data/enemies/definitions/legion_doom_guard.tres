@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"horn", &"blood", &"bone"])
 display_name = "Legion Doom Guard"
 faction = "karvis_legion"
 lore_description = "A Karvis Legion warlord's guard, bound to a blade of fire. Slow to start, very hard to stop."

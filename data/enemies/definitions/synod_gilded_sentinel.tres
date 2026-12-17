@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"core"])
 display_name = "Gilded Sentinel"
 faction = "synod"
 lore_description = "An old vault guardian the Synod dug up rather than built. Still keeps the watch it was given, and treats the Synod as trespassers too. Its gilded front turns most blows aside; it is slow to turn, so strike it from behind."

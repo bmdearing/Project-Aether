@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"bone"])
 display_name = "Unchartered Cutthroat"
 faction = "unchartered"
 lore_description = "A Freeholds exile who fights with a hand axe in each fist. Carries a shield slung across the back and never uses it."

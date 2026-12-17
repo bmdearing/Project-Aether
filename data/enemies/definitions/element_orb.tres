@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"core"])
 display_name = "Elemental Orb"
 faction = "refined_aetherial"
 lore_description = "One of the Lord's captured planets, burning with a single element."

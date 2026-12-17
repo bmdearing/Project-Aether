@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"core"])
 display_name = "Synod Warden Golem"
 faction = "synod"
 creature_type = "aetherial"

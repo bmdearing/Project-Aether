@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"bone"])
 display_name = "Unchartered Bandit"
 faction = "unchartered"
 lore_description = "A hooded road raider with a hand axe and whatever armour the last caravan was carrying."

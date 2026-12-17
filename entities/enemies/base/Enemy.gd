@@ -1392,6 +1392,7 @@ func _maybe_drop_loot() -> void:
 			return
 
 	_maybe_drop_aether()
+	_maybe_drop_trophy()
 	var mods := Loot.multipliers(rarity_component)
 	for i in Loot.roll_count(Loot.base_drop_rolls(rank, rarity_component) + extra_drop_rolls()):
 		_roll_drop(mods["rarity"])
@@ -1472,6 +1473,16 @@ func _spawn_pickup(item: Item) -> void:
 	get_parent().add_child(pickup)
 	pickup.global_position = _drop_position()
 	EventBus.loot_dropped.emit(item, global_position)
+
+## Trophies (overhaul Phase C): one of this enemy's Trophy types, graded by level.
+func _maybe_drop_trophy() -> void:
+	if definition == null or definition.trophies.is_empty():
+		return
+	if rank != Constants.EnemyRank.BOSS and randf() > Constants.TROPHY_DROP_CHANCE:
+		return
+	var key := Trophies.roll_for(definition, level)
+	if key != &"":
+		_spawn_currency_pickup(key)
 
 func _maybe_drop_aether() -> void:
 	var rank_bonus: int = 5 if rank == Constants.EnemyRank.BOSS else item_level_offset()

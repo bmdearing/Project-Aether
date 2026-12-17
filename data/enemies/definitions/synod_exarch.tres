@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"brain"])
 display_name = "Synod Exarch"
 faction = "synod"
 lore_description = "A senior Synod researcher who studies cold as a stabilizing condition on Aether."

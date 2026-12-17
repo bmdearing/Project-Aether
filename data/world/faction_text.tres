@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FactionText" format=3]
+
+[ext_resource type="Script" path="res://data/world/faction_text.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+names = {
+"sovereign_directorate": "The Sovereign Directorate",
+"pale_caravanserai": "Pale Caravanserai",
+"aetheric_synod": "The Aetheric Synod",
+"karvis_legion": "Karvis Legion",
+"freeholds": "The Freeholds",
+"new_dawn": "The New Dawn"
+}

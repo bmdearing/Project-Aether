@@ -231,6 +231,9 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 	if k.begins_with("edict_"):
 		_edict(pen, k.trim_prefix("edict_"))
 		return
+	if MaterialCatalog.is_material(key):
+		_material(pen, MaterialCatalog.def_of(key))
+		return
 	if k.begins_with("vestige"):
 		_plate(pen, Color(0.7, 0.2, 0.25), "skull")
 		return
@@ -298,6 +301,35 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 		"fetish": _fetish(pen, accent)
 		_:
 			_orb(pen, GOLD, "?" + k.substr(0, 1).to_upper())
+
+# --- materials ----------------------------------------------------------------
+
+## Placeholder material art: one shape per category in the material's tint.
+static func _material(pen: Pen, def: MaterialDef) -> void:
+	var c := def.icon_color
+	match def.category:
+		MaterialDef.Category.METAL, MaterialDef.Category.ALLOY:
+			pen.poly([0.14, 0.7, 0.86, 0.7, 0.74, 0.38, 0.26, 0.38], c.darkened(0.25))
+			pen.poly([0.26, 0.38, 0.74, 0.38, 0.66, 0.3, 0.34, 0.3], c.lightened(0.25))
+			pen.shine(0.36, 0.5, 0.04)
+		MaterialDef.Category.GEM:
+			_jewel(pen, c)
+		MaterialDef.Category.FUEL:
+			_stone(pen, c, Color(1.0, 0.6, 0.25), "flame")
+		MaterialDef.Category.MINERAL, MaterialDef.Category.STONE:
+			_stone(pen, c, c.lightened(0.4), "diamond")
+		MaterialDef.Category.HERB, MaterialDef.Category.CROP:
+			pen.poly([0.5, 0.14, 0.78, 0.42, 0.62, 0.8, 0.5, 0.86, 0.38, 0.8, 0.22, 0.42], c)
+			pen.line([0.5, 0.2, 0.5, 0.88], c.darkened(0.45), 0.04)
+		MaterialDef.Category.WOOD:
+			pen.rect(0.18, 0.34, 0.82, 0.66, c.darkened(0.2))
+			pen.circle(0.18, 0.5, 0.16, c.lightened(0.2))
+			pen.circle(0.18, 0.5, 0.08, c.darkened(0.3))
+		MaterialDef.Category.LEATHER, MaterialDef.Category.FABRIC:
+			pen.poly([0.18, 0.22, 0.82, 0.2, 0.86, 0.78, 0.5, 0.84, 0.14, 0.76], c)
+			pen.poly([0.18, 0.22, 0.82, 0.2, 0.78, 0.34, 0.22, 0.36], c.lightened(0.2))
+		_:
+			_plate(pen, c, "diamond")
 
 # --- currency -----------------------------------------------------------------
 

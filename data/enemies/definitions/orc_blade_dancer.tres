@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"teeth"])
 display_name = "Orc Blade Dancer"
 faction = "orcs"
 lore_description = "A lean orc with a curved blade in each hand. Closes fast and cuts twice."

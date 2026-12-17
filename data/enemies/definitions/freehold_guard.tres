@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"bone"])
 display_name = "Freehold Watchman"
 faction = "freeholds"
 lore_description = "A city watchman of the Freeholds: gambeson, mail coif, kettle hat and a halberd. Each city dresses its watch in its own colours."

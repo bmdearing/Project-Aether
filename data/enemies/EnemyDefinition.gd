@@ -63,6 +63,8 @@ class_name EnemyDefinition
 @export var xp_reward: float = 10.0
 @export var gold_reward_min: int = 3
 @export var gold_reward_max: int = 8
+## Trophy types (MaterialCatalog ids) this enemy can drop.
+@export var trophies: Array[StringName] = []
 
 # Spawning
 @export var valid_tilesets: Array[String] = []

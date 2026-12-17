@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"core", &"brain", &"ichor"])
 display_name = "Xalatath, the Void Herald"
 faction = "refined_aetherial"
 lore_description = "A blade that learned to speak, and then to want. It cuts at range as easily as up close."

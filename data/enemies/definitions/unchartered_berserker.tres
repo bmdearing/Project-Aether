@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"bone"])
 display_name = "Unchartered Berserker"
 faction = "unchartered"
 lore_description = "A troll axe-thrower riding with the raiders. Throws from range and closes in when cornered."

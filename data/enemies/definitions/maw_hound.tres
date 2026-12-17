@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"hide", &"teeth", &"organ"])
 display_name = "Maw Hound"
 faction = "maw"
 lore_description = "The Maw fed on this hound and left a mouth: its back is split into a toothed void, and stones drift over the wound."

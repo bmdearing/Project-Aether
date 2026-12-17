@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"bone"])
 display_name = "Unchartered Sea Dog"
 faction = "unchartered"
 lore_description = "A deserter from the coastal charters who kept the coat and the sword. Fights like the deck is still moving."

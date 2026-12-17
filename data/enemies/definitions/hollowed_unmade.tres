@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"bone", &"ichor", &"organ"])
 display_name = "Hollowed Unmade"
 faction = "hollowed"
 lore_description = "Half unmade: pieces of it are simply gone, filled with the white static of the Mantle. It still walks."

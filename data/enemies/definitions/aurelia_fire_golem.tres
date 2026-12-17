@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"core"])
 display_name = "Fire Golem"
 faction = "refined_aetherial"
 lore_description = "Stone Aurelia lit from within and told to follow. It does not stop following."

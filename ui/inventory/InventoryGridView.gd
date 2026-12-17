@@ -119,7 +119,7 @@ static func describe(entry: SlotInventory.Entry, show_count: bool = true) -> Str
 
 func _color_for(entry: SlotInventory.Entry) -> Color:
 	if entry.is_currency():
-		return CURRENCY_COLOR
+		return MaterialCatalog.color_of(entry.content) if MaterialCatalog.is_material(entry.content) else CURRENCY_COLOR
 	if entry.content is Slate:
 		return Constants.SLATE_RARITY_COLOR.get(entry.content.rarity, Color.GRAY)
 	return (entry.content as Item).display_color() if entry.content is Item else Constants.ITEM_RARITY_COLOR.get(entry.content.rarity, Color.GRAY)

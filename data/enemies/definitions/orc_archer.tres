@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"teeth"])
 display_name = "Orc Archer"
 faction = "orcs"
 lore_description = "A hooded orc with a recurve bow. Keeps its distance and backs off when rushed."

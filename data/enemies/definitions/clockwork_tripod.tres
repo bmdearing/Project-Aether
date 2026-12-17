@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"core"])
 display_name = "Clockwork Tripod"
 faction = "directorate"
 creature_type = "aetherial"

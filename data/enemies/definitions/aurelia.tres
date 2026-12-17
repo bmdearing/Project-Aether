@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"wingspan", &"core", &"brain"])
 display_name = "Aurelia"
 faction = "refined_aetherial"
 lore_description = "She wore a crown of frost, a mantle of fire and a voice of storms, and found all three too small. The ground itself turns to her bidding now."

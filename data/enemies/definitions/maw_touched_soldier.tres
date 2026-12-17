@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"organ", &"teeth"])
 display_name = "Maw-Fed Soldier"
 faction = "maw"
 lore_description = "A Directorate soldier the Maw fed on. Its chest has opened into a mouth; it still keeps formation."

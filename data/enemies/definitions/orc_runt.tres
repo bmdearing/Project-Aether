@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"teeth"])
 display_name = "Orc Runt"
 faction = "orcs"
 lore_description = "The smallest of an orc warband: wiry, stooped and quick to run in with a crude cleaver."

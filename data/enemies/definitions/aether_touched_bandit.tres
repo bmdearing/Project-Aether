@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"bone"])
 display_name = "Aether-Taken Raider"
 faction = "aether_touched"
 lore_description = "A raider who stole the wrong crystal. It is growing out of him now, and he no longer seems to mind."

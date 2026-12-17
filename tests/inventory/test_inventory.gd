@@ -88,7 +88,7 @@ func _test_stacks() -> void:
 
 func _test_special_tabs() -> void:
 	var stash := Stash.create_default()
-	_check(stash.tabs.size() == Constants.STASH_TAB_COUNT + 3, "stash has general + 3 special tabs")
+	_check(stash.tabs.size() == Constants.STASH_TAB_COUNT + 4, "stash has general + 4 special tabs")
 	_check(stash.tabs.all(func(t: SlotInventory): return t.unlimited), "every stash tab is unlimited")
 	var currency := stash.get_tab(SlotInventory.Accepts.CURRENCY)
 	var slates := stash.get_tab(SlotInventory.Accepts.SLATE)

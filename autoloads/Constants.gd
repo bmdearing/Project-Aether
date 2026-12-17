@@ -267,6 +267,33 @@ const RARITY_MULT_CURVE := {"min": 1.0, "max": 3.0, "exponent": 1.6}
 ## Material categories left out of the rarity score.
 const RARITY_EXCLUDED_CATEGORIES: Array[StringName] = [&"gem", &"fuel"]
 
+## ---- Materials (overhaul Phase C) -------------------------------------------
+## Affinity weight a material's own family gets, and what its broad lean adds
+## to the lean's family group (MaterialAffinity.blend).
+const AFFINITY_STRONG := 1.0
+const AFFINITY_BROAD := 0.35
+## Chance an enemy with Trophies drops one; Bosses always drop one.
+const TROPHY_DROP_CHANCE := 0.08
+## Trophy grade (CraftedRarity index) weights at monster level 0.
+const TROPHY_GRADE_WEIGHTS: Array[float] = [500.0, 250.0, 120.0, 60.0, 30.0, 12.0, 5.0, 1.0]
+## Each grade's weight is scaled by (1 + bias * level) ^ grade.
+const TROPHY_LEVEL_BIAS := 0.004
+## A Trophy's rarity value by grade: the middle of each rarity band.
+const TROPHY_GRADE_VALUE: Array[float] = [6.0, 18.5, 31.5, 44.0, 56.0, 68.0, 80.5, 93.5]
+## Damage range per DamageType (a wider spread has a lower average): average = avg_mult * (1 + spread * floor_bias);
+## min = avg_mult * (1 - spread * (1 - floor_bias)), max = avg_mult * (1 + spread * (1 + floor_bias)).
+const DAMAGE_RANGE_PROFILES := {
+	DamageType.KINETIC: {"avg_mult": 1.0, "spread": 0.1, "floor_bias": 0.0},
+	DamageType.PIERCING: {"avg_mult": 0.96, "spread": 0.3, "floor_bias": -0.2},
+	DamageType.EXPLOSIVE: {"avg_mult": 0.73, "spread": 0.45, "floor_bias": 0.3},
+	DamageType.FIRE: {"avg_mult": 0.95, "spread": 0.25, "floor_bias": 0.0},
+	DamageType.COLD: {"avg_mult": 0.97, "spread": 0.12, "floor_bias": 0.0},
+	DamageType.LIGHTNING: {"avg_mult": 0.8, "spread": 0.7, "floor_bias": 0.0},
+	DamageType.AETHERIC: {"avg_mult": 0.89, "spread": 0.35, "floor_bias": 0.0},
+	DamageType.ENTROPIC: {"avg_mult": 1.05, "spread": 0.4, "floor_bias": -0.5},
+	DamageType.PALE: {"avg_mult": 1.02, "spread": 0.05, "floor_bias": 0.0},
+}
+
 # Base crit chance keyed by Weapon.weapon_type; unlisted types (e.g. Bow)
 # use DEFAULT_BASE_CRIT_CHANCE.
 const WEAPON_BASE_CRIT_CHANCE := {

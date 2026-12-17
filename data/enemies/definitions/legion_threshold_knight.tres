@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"horn", &"blood", &"bone"])
 display_name = "Legion Threshold Knight"
 faction = "karvis_legion"
 lore_description = "A Karvis Legion officer stabilized at the threshold between life and death. Commands Hollowed and has not stopped marching."

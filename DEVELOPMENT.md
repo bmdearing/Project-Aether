@@ -1042,7 +1042,23 @@ is refused.
   Colour, beam (`CRAFTED_RARITY_BEAM`) and card frame lines
   (`CRAFTED_RARITY_FRAME`) per tier; `Item.uses_crafted_rarity()` picks it.
   Uniques/Mythics, Lenses and Monster Infrequent green are unchanged.
-  Nothing sets a tier yet (materials come in Phase C), so drops are Basic.
+  Nothing sets a tier yet (styles/crafting come in Phase D), so drops are Basic.
+- **Materials** (Phase C): 125 `MaterialDef`s in `data/materials/<id>.tres`
+  (generated; ids listed in `MaterialCatalog.IDS`, names in
+  `material_text.tres`). Group, line, rarity value (flat 6.0) and
+  `role_benefits` are placeholders. Materials are inventory stacks keyed by
+  id; a Trophy's key also holds its grade and source enemy
+  (`teeth#3@orc_grunt`), so only matching Trophies stack, and its rarity value
+  comes from the grade (`TROPHY_GRADE_VALUE`). `CurrencyText` names/describes
+  material keys through `MaterialCatalog`. The stash has a Materials tab
+  (`SlotInventory.Accepts.MATERIAL`, "materials" affinity).
+  `MaterialAffinity.blend` mixes affinities (strong family + weaker broad
+  lean) by slot share. `DamageRangeProfile` + `DAMAGE_RANGE_PROFILES` give
+  each damage type's min/max shape (not wired into combat yet).
+  `EnemyDefinition.trophies` lists each enemy's Trophy types; `Enemy` drops
+  one at `TROPHY_DROP_CHANCE` (Bosses always), grade rolled by
+  `Trophies.roll_grade` with `TROPHY_LEVEL_BIAS`. New faction names are in
+  `data/world/faction_text.tres`; enemies keep their old faction ids.
 - **Gear drops are bare bases** (`ItemRoller.roll`: rarity rolls, no explicit
   modifiers) until materials and styles land in Phases C-D. Uniques,
   Mythics and Monster Infrequents (perks) are unchanged. Stat keys combat

@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"core", &"brain", &"ichor"])
 display_name = "Ataras"
 faction = "refined_aetherial"
 lore_description = "A jackal-headed lord of the sands who keeps the hours of the dying. Every step taken before him is counted, and every count is a grave."

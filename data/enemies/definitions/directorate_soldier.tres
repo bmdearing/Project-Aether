@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"bone"])
 display_name = "Directorate Soldier"
 faction = "directorate"
 lore_description = "A line soldier of the Directorate: sallet, bevor, breastplate and an arming sword, drilled to hold formation."

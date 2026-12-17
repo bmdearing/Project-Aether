@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MaterialDef" format=3]
+
+[ext_resource type="Script" path="res://data/materials/material_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ebony"
+category = 8
+group = 3
+line = 4
+rarity_value = 6.0
+broad_lean = 5
+affinity = &""
+icon_color = Color(0.165, 0.141, 0.125, 1)

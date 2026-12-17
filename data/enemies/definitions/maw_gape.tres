@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"teeth", &"organ", &"ichor"])
 display_name = "Gape"
 faction = "maw"
 lore_description = "A pure form of the Maw: a mouth with no face, ringed in teeth around a void that drinks the light."

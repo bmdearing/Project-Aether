@@ -1,12 +1,12 @@
 extends Resource
 class_name Stash
-## Hub stash: general tabs plus currency-only, Slate-only and Figment-only
+## Hub stash: general tabs plus currency-only, material-only, Slate-only and Figment-only
 ## tabs, and the Unique tab: one slot per UniqueCatalog entry, holding one
 ## copy each. Every tab is unlimited: it adds rows as it fills.
 ##
 ## Affinities: each item category can point at one tab. Anything sent to
 ## the stash goes to its category's tab first (StashScreen). Currency,
-## Slates, Uniques and Figments start pointed at their own tabs.
+## materials, Slates, Uniques and Figments start pointed at their own tabs.
 
 var tabs: Array[SlotInventory] = []
 ## UniqueCatalog id -> the Item in that slot.
@@ -15,9 +15,9 @@ var uniques: Dictionary = {}
 var affinities: Dictionary = {}
 
 const UNIQUE_TAB := -1
-const CATEGORIES: Array[String] = ["currency", "slates", "uniques", "figments", "weapons", "armour", "accessories", "lenses"]
+const CATEGORIES: Array[String] = ["currency", "materials", "slates", "uniques", "figments", "weapons", "armour", "accessories", "lenses"]
 const CATEGORY_NAMES := {
-	"currency": "Currency", "slates": "Slates", "uniques": "Uniques", "figments": "Figments",
+	"currency": "Currency", "materials": "Materials", "slates": "Slates", "uniques": "Uniques", "figments": "Figments",
 	"weapons": "Weapons", "armour": "Armour & Shields", "accessories": "Rings, Amulets & Belts", "lenses": "Lenses",
 }
 
@@ -25,7 +25,7 @@ static func create_default() -> Stash:
 	var stash := Stash.new()
 	for i in Constants.STASH_TAB_COUNT:
 		stash.tabs.append(new_tab())
-	for accepts in [SlotInventory.Accepts.CURRENCY, SlotInventory.Accepts.SLATE, SlotInventory.Accepts.FIGMENT]:
+	for accepts in [SlotInventory.Accepts.CURRENCY, SlotInventory.Accepts.MATERIAL, SlotInventory.Accepts.SLATE, SlotInventory.Accepts.FIGMENT]:
 		stash.tabs.append(new_tab(accepts))
 	stash.reset_affinities()
 	return stash
@@ -43,7 +43,7 @@ func get_tab(accepts: SlotInventory.Accepts) -> SlotInventory:
 
 func reset_affinities() -> void:
 	affinities = {"uniques": UNIQUE_TAB}
-	for pair in [["currency", SlotInventory.Accepts.CURRENCY], ["slates", SlotInventory.Accepts.SLATE], ["figments", SlotInventory.Accepts.FIGMENT]]:
+	for pair in [["currency", SlotInventory.Accepts.CURRENCY], ["materials", SlotInventory.Accepts.MATERIAL], ["slates", SlotInventory.Accepts.SLATE], ["figments", SlotInventory.Accepts.FIGMENT]]:
 		var tab := get_tab(pair[1])
 		if tab:
 			affinities[pair[0]] = tabs.find(tab)
@@ -53,7 +53,7 @@ func reset_affinities() -> void:
 static func categories_of(content) -> Array[String]:
 	var result: Array[String] = []
 	if content is StringName:
-		result.append("currency")
+		result.append("materials" if MaterialCatalog.is_material(content) else "currency")
 	elif content is Slate:
 		result.append("slates")
 	elif content is FigmentItem:
@@ -81,6 +81,8 @@ func tab_can_take(index: int, category: String) -> bool:
 	match tabs[index].accepts:
 		SlotInventory.Accepts.CURRENCY:
 			return category == "currency"
+		SlotInventory.Accepts.MATERIAL:
+			return category == "materials"
 		SlotInventory.Accepts.SLATE:
 			return category == "slates"
 		SlotInventory.Accepts.FIGMENT:

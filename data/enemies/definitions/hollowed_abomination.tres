@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"organ", &"ichor", &"bone"])
 display_name = "Hollowed Abomination"
 faction = "hollowed"
 lore_description = "Several of the Hollowed stitched into one and set walking. It carries its own rot with it."

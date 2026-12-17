@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"core"])
 display_name = "Aetherial Shardling"
 faction = "refined_aetherial"
 lore_description = "A pure Aetherial: crystal and light in the rough shape of a person, held together by a burning core."

@@ -278,6 +278,8 @@ func _tab_name(index: int) -> String:
 		match stash.tabs[index].accepts:
 			SlotInventory.Accepts.CURRENCY:
 				base = "Currency"
+			SlotInventory.Accepts.MATERIAL:
+				base = "Materials"
 			SlotInventory.Accepts.SLATE:
 				base = "Slates"
 			SlotInventory.Accepts.FIGMENT:
@@ -285,7 +287,7 @@ func _tab_name(index: int) -> String:
 			_:
 				base = "Tab %d" % (index + 1)
 	# A diamond marks a tab collecting something other than its own kind.
-	var own := {"Currency": "currency", "Slates": "slates", "Figments": "figments", "Uniques": "uniques"}
+	var own := {"Currency": "currency", "Materials": "materials", "Slates": "slates", "Figments": "figments", "Uniques": "uniques"}
 	for category in stash.categories_for_tab(_stash_index(index)):
 		if own.get(base, "") != category:
 			return base + " ◆"

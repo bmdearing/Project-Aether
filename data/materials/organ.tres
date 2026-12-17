@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MaterialDef" format=3]
+
+[ext_resource type="Script" path="res://data/materials/material_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"organ"
+category = 11
+group = 3
+line = 4
+rarity_value = 0.0
+broad_lean = 3
+affinity = &"life"
+icon_color = Color(0.627, 0.290, 0.290, 1)

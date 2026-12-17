@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MaterialDef" format=3]
+
+[ext_resource type="Script" path="res://data/materials/material_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bloodstone"
+category = 5
+group = 3
+line = 4
+rarity_value = 6.0
+broad_lean = 0
+affinity = &"piercing"
+icon_color = Color(0.227, 0.353, 0.227, 1)

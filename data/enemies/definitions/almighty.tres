@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"core", &"brain", &"ichor"])
 display_name = "The Sealed King"
 faction = "refined_aetherial"
 lore_description = "A king who slept for nine hundred years and woke counting what was owed him. Late in any fight he stops looking at you and starts looking at what you will do."

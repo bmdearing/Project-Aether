@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"blood", &"hair", &"bone"])
 display_name = "Unchartered Javelineer"
 faction = "unchartered"
 lore_description = "A raider carrying a bundle of salvaged javelins. Throws from cover and falls back when approached."

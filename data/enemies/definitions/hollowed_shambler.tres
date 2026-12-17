@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"bone", &"ichor", &"organ"])
 display_name = "Hollowed Shambler"
 faction = "hollowed"
 lore_description = "What is left when the Aether takes the mind and leaves the body walking."

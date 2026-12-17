@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+trophies = Array[StringName]([&"scales", &"wingspan", &"teeth", &"claws", &"horn", &"organ"])
 display_name = "Nyxareth, the Lightless"
 faction = "refined_aetherial"
 lore_description = "A dragon that eats light the way fire eats air. Where it lairs, the dark has weight, and lingering in it is dangerous."

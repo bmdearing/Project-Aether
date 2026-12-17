@@ -44,7 +44,7 @@ func _ready() -> void:
 	_ground.name = "Ground"
 	_ground.position.y = -DEFAULT_HOVER
 	add_child(_ground)
-	var color := rarity_color() if currency_id == &"" else InventoryGridView.CURRENCY_COLOR
+	var color := rarity_color() if currency_id == &"" or MaterialCatalog.is_material(currency_id) else InventoryGridView.CURRENCY_COLOR
 	_model = _build_model()
 	if _model:
 		mesh.visible = false
@@ -374,6 +374,8 @@ func display_name() -> String:
 func rarity_color() -> Color:
 	if slate:
 		return Constants.SLATE_RARITY_COLOR.get(slate.rarity, Color.WHITE)
+	if MaterialCatalog.is_material(currency_id):
+		return MaterialCatalog.color_of(currency_id)
 	return item.display_color() if item else Color.WHITE
 
 ## Name above the drop, so you can find the one to look at.
