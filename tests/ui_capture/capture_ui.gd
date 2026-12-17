@@ -473,11 +473,15 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 			name_label.position = at + Vector2(20, 300)
 			layer.add_child(name_label)
 	elif mode == "workshop":
-		var screen := WorkshopScreen.open_for(get_tree(), &"forge")
+		# workshop [loom]: the Forge mid-plan, or the Loom weaving a robe.
+		var loom := OS.get_cmdline_user_args().has("loom")
+		var screen := WorkshopScreen.open_for(get_tree(), &"loom" if loom else &"forge")
 		screen._dev_fill()
 		screen._status.text = ""
 		var view := screen.craft_view
-		view.select_style(StyleCatalog.get_def(&"plate"))
+		view.select_style(StyleCatalog.get_def(&"cloth_robe" if loom else &"plate"))
+		if loom:
+			picks = {&"main": &"brocade", &"secondary": &"silver", &"liner": &"silk", &"trim": &"copper"}
 		for role in picks:
 			view.active_slot = role
 			view._pick(picks[role])
@@ -489,7 +493,13 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 		if OS.get_environment("CAPTURE_STRIKE") != "":
 			await get_tree().create_timer(0.6).timeout
 			view.craft()
-			await get_tree().create_timer(0.15).timeout
+			# CAPTURE_FAIL=1 shows the failure look (crack or snapped warp) instead.
+			var fail := OS.get_environment("CAPTURE_FAIL") != ""
+			if fail and view is ForgeView:
+				(view as ForgeView)._anvil.strike_ok = false
+			if fail and view is LoomView:
+				(view as LoomView)._frame.weave_ok = false
+			await get_tree().create_timer(0.7 if fail else 0.15).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(out)
 			get_tree().quit()

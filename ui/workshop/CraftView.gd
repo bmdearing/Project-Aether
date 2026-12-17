@@ -18,10 +18,12 @@ var plan: CraftPlan
 ## The slot the picker is choosing for: a role, DAMASCUS, FUEL or "gem<i>".
 var active_slot: StringName = &""
 
-## The view for a station: the Forge has its own layout (ForgeView).
+## The view for a station: the Forge and Loom have their own layouts.
 static func for_station(p_station: StringName) -> CraftView:
 	if p_station == &"forge":
 		return ForgeView.new(p_station)
+	if p_station == &"loom":
+		return LoomView.new(p_station)
 	return CraftView.new(p_station)
 
 func _init(p_station: StringName = &"forge") -> void:

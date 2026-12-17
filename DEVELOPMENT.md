@@ -1111,7 +1111,16 @@ is refused.
   ingot-mould slots (`ForgeSlot`), the rarity as hot metal (`ForgeHeat`),
   iron pattern tags, and Strike (sparks, or a crack on failure, from
   `last_craft`). Words: Patterns / On the anvil / Quench / Chance to crack.
-  `CAPTURE_STRIKE=1` with `capture_ui workshop` shoots it mid-strike.
+  The Loom (`ui/workshop/loom/`) draws a loom (`LoomFrame`) whose cloth
+  previews the picks (main = body, secondary = weft stripes, trim =
+  selvedges, liner = hem, a sheen in the rarity colour), the main slot on the
+  cloth, other roles as spools threading to the warp beam, fuel heating a dye
+  pot, sockets as bead settings; spool slots (`LoomSlot`), the rarity as a
+  woven band (`LoomBand`), indigo cloth-label styles, and Weave (the shuttle
+  crosses the shed, or warp threads snap on failure). Words: Drafts / On the
+  loom / Off the loom / Chance to snag. `CAPTURE_STRIKE=1` with
+  `capture_ui workshop [loom]` shoots it mid-strike; add `CAPTURE_FAIL=1`
+  for the failure look.
   **Station backdrops** (`StationBackdrop`, code-painted placeholders until
   generated art): a tinted glow, a faint silhouette of the station's
   equipment and drifting motes behind each station screen; `capture_ui
