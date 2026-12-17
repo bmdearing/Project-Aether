@@ -143,11 +143,15 @@ func display_currency(id: StringName, count: int, hint: String = "") -> void:
 	_set_card_style(color, ITEM_BG, ITEM_CORNER_RADIUS, ITEM_BORDER_WIDTH, AetherStyle.GOLD)
 	_add_type_badge(kind, color)
 	_add_title(CurrencyText.name_of(id), color)
-	_add_subtitle("Stack: %d" % count)
-	var desc := CurrencyText.description_of(id)
-	if desc != "":
-		_add_separator()
-		_add_mod_line(desc, STAT_COLOR)
+	if MaterialCatalog.is_material(id):
+		_add_subtitle("%s · Stack: %d" % [MaterialText.category_name(MaterialCatalog.def_of(id).category_key()), count])
+		_add_material_lines(id)
+	else:
+		_add_subtitle("Stack: %d" % count)
+		var desc := CurrencyText.description_of(id)
+		if desc != "":
+			_add_separator()
+			_add_mod_line(desc, STAT_COLOR)
 	if hint != "":
 		_add_separator()
 		_add_mod_line(hint, HINT_COLOR)
@@ -247,6 +251,7 @@ func _render_item(item: Item) -> void:
 	for line: String in merged:
 		_add_mod_line(line, mod_color)
 	_add_perk_lines(item)
+	_add_crafted_lines(item)
 	if item is Weapon:
 		_add_stance_lines(item as Weapon, true)
 	if item is PerkOrb:
@@ -286,6 +291,64 @@ func _render_item(item: Item) -> void:
 			_add_mod_line("Marked as Trash: sold when you open the Gear Shop.", ItemCompare.LOSS_COLOR)
 		else:
 			_add_mod_line("Favored: kept off the shop's sell list.", AetherStyle.GOLD)
+
+## Crafted gear (overhaul Phase G): its style, rarity score and materials.
+func _add_crafted_lines(item: Item) -> void:
+	if item.crafted_style == &"":
+		return
+	_add_separator()
+	_add_mod_line("%s · rarity score %.1f" % [StyleText.style_name(item.crafted_style), item.rarity_score], STAT_LABEL_COLOR, SMALL_FONT)
+	var keys := item.craft_materials.keys()
+	keys.sort_custom(func(a, b) -> bool: return int(item.craft_materials[a]) > int(item.craft_materials[b]))
+	var parts: Array[String] = []
+	for key in keys:
+		parts.append("%d %s" % [item.craft_materials[key], MaterialCatalog.name_of(key)])
+	if not parts.is_empty():
+		_add_mod_line("Made from " + ", ".join(parts), STAT_LABEL_COLOR, SMALL_FONT)
+
+## A material stack (overhaul Phase G): rarity value, lean, affinity and
+## what it gives in each style role.
+func _add_material_lines(key: StringName) -> void:
+	var def := MaterialCatalog.def_of(key)
+	if def == null:
+		return
+	_add_separator()
+	var grade := MaterialCatalog.grade_of(key)
+	if grade >= 0:
+		_add_value_line("Grade", STAT_LABEL_COLOR, RarityText.crafted_name(grade))
+		_add_value_line("Taken from", STAT_LABEL_COLOR, Trophies.source_name(MaterialCatalog.source_of(key)))
+	_add_value_line("Rarity value", STAT_LABEL_COLOR, "%d" % roundi(MaterialCatalog.value_of(key)))
+	if def.broad_lean != MaterialDef.BroadLean.NONE:
+		_add_value_line("Lean", STAT_LABEL_COLOR, String(MaterialDef.BroadLean.keys()[def.broad_lean]).capitalize())
+	if def.affinity != &"":
+		_add_value_line("Affinity", STAT_LABEL_COLOR, MaterialText.family_name(def.affinity))
+	if def.damage_type >= 0:
+		_add_value_line("Damage type", STAT_LABEL_COLOR, Constants.DAMAGE_TYPE_NAME.get(def.damage_type, "?"))
+	if not def.fuel_compatible.is_empty():
+		var boosts: Array[String] = []
+		for c in def.fuel_compatible:
+			boosts.append("magical materials" if c == &"magical" else MaterialText.category_name(c))
+		_add_value_line("Fuel for", STAT_LABEL_COLOR, ", ".join(boosts))
+	if def.is_catalyst:
+		_add_mod_line("Catalyst: needed by some processing recipes.", STAT_LABEL_COLOR, SMALL_FONT)
+	if def.category in [MaterialDef.Category.FUEL]:
+		return
+	_add_section_heading("Benefits by role")
+	var any := false
+	var roles: Array[StringName] = []
+	roles.append_array(MaterialDef.ROLES)
+	if def.category == MaterialDef.Category.GEM:
+		roles = [&"enhancement"]
+	for role in roles:
+		var lines: Array[String] = []
+		for b in def.benefits_for(role):
+			lines.append(StatText.describe(b["stat_key"], float(b["value"])))
+		if lines.is_empty():
+			continue
+		any = true
+		_add_mod_line("%s: %s" % [StyleText.role_name(role), "; ".join(lines)], AFFIX_COLOR, SMALL_FONT)
+	if not any:
+		_add_mod_line("None set yet (placeholder data).", STAT_LABEL_COLOR, SMALL_FONT)
 
 ## Monster Infrequent perks: a green section under the modifiers.
 func _add_perk_lines(item: Item) -> void:

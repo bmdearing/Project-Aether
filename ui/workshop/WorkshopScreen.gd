@@ -14,9 +14,8 @@ var _info: Label
 var _status: Label
 var _upgrades: HBoxContainer
 var _body: HBoxContainer
-var _plan: CraftPlan
-var _summary: Label
-var _craft_button: Button
+var _panel: PanelContainer
+var _scroll: ScrollContainer
 
 static func open_for(tree: SceneTree, id: StringName) -> WorkshopScreen:
 	var screen := tree.get_first_node_in_group("workshop_screen") as WorkshopScreen
@@ -40,7 +39,7 @@ func is_open() -> bool:
 func open(id: StringName) -> void:
 	station = id
 	_status.text = ""
-	_plan = null
+	craft_view = null
 	_refresh()
 	_is_open = true
 	visible = true
@@ -74,13 +73,12 @@ func _build() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", AetherStyle.panel_box(18.0))
-	panel.custom_minimum_size = Vector2(1080, 640)
-	center.add_child(panel)
+	_panel = PanelContainer.new()
+	_panel.add_theme_stylebox_override("panel", AetherStyle.panel_box(18.0))
+	center.add_child(_panel)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 10)
-	panel.add_child(root)
+	_panel.add_child(root)
 	_title = _label("", 26, AetherStyle.GOLD_BRIGHT)
 	_title.add_theme_font_override("font", AetherStyle.title())
 	root.add_child(_title)
@@ -90,14 +88,15 @@ func _build() -> void:
 	_upgrades = HBoxContainer.new()
 	_upgrades.add_theme_constant_override("separation", 8)
 	root.add_child(_upgrades)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(_scroll)
 	_body = HBoxContainer.new()
 	_body.add_theme_constant_override("separation", 24)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_body)
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_body)
 	_status = _label("", 15, AetherStyle.GOLD)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_status)
@@ -108,16 +107,18 @@ func _build() -> void:
 	close_button.pressed.connect(close)
 	root.add_child(close_button)
 
+## Gear stations get the big three-column frame; the rest stay compact.
+const CRAFT_SIZE := Vector2(1440, 860)
+const COMPACT_SIZE := Vector2(1080, 640)
+
 func _refresh() -> void:
-	_title.text = StyleText.station_name(station)
-	var lines: Array[String] = [StyleText.get_instance().station_descriptions.get(String(station), "")]
-	var profession := _station_profession()
-	if profession != &"":
-		lines.append("%s expertise: %d / %d" % [StyleText.profession_name(profession), _progress().expertise(profession), Constants.EXPERTISE_MAX_LEVEL])
-	lines.append("Gold: %d" % GameState.gold)
-	_info.text = "\n".join(lines)
-	_build_upgrades()
+	_refresh_header()
+	var big := _kind() == &"craft"
+	_panel.custom_minimum_size = CRAFT_SIZE if big else COMPACT_SIZE
+	# The craft view lays out its own scrolling areas.
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if big else ScrollContainer.SCROLL_MODE_AUTO
 	for child in _body.get_children():
+		_body.remove_child(child)
 		child.queue_free()
 	match _kind():
 		&"craft": _build_craft()
@@ -126,6 +127,16 @@ func _refresh() -> void:
 		&"recombine":
 			_body.add_child(_label("Use the Recombinator by the east platform.", 16, AetherStyle.TEXT))
 		_: _build_extract()
+
+func _refresh_header() -> void:
+	_title.text = StyleText.station_name(station)
+	var lines: Array[String] = [StyleText.get_instance().station_descriptions.get(String(station), "")]
+	var profession := _station_profession()
+	if profession != &"" and _kind() != &"craft":
+		lines.append("%s expertise: %d / %d" % [StyleText.profession_name(profession), _progress().expertise(profession), Constants.EXPERTISE_MAX_LEVEL])
+	lines.append("Gold: %d" % GameState.gold)
+	_info.text = "  ·  ".join(lines)
+	_build_upgrades()
 
 func _station_profession() -> StringName:
 	for def in StyleCatalog.for_station(station):
@@ -180,154 +191,16 @@ func _dev_fill() -> void:
 	_status.text = "Dev: materials added and styles learned."
 	_refresh()
 
-## ---- Style crafting ---------------------------------------------------------
+## ---- Style crafting (CraftView) ------------------------------------------------
+
+var craft_view: CraftView
 
 func _build_craft() -> void:
-	var styles := StyleCatalog.for_station(station).filter(func(d: StyleDef) -> bool: return _progress().knows(d.id))
-	var list := VBoxContainer.new()
-	list.custom_minimum_size = Vector2(220, 0)
-	list.add_child(_label("Known styles", 16, AetherStyle.GOLD))
-	if styles.is_empty():
-		var none := _label("None yet. Styles are found as Style recipes: right-click one in your inventory to learn it.", 14, AetherStyle.TEXT_DIM)
-		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		none.custom_minimum_size = Vector2(220, 0)
-		list.add_child(none)
-	for def: StyleDef in styles:
-		var button := Button.new()
-		button.text = StyleText.style_name(def.id)
-		button.toggle_mode = true
-		button.button_pressed = _plan != null and _plan.style == def
-		button.pressed.connect(func() -> void:
-			_plan = CraftPlan.make(def, maxi(GameState.player_level, def.min_level))
-			_refresh())
-		list.add_child(button)
-	_body.add_child(list)
-	if _plan == null or not styles.has(_plan.style):
-		return
-	var form := VBoxContainer.new()
-	form.add_theme_constant_override("separation", 6)
-	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_child(form)
-	var level_row := HBoxContainer.new()
-	level_row.add_child(_label("Item level", 15, AetherStyle.TEXT))
-	var level := SpinBox.new()
-	level.min_value = _plan.style.min_level
-	level.max_value = maxi(GameState.player_level, _plan.style.min_level)
-	level.value = _plan.level
-	level.value_changed.connect(func(v: float) -> void:
-		_plan.level = int(v)
-		_update_summary())
-	level_row.add_child(level)
-	form.add_child(level_row)
-	var source := MaterialSource.player()
-	for slot in _plan.style.material_slots():
-		var role: StringName = slot["role"]
-		var allowed: Array = slot["allowed_categories"]
-		form.add_child(_material_row("%s (x%s, share %.1f)" % [StyleText.role_name(role), _count_text(slot), float(slot["share"])],
-			source.material_keys(func(d: MaterialDef) -> bool: return allowed.has(d.category_key())),
-			_plan.picks.get(role, &""), func(key: StringName) -> void: _plan.picks[role] = key))
-	var main_allowed: Array = _plan.style.get_slot(&"main").get("allowed_categories", [])
-	if main_allowed.has(&"metal"):
-		form.add_child(_material_row("Damascus second metal (optional)", source.material_keys(func(d: MaterialDef) -> bool: return main_allowed.has(d.category_key())),
-			_plan.damascus, func(key: StringName) -> void: _plan.damascus = key))
-		var fold_row := HBoxContainer.new()
-		fold_row.add_child(_label("Folds", 15, AetherStyle.TEXT))
-		var folds := SpinBox.new()
-		folds.max_value = Constants.DAMASCUS_MAX_FOLDS
-		folds.value = _plan.folds
-		folds.value_changed.connect(func(v: float) -> void:
-			_plan.folds = int(v)
-			_update_summary())
-		fold_row.add_child(folds)
-		form.add_child(fold_row)
-	form.add_child(_material_row("Fuel (optional)", source.material_keys(func(d: MaterialDef) -> bool: return d.category == MaterialDef.Category.FUEL),
-		_plan.fuel, func(key: StringName) -> void: _plan.fuel = key))
-	var gems := source.material_keys(func(d: MaterialDef) -> bool: return d.category == MaterialDef.Category.GEM)
-	for i in CraftResolver.socket_count(_plan.style, _plan.level):
-		var index := i
-		form.add_child(_material_row("Gem socket %d (optional)" % (i + 1), gems, _plan.gems[i] if i < _plan.gems.size() else &"",
-			func(key: StringName) -> void: _set_gem(index, key)))
-	_summary = _label("", 15, AetherStyle.TEXT)
-	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary.custom_minimum_size = Vector2(520, 0)
-	form.add_child(_summary)
-	_craft_button = Button.new()
-	_craft_button.text = "Craft"
-	_craft_button.custom_minimum_size = Vector2(220, 42)
-	_craft_button.pressed.connect(_craft)
-	form.add_child(_craft_button)
-	_update_summary()
-
-func _count_text(slot: Dictionary) -> String:
-	return str(StyleDef.count_for(slot, _plan.level))
-
-func _set_gem(index: int, key: StringName) -> void:
-	var gems: Array[StringName] = []
-	for i in maxi(_plan.gems.size(), index + 1):
-		gems.append(_plan.gems[i] if i < _plan.gems.size() else &"")
-	gems[index] = key
-	_plan.gems = gems.filter(func(g: StringName) -> bool: return g != &"")
-
-func _material_row(text: String, keys: Array[StringName], current: StringName, on_pick: Callable) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	var label := _label(text, 15, AetherStyle.TEXT)
-	label.custom_minimum_size = Vector2(300, 0)
-	row.add_child(label)
-	var pick := OptionButton.new()
-	pick.custom_minimum_size = Vector2(300, 0)
-	pick.add_item("None")
-	var source := MaterialSource.player()
-	for key in keys:
-		pick.add_item("%s (%d)" % [MaterialCatalog.name_of(key), source.count(key)])
-		pick.set_item_metadata(pick.item_count - 1, key)
-		if key == current:
-			pick.select(pick.item_count - 1)
-	pick.item_selected.connect(func(i: int) -> void:
-		on_pick.call(StringName(pick.get_item_metadata(i)) if i > 0 else &"")
-		_update_summary())
-	row.add_child(pick)
-	return row
-
-func _update_summary() -> void:
-	if _summary == null or _plan == null:
-		return
-	var score := CraftResolver.score(_plan)
-	var t := CraftResolver.tier(_plan)
-	var lines: Array[String] = []
-	lines.append("Rarity score %.1f: %s (benefits x%.2f)" % [score, RarityText.crafted_name(t), RarityScore.multiplier(score)])
-	var failure := CraftResolver.failure_chance(_plan, _progress())
-	lines.append("Failure chance: %d%%" % roundi(failure * 100.0))
-	if failure > 0.0:
-		var scope := CraftResolver.loss_scope(t)
-		lines.append("A failure destroys %s." % ("every material" if scope >= 1.0 else "%d%% of each material" % roundi(scope * 100.0)))
-	var need := CraftResolver.needed(_plan)
-	var parts: Array[String] = []
-	for key in need:
-		parts.append("%d %s" % [need[key], MaterialCatalog.name_of(key)])
-	if not parts.is_empty():
-		lines.append("Uses: " + ", ".join(parts))
-	var stats := CraftResolver.stats(_plan)
-	for key in stats:
-		lines.append(StatText.describe(key, stats[key]))
-	var why := CraftResolver.error(_plan, _progress(), MaterialSource.player())
-	if why != "":
-		lines.append(why)
-	_summary.text = "\n".join(lines)
-	_craft_button.disabled = why != ""
-
-func _craft() -> void:
-	var result := CraftResolver.craft(_plan, _progress(), MaterialSource.player())
-	if not result.get("ok", false):
-		_status.text = result.get("error", "")
-		return
-	if result["failed"]:
-		_status.text = "The craft failed. Lost: %s." % _list(result["lost"])
-	else:
-		var item: Item = result["item"]
-		if not GameState.add_to_inventory(item):
-			GameState.stash.store_anywhere(item)
-		_status.text = "Made %s (%s)." % [item.display_name, RarityText.crafted_name(item.crafted_rarity)]
-	_refresh()
+	craft_view = CraftView.new(station)
+	craft_view.status.connect(func(text: String) -> void:
+		_status.text = text
+		_refresh_header())
+	_body.add_child(craft_view)
 
 func _list(d: Dictionary) -> String:
 	var parts: Array[String] = []

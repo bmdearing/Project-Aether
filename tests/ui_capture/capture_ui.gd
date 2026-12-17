@@ -1,7 +1,7 @@
 extends Node
 ## Screenshots real UI states in the Hub for visual review.
 ## Run windowed: Godot --path . res://tests/ui_capture/capture_ui.tscn --resolution 1920x1080 -- <out.png> <mode>
-## Modes: hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, shop, stash, card, sockets, uniques, death, craft_preview, siphon
+## Modes: workshop, workshop_card, workshop_hub (crafting overhaul), hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, shop, stash, card, sockets, uniques, death, craft_preview, siphon
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -55,6 +55,9 @@ func _run() -> void:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(out)
 			get_tree().quit()
+			return
+		"workshop", "workshop_card", "workshop_hub":
+			await _capture_workshop(mode, hub, out)
 			return
 		"stations":
 			# A camera over the west and east platforms, for station placement.
@@ -413,3 +416,59 @@ func _fill_icon_inventory() -> void:
 	for path in ["aetheric_conduit", "ember_lattice", "frostfire_nexus", "stormtouched_array"]:
 		GameState.add_to_inventory(load("res://data/slates/instances/%s.tres" % path).duplicate(true))
 	GameState.add_to_inventory(LensRoller.roll(20, 3.0))
+
+## The crafting overhaul's workshop: the Forge screen mid-plan, a crafted
+## item card beside a material card, or the hub's workshop platform.
+func _capture_workshop(mode: String, hub: Node, out: String) -> void:
+	for id in StyleCatalog.IDS:
+		GameState.crafting.learn(id)
+	GameState.crafting.add_xp(&"armorsmith", 260.0)
+	var picks := {&"main": &"steel", &"secondary": &"hardened_leather", &"liner": &"silk", &"trim": &"silver"}
+	if mode == "workshop_hub":
+		var cam := Camera3D.new()
+		hub.add_child(cam)
+		cam.global_position = Vector3(-9.0, 7.5, 24.0)
+		cam.look_at(Vector3(-18, 0.5, 14), Vector3.UP)
+		cam.fov = 70.0
+		cam.make_current()
+	elif mode == "workshop":
+		var screen := WorkshopScreen.open_for(get_tree(), &"forge")
+		screen._dev_fill()
+		screen._status.text = ""
+		var view := screen.craft_view
+		view.select_style(StyleCatalog.get_def(&"plate"))
+		for role in picks:
+			view.active_slot = role
+			view._pick(picks[role])
+		view.active_slot = &"fuel"
+		view._pick(&"coal_coke")
+		view.active_slot = &"secondary"
+		view.rebuild()
+	else:
+		var plan := CraftPlan.make(StyleCatalog.get_def(&"plate"), 60, picks)
+		plan.fuel = &"coal_coke"
+		var item := CraftResolver.build_item(plan, CraftResolver.rng_for(plan, GameState.crafting))
+		var layer := CanvasLayer.new()
+		layer.layer = 50
+		get_tree().root.add_child(layer)
+		var dim := ColorRect.new()
+		dim.color = Color(0, 0, 0, 0.7)
+		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(dim)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 40)
+		row.position = Vector2(560, 120)
+		layer.add_child(row)
+		var card: ItemCard = ItemSlotButton.new_item_card()
+		card.display_item(item)
+		row.add_child(card)
+		var mat: ItemCard = ItemSlotButton.new_item_card()
+		mat.display_currency(&"steel", 120, "Click to use it as main.")
+		row.add_child(mat)
+		var trophy: ItemCard = ItemSlotButton.new_item_card()
+		trophy.display_currency(MaterialCatalog.stack_key(&"teeth", 4, &"orc_grunt"), 6)
+		row.add_child(trophy)
+	await get_tree().create_timer(0.8).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out)
+	get_tree().quit()

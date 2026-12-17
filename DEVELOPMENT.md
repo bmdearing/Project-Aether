@@ -1081,8 +1081,21 @@ is refused.
   with the character. `StyleRecipe` items drop rarely and are learned by
   right-clicking them. The hub's south-west workshop platform
   (`MemoryNexus._build_workshop`) holds a `CraftingStation` per station,
-  each opening `WorkshopScreen` (functional placeholder UI; Dev mode adds a
-  fill button). The Recombinator stays where it was.
+  each opening `WorkshopScreen` (Dev mode adds a fill button). The
+  Recombinator stays where it was.
+- **Crafting screen** (Phase G): gear stations open `CraftView` in a
+  1440x860 frame: Styles (known styles, item level, expertise bar), the
+  Blueprint (a `MaterialTile` per slot, Damascus, fuel and sockets; clicking
+  one opens a picker of fitting materials from the inventory and stash,
+  best value first, greyed when short) and the Result (a `RarityBar` with
+  the tier bands, the multiplier, a live `ItemCard` of the item the seeded
+  roll would make, failure chance, the exact failure loss, Craft).
+  Processing, Salvage and the Extractor keep compact lists. Material cards
+  (`ItemCard._add_material_lines`) show grade and source (Trophies), rarity
+  value, lean, affinity, damage type, fuel targets and benefits by role;
+  crafted items show their style, score and "Made from". Wiki tabs
+  Materials, Styles, Trophies, Stations (`CraftingWiki`). Captures:
+  `capture_ui` modes `workshop`, `workshop_card`, `workshop_hub`.
 - **Enemy gear and drops** (Phase E): each enemy carries 1-2 items
   (`EnemyLoadout`, generated at first ask, usually death) crafted from random
   styles and materials carried at its level (`MATERIAL_LEVEL_PER_VALUE`).

@@ -243,6 +243,12 @@ func _test_weapon() -> void:
 	_check(weapon != null and is_equal_approx(weapon.base_damage_min, b.x) and is_equal_approx(weapon.base_damage_max, b.y), "a crafted weapon takes its damage type's range")
 	_check(CraftResolver.socket_count(plan.style, 20) == 2, "sockets follow the base's rules")
 
+func _count(node: Node, pred: Callable) -> int:
+	var n := 1 if pred.call(node) else 0
+	for child in node.get_children():
+		n += _count(child, pred)
+	return n
+
 func _test_screen() -> void:
 	GameState.crafting = CraftingProgress.new()
 	var screen := WorkshopScreen.new()
@@ -252,11 +258,41 @@ func _test_screen() -> void:
 	screen.open(&"forge")
 	screen._dev_fill()
 	_check(GameState.crafting.knows(&"plate"), "the dev button teaches styles")
-	screen._plan = CraftPlan.make(StyleCatalog.get_def(&"plate"), 5, {&"main": &"iron", &"secondary": &"copper", &"liner": &"linen", &"trim": &"granite"})
-	screen._refresh()
-	_check(screen._summary != null and screen._summary.text.contains("Failure chance"), "the forge shows the summary")
+	var view := screen.craft_view
+	_check(view != null and view.plan != null, "the forge opens the craft view on a known style")
+	view.select_style(StyleCatalog.get_def(&"plate"))
+	view.plan.level = 5
+	for role in [&"main", &"secondary", &"liner", &"trim"]:
+		view.active_slot = role
+		view._pick({&"main": &"iron", &"secondary": &"copper", &"liner": &"linen", &"trim": &"granite"}[role])
+	_check(_count(view, func(n: Node) -> bool: return n is RarityBar) == 1 and _count(view, func(n: Node) -> bool: return n is ItemCard) == 1, "the forge previews the item and its rarity")
 	var before := GameState.inventory.get_entries().size()
-	screen._craft()
+	view.craft()
 	_check(screen._status.text.begins_with("Made") and GameState.inventory.get_entries().any(func(e: SlotInventory.Entry) -> bool: return e.content is Item and (e.content as Item).crafted_style == &"plate"), "crafting at the forge makes a Plate (%s)" % screen._status.text)
 	screen.close()
 	_check(not get_tree().paused and before >= 0, "closing unpauses")
+	# Wiki pages and cards (Phase G).
+	for page in CraftingWiki.Page.values():
+		var wiki := CraftingWiki.new(page)
+		add_child(wiki)
+		_check(wiki.rows > 0, "the crafting wiki page %d lists entries" % page)
+		wiki.queue_free()
+	var card: ItemCard = ItemSlotButton.new_item_card()
+	add_child(card)
+	card.display_currency(MaterialCatalog.stack_key(&"teeth", 4, &"orc_grunt"), 3)
+	var text := _texts(card)
+	_check(text.contains("Rarity value") and text.contains("Taken from") and text.contains("Affinity"), "a Trophy card shows its value, source and affinity")
+	var plate := CraftResolver.build_item(_plate(20))
+	card.display_item(plate)
+	_check(_texts(card).contains("Made from"), "a crafted item's card lists its materials")
+	card.queue_free()
+
+func _texts(node: Node) -> String:
+	var out := ""
+	if node is Label:
+		out += (node as Label).text + "\n"
+	elif node.get("label") is String:
+		out += "%s %s\n" % [node.get("label"), node.get("value")]
+	for child in node.get_children():
+		out += _texts(child)
+	return out

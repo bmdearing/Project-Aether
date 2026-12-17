@@ -7,6 +7,23 @@ there. Most recent first.
 
 ---
 
+## 2026-12-17 — Crafting overhaul, phase 1 (user brief). **Saves and items are wiped.**
+
+**This update wipes every save and item.** Old characters, stashes and gear don't load into the new systems, and nothing migrates them. Start a new character.
+
+Built in seven phases; each has a report in `documents/reports/Crafting_Overhaul_Phase_A.md` to `_G.md` with its files, tests, placeholders and judgment calls.
+
+- **A, removals**: gear no longer rolls modifiers. Crafting Orbs, Gem items and the old crafting bench are gone. Slates, Lenses and Figments keep their own mod systems. The Stone of Vharos only does No Change or Resocket.
+- **B, rarity ladder**: crafted gear has eight tiers, Basic to Divine, set by a rarity score from its materials. Uniques and Mythics are unchanged.
+- **C, materials**: 125 materials (metals, alloys, minerals, fuels, stones, gems, herbs, crops, wood, leathers, fabrics) and 13 Trophy types that drop from monsters with a grade and their source. A Materials tab in the stash. Non-Trophy materials all share a placeholder rarity value for now.
+- **D, styles and stations**: nine placeholder styles (Plate, Gambeson, Cloth Robe, one weapon per family), learned from Style recipes that drop. A workshop platform south-west of the hub with ten stations: Smelter, Refinery, Forge, Tannery, Loom, Gem Bench, Engineering Bench, Laboratory, Salvage and the Extractor. Damascus, folds, fuel, failure (with loss), professions and expertise, Master's upgrades, processing recipes, salvage.
+- **E, drops**: enemies carry 1-2 crafted items and drop those; Item Rarity leans their materials and Trophies upward. Monster Infrequents are the enemy's own gear with a perk, at half the old rates. The Extractor moves a whole perk package onto another item. The Recombinator takes infrequents only. Slates and Lenses roll 2/3/4 mods by rarity, with better values and pairing at higher rarity.
+- **F, Figments**: Dust of Dreams rerolls a Figment's mods (and drops like the other crafting items). The Stone of Vharos turns a Figment into a Hellscape: tougher, faster monsters and +100% Item Rarity.
+- **G, presentation**: the real crafting screen (styles, a slot blueprint with a material picker, a live item preview, rarity bar, failure chance and loss), material and crafted-item cards, and wiki tabs for Materials, Styles, Trophies and Stations.
+- **Fix**: crafting items rolled their drop against a fixed 100 instead of their real weight total, so a weight past 100 (Dust of Dreams) could never drop.
+
+---
+
 ## 2026-12-06 — Fewer birds in the forest ambience, flocks overhead (user)
 
 - **Forest ambience**: the `forest` loop (WC3 Ashenvale day, used by 7 styles) had birdsong all the way through. Everything above 1 kHz is now 18 dB down (+5 dB overall), so the birds are faint and far off. River and lake loops had no birds. `wc3_library.json` has a new `ambience_filter` so a re-extract keeps the cut.
