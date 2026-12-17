@@ -595,7 +595,10 @@ const SLATE_TIER_WEIGHTS: Array[int] = [10, 30, 60]
 const CRAFTING_CONSUMABLE_WEIGHTS := {&"tempering": 80.0, &"shard_of_tharsis": 13.0, &"extraction": 7.0, &"dust_of_dreams": 12.0}
 
 static func roll_currency_drop(_item_level: int = 100) -> StringName:
-	var roll := randf() * 100.0
+	var total := 0.0
+	for w in CRAFTING_CONSUMABLE_WEIGHTS.values():
+		total += w
+	var roll := randf() * total
 	for id in CRAFTING_CONSUMABLE_WEIGHTS:
 		roll -= CRAFTING_CONSUMABLE_WEIGHTS[id]
 		if roll < 0:

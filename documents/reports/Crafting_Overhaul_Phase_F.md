@@ -17,7 +17,7 @@ Commit **4198b46** on master (pushed). This covers brief Phase F.
   - The Figment is corrupted and renamed "Hellscape …", and its card shows the multipliers. Dust, empowering and a second Stone are all refused afterwards.
   - It saves with the item (`is_hellscape`).
   - The multipliers stack on top of the map's own mods and any Watcher deal, through `FigmentItem.monster_life_mult()`, `monster_damage_mult()` and `monster_speed_mult()`.
-- **Where Dust comes from:** the Currency Shop sells it alongside Tempering and the Stone, since it lists every crafting consumable. Nothing drops it yet (see call 3).
+- **Where Dust comes from:** it drops like the other crafting items (weight 12 of 112, about 11% of crafting-item drops), and the Currency Shop sells it. *Corrected after Phase F: the drop roll assumed the weights summed to 100, so Dust couldn't drop until the fix in the Phase G commit.*
 
 ## Placeholders set (Constants)
 
@@ -27,13 +27,13 @@ Commit **4198b46** on master (pushed). This covers brief Phase F.
 | `HELLSCAPE_DAMAGE_MULT` | 1.5 (brief) |
 | `HELLSCAPE_SPEED_MULT` | 1.2 (brief), on movement, attack and cast speed |
 | `HELLSCAPE_RARITY_BONUS` | +100% Item Rarity |
-| `CRAFTING_CONSUMABLE_WEIGHTS` | `dust_of_dreams` 12 (unused, like the other weights; see call 3) |
+| `CRAFTING_CONSUMABLE_WEIGHTS` | `dust_of_dreams` 12 (of 112 total) |
 
 ## Judgment calls (please rule)
 
 1. **"No rarity."** I read this as: Dust ignores rarity. It works on any Tier Figment, and the result isn't graded. Figments still show Uncommon or Rare colours worked out from their mods, which is how it already worked. If you meant Figments should have no rarity at all (one neutral colour), that's a small follow-up.
 2. **Depth (levelling) Figments take neither Dust nor the Stone.** They hold 0–1 mods and drive the levelling path, so rerolling them or making a Hellscape of one didn't seem intended.
-3. **Dust doesn't drop.** `CRAFTING_CONSUMABLE_WEIGHTS` isn't read by any drop code, so no crafting consumable drops from enemies today. All of them, Dust included, come from the Currency Shop at its 1 Gold placeholder price. Dust needs a real source eventually, for example Figment-boss drops or a weight in the drop table once one reads it.
+3. **Dust's drop source** (corrected after Phase F): Dust drops from enemies as a crafting item, through `Constants.roll_currency_drop()`. I first reported that nothing drops it; that was wrong. A roll bug kept it from ever coming up, and that's fixed in the Phase G commit.
 4. **The Stone on a Figment is a sure thing.** The brief says it "makes a Hellscape", so there's no No Change outcome as there is on gear.
 5. **Speed ×1.2** covers movement, attack and cast speed. It doesn't touch projectile speed or telegraph minimums.
 6. **Hellscape rarity is +100% Item Rarity,** added to the player's own Item Rarity, the same way Figment mods add theirs. The brief says "much higher".
