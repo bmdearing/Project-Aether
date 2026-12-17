@@ -1129,9 +1129,19 @@ is refused.
   pot, sockets as bead settings; spool slots (`LoomSlot`), the rarity as a
   woven band (`LoomBand`), indigo cloth-label styles, and Weave (the shuttle
   crosses the shed, or warp threads snap on failure). Words: Drafts / On the
-  loom / Off the loom / Chance to snag. `CAPTURE_STRIKE=1` with
-  `capture_ui workshop [loom]` shoots it mid-strike; add `CAPTURE_FAIL=1`
-  for the failure look. **Processing stations** (Smelter, Tannery,
+  loom / Off the loom / Chance to snag. The Gem Bench
+  (`ui/workshop/gem_bench/`) holds a ring upright in a ring clamp
+  (`GemBenchMount`: band in the main material with a trim inlay, the stone
+  in the secondary's colour in claws, socket stones on the band's sides, a
+  lamp glow in the rarity colour), velvet-tray slots (`GemBenchSlot`), the
+  rarity as a row of cut gems (`GemBenchGems`), and Set (claws close with a
+  sparkle, or the stone fractures). Words: Designs / On the bench /
+  Finished piece / Chance to fracture. No jewellery styles exist yet, so
+  `capture_ui workshop gem` previews a stand-in Signet Ring through
+  `CraftView.preview_styles`; a style whose `item_kind` has no base can't
+  be crafted (`CraftResolver.error`). `CAPTURE_STRIKE=1` with
+  `capture_ui workshop [loom|gem]` shoots it mid-strike; add
+  `CAPTURE_FAIL=1` for the failure look. **Processing stations** (Smelter, Tannery,
   Refinery) share `ProcessView` (`ui/workshop/process/`, built by
   `WorkshopScreen._build_process`; `STYLES` holds each station's accent,
   tag look and words): recipes in the station's look, its drawn scene (a

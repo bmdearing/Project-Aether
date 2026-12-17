@@ -487,33 +487,55 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 			name_label.position = at + Vector2(20, 300)
 			layer.add_child(name_label)
 	elif mode == "workshop":
-		# workshop [loom]: the Forge mid-plan, or the Loom weaving a robe.
+		# workshop [loom|gem]: the Forge mid-plan, the Loom weaving a robe, or the
+		# Gem Bench setting a stand-in ring (no jewellery styles exist yet).
 		var loom := OS.get_cmdline_user_args().has("loom")
-		var screen := WorkshopScreen.open_for(get_tree(), &"loom" if loom else &"forge")
+		var gem := OS.get_cmdline_user_args().has("gem")
+		var screen := WorkshopScreen.open_for(get_tree(), &"loom" if loom else (&"gem_bench" if gem else &"forge"))
 		screen._dev_fill()
 		screen._status.text = ""
 		var view := screen.craft_view
-		view.select_style(StyleCatalog.get_def(&"cloth_robe" if loom else &"plate"))
+		if gem:
+			var ring := StyleDef.new()
+			ring.id = &"signet_ring"
+			ring.station = &"gem_bench"
+			ring.profession = &"jewelsmith"
+			ring.category = &"ring"
+			ring.socket_count = 2
+			ring.slots = [{"role": &"main", "allowed_categories": [&"metal", &"alloy"], "share": 0.8, "count_rule": 0}, {"role": &"secondary", "allowed_categories": [&"gem"], "share": 0.4, "count_rule": 0}, {"role": &"trim", "allowed_categories": [&"metal", &"alloy", &"gem"], "share": 0.2, "count_rule": 0}]
+			view.preview_styles.append(ring)
+			GameState.crafting.known_styles.append(ring.id)
+			view.select_style(ring)
+			picks = {&"main": &"silver", &"secondary": &"ruby", &"trim": &"palladium"}
+		else:
+			view.select_style(StyleCatalog.get_def(&"cloth_robe" if loom else &"plate"))
 		if loom:
 			picks = {&"main": &"brocade", &"secondary": &"silver", &"liner": &"silk", &"trim": &"copper"}
 		for role in picks:
 			view.active_slot = role
 			view._pick(picks[role])
-		view.active_slot = &"fuel"
-		view._pick(&"coal_coke")
+		if not gem:
+			view.active_slot = &"fuel"
+			view._pick(&"coal_coke")
 		view.active_slot = &"secondary"
 		view.rebuild()
 		# CAPTURE_STRIKE=1 crafts just before the shot (the Forge's sparks).
 		if OS.get_environment("CAPTURE_STRIKE") != "":
 			await get_tree().create_timer(0.6).timeout
-			view.craft()
+			if gem:
+				# The stand-in ring has no base to craft: play the Set directly.
+				(view as GemBenchView)._mount.set_ms = Time.get_ticks_msec()
+			else:
+				view.craft()
 			# CAPTURE_FAIL=1 shows the failure look (crack or snapped warp) instead.
 			var fail := OS.get_environment("CAPTURE_FAIL") != ""
 			if fail and view is ForgeView:
 				(view as ForgeView)._anvil.strike_ok = false
 			if fail and view is LoomView:
 				(view as LoomView)._frame.weave_ok = false
-			await get_tree().create_timer(0.7 if fail else 0.15).timeout
+			if fail and view is GemBenchView:
+				(view as GemBenchView)._mount.set_ok = false
+			await get_tree().create_timer(0.7 if fail else (0.45 if gem else 0.15)).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(out)
 			get_tree().quit()

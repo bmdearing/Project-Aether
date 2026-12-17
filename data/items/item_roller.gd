@@ -150,6 +150,8 @@ static var _candidate_meta_cache: Dictionary = {}
 
 ## The best tier of a base line at or under level (crafting styles), or null.
 static func base_for_line(line_id: String, level: int) -> Item:
+	if line_id == "":
+		return null
 	if _candidate_meta_cache.is_empty():
 		_build_candidate_meta_cache()
 	var best_path := ""

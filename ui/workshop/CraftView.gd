@@ -18,12 +18,14 @@ var plan: CraftPlan
 ## The slot the picker is choosing for: a role, DAMASCUS, FUEL or "gem<i>".
 var active_slot: StringName = &""
 
-## The view for a station: the Forge and Loom have their own layouts.
+## The view for a station: the Forge, Loom and Gem Bench have their own layouts.
 static func for_station(p_station: StringName) -> CraftView:
 	if p_station == &"forge":
 		return ForgeView.new(p_station)
 	if p_station == &"loom":
 		return LoomView.new(p_station)
+	if p_station == &"gem_bench":
+		return GemBenchView.new(p_station)
 	return CraftView.new(p_station)
 
 func _init(p_station: StringName = &"forge") -> void:
@@ -38,8 +40,12 @@ func _ready() -> void:
 func _progress() -> CraftingProgress:
 	return GameState.crafting
 
+## Styles shown as if known, for previewing ones not in StyleCatalog yet
+## (the capture tool's stand-in jewellery).
+var preview_styles: Array[StyleDef] = []
+
 func known_styles() -> Array[StyleDef]:
-	var result: Array[StyleDef] = []
+	var result: Array[StyleDef] = preview_styles.duplicate()
 	for def in StyleCatalog.for_station(station):
 		if _progress().knows(def.id):
 			result.append(def)
@@ -375,6 +381,10 @@ func _result_column() -> Control:
 			holder.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 			holder.add_child(card)
 			col.add_child(holder)
+		else:
+			var none := _small("No base item for this style yet.")
+			none.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			col.add_child(none)
 	else:
 		var hint := _small("Fill every slot to preview the item.")
 		hint.size_flags_vertical = Control.SIZE_EXPAND_FILL

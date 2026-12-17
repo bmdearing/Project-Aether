@@ -144,6 +144,8 @@ static func error(plan: CraftPlan, progress: CraftingProgress, source: MaterialS
 		return "You haven't learned this style."
 	if plan.level < plan.style.min_level:
 		return "This style needs level %d." % plan.style.min_level
+	if ItemRoller.base_for_line(plan.style.item_kind, plan.level) == null:
+		return "This style has no base item yet."
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]
 		var key: StringName = plan.picks.get(role, &"")
