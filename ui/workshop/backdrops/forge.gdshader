@@ -187,9 +187,61 @@ vec4 stones(vec2 p, vec2 size, vec2 light) {
 		smoothstep(0.3, 0.0, f.y) * -1.0 + smoothstep(0.3, 0.0, 1.0 - f.y));
 	float bevel = dot(n, normalize(light - p)) * mortar;
 	float tone = 0.7 + 0.6 * hash12(cell);
-	vec3 stone = vec3(0.2, 0.165, 0.14) * tone * (0.65 + 0.7 * fbm(p * 22.0 + cell));
+	vec3 stone = vec3(0.17, 0.16, 0.155) * tone * (0.65 + 0.7 * fbm(p * 22.0 + cell));
 	stone *= 0.85 + 0.3 * fbm(p * 90.0);
 	return vec4(mix(vec3(0.025, 0.02, 0.018), stone, mortar), bevel);
+}
+
+// Small fired bricks with pale ash mortar: albedo in rgb, bevel in a.
+vec4 firebrick(vec2 p, vec2 light) {
+	vec2 size = vec2(0.056, 0.026);
+	vec2 b = p / size;
+	b.x += mod(floor(b.y), 2.0) * 0.5;
+	vec2 cell = floor(b);
+	vec2 f = fract(b);
+	vec2 edge = vec2(min(f.x, 1.0 - f.x) * size.x / size.y, min(f.y, 1.0 - f.y));
+	float mortar = smoothstep(0.05, 0.12, min(edge.x, edge.y) + (fbm(p * 120.0) - 0.5) * 0.05);
+	vec2 n = vec2(smoothstep(0.2, 0.0, edge.x) * sign(f.x - 0.5), smoothstep(0.25, 0.0, edge.y) * sign(f.y - 0.5));
+	float bevel = dot(n, normalize(light - p)) * mortar;
+	float h = hash12(cell + 5.0);
+	vec3 brick = mix(vec3(0.36, 0.13, 0.07), vec3(0.24, 0.085, 0.05), h);
+	brick = mix(brick, vec3(0.3, 0.2, 0.12), step(0.85, h) * 0.6);
+	brick *= 0.7 + 0.55 * fbm(p * 70.0 + cell);
+	vec3 ash = vec3(0.2, 0.19, 0.17) * (0.8 + 0.4 * fbm(p * 150.0));
+	return vec4(mix(ash, brick, mortar), bevel);
+}
+
+// Riveted sheet-iron hood and flue, rusted and sooted towards the top.
+vec3 iron_hood(vec2 p, float lit) {
+	float pw = 0.085;
+	float u = fract((p.x - aspect() + 0.37) / pw + 0.5);
+	float seam = smoothstep(0.018, 0.0, min(u, 1.0 - u));
+	// Each panel bows out a little, so it sheens down its middle.
+	float bow = 1.0 - pow(abs(u - 0.5) * 2.0, 2.0);
+	float rust_mask = smoothstep(0.58, 0.72, fbm(p * 16.0 + vec2(3.0, 1.0)));
+	vec3 metal = vec3(0.12, 0.115, 0.11) * (0.7 + 0.6 * fbm(p * 45.0));
+	metal = mix(metal, vec3(0.24, 0.1, 0.045) * (0.7 + 0.6 * fbm(p * 90.0)), rust_mask);
+	float soot = mix(0.35, 1.0, smoothstep(0.05, 0.48, p.y));
+	vec3 col = metal * soot * (0.06 + lit * 0.55 * (0.6 + 0.6 * bow));
+	col += FIRE * lit * 0.22 * bow * bow * soot * (1.0 - rust_mask * 0.7);
+	col *= 1.0 - seam * 0.6;
+	// Rivets down every seam and along the hood's lower band.
+	float ry = (fract(p.y / 0.05) - 0.5) * 0.05;
+	float rivet_seam = smoothstep(0.0035, 0.002, length(vec2(min(u, 1.0 - u) * pw - 0.007, ry)));
+	float band = step(abs(p.y - 0.49), 0.012);
+	float rivet_band = band * smoothstep(0.0035, 0.002, length(vec2((fract(p.x / 0.035) - 0.5) * 0.035, p.y - 0.49)));
+	float rivet = max(rivet_seam, rivet_band);
+	col = mix(col, col * 1.5 + FIRE * lit * 0.1, rivet);
+	col *= 1.0 - band * 0.25;
+	return col;
+}
+
+// An oak mantle beam across the hearth.
+vec3 mantle(vec2 p) {
+	float grain = fbm(vec2(p.x * 5.0, p.y * 160.0));
+	vec3 oak = vec3(0.24, 0.14, 0.07) * (0.55 + 0.6 * grain);
+	float knot = smoothstep(0.012, 0.0, length((p - vec2(aspect() - 0.5, 0.525)) * vec2(0.6, 1.4)));
+	return mix(oak, oak * 0.4, knot);
 }
 
 vec3 floor_tex(vec2 p) {
@@ -259,12 +311,17 @@ void fragment() {
 		vec3 albedo;
 		float spec = 0.0;
 		if (sc.y < 1.5) {
-			vec4 st = stones(p + vec2(0.03, 0.0), vec2(0.085, 0.045), light);
-			albedo = st.rgb * vec3(1.15, 1.05, 0.95);
-			// Soot on the hood, glow on the stones round the mouth.
-			albedo *= mix(0.4, 1.0, smoothstep(0.15, 0.5, p.y));
 			float mouth = smoothstep(0.1, 0.0, sd_opening(p));
-			col = albedo * (0.06 + lit * 0.6 * (1.0 + st.a * 0.6)) + FIRE * mouth * mouth * 0.5 * flicker();
+			if (p.y > 0.543) {
+				vec4 br = firebrick(p, light);
+				// Glazed and glowing round the mouth.
+				vec3 glaze = mix(br.rgb, br.rgb * vec3(1.6, 1.25, 0.8), mouth);
+				col = glaze * (0.07 + lit * 0.7 * (1.0 + br.a * 0.7)) + FIRE * mouth * mouth * 0.45 * flicker();
+			} else if (p.y > 0.505) {
+				col = mantle(p) * (0.06 + lit * 0.6 * max(dot(n, to_light) * 0.5 + 0.6, 0.0));
+			} else {
+				col = iron_hood(p, lit);
+			}
 		} else if (sc.y < 2.5) {
 			albedo = vec3(0.15, 0.15, 0.16) * (0.75 + 0.5 * fbm(p * 40.0));
 			spec = 1.0;

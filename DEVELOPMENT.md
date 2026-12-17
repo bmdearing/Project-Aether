@@ -1107,6 +1107,7 @@ is refused.
   station <id> [bare]` shoots one. A station with
   `ui/workshop/backdrops/<id>.gdshader` gets that painted scene instead
   (Forge only so far: SDF smithy lit by the hearth, soft shadows, bevelled
+  stone wall vs fire-brick hearth, riveted iron hood and oak mantle,
   stone, embers, smoke, heat shimmer, moonlit window).
 - **Enemy gear and drops** (Phase E): each enemy carries 1-2 items
   (`EnemyLoadout`, generated at first ask, usually death) crafted from random
