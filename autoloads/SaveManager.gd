@@ -167,6 +167,7 @@ func save_game() -> void:
 		"deaths": GameState.deaths,
 		"kills": GameState.kills,
 		"crafting": GameState.crafting.to_dict(),
+		"markets": GameState.markets,
 		"pinnacle_clears": GameState.pinnacle_clears,
 		"figment_completions": GameState.figment_completions,
 		"figment_tree_nodes": GameState.figment_tree_unlocked_nodes,
@@ -267,6 +268,8 @@ func load_game() -> void:
 	GameState.game_mode = int(parsed.get("game_mode", GameState.GameMode.FRAGMENTED_REALITY)) as GameState.GameMode
 	GameState.deaths = int(parsed.get("deaths", 0))
 	GameState.kills = int(parsed.get("kills", 0))
+	var markets_raw: Variant = parsed.get("markets", {})
+	GameState.markets = markets_raw if markets_raw is Dictionary else {}
 	var crafting: Variant = parsed.get("crafting", {})
 	GameState.crafting = CraftingProgress.from_dict(crafting if crafting is Dictionary else {})
 	GameState.pinnacle_clears = {}

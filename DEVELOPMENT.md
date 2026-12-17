@@ -1113,7 +1113,14 @@ is refused.
   (`LOOT_TIER_SELL_MULT`; `VendorScreen._sell_stack`) or breaks down whole at
   the Salvage Station (`LOOT_SALVAGE_CHANCE`, worse than gear); yields pick a
   material of the category at the loot's tier. `CAPTURE_LOOT=1` with the
-  salvage station or shop capture. Crafted weapons take their dominant damage type's range.
+  salvage station or shop capture. **Town demand** (`systems/economy/TownMarket.gd`):
+  materials and loot sell by the stack at the Gear Shop for base
+  (`MATERIAL_SELL_PRICE` / loot price) x plenty/scarcity x over-tier cut,
+  / (1 + pressure / depth); pressure per good per town lives in
+  `GameState.markets` (saved) and eases over play time
+  (`MARKET_RECOVERY_SECONDS`). GearShop exports `market_id`, `market_level`
+  (0 = player level), `plentiful`, `scarce`. `CAPTURE_MARKET=1` with the shop
+  capture. Crafted weapons take their dominant damage type's range.
   `ProcessingRecipes` (Smelter, Tannery, Refinery + Rime Tar Condenser),
   `Salvage` (per-unit returns, capped). `GameState.crafting`
   (`CraftingProgress`: known styles, expertise XP, upgrades, nonce) saves

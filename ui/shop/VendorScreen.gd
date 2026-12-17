@@ -11,6 +11,9 @@ class_name VendorScreen
 ##   stock: SlotInventory - the vendor's goods, kept by the vendor between visits
 ##   buy_price: Callable(content) -> int - Copper to buy one
 ##   sell_price: Callable(content) -> int - Copper paid for it; 0 = won't buy it
+##   sell_stack: Callable(content, count) -> int - sells a whole stack and
+##     returns the Copper (town demand); stack_quote(content, count) -> int
+##     prices it without selling; stack_note(content) -> String adds to the hint
 ##   on_bought: Callable(content) (optional) - after a purchase
 ##   infinite: bool (optional) - buying never draws the stock down (counts hidden);
 ##     shift + right-click buys INFINITE_BULK of a currency at once
@@ -162,10 +165,11 @@ func sell(entry: SlotInventory.Entry) -> bool:
 
 ## A stack the vendor buys (monster loot) sells whole.
 func _sell_stack(entry: SlotInventory.Entry) -> bool:
-	var price := price_to_sell(entry.content) * entry.count
-	if price <= 0:
+	if _stack_quote(entry) <= 0:
 		_set_hint("The vendor doesn't buy currency")
 		return false
+	var seller: Callable = config.get("sell_stack", Callable())
+	var price: int = seller.call(entry.content, entry.count) if seller.is_valid() else price_to_sell(entry.content) * entry.count
 	GameState.inventory.remove(entry)
 	GameState.coin += price
 	_set_hint("Sold %d for %s" % [entry.count, Coin.format(price)])
@@ -245,9 +249,20 @@ func _build() -> void:
 	root.add_child(close_button)
 	AetherStyle.wrap_in_plate(root, 24)
 
+## What the whole stack would sell for now.
+func _stack_quote(entry: SlotInventory.Entry) -> int:
+	var quote: Callable = config.get("stack_quote", Callable())
+	return quote.call(entry.content, entry.count) if quote.is_valid() else price_to_sell(entry.content) * entry.count
+
 func _hover_own(_view: InventoryGridView, entry: SlotInventory.Entry) -> void:
 	if entry.is_currency():
-		_set_hint("The vendor doesn't buy currency")
+		var total := _stack_quote(entry)
+		if total <= 0:
+			_set_hint("The vendor doesn't buy currency")
+			return
+		var note_fn: Callable = config.get("stack_note", Callable())
+		var note: String = note_fn.call(entry.content) if note_fn.is_valid() else ""
+		_set_hint("Right-click to sell %d: +%s%s" % [entry.count, Coin.format(total), "  (%s)" % note if note != "" else ""])
 		return
 	var price := price_to_sell(entry.content)
 	_set_hint("Right-click to sell: +%s" % Coin.format(price) if price > 0 else ("Favored - unmark it to sell" if entry.content is Item and entry.content.mark == Item.Mark.FAVORED else "The vendor won't buy that"))

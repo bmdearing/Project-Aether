@@ -153,7 +153,7 @@ func display_currency(id: StringName, count: int, hint: String = "") -> void:
 		_add_subtitle("Stack: %d" % count)
 		_add_separator()
 		_add_mod_line(MonsterLoot.description_of(id), STAT_COLOR)
-		_add_value_line("Sells for", STAT_LABEL_COLOR, "%s each" % Coin.format(MonsterLoot.sell_price(id)))
+		_add_value_line("Base price", STAT_LABEL_COLOR, "%s each" % Coin.format(MonsterLoot.sell_price(id)))
 		var parts: Array[String] = []
 		var yields := MonsterLoot.yields(id)
 		for mat in yields:
@@ -331,6 +331,7 @@ func _add_material_lines(key: StringName) -> void:
 	if grade < 0:
 		_add_leader_row("Rarity", STAT_LABEL_COLOR, RarityText.crafted_name(tier), Constants.CRAFTED_RARITY_COLOR[tier])
 	_add_value_line("Rarity value", STAT_LABEL_COLOR, "%d" % roundi(MaterialCatalog.value_of(key)))
+	_add_value_line("Base price", STAT_LABEL_COLOR, "%s each" % Coin.format(TownMarket.base_price(key)))
 	if def.broad_lean != MaterialDef.BroadLean.NONE:
 		_add_value_line("Lean", STAT_LABEL_COLOR, String(MaterialDef.BroadLean.keys()[def.broad_lean]).capitalize())
 	if def.affinity != &"":

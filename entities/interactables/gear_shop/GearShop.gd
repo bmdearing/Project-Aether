@@ -39,6 +39,14 @@ const SELL_PRICE_BY_RARITY := {
 
 @onready var prompt_label: Label3D = $PromptLabel
 
+## Town market (TownMarket) for materials and monster loot sold here.
+## market_level 0 follows the player's level; plentiful / scarce are
+## material categories or loot ids this town has plenty of or lacks.
+@export var market_id: StringName = &"nexus"
+@export var market_level: int = 0
+@export var plentiful: Array[StringName] = []
+@export var scarce: Array[StringName] = []
+
 var _player_in_range: bool = false
 ## The stock as a grid (STOCK_GRID cells), shown by the VendorScreen.
 var _stock: SlotInventory
@@ -118,10 +126,17 @@ func _open_shop() -> void:
 		"stock": _stock,
 		"buy_price": buy_price,
 		"on_bought": _on_bought,
-		"sell_price": func(content) -> int: return sell_price(content) if content is Item else (MonsterLoot.sell_price(content) if MonsterLoot.is_loot(content) else 0),
+		"sell_price": func(content) -> int: return sell_price(content) if content is Item else (market().unit_price(content) if TownMarket.sells(content) else 0),
+		"sell_stack": func(content, count: int) -> int: return market().sell(content, count) if TownMarket.sells(content) else 0,
+		"stack_quote": func(content, count: int) -> int: return market().quote(content, count) if TownMarket.sells(content) else 0,
+		"stack_note": func(content) -> String: return "demand %d%%" % market().demand_percent(content) if TownMarket.sells(content) else "",
 		"action": {"label": "Reroll Stock", "cost": REROLL_COST, "on_action": _reroll_and_reopen},
 		"notice": "Sold %d Trash item%s for %s." % [sold.x, "" if sold.x == 1 else "s", Coin.format(sold.y)] if sold.x > 0 else "",
 	})
+
+## This shop's town market: the hub trades at the player's level.
+func market() -> TownMarket:
+	return TownMarket.make(market_id, market_level, plentiful, scarce)
 
 func buy_price(content) -> int:
 	var item := content as Item

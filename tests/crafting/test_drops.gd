@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_slates()
 	_test_lenses()
 	_test_monster_loot()
+	_test_town_market()
 	print("drop tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -253,3 +254,25 @@ func _test_monster_loot() -> void:
 	var mats := SlotInventory.new(4, 4, SlotInventory.Accepts.MATERIAL)
 	var cur := SlotInventory.new(4, 4, SlotInventory.Accepts.CURRENCY)
 	_check(mats.accepts_content(key) and not cur.accepts_content(key), "loot goes in the Materials tab, not Currency")
+
+## Town demand: selling pushes the price down, play time brings it back,
+## and a low town has little appetite for high-tier goods.
+func _test_town_market() -> void:
+	GameState.markets = {}
+	GameState.play_time = 1000.0
+	var town := TownMarket.make(&"test_town", 60)
+	var steel := &"steel"
+	var fresh := town.unit_price(steel)
+	_check(fresh == TownMarket.base_price(steel), "a fresh market pays the base price (%d)" % fresh)
+	var batch := town.sell(steel, 25)
+	_check(batch < fresh * 25 and batch > fresh * 25 / 2, "selling 25 pays less than 25 at full price (%d)" % batch)
+	_check(absi(town.unit_price(steel) - roundi(fresh / 2.0)) <= 1, "after 25 the next unit pays half (%d)" % town.unit_price(steel))
+	GameState.play_time += Constants.MARKET_RECOVERY_SECONDS * 3.0
+	_check(town.demand_percent(steel) >= 95, "demand recovers with play time (%d%%)" % town.demand_percent(steel))
+	var poor := TownMarket.make(&"poor_town", 5)
+	var divine := &"starlite"
+	var five := poor.quote(divine, 5)
+	_check(five < TownMarket.base_price(divine) * 2, "five Divine units in a level 5 town pay under two at base (%d vs %d each)" % [five, TownMarket.base_price(divine)])
+	var plenty := TownMarket.make(&"plenty_town", 60, [&"alloy"])
+	_check(plenty.unit_price(steel) < fresh, "a town with plenty of alloys pays less for Steel")
+	GameState.markets = {}

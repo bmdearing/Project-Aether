@@ -131,6 +131,8 @@ func home_scene() -> String:
 	return WORLD_SCENE if game_mode == GameMode.CAMPAIGN else HUB_SCENE
 ## Known styles, expertise, station upgrades (overhaul Phase D).
 var crafting := CraftingProgress.new()
+## Town demand (TownMarket): market id -> {good: [pressure, play_time]}.
+var markets: Dictionary = {}
 var deaths: int = 0
 var kills: int = 0
 ## Pinnacle boss id (Pinnacle.BOSSES) -> times defeated.
@@ -265,6 +267,7 @@ func reset_to_defaults() -> void:
 	lantern_flasks = 3
 	lantern_lit = false
 	crafting = CraftingProgress.new()
+	markets = {}
 	deaths = 0
 	kills = 0
 	pinnacle_clears = {}

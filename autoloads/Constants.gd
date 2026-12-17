@@ -282,6 +282,16 @@ const LOOT_TIER_SELL_MULT: Array[float] = [1.0, 3.0, 8.0, 18.0, 35.0, 60.0, 100.
 const LOOT_SALVAGE_CHANCE := 0.35
 ## Loot tier centre = the band of Area Level x this; Item Rarity lifts the roll.
 const LOOT_TIER_PER_LEVEL := 0.9
+## Town demand (TownMarket). Materials sell for MATERIAL_SELL_PRICE[tier]
+## Copper; each unit sold adds pressure, the price is / (1 + pressure / depth)
+## and pressure eases by e^(-seconds / MARKET_RECOVERY_SECONDS) of play time.
+## Depth halves and the price takes MARKET_OVER_TIER_MULT per tier above the town's.
+const MATERIAL_SELL_PRICE: Array[int] = [3, 9, 24, 54, 105, 180, 300, 480]
+const MARKET_DEMAND_DEPTH := 25.0
+const MARKET_RECOVERY_SECONDS := 1800.0
+const MARKET_OVER_TIER_MULT := 0.85
+const MARKET_PLENTIFUL_MULT := 0.6
+const MARKET_SCARCE_MULT := 1.4
 ## Trophy grade (CraftedRarity index) weights at monster level 0.
 const TROPHY_GRADE_WEIGHTS: Array[float] = [500.0, 250.0, 120.0, 60.0, 30.0, 12.0, 5.0, 1.0]
 ## Each grade's weight is scaled by (1 + bias * level) ^ grade.

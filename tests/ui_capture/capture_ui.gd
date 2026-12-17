@@ -298,6 +298,20 @@ func _run() -> void:
 					if MonsterLoot.is_loot(entry.content) and MonsterLoot.id_of(entry.content) == &"cutpurse_pouch" and not vendor.is_empty():
 						(vendor[0] as VendorScreen).sell(entry)
 						break
+				# CAPTURE_MARKET=1 sells 40 Steel, then hovers 10 more to show the lower demand.
+				if OS.get_environment("CAPTURE_MARKET") != "" and not vendor.is_empty():
+					var shop := vendor[0] as VendorScreen
+					GameState.inventory.add(&"steel", 40)
+					for entry in GameState.inventory.get_entries():
+						if entry.content is StringName and entry.content == &"steel":
+							shop.sell(entry)
+							break
+					GameState.inventory.add(&"steel", 10)
+					shop._after_trade()
+					for entry in GameState.inventory.get_entries():
+						if entry.content is StringName and entry.content == &"steel":
+							shop._hover_own(null, entry)
+							break
 		"stash", "stash_currency":
 			_fill_stash(mode == "stash_currency")
 		"spell_assign":
