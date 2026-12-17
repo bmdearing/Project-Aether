@@ -24,6 +24,8 @@ static func to_dict(item: Item) -> Dictionary:
 		"rarity": item.rarity,
 		"crafted_rarity": item.crafted_rarity,
 		"rarity_score": item.rarity_score,
+		"crafted_style": String(item.crafted_style),
+		"craft_materials": item.craft_materials.duplicate(),
 		"equip_slot": item.equip_slot,
 		"max_sockets": item.max_sockets,
 		"flavor_text": item.flavor_text,
@@ -42,6 +44,8 @@ static func to_dict(item: Item) -> Dictionary:
 	}
 	if item is PerkOrb:
 		d["source_slot"] = item.source_slot
+	if item is StyleRecipe:
+		d["style_id"] = String(item.style_id)
 	if item is Lens:
 		d["radius"] = item.radius
 		d["radius_mod"] = item.radius_mod
@@ -121,6 +125,13 @@ static func from_dict(d: Dictionary) -> Item:
 	item.rarity = d.get("rarity", 0)
 	item.crafted_rarity = int(d.get("crafted_rarity", 0)) as Constants.CraftedRarity
 	item.rarity_score = float(d.get("rarity_score", 0.0))
+	item.crafted_style = StringName(d.get("crafted_style", ""))
+	var used := {}
+	var raw_used: Variant = d.get("craft_materials", {})
+	if raw_used is Dictionary:
+		for key in raw_used:
+			used[StringName(key)] = int(raw_used[key])
+	item.craft_materials = used
 	item.equip_slot = d.get("equip_slot", 0)
 	item.max_sockets = d.get("max_sockets", 0)
 	item.flavor_text = d.get("flavor_text", "")
@@ -144,6 +155,8 @@ static func from_dict(d: Dictionary) -> Item:
 
 	if item is PerkOrb:
 		item.source_slot = int(d.get("source_slot", -1))
+	if item is StyleRecipe:
+		item.style_id = StringName(d.get("style_id", ""))
 	if item is Lens:
 		item.radius = int(d.get("radius", 2))
 		item.radius_mod = d.get("radius_mod", "")
@@ -204,12 +217,15 @@ static func _new_of_class(tag: String) -> Item:
 		"FigmentItem": return FigmentItem.new()
 		"SkillTome": return SkillTome.new()
 		"PerkOrb": return PerkOrb.new()
+		"StyleRecipe": return StyleRecipe.new()
 		"Lens": return Lens.new()
 	return Item.new()
 
 static func _class_tag(item: Item) -> String:
 	if item is PerkOrb:
 		return "PerkOrb"
+	if item is StyleRecipe:
+		return "StyleRecipe"
 	if item is Lens:
 		return "Lens"
 	if item is SkillTome:

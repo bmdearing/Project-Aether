@@ -1426,6 +1426,12 @@ func _roll_drop(rarity_mult: float) -> void:
 			_spawn_pickup(tome)
 			return  # one drop per roll
 
+	if randf() <= Constants.STYLE_RECIPE_DROP_CHANCE:
+		var recipe := StyleCatalog.roll_recipe(_compute_item_level())
+		if recipe:
+			_spawn_pickup(recipe)
+			return
+
 	if randf() <= CRAFTING_CONSUMABLE_DROP_CHANCE * _reward_mult("currency"):
 		_spawn_currency_pickup(Constants.roll_currency_drop())
 		return

@@ -294,6 +294,50 @@ const DAMAGE_RANGE_PROFILES := {
 	DamageType.PALE: {"avg_mult": 1.02, "spread": 0.05, "floor_bias": 0.0},
 }
 
+## ---- Styles, stations and crafting (overhaul Phase D) --------------------------
+## Main-slot ingots: 1 + ceil(level / STYLE_INGOT_LEVEL_STEP).
+const STYLE_INGOT_LEVEL_STEP := 9.0
+## Share a fuel adds to every slot whose material it's compatible with.
+const FUEL_SHARE_BONUS := 0.4
+## Share of each gem in an enhancement socket (benefits and steering only).
+const GEM_ENHANCEMENT_SHARE := 0.2
+## Damascus main slot: each of the two metals keeps this fraction of the slot's share.
+const DAMASCUS_LAYER_SHARE := 0.6
+const DAMASCUS_MAX_FOLDS := 5
+## Each fold: main-layer benefits x (1 + this), extra fuel units, failure x (1 + this).
+const DAMASCUS_FOLD_CEILING := 0.05
+const DAMASCUS_FOLD_FUEL := 1
+const DAMASCUS_FOLD_FAILURE := 0.1
+## Base failure chance by the result's CraftedRarity.
+const CRAFT_FAILURE_BASE: Array[float] = [0.0, 0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 0.75]
+const CRAFT_FAILURE_CAP := 0.95
+## Failure lost on a failed craft, by result tier: the share of every input
+## stack (rounded up) that's destroyed; the rest comes back.
+const FAILURE_LOSS_SCOPE: Array[float] = [0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0, 1.0]
+## Hub stations (until Connections workshops) and the Master's upgrade.
+const STATION_FAILURE_MULT := 1.0
+const MASTER_FAILURE_MULT := 0.7
+const MASTER_UPGRADE_COST := 5000
+const CONDENSER_UPGRADE_COST := 2000
+## Expertise: level from crafting XP; failure x lerp(1, EXPERTISE_MAX_FAILURE_MULT, level / max).
+const EXPERTISE_MAX_LEVEL := 10
+const EXPERTISE_XP_BASE := 100.0
+const EXPERTISE_XP_EXPONENT := 1.5
+const EXPERTISE_MAX_FAILURE_MULT := 0.5
+## Expertise a result tier asks for; each level short adds this much failure.
+const CRAFT_EXPERTISE_REQUIRED: Array[int] = [0, 0, 1, 2, 4, 6, 8, 9]
+const EXPERTISE_SOFT_GATE := 0.15
+## Crafting XP per successful craft by result tier (a failure gives half).
+const CRAFT_XP_BY_TIER: Array[float] = [10.0, 15.0, 22.0, 32.0, 45.0, 60.0, 80.0, 100.0]
+## Salvage: each material unit returns on its own roll.
+const SALVAGE_CHANCE := 0.4
+const SALVAGE_EXPERTISE_BONUS := 0.02
+const SALVAGE_STATION_BONUS := 0.1
+const SALVAGE_CAP := 0.7
+## StyleRecipe drops: chance per drop roll, and weight = 1 / (1 + min_level / falloff).
+const STYLE_RECIPE_DROP_CHANCE := 0.004
+const STYLE_RECIPE_WEIGHT_FALLOFF := 20.0
+
 # Base crit chance keyed by Weapon.weapon_type; unlisted types (e.g. Bow)
 # use DEFAULT_BASE_CRIT_CHANCE.
 const WEAPON_BASE_CRIT_CHANCE := {

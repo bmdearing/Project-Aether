@@ -207,7 +207,7 @@ func _render_item(item: Item) -> void:
 		badge_row.add_child(_make_badge("FUSED", Constants.MONSTER_INFREQUENT_COLOR.lightened(0.3)))
 	if item.is_corrupted:
 		badge_row.add_child(_make_badge("CORRUPTED", CORRUPTED_BADGE_COLOR))
-	elif not item.is_craftable and not item is PerkOrb:
+	elif not item.is_craftable and not item is PerkOrb and not item is StyleRecipe:
 		badge_row.add_child(_make_badge("UNCRAFTABLE", CORRUPTED_BADGE_COLOR))
 	var equipment := GameState.player_equipment as EquipmentComponent
 	if equipment and equipment.get_all_equipped_items().has(item):
@@ -961,6 +961,8 @@ func _item_type_line(item: Item) -> String:
 		return "Figment - Depth %d" % fig.depth if fig.is_levelling() else "Figment - Tier %d" % fig.tier
 	if item is SkillTome:
 		return "Skill Tome"
+	if item is StyleRecipe:
+		return "Style Recipe"
 	if not item.is_equipment():
 		return "Currency"
 	return String(Constants.EquipmentSlot.find_key(item.equip_slot)).capitalize()

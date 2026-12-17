@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StyleDef" format=3]
+
+[ext_resource type="Script" path="res://data/styles/style_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"caster"
+equipment_slot = 4
+item_kind = "staff_line1"
+slots = Array[Dictionary]([{"role": &"main", "allowed_categories": [&"wood"], "share": 0.8, "count_rule": 1}, {"role": &"secondary", "allowed_categories": [&"metal", &"alloy", &"mineral", &"stone", &"wood", &"leather", &"fabric", &"trophy"], "share": 0.4, "count_rule": 0}, {"role": &"trim", "allowed_categories": [&"metal", &"alloy", &"mineral", &"stone", &"wood", &"leather", &"fabric", &"trophy"], "share": 0.2, "count_rule": 0}, {"role": &"fuel", "allowed_categories": [&"fuel"], "share": 0.4, "count_rule": 0}])
+station = &"forge"
+profession = &"weaponsmith"

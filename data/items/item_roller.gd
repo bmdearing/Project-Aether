@@ -148,6 +148,28 @@ static func weapon_kind(weapon: Weapon) -> String:
 
 static var _candidate_meta_cache: Dictionary = {}
 
+## The best tier of a base line at or under level (crafting styles), or null.
+static func base_for_line(line_id: String, level: int) -> Item:
+	if _candidate_meta_cache.is_empty():
+		_build_candidate_meta_cache()
+	var best_path := ""
+	var best_level := -1
+	var lowest_path := ""
+	var lowest_level := 1 << 30
+	for path in _candidate_meta_cache:
+		var meta: Dictionary = _candidate_meta_cache[path]
+		if meta["base_line_id"] != line_id:
+			continue
+		var item_level: int = meta["item_level"]
+		if item_level <= level and item_level > best_level:
+			best_level = item_level
+			best_path = path
+		if item_level < lowest_level:
+			lowest_level = item_level
+			lowest_path = path
+	var path := best_path if best_path != "" else lowest_path
+	return load(path) as Item if path != "" else null
+
 static func _pick_base_item(target_item_level: int, base_filter: Callable = Callable()) -> Item:
 	if _candidate_meta_cache.is_empty():
 		_build_candidate_meta_cache()

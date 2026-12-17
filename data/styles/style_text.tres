@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="StyleText" format=3]
+
+[ext_resource type="Script" path="res://data/styles/style_text.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+styles = {
+"plate": "Plate",
+"gambeson": "Gambeson",
+"cloth_robe": "Cloth Robe",
+"blade": "Forged Blade",
+"hafted": "Hafted Mace",
+"bow": "Bent Bow",
+"firearm": "Service Pistol",
+"fist": "Pressure Fist",
+"caster": "Carved Staff"
+}
+stations = {
+"smelter": "Smelter",
+"refinery": "Refinery",
+"forge": "Forge and Anvil",
+"tannery": "Tannery",
+"loom": "Loom",
+"gem_bench": "Gem Bench",
+"engineering_bench": "Engineering Bench",
+"laboratory": "Laboratory",
+"salvage_station": "Salvage Station",
+"extractor": "Extractor",
+"recombinator": "Recombinator"
+}
+station_descriptions = {
+"smelter": "Smelts ores into alloys.",
+"refinery": "Refines Crude Oil into Naphtha. The Rime Tar Condenser add-on catches Rime Tar as a byproduct.",
+"forge": "Forges plate, mail and weapons from known styles.",
+"tannery": "Tans Hides into leather.",
+"loom": "Weaves cloth garments from known styles.",
+"gem_bench": "Jewellery styles will be worked here.",
+"engineering_bench": "Engineering recipes will be built here.",
+"laboratory": "Alchemy recipes will be brewed here.",
+"salvage_station": "Breaks crafted gear back into some of its materials.",
+"extractor": "Will rip the perks out of Monster Infrequents.",
+"recombinator": "Combines two items or two Slates."
+}
+professions = {
+"armorsmith": "Armorsmith",
+"weaponsmith": "Weaponsmith",
+"jewelsmith": "Jewelsmith",
+"tanner": "Tanner",
+"tailor": "Tailor",
+"engineer": "Engineer",
+"tactician": "Tactician",
+"alchemist": "Alchemist"
+}
+roles = {
+"main": "Main",
+"secondary": "Secondary",
+"liner": "Liner",
+"trim": "Trim",
+"fuel": "Fuel",
+"enhancement": "Enhancement"
+}
+recipes = {
+"steel": "Steel",
+"bronze": "Bronze",
+"darksteel": "Darksteel",
+"adamantium": "Adamantium",
+"rugged_leather": "Rugged Leather",
+"fine_leather": "Fine Leather",
+"pristine_leather": "Pristine Leather",
+"refined_naphtha": "Refined Naphtha"
+}
+recipe_item = "Style: %s"
+recipe_hint = "Right-click to learn this style."

@@ -1,0 +1,252 @@
+extends RefCounted
+class_name CraftResolver
+## Style crafting (overhaul Phase D): what a plan needs, its rarity, stats and
+## steering, its failure chance, and the craft itself. Every roll is seeded
+## from the plan and CraftingProgress.nonce, so reopening a screen can't reroll.
+
+const MAIN := &"main"
+const ENHANCEMENT := &"enhancement"
+
+## Stack key -> units the plan consumes (fuel included).
+static func needed(plan: CraftPlan) -> Dictionary:
+	var result := {}
+	for slot in plan.style.material_slots():
+		var key: StringName = plan.picks.get(slot["role"], &"")
+		if key == &"":
+			continue
+		var n := StyleDef.count_for(slot, plan.level)
+		if slot["role"] == MAIN and plan.damascus != &"":
+			var first := maxi(ceili(n / 2.0), 1)
+			_add(result, key, first)
+			_add(result, plan.damascus, maxi(n - first, 1))
+		else:
+			_add(result, key, n)
+	if plan.fuel != &"":
+		_add(result, plan.fuel, 1 + plan.folds * Constants.DAMASCUS_FOLD_FUEL)
+	for gem in plan.gems:
+		_add(result, gem, 1)
+	return result
+
+static func _add(d: Dictionary, key: StringName, n: int) -> void:
+	d[key] = int(d.get(key, 0)) + n
+
+## The materials as weighted layers: {role, key, share, ceiling}. Fuel adds
+## its share to compatible materials; a Damascus main is two layers.
+static func layers(plan: CraftPlan) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var fuel_def := MaterialCatalog.def_of(plan.fuel) if plan.fuel != &"" else null
+	var fuel_slot := plan.style.fuel_slot()
+	var bonus: float = float(fuel_slot.get("share", Constants.FUEL_SHARE_BONUS))
+	for slot in plan.style.material_slots():
+		var role: StringName = slot["role"]
+		var key: StringName = plan.picks.get(role, &"")
+		if key == &"":
+			continue
+		var share: float = slot["share"]
+		var keys: Array[StringName] = [key]
+		var ceiling := 1.0
+		if role == MAIN and plan.damascus != &"":
+			keys.append(plan.damascus)
+			share *= Constants.DAMASCUS_LAYER_SHARE
+			ceiling = 1.0 + Constants.DAMASCUS_FOLD_CEILING * plan.folds
+		for k in keys:
+			var layer_share := share
+			if fuel_boosts(fuel_def, MaterialCatalog.def_of(k)):
+				layer_share += bonus
+			result.append({"role": role, "key": k, "share": layer_share, "ceiling": ceiling})
+	for gem in plan.gems:
+		result.append({"role": ENHANCEMENT, "key": gem, "share": Constants.GEM_ENHANCEMENT_SHARE, "ceiling": 1.0})
+	return result
+
+static func fuel_boosts(fuel: MaterialDef, mat: MaterialDef) -> bool:
+	return fuel != null and mat != null and fuel.fuel_compatible.has(mat.category_key())
+
+static func score(plan: CraftPlan) -> float:
+	var slots: Array = []
+	for layer in layers(plan):
+		var def := MaterialCatalog.def_of(layer["key"])
+		slots.append({"share": layer["share"], "values": [MaterialCatalog.value_of(layer["key"])], "category": def.category_key() if def else &""})
+	return RarityScore.score(slots)
+
+static func tier(plan: CraftPlan) -> int:
+	return RarityScore.tier_for(score(plan))
+
+## stat_key -> value: role benefits x share x rarity multiplier (x fold ceiling).
+static func stats(plan: CraftPlan) -> Dictionary:
+	var mult := RarityScore.multiplier(score(plan))
+	var totals := {}
+	for layer in layers(plan):
+		var def := MaterialCatalog.def_of(layer["key"])
+		if def == null:
+			continue
+		for benefit in def.benefits_for(layer["role"]):
+			var k := String(benefit["stat_key"])
+			totals[k] = float(totals.get(k, 0.0)) + float(benefit["value"]) * float(layer["share"]) * mult * float(layer["ceiling"])
+	return totals
+
+static func affinity(plan: CraftPlan) -> Dictionary:
+	var slots: Array = []
+	for layer in layers(plan):
+		slots.append({"share": layer["share"], "materials": [layer["key"]]})
+	return MaterialAffinity.blend(slots)
+
+## The damage type the materials push hardest, or fallback when none do.
+static func dominant_damage_type(plan: CraftPlan, fallback: int) -> int:
+	var weights := {}
+	for layer in layers(plan):
+		var def := MaterialCatalog.def_of(layer["key"])
+		if def and def.damage_type >= 0:
+			weights[def.damage_type] = float(weights.get(def.damage_type, 0.0)) + float(layer["share"])
+	var best := fallback
+	var best_weight := 0.0
+	for t in weights:
+		if float(weights[t]) > best_weight:
+			best_weight = weights[t]
+			best = t
+	return best
+
+## Base by tier, x expertise, station, Master's and folds, then + the soft gate.
+static func failure_chance(plan: CraftPlan, progress: CraftingProgress) -> float:
+	var t := tier(plan)
+	var level := progress.expertise(plan.style.profession)
+	var chance: float = Constants.CRAFT_FAILURE_BASE[t]
+	chance *= lerpf(1.0, Constants.EXPERTISE_MAX_FAILURE_MULT, float(level) / Constants.EXPERTISE_MAX_LEVEL)
+	chance *= Constants.STATION_FAILURE_MULT
+	if progress.has_upgrade(plan.style.station):
+		chance *= Constants.MASTER_FAILURE_MULT
+	chance *= 1.0 + Constants.DAMASCUS_FOLD_FAILURE * plan.folds
+	chance += maxi(Constants.CRAFT_EXPERTISE_REQUIRED[t] - level, 0) * Constants.EXPERTISE_SOFT_GATE
+	return clampf(chance, 0.0, Constants.CRAFT_FAILURE_CAP)
+
+static func loss_scope(result_tier: int) -> float:
+	return Constants.FAILURE_LOSS_SCOPE[clampi(result_tier, 0, Constants.FAILURE_LOSS_SCOPE.size() - 1)]
+
+## Units of each input a failure destroys.
+static func failure_loss(plan: CraftPlan) -> Dictionary:
+	var scope := loss_scope(tier(plan))
+	var lost := {}
+	var need := needed(plan)
+	for key in need:
+		lost[key] = ceili(int(need[key]) * scope)
+	return lost
+
+static func socket_count(style: StyleDef, level: int) -> int:
+	if style.socket_count >= 0:
+		return style.socket_count
+	var base := ItemRoller.base_for_line(style.item_kind, level)
+	return ItemRoller.get_socket_cap(base) if base else 0
+
+## Why the plan can't be crafted, or "".
+static func error(plan: CraftPlan, progress: CraftingProgress, source: MaterialSource) -> String:
+	if plan.style == null:
+		return "Pick a style."
+	if not progress.knows(plan.style.id):
+		return "You haven't learned this style."
+	if plan.level < plan.style.min_level:
+		return "This style needs level %d." % plan.style.min_level
+	for slot in plan.style.material_slots():
+		var role: StringName = slot["role"]
+		var key: StringName = plan.picks.get(role, &"")
+		if key == &"":
+			return "Pick a %s material." % StyleText.role_name(role).to_lower()
+		if not plan.style.allows(role, MaterialCatalog.def_of(key)):
+			return "%s can't go in the %s slot." % [MaterialCatalog.name_of(key), StyleText.role_name(role).to_lower()]
+	if plan.damascus != &"":
+		if not plan.style.allows(MAIN, MaterialCatalog.def_of(plan.damascus)):
+			return "%s can't be layered into the main slot." % MaterialCatalog.name_of(plan.damascus)
+		if plan.damascus == plan.picks.get(MAIN, &""):
+			return "Damascus needs two different metals."
+	if plan.folds < 0 or plan.folds > Constants.DAMASCUS_MAX_FOLDS:
+		return "Up to %d folds." % Constants.DAMASCUS_MAX_FOLDS
+	if plan.folds > 0 and plan.damascus == &"":
+		return "Folding needs a Damascus main."
+	if plan.fuel != &"" and not plan.style.allows(&"fuel", MaterialCatalog.def_of(plan.fuel)):
+		return "%s isn't a fuel." % MaterialCatalog.name_of(plan.fuel)
+	if plan.folds > 0 and plan.fuel == &"":
+		return "Folding needs fuel."
+	if plan.gems.size() > socket_count(plan.style, plan.level):
+		return "Too many gems for the sockets."
+	for gem in plan.gems:
+		var def := MaterialCatalog.def_of(gem)
+		if def == null or def.category != MaterialDef.Category.GEM:
+			return "Only gems go in the sockets."
+	if tier(plan) >= Constants.CraftedRarity.CELESTIAL and not progress.has_upgrade(plan.style.station):
+		return "Celestial and Divine crafts need the %s's Master's upgrade." % StyleText.station_name(plan.style.station)
+	var need := needed(plan)
+	for key in need:
+		if source.count(key) < int(need[key]):
+			return "Need %d %s (have %d)." % [need[key], MaterialCatalog.name_of(key), source.count(key)]
+	return ""
+
+static func rng_for(plan: CraftPlan, progress: CraftingProgress) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d|%s" % [progress.nonce, plan.describe()])
+	return rng
+
+## The finished item (no materials are consumed here).
+static func build_item(plan: CraftPlan, rng: RandomNumberGenerator = null) -> Item:
+	var base := ItemRoller.base_for_line(plan.style.item_kind, plan.level)
+	if base == null:
+		return null
+	var item: Item = base.duplicate(true)
+	item.item_id = "%s_rolled_%d" % [base.item_id, rng.randi() if rng else randi()]
+	item.base_level = base.item_level
+	item.item_level = maxi(plan.level, base.item_level)
+	item.max_sockets = 0
+	item.sockets = 0
+	item.quality = 0
+	item.rarity = Constants.ItemRarity.COMMON
+	var affixes: Array[ItemAffix] = item.affixes.filter(func(a: ItemAffix) -> bool: return a.is_implicit)
+	var totals := stats(plan)
+	var keys := totals.keys()
+	keys.sort()
+	for key in keys:
+		var line := ItemAffix.new()
+		line.stat_key = key
+		line.value = totals[key]
+		line.affix_id = "material_%s" % key
+		line.description = StatText.describe(key, totals[key])
+		affixes.append(line)
+	item.affixes = affixes
+	RarityScore.apply(item, score(plan))
+	item.crafted_style = plan.style.id
+	var used := needed(plan)
+	if plan.fuel != &"":
+		used.erase(plan.fuel)
+	item.craft_materials = used
+	if item is Weapon:
+		var weapon := item as Weapon
+		var damage_type := dominant_damage_type(plan, weapon.native_damage_type)
+		var bounds := DamageRangeProfile.bounds(damage_type, (weapon.base_damage_min + weapon.base_damage_max) * 0.5)
+		weapon.native_damage_type = damage_type as Constants.DamageType
+		weapon.base_damage_min = bounds.x
+		weapon.base_damage_max = bounds.y
+	return item
+
+## Runs the craft. Returns {ok, error, failed, item, lost, consumed_item}:
+## a success consumes every input; a failure destroys failure_loss() of each
+## and any input item. Both advance progress.nonce and give expertise XP.
+static func craft(plan: CraftPlan, progress: CraftingProgress, source: MaterialSource) -> Dictionary:
+	var why := error(plan, progress, source)
+	if why != "":
+		return {"ok": false, "error": why}
+	var rng := rng_for(plan, progress)
+	progress.nonce += 1
+	var result_tier := tier(plan)
+	var failed := rng.randf() < failure_chance(plan, progress)
+	var xp: float = Constants.CRAFT_XP_BY_TIER[result_tier]
+	var result := {"ok": true, "failed": failed, "item": null, "lost": {}, "consumed_item": plan.input_item}
+	if failed:
+		var lost := failure_loss(plan)
+		for key in lost:
+			source.remove(key, lost[key])
+		result["lost"] = lost
+		progress.add_xp(plan.style.profession, xp * 0.5)
+		return result
+	var need := needed(plan)
+	for key in need:
+		source.remove(key, need[key])
+	result["lost"] = need
+	result["item"] = build_item(plan, rng)
+	progress.add_xp(plan.style.profession, xp)
+	return result

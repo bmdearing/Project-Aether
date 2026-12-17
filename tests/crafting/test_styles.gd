@@ -1,0 +1,262 @@
+extends Node
+## Styles, crafting, failure and salvage (overhaul Phase D).
+## Run: Godot --headless --path . res://tests/crafting/test_styles.tscn
+## Exits 0 when every check passes.
+
+var _checks := 0
+var _failures := 0
+
+func _ready() -> void:
+	_run.call_deferred()
+
+func _check(ok: bool, what: String) -> void:
+	_checks += 1
+	if not ok:
+		_failures += 1
+		print("FAIL: ", what)
+
+func _run() -> void:
+	_set_values(6.0)
+	_test_counts_and_fuel()
+	_test_stats()
+	_test_damascus()
+	_test_failure()
+	_test_loss()
+	_test_masters()
+	_test_salvage()
+	_test_processing()
+	_test_recipes_and_saves()
+	_test_weapon()
+	_test_screen()
+	print("style tests: %d checks, %d failures" % [_checks, _failures])
+	get_tree().quit(1 if _failures > 0 else 0)
+
+func _set_values(v: float) -> void:
+	for def in MaterialCatalog.all():
+		if not def.is_trophy():
+			def.rarity_value = v
+
+func _plate(level: int) -> CraftPlan:
+	return CraftPlan.make(StyleCatalog.get_def(&"plate"), level, {&"main": &"iron", &"secondary": &"copper", &"liner": &"linen", &"trim": &"granite"})
+
+func _rich_source() -> MaterialSource:
+	var inv := SlotInventory.new(10, 10, SlotInventory.Accepts.ANY, true)
+	for id in [&"iron", &"copper", &"linen", &"granite", &"coal", &"silver", &"ruby", &"crude_oil", &"coal_coke", &"salt", &"kilaxes"]:
+		inv.add(id, 2000)
+	inv.add(MaterialCatalog.stack_key(&"hide", 2, &"dire_wolf"), 50)
+	var list: Array[SlotInventory] = [inv]
+	return MaterialSource.of(list)
+
+func _progress() -> CraftingProgress:
+	var p := CraftingProgress.new()
+	for id in StyleCatalog.IDS:
+		p.learn(id)
+	return p
+
+func _test_counts_and_fuel() -> void:
+	var plan := _plate(50)
+	_check(int(CraftResolver.needed(plan)[&"iron"]) == 7, "Plate at level 50 asks for 7 main ingots (%s)" % CraftResolver.needed(plan))
+	_check(int(CraftResolver.needed(_plate(1))[&"iron"]) == 2, "Plate at level 1 asks for 2")
+	plan.fuel = &"coal"
+	var main_share := 0.0
+	var liner_share := 0.0
+	for layer in CraftResolver.layers(plan):
+		if layer["role"] == &"main":
+			main_share = layer["share"]
+		if layer["role"] == &"liner":
+			liner_share = layer["share"]
+	_check(is_equal_approx(main_share, 1.2), "Coal raises the main share to 1.2 (%.2f)" % main_share)
+	_check(is_equal_approx(liner_share, 0.2), "Coal leaves the fabric liner at 0.2")
+	_check(int(CraftResolver.needed(plan)[&"coal"]) == 1, "one fuel")
+
+## Iron main 100 Armour, copper secondary 50 Armour, linen liner 30 Life;
+## every value 50 -> score 50, mult 1 + 2 x 0.5^1.6.
+## Armour = (100 x 0.8 + 50 x 0.4) x mult = 100 x mult; Life = 30 x 0.2 x mult.
+func _test_stats() -> void:
+	_set_values(50.0)
+	MaterialCatalog.get_def(&"iron").role_benefits = {&"all": [{"stat_key": "flat_armor", "value": 100.0}]}
+	MaterialCatalog.get_def(&"copper").role_benefits = {&"secondary": [{"stat_key": "flat_armor", "value": 50.0}], &"main": [{"stat_key": "flat_armor", "value": 999.0}]}
+	MaterialCatalog.get_def(&"linen").role_benefits = {&"liner": [{"stat_key": "flat_life", "value": 30.0}]}
+	var plan := _plate(10)
+	var mult := 1.0 + 2.0 * pow(0.5, 1.6)
+	_check(is_equal_approx(RarityScore.multiplier(CraftResolver.score(plan)), mult), "score 50 gives the hand-worked multiplier")
+	var stats := CraftResolver.stats(plan)
+	_check(is_equal_approx(float(stats.get("flat_armor", 0.0)), 100.0 * mult), "Armour matches the hand-worked %.2f (%s)" % [100.0 * mult, stats])
+	_check(is_equal_approx(float(stats.get("flat_life", 0.0)), 6.0 * mult), "Life matches the hand-worked %.2f" % (6.0 * mult))
+	var item := CraftResolver.build_item(plan)
+	_check(item != null and item.base_line_id == "body_armour_line1" and item.crafted_style == &"plate", "Plate makes its base line")
+	_check(item.crafted_rarity == Constants.CraftedRarity.EPIC, "score 50 makes an Epic item")
+	var line := item.affixes.filter(func(a: ItemAffix) -> bool: return a.stat_key == "flat_armor")
+	_check(line.size() == 1 and is_equal_approx(line[0].value, 100.0 * mult), "the stats become item lines")
+	_check(int(item.craft_materials.get(&"iron", 0)) == 3 and not item.craft_materials.has(&"coal"), "the item records its materials")
+	var gem_plan := _plate(10)
+	gem_plan.gems = [&"ruby"]
+	_check(is_equal_approx(CraftResolver.score(gem_plan), CraftResolver.score(plan)), "gems don't move the score")
+	_check(CraftResolver.affinity(gem_plan).has(&"fire"), "a gem steers")
+	_set_values(6.0)
+
+func _test_damascus() -> void:
+	MaterialCatalog.get_def(&"iron").broad_lean = MaterialDef.BroadLean.PHYSICAL
+	MaterialCatalog.get_def(&"silver").broad_lean = MaterialDef.BroadLean.ESOTERIC
+	MaterialCatalog.get_def(&"silver").role_benefits = {&"all": [{"stat_key": "flat_ward", "value": 40.0}]}
+	var plan := _plate(50)
+	plan.damascus = &"silver"
+	var aff := CraftResolver.affinity(plan)
+	_check(aff.has(&"lean_physical") and aff.has(&"lean_esoteric"), "a Damascus main keeps both leans (%s)" % aff)
+	var need := CraftResolver.needed(plan)
+	_check(int(need[&"iron"]) == 4 and int(need[&"silver"]) == 3, "the two layers share the ingots")
+	var mains := CraftResolver.layers(plan).filter(func(l: Dictionary) -> bool: return l["role"] == &"main")
+	_check(mains.size() == 2 and is_equal_approx(float(mains[0]["share"]), 0.8 * Constants.DAMASCUS_LAYER_SHARE), "each layer keeps 0.6 of the share")
+	var stats0 := CraftResolver.stats(plan)
+	_set_values(15.0)
+	var fail0 := CraftResolver.failure_chance(plan, _progress())
+	plan.folds = 3
+	plan.fuel = &"coal"
+	var fail3 := CraftResolver.failure_chance(plan, _progress())
+	_set_values(6.0)
+	plan.fuel = &""
+	var stats3 := CraftResolver.stats(plan)
+	_check(float(stats3["flat_ward"]) > float(stats0["flat_ward"]) and float(stats3["flat_armor"]) > float(stats0["flat_armor"]), "folds raise the ceiling")
+	_check(fail3 > fail0, "folds raise the failure chance (%.3f -> %.3f)" % [fail0, fail3])
+	plan.fuel = &"coal"
+	_check(int(CraftResolver.needed(plan)[&"coal"]) == 1 + 3 * Constants.DAMASCUS_FOLD_FUEL, "folds cost more fuel")
+	var bad := _plate(50)
+	bad.folds = 2
+	_check(CraftResolver.error(bad, _progress(), _rich_source()) != "", "folds without Damascus are refused")
+
+func _test_failure() -> void:
+	var progress := _progress()
+	var expected := [0.0, 0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 0.75]
+	var values := [6.0, 18.0, 30.0, 44.0, 56.0, 68.0, 80.0, 93.0]
+	progress.add_xp(&"armorsmith", 1e9)
+	progress.add_upgrade(&"forge")
+	for t in 8:
+		_set_values(values[t])
+		var plan := _plate(10)
+		_check(CraftResolver.tier(plan) == t, "value %.0f gives tier %d" % [values[t], t])
+		var want: float = expected[t] * Constants.EXPERTISE_MAX_FAILURE_MULT * Constants.MASTER_FAILURE_MULT
+		_check(is_equal_approx(CraftResolver.failure_chance(plan, progress), want), "tier %d failure %.4f at max expertise with Master's" % [t, want])
+	_set_values(30.0)
+	var novice := _progress()
+	var plan := _plate(10)
+	var want_novice := 0.1 + 1 * Constants.EXPERTISE_SOFT_GATE
+	_check(is_equal_approx(CraftResolver.failure_chance(plan, novice), want_novice), "Rare at expertise 0: 10%% + one level short = %.2f" % want_novice)
+	var failures := 0
+	var n := 4000
+	var chance := CraftResolver.failure_chance(plan, novice)
+	for i in n:
+		if CraftResolver.rng_for(plan, novice).randf() < chance:
+			failures += 1
+		novice.nonce += 1
+	var rate := float(failures) / n
+	_check(absf(rate - novice_rate(plan, novice)) < 0.04, "seeded batch fails at about the rate (%.3f)" % rate)
+	var a := CraftingProgress.new()
+	a.learn(&"plate")
+	var b := CraftingProgress.new()
+	b.learn(&"plate")
+	_check(CraftResolver.craft(plan, a, _rich_source())["failed"] == CraftResolver.craft(plan, b, _rich_source())["failed"], "the same plan and counter roll the same")
+	_set_values(6.0)
+
+func novice_rate(plan: CraftPlan, p: CraftingProgress) -> float:
+	return CraftResolver.failure_chance(plan, p)
+
+func _test_loss() -> void:
+	_set_values(30.0)
+	var plan := _plate(50)
+	var lost := CraftResolver.failure_loss(plan)
+	_check(int(lost[&"iron"]) == 4 and int(lost[&"linen"]) == 1, "a Rare failure loses half, rounded up (%s)" % lost)
+	_set_values(44.0)
+	lost = CraftResolver.failure_loss(plan)
+	_check(int(lost[&"iron"]) == 7, "a Heroic failure loses everything")
+	var progress := _progress()
+	var source := _rich_source()
+	var before := source.count(&"iron")
+	var result := {}
+	for i in 200:
+		result = CraftResolver.craft(plan, progress, source)
+		if result["failed"]:
+			break
+	_check(result.get("failed", false) and before - source.count(&"iron") >= 7, "a failed Heroic craft takes the whole stack")
+	plan.input_item = Item.new()
+	_check(CraftResolver.craft(plan, progress, source)["consumed_item"] == plan.input_item, "an input item is reported destroyed")
+	_set_values(6.0)
+
+func _test_masters() -> void:
+	_set_values(80.0)
+	var progress := _progress()
+	var plan := _plate(10)
+	_check(CraftResolver.error(plan, progress, _rich_source()).contains("Master"), "Celestial is refused without the Master's upgrade")
+	_set_values(93.0)
+	_check(CraftResolver.error(plan, progress, _rich_source()).contains("Master"), "Divine is refused without the Master's upgrade")
+	progress.add_upgrade(&"forge")
+	_check(CraftResolver.error(plan, progress, _rich_source()) == "", "with the upgrade it's allowed")
+	_set_values(70.0)
+	_check(CraftResolver.error(plan, _progress(), _rich_source()) == "", "Arcana needs no upgrade")
+	_set_values(6.0)
+
+func _test_salvage() -> void:
+	var item := Armor.new()
+	item.crafted_style = &"plate"
+	item.craft_materials = {&"iron": 1000}
+	var progress := _progress()
+	_check(is_equal_approx(Salvage.chance(item, progress), Constants.SALVAGE_CHANCE + Constants.SALVAGE_STATION_BONUS), "base salvage chance")
+	progress.add_xp(&"armorsmith", 1e9)
+	_check(Salvage.chance(item, progress) <= Constants.SALVAGE_CAP, "salvage stays at or under the cap")
+	var back := Salvage.salvage(item, progress)
+	_check(int(back.get(&"iron", 0)) <= 1000 * Constants.SALVAGE_CAP + 50 and int(back.get(&"iron", 0)) > 0, "returns about the capped share (%d)" % int(back.get(&"iron", 0)))
+
+func _test_processing() -> void:
+	var progress := _progress()
+	var source := _rich_source()
+	var r := ProcessingRecipes.process(&"steel", progress, source, 3)
+	_check(r["ok"] and source.count(&"steel") == 3 and source.count(&"iron") == 1997, "Smelter: Iron + Coal Coke make Steel")
+	r = ProcessingRecipes.process(&"refined_naphtha", progress, source)
+	_check(r["ok"] and source.count(&"rime_tar") == 0, "no Rime Tar without the Condenser")
+	progress.add_upgrade(StyleCatalog.CONDENSER)
+	ProcessingRecipes.process(&"refined_naphtha", progress, source)
+	_check(source.count(&"rime_tar") == 1 and source.count(&"refined_naphtha") == 2, "the Condenser catches Rime Tar")
+	r = ProcessingRecipes.process(&"fine_leather", progress, source)
+	_check(r["ok"] and source.count(&"fine_leather") == 1 and source.count(&"kilaxes") == 1999, "Tannery: Hide + Salt + an Herb make Fine Leather")
+	_check(ProcessingRecipes.process(&"pristine_leather", progress, source)["error"].contains("Master"), "Pristine needs the Tannery's Master's upgrade")
+	_check(not ProcessingRecipes.process(&"bronze", progress, source)["ok"], "missing Tin refuses Bronze")
+
+func _test_recipes_and_saves() -> void:
+	var progress := CraftingProgress.new()
+	var recipe := StyleCatalog.roll_recipe(10)
+	_check(recipe != null and StyleCatalog.get_def(recipe.style_id) != null and not recipe.is_equipment(), "a StyleRecipe rolls")
+	_check(progress.learn(recipe.style_id) and not progress.learn(recipe.style_id), "learning a style once")
+	var copy := ItemSerializer.from_dict(ItemSerializer.to_dict(recipe))
+	_check(copy is StyleRecipe and copy.style_id == recipe.style_id, "a StyleRecipe survives a save")
+	progress.add_xp(&"tailor", 450.0)
+	progress.add_upgrade(&"loom")
+	var p2 := CraftingProgress.from_dict(JSON.parse_string(JSON.stringify(progress.to_dict())))
+	_check(p2.knows(recipe.style_id) and p2.expertise(&"tailor") == progress.expertise(&"tailor") and p2.has_upgrade(&"loom"), "crafting progress survives a save")
+	var item := CraftResolver.build_item(_plate(20))
+	var item_copy := ItemSerializer.from_dict(ItemSerializer.to_dict(item))
+	_check(item_copy.crafted_style == &"plate" and int(item_copy.craft_materials.get(&"iron", 0)) == 4, "crafted fields survive a save")
+
+func _test_weapon() -> void:
+	var plan := CraftPlan.make(StyleCatalog.get_def(&"blade"), 20, {&"main": &"iron", &"secondary": &"copper", &"trim": &"granite"})
+	var weapon := CraftResolver.build_item(plan) as Weapon
+	var base := ItemRoller.base_for_line("shortsword_line1", 20) as Weapon
+	var b := DamageRangeProfile.bounds(base.native_damage_type, (base.base_damage_min + base.base_damage_max) * 0.5)
+	_check(weapon != null and is_equal_approx(weapon.base_damage_min, b.x) and is_equal_approx(weapon.base_damage_max, b.y), "a crafted weapon takes its damage type's range")
+	_check(CraftResolver.socket_count(plan.style, 20) == 2, "sockets follow the base's rules")
+
+func _test_screen() -> void:
+	GameState.crafting = CraftingProgress.new()
+	var screen := WorkshopScreen.new()
+	add_child(screen)
+	for id in StyleCatalog.STATIONS:
+		screen.open(id)
+	screen.open(&"forge")
+	screen._dev_fill()
+	_check(GameState.crafting.knows(&"plate"), "the dev button teaches styles")
+	screen._plan = CraftPlan.make(StyleCatalog.get_def(&"plate"), 5, {&"main": &"iron", &"secondary": &"copper", &"liner": &"linen", &"trim": &"granite"})
+	screen._refresh()
+	_check(screen._summary != null and screen._summary.text.contains("Failure chance"), "the forge shows the summary")
+	var before := GameState.inventory.get_entries().size()
+	screen._craft()
+	_check(screen._status.text.begins_with("Made") and GameState.inventory.get_entries().any(func(e: SlotInventory.Entry) -> bool: return e.content is Item and (e.content as Item).crafted_style == &"plate"), "crafting at the forge makes a Plate (%s)" % screen._status.text)
+	screen.close()
+	_check(not get_tree().paused and before >= 0, "closing unpauses")

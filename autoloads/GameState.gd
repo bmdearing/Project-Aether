@@ -129,6 +129,8 @@ var lantern_lit := false
 ## The scene a character plays from: the world in the Campaign, else the Hub.
 func home_scene() -> String:
 	return WORLD_SCENE if game_mode == GameMode.CAMPAIGN else HUB_SCENE
+## Known styles, expertise, station upgrades (overhaul Phase D).
+var crafting := CraftingProgress.new()
 var deaths: int = 0
 var kills: int = 0
 ## Pinnacle boss id (Pinnacle.BOSSES) -> times defeated.
@@ -262,6 +264,7 @@ func reset_to_defaults() -> void:
 	lantern_oil = 1200.0
 	lantern_flasks = 3
 	lantern_lit = false
+	crafting = CraftingProgress.new()
 	deaths = 0
 	kills = 0
 	pinnacle_clears = {}

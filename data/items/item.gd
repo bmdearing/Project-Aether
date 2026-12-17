@@ -16,6 +16,10 @@ class_name Item
 ## rarity score behind it (RarityScore).
 @export var crafted_rarity: Constants.CraftedRarity = Constants.CraftedRarity.BASIC
 @export var rarity_score: float = 0.0
+## Crafted gear: the style it was made from, and its materials (stack key ->
+## units, fuel left out) for Salvage.
+@export var crafted_style: StringName = &""
+@export var craft_materials: Dictionary = {}
 @export var equip_slot: Constants.EquipmentSlot
 ## Socket count and its cap (Constants.MAX_SOCKETS_BY_CATEGORY). Nothing goes
 ## in a socket yet: they become gem enhancement slots with crafting.
@@ -165,7 +169,7 @@ func is_jewellery() -> bool:
 ## never equipped - their equip_slot is left at the default (HELMET), so
 ## nothing may read it as a real slot.
 func is_equipment() -> bool:
-	if self is Lens or self is FigmentItem or self is SkillTome or self is PerkOrb:
+	if self is Lens or self is FigmentItem or self is SkillTome or self is PerkOrb or self is StyleRecipe:
 		return false
 	return not Constants.CRAFTING_CONSUMABLE_IDS.has(item_id)
 

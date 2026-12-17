@@ -1059,6 +1059,30 @@ is refused.
   one at `TROPHY_DROP_CHANCE` (Bosses always), grade rolled by
   `Trophies.roll_grade` with `TROPHY_LEVEL_BIAS`. New faction names are in
   `data/world/faction_text.tres`; enemies keep their old faction ids.
+- **Styles and crafting** (Phase D): `StyleDef` (`data/styles/<id>.tres`;
+  `StyleCatalog.IDS`) = a base line (`item_kind`, best tier at or under the
+  craft level via `ItemRoller.base_for_line`), slots
+  `{role, allowed_categories, share, count_rule}` (main ingots
+  `1 + ceil(level / 9)`), a fuel slot (its share is the bonus added to
+  compatible materials), sockets (-1 = the base's socket rules), station and
+  profession. Nine placeholders: Plate, Gambeson, Cloth Robe and one weapon
+  per family (blade, hafted, bow, firearm, fist, caster). `CraftPlan` holds
+  the picks; `CraftResolver` gives needed units, layers (Damascus main = two
+  layers at `DAMASCUS_LAYER_SHARE`, folds raise the ceiling, fuel and
+  failure), score/tier, stats (benefits x share x rarity mult) as plain item
+  lines, steering, failure chance (`CRAFT_FAILURE_BASE` x expertise x
+  station x Master's x folds, + soft gate), loss on failure
+  (`FAILURE_LOSS_SCOPE`) and the craft. Rolls are seeded from the plan and
+  `CraftingProgress.nonce`. Celestial/Divine need the station's Master's
+  upgrade. Crafted weapons take their dominant damage type's range.
+  `ProcessingRecipes` (Smelter, Tannery, Refinery + Rime Tar Condenser),
+  `Salvage` (per-unit returns, capped). `GameState.crafting`
+  (`CraftingProgress`: known styles, expertise XP, upgrades, nonce) saves
+  with the character. `StyleRecipe` items drop rarely and are learned by
+  right-clicking them. The hub's south-west workshop platform
+  (`MemoryNexus._build_workshop`) holds a `CraftingStation` per station,
+  each opening `WorkshopScreen` (functional placeholder UI; Dev mode adds a
+  fill button). The Recombinator stays where it was.
 - **Gear drops are bare bases** (`ItemRoller.roll`: rarity rolls, no explicit
   modifiers) until materials and styles land in Phases C-D. Uniques,
   Mythics and Monster Infrequents (perks) are unchanged. Stat keys combat

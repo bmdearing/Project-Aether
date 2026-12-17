@@ -16,12 +16,14 @@ const CIRCLES: Array[Vector4] = [
 	Vector4(-17, -4, 7.5, 1),    # west stabiliser - vendors
 	Vector4(17, -4, 7.5, 1),     # east stabiliser - spells / stash
 	Vector4(0, 15.5, 6.0, 0),    # south landing - waygate
+	Vector4(-18, 14, 9.0, 1),    # south-west workshop - crafting stations
 ]
 ## Walkways between platforms: from xz, to xz.
 const BRIDGES: Array[Vector4] = [
 	Vector4(-7, -2.5, -12, -3.5),
 	Vector4(7, -2.5, 12, -3.5),
 	Vector4(0, 8, 0, 12),
+	Vector4(-7.5, 5.8, -12, 9.3),
 ]
 const BRIDGE_RADIUS := 2.8
 ## Collision sits a little inside the drawn edge, where the flakes begin.
@@ -48,6 +50,7 @@ func _ready() -> void:
 	_build_decor()
 	_build_void()
 	_build_lights()
+	_build_workshop()
 	_dress_interactables.call_deferred()
 
 func _process(delta: float) -> void:
@@ -308,6 +311,34 @@ func _build_landmarks() -> void:
 		var colonnade := _prop("CityColumnsemicircle", c + Vector3(5.6 * side, 0, 0), 6.5, 0.0 if side < 0.0 else PI)
 		_solid(colonnade, 0.35)
 
+## ---- Workshop ------------------------------------------------------------------
+
+const WORKSHOP_CENTRE := Vector3(-18, 0, 14)
+const WORKSHOP_RING := 5.5
+## Crafting stations around the workshop platform, leaving the bridge side open.
+const WORKSHOP_STATIONS: Array = [
+	[&"forge", Color(1.0, 0.45, 0.2)], [&"smelter", Color(0.95, 0.6, 0.25)], [&"refinery", Color(0.6, 0.5, 0.3)],
+	[&"tannery", Color(0.65, 0.45, 0.3)], [&"loom", Color(0.85, 0.8, 0.65)], [&"gem_bench", Color(0.55, 0.35, 0.95)],
+	[&"engineering_bench", Color(0.55, 0.7, 0.8)], [&"laboratory", Color(0.4, 0.9, 0.5)], [&"salvage_station", Color(0.7, 0.7, 0.7)],
+	[&"extractor", Color(0.3, 0.9, 0.4)],
+]
+
+func _build_workshop() -> void:
+	_rune_disc(WORKSHOP_CENTRE + Vector3(0, 0.03, 0), 8.0, 0.03, 1.4)
+	var to_hub := atan2(-WORKSHOP_CENTRE.z, -WORKSHOP_CENTRE.x)
+	var gap := deg_to_rad(60.0)
+	var step := (TAU - gap) / (WORKSHOP_STATIONS.size() - 1)
+	for i in WORKSHOP_STATIONS.size():
+		var a := to_hub + gap * 0.5 + step * i
+		var station := CraftingStation.new()
+		station.station_id = WORKSHOP_STATIONS[i][0]
+		station.tint = WORKSHOP_STATIONS[i][1]
+		station.name = "Station_%s" % station.station_id
+		add_child(station)
+		station.position = WORKSHOP_CENTRE + Vector3(cos(a), 0, sin(a)) * WORKSHOP_RING
+		station.look_at(Vector3(WORKSHOP_CENTRE.x, 0, WORKSHOP_CENTRE.z), Vector3.UP)
+	_omni(WORKSHOP_CENTRE + Vector3(0, 3.5, 0), WARM, 1.6, 11.0)
+
 ## ---- Decor -------------------------------------------------------------------
 
 func _build_decor() -> void:
@@ -319,7 +350,7 @@ func _build_decor() -> void:
 		_omni(dir * 8.6 + Vector3(0, 2.4, 0), GLOW, 1.4, 7.0)
 
 	# Ruin crystals and broken columns where the edges crumble.
-	var ruin_spots := [Vector3(-9.5, 0, 6.5), Vector3(9.8, 0, 6.0), Vector3(-22.5, 0, 1.5), Vector3(22.5, 0, 1.0), Vector3(-7.5, 0, -24.0), Vector3(7.5, 0, -24.5)]
+	var ruin_spots := [Vector3(-3.5, 0, 10.5), Vector3(9.8, 0, 6.0), Vector3(-22.5, 0, 1.5), Vector3(22.5, 0, 1.0), Vector3(-7.5, 0, -24.0), Vector3(7.5, 0, -24.5)]
 	for p in ruin_spots:
 		_prop("Dalaranruincrystals", p, 2.0, randf() * TAU)
 	for p in [Vector3(-12, 0, -12.5), Vector3(12, 0, -12.5), Vector3(-5.0, 0, 19.5), Vector3(5.0, 0, 19.5)]:
