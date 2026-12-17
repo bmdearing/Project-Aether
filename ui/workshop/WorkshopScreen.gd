@@ -4,7 +4,7 @@ class_name WorkshopScreen
 ##   craft: pick a known style, a material per slot, an optional Damascus
 ##     metal and folds, fuel and gems; see the tier and failure odds; craft.
 ##   process: Smelter, Tannery and Refinery recipes (ProcessView).
-##   salvage: break crafted gear back into materials.
+##   salvage: break crafted gear back into materials (SalvageView).
 ## Materials come from the inventory, then the stash; results go back there.
 
 var station: StringName = &"forge"
@@ -121,15 +121,16 @@ func _build() -> void:
 ## Gear stations get the big three-column frame; the rest stay compact.
 const CRAFT_SIZE := Vector2(1440, 860)
 const COMPACT_SIZE := Vector2(1080, 640)
-## Processing stations: room for a scene and up to five tags in a row.
+## Processing stations and the Salvage Station: room for a scene and a row of tags.
 const PROCESS_SIZE := Vector2(1240, 680)
 
 func _refresh() -> void:
 	_refresh_header()
 	var big := _kind() == &"craft"
-	_panel.custom_minimum_size = CRAFT_SIZE if big else (PROCESS_SIZE if _kind() == &"process" else COMPACT_SIZE)
-	# The craft view lays out its own scrolling areas.
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if big else ScrollContainer.SCROLL_MODE_AUTO
+	var staged := _kind() == &"process" or _kind() == &"salvage"
+	_panel.custom_minimum_size = CRAFT_SIZE if big else (PROCESS_SIZE if staged else COMPACT_SIZE)
+	# The craft and salvage views lay out their own scrolling areas.
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if big or _kind() == &"salvage" else ScrollContainer.SCROLL_MODE_AUTO
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
@@ -247,55 +248,14 @@ func _build_process() -> void:
 
 ## ---- Salvage ----------------------------------------------------------------
 
+var salvage_view: SalvageView
+
 func _build_salvage() -> void:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_child(col)
-	col.add_child(_label("Gear in your inventory. Each material comes back on its own roll.", 15, AetherStyle.TEXT_DIM))
-	var any := false
-	for entry in GameState.inventory.get_entries():
-		if not Salvage.can_salvage(entry.content):
-			continue
-		any = true
-		var item := entry.content as Item
-		var row := HBoxContainer.new()
-		var text := item.display_name
-		if item.craft_materials.is_empty():
-			text += " (not crafted: returns nothing)"
-		else:
-			text += " (%d%% per material)" % roundi(Salvage.chance(item, _progress()) * 100.0)
-		var label := _label(text, 15, item.display_color())
-		label.custom_minimum_size = Vector2(620, 0)
-		row.add_child(label)
-		var button := Button.new()
-		button.text = "Salvage"
-		button.pressed.connect(func() -> void: _confirm_salvage(item))
-		row.add_child(button)
-		col.add_child(row)
-	if not any:
-		col.add_child(_label("No gear to salvage.", 15, AetherStyle.TEXT))
-
-func _confirm_salvage(item: Item) -> void:
-	if item.perks.is_empty():
-		_salvage(item)
-		return
-	var dialog := ConfirmationDialog.new()
-	dialog.process_mode = Node.PROCESS_MODE_ALWAYS
-	dialog.dialog_text = "%s carries a Monster Infrequent perk. Salvaging it destroys the perk. Salvage anyway?" % item.display_name
-	dialog.confirmed.connect(func() -> void: _salvage(item))
-	add_child(dialog)
-	dialog.popup_centered()
-
-func _salvage(item: Item) -> void:
-	if not GameState.inventory.remove_content(item):
-		return
-	var back := Salvage.salvage(item, _progress())
-	var source := MaterialSource.player()
-	for key in back:
-		source.add(key, back[key])
-	_status.text = "Salvaged %s: got %s." % [item.display_name, _list(back)]
-	_refresh()
+	salvage_view = SalvageView.new()
+	salvage_view.status.connect(func(text: String) -> void:
+		_status.text = text
+		_refresh_header())
+	_body.add_child(salvage_view)
 
 ## ---- Extractor ----------------------------------------------------------------
 

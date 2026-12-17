@@ -18,7 +18,7 @@ var plan: CraftPlan
 ## The slot the picker is choosing for: a role, DAMASCUS, FUEL or "gem<i>".
 var active_slot: StringName = &""
 
-## The view for a station: the Forge, Loom and Gem Bench have their own layouts.
+## The view for a station: each craft station has its own layout.
 static func for_station(p_station: StringName) -> CraftView:
 	if p_station == &"forge":
 		return ForgeView.new(p_station)
@@ -26,6 +26,10 @@ static func for_station(p_station: StringName) -> CraftView:
 		return LoomView.new(p_station)
 	if p_station == &"gem_bench":
 		return GemBenchView.new(p_station)
+	if p_station == &"engineering_bench":
+		return EngineeringView.new(p_station)
+	if p_station == &"laboratory":
+		return LaboratoryView.new(p_station)
 	return CraftView.new(p_station)
 
 func _init(p_station: StringName = &"forge") -> void:

@@ -1,4 +1,4 @@
-extends Control
+extends BenchScene
 class_name GemBenchMount
 ## The Gem Bench's blueprint area: a ring held upright in a wooden ring clamp
 ## on a leather-topped bench. The band takes the main material's colour, the
@@ -7,50 +7,10 @@ class_name GemBenchMount
 ## ring, sockets right, extras left. A Set closes the claws with a sparkle;
 ## a failure fractures the stone.
 
-const HEIGHT := 340.0
 const RING_R := 60.0
 const BAND := 15.0
 const GEM_R := 22.0
 const CLOSE := 0.25
-
-var main: Control
-var top: Array[Control] = []
-var extra: Array[Control] = []
-var sockets: Array[Control] = []
-## Role -> picked material colour (alpha 0 when empty); socket gem colours.
-var colors := {}
-var socket_colors: Array[Color] = []
-## Rarity colour and 0..1 shine (score fraction).
-var shine_color := GemBenchView.AMETHYST
-var shine := 0.0
-## msec of the last Set (0 = none) and whether it held.
-var set_ms := 0
-var set_ok := true
-## Shown instead of a ring when the bench has nothing to make.
-var empty_text := ""
-
-## The sparkle and shards draw above the slots on this overlay.
-var _fx := Control.new()
-
-func _init() -> void:
-	custom_minimum_size = Vector2(0, HEIGHT)
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	resized.connect(_layout)
-
-func _ready() -> void:
-	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fx.draw.connect(_draw_set)
-	add_child(_fx)
-	_layout()
-
-func _process(_delta: float) -> void:
-	queue_redraw()
-	_fx.queue_redraw()
-
-func _color(role: StringName) -> Color:
-	return colors.get(role, Color(0, 0, 0, 0))
 
 func _ring_center() -> Vector2:
 	return Vector2(size.x * 0.5, 178.0)
@@ -58,44 +18,20 @@ func _ring_center() -> Vector2:
 func _gem_center() -> Vector2:
 	return _ring_center() - Vector2(0, RING_R + GEM_R * 0.55)
 
-func _age() -> float:
-	return (Time.get_ticks_msec() - set_ms) * 0.001 if set_ms != 0 else 99.0
+func focus() -> Vector2:
+	return _gem_center()
 
-func _layout() -> void:
-	var cx := size.x * 0.5
-	if main:
-		main.position = Vector2(cx - main.size.x * 0.5, HEIGHT - main.size.y - 4.0)
-	if not top.is_empty():
-		var gap := 10.0
-		var w := minf(200.0, (size.x - gap * (top.size() - 1)) / top.size())
-		var total := w * top.size() + gap * (top.size() - 1)
-		for i in top.size():
-			top[i].custom_minimum_size.x = w
-			top[i].size = Vector2(w, top[i].size.y)
-			top[i].position = Vector2(cx - total * 0.5 + i * (w + gap), 4.0)
-	for i in extra.size():
-		extra[i].position = Vector2(0, 92.0 + i * (extra[i].size.y + 6.0))
-	for i in sockets.size():
-		var s := sockets[i]
-		var step := minf(s.size.y + 6.0, (HEIGHT - 92.0 - s.size.y) / maxf(sockets.size() - 1, 1))
-		s.position = Vector2(size.x - s.size.x, 92.0 + i * step)
+func _draw_backdrop() -> void:
+	_draw_bench(_ring_center())
+	if empty_text != "":
+		_draw_clamp(_ring_center())
 
-func _draw() -> void:
+func _draw_scene() -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	var rc := _ring_center()
-	_draw_bench(rc)
-	if empty_text != "":
-		_draw_clamp(rc)
-		var w := AetherStyle.serif_text().get_string_size(empty_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		AetherStyle.text(self, AetherStyle.serif_text(), Vector2(rc.x - w * 0.5, rc.y - 20), empty_text, 16, AetherStyle.TEXT_DIM)
-		return
 	# A lamp's glow behind the ring, in the rarity colour.
 	var pulse := 0.85 + 0.15 * sin(now * 2.0)
 	draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(rc - Vector2(150, 150), Vector2(300, 300)), false, Color(shine_color, (0.12 + 0.28 * shine) * pulse))
-	# Gold threads from the roles above to the ring.
-	for slot in top:
-		var from := slot.position + Vector2(slot.size.x * 0.5, slot.size.y)
-		_dashed(from, _gem_center() + (from - _gem_center()).normalized() * 30.0, AetherStyle.GOLD_FAINT)
 	_draw_band(rc)
 	_draw_clamp(rc)
 	_draw_gem(_gem_center(), now)
@@ -124,7 +60,7 @@ func _draw_clamp(rc: Vector2) -> void:
 
 ## The band: an annulus shaded top-lit, an inlay of the trim, socket stones.
 func _draw_band(rc: Vector2) -> void:
-	var metal := _color(&"main")
+	var metal := color_of(&"main")
 	if metal.a <= 0.0:
 		metal = Color(0.5, 0.48, 0.45)
 	for k in 5:
@@ -133,7 +69,7 @@ func _draw_band(rc: Vector2) -> void:
 		draw_arc(rc, RING_R - BAND * 0.5 + BAND * f, 0.0, TAU, 72, c, BAND / 4.0)
 	# Light along the top of the band.
 	draw_arc(rc, RING_R + BAND * 0.3, PI * 1.15, PI * 1.85, 24, Color(1, 1, 1, 0.35), 1.5)
-	var trim := _color(&"trim")
+	var trim := color_of(&"trim")
 	if trim.a > 0.0:
 		draw_arc(rc, RING_R, PI * 0.15, PI * 0.85, 30, trim.lightened(0.1), 2.5)
 		draw_arc(rc, RING_R, PI * 1.25, PI * 1.75, 20, trim.lightened(0.1), 2.5)
@@ -151,8 +87,8 @@ func _draw_band(rc: Vector2) -> void:
 
 ## The stone in its claws: a brilliant seen from the front.
 func _draw_gem(c: Vector2, now: float) -> void:
-	var stone := _color(&"secondary")
-	var cracked := not set_ok and _age() > CLOSE and _age() < 99.0
+	var stone := color_of(&"secondary")
+	var cracked := not set_ok and set_age() > CLOSE and set_age() < 99.0
 	if stone.a <= 0.0:
 		stone = Color(0.8, 0.85, 0.95, 0.55)
 	if cracked:
@@ -174,9 +110,9 @@ func _draw_gem(c: Vector2, now: float) -> void:
 	var tw := 0.5 + 0.5 * sin(now * 3.0)
 	draw_line(c + Vector2(-r * 0.4, -r * 0.55), c + Vector2(-r * 0.05, -r * 0.65), Color(1, 1, 1, 0.6 + 0.3 * tw), 2.0)
 	# Claws: open until a Set closes them over the girdle.
-	var close := clampf(_age() / CLOSE, 0.0, 1.0) if set_ms != 0 else 1.0
+	var close := clampf(set_age() / CLOSE, 0.0, 1.0) if set_ms != 0 else 1.0
 	var band_top := _ring_center().y - RING_R - BAND * 0.3
-	var claw := _color(&"main") if _color(&"main").a > 0.0 else Color(0.6, 0.58, 0.55)
+	var claw := color_of(&"main") if color_of(&"main").a > 0.0 else Color(0.6, 0.58, 0.55)
 	for side in [-1.0, 1.0]:
 		for k in 2:
 			var base := Vector2(c.x + side * (6.0 + k * 9.0), band_top)
@@ -188,7 +124,7 @@ func _draw_gem(c: Vector2, now: float) -> void:
 func _draw_set() -> void:
 	if empty_text != "":
 		return
-	var age := _age() - CLOSE
+	var age := set_age() - CLOSE
 	if age < 0.0 or age > 1.6:
 		return
 	var c := _gem_center()
@@ -222,10 +158,5 @@ func _draw_set() -> void:
 		var p := c + v * age + Vector2(0, 300.0) * age * age * 0.5
 		var s := rng.randf_range(2.5, 5.0)
 		var shard := PackedVector2Array([p + Vector2(-s, 0), p + Vector2(0, -s * 1.4), p + Vector2(s, 0), p + Vector2(0, s * 0.8)])
-		var stone := _color(&"secondary")
+		var stone := color_of(&"secondary")
 		_fx.draw_colored_polygon(shard, Color(stone if stone.a > 0.0 else Color(0.85, 0.9, 1.0), a))
-
-func _dashed(a: Vector2, b: Vector2, c: Color) -> void:
-	var n := int(a.distance_to(b) / 8.0)
-	for i in range(0, n, 2):
-		draw_line(a.lerp(b, float(i) / n), a.lerp(b, float(i + 1) / n), c, 1.0)

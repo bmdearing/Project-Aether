@@ -69,6 +69,24 @@ func _run() -> void:
 						child.modulate.a = 0.0
 					elif (child as StationBackdrop)._painted:
 						((child as StationBackdrop)._painted.material as ShaderMaterial).set_shader_parameter("opacity", 1.0)
+			# The Salvage Station gets a crafted plate to break down;
+			# CAPTURE_STRIKE=1 breaks it and shoots mid-scene.
+			if screen.salvage_view:
+				var sv := screen.salvage_view
+				var plan := CraftPlan.make(StyleCatalog.get_def(&"plate"), 30, {&"main": &"steel", &"secondary": &"oak", &"liner": &"linen", &"trim": &"copper"})
+				var made := CraftResolver.build_item(plan, CraftResolver.rng_for(plan, GameState.crafting))
+				GameState.add_to_inventory(made)
+				sv.picked = made
+				sv.rebuild()
+				if OS.get_environment("CAPTURE_STRIKE") != "":
+					await get_tree().create_timer(0.6).timeout
+					sv.break_down()
+					var at_s := OS.get_environment("CAPTURE_AT")
+					await get_tree().create_timer(at_s.to_float() if at_s != "" else 0.4).timeout
+					await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_png(out)
+					get_tree().quit()
+					return
 			# CAPTURE_STRIKE=1 at a processing station runs a batch of 10 and
 			# shoots mid-scene (CAPTURE_AT=seconds overrides when).
 			if OS.get_environment("CAPTURE_STRIKE") != "" and screen.process_view:
@@ -487,26 +505,22 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 			name_label.position = at + Vector2(20, 300)
 			layer.add_child(name_label)
 	elif mode == "workshop":
-		# workshop [loom|gem]: the Forge mid-plan, the Loom weaving a robe, or the
-		# Gem Bench setting a stand-in ring (no jewellery styles exist yet).
-		var loom := OS.get_cmdline_user_args().has("loom")
-		var gem := OS.get_cmdline_user_args().has("gem")
-		var screen := WorkshopScreen.open_for(get_tree(), &"loom" if loom else (&"gem_bench" if gem else &"forge"))
+		# workshop [loom|gem|engineering|lab]: the Forge mid-plan, the Loom
+		# weaving a robe, or a bench station with a stand-in style (none of
+		# them has real styles yet).
+		var args := OS.get_cmdline_user_args()
+		var loom := args.has("loom")
+		var bench: StringName = &"gem_bench" if args.has("gem") else (&"engineering_bench" if args.has("engineering") else (&"laboratory" if args.has("lab") else &""))
+		var screen := WorkshopScreen.open_for(get_tree(), &"loom" if loom else (bench if bench != &"" else &"forge"))
 		screen._dev_fill()
 		screen._status.text = ""
 		var view := screen.craft_view
-		if gem:
-			var ring := StyleDef.new()
-			ring.id = &"signet_ring"
-			ring.station = &"gem_bench"
-			ring.profession = &"jewelsmith"
-			ring.category = &"ring"
-			ring.socket_count = 2
-			ring.slots = [{"role": &"main", "allowed_categories": [&"metal", &"alloy"], "share": 0.8, "count_rule": 0}, {"role": &"secondary", "allowed_categories": [&"gem"], "share": 0.4, "count_rule": 0}, {"role": &"trim", "allowed_categories": [&"metal", &"alloy", &"gem"], "share": 0.2, "count_rule": 0}]
-			view.preview_styles.append(ring)
-			GameState.crafting.known_styles.append(ring.id)
-			view.select_style(ring)
-			picks = {&"main": &"silver", &"secondary": &"ruby", &"trim": &"palladium"}
+		if bench != &"":
+			var stand_in := _stand_in_style(bench)
+			view.preview_styles.append(stand_in["def"])
+			GameState.crafting.known_styles.append((stand_in["def"] as StyleDef).id)
+			view.select_style(stand_in["def"])
+			picks = stand_in["picks"]
 		else:
 			view.select_style(StyleCatalog.get_def(&"cloth_robe" if loom else &"plate"))
 		if loom:
@@ -514,7 +528,7 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 		for role in picks:
 			view.active_slot = role
 			view._pick(picks[role])
-		if not gem:
+		if not view.plan.style.fuel_slot().is_empty():
 			view.active_slot = &"fuel"
 			view._pick(&"coal_coke")
 		view.active_slot = &"secondary"
@@ -522,20 +536,19 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 		# CAPTURE_STRIKE=1 crafts just before the shot (the Forge's sparks).
 		if OS.get_environment("CAPTURE_STRIKE") != "":
 			await get_tree().create_timer(0.6).timeout
-			if gem:
-				# The stand-in ring has no base to craft: play the Set directly.
-				(view as GemBenchView)._mount.set_ms = Time.get_ticks_msec()
+			var fail := OS.get_environment("CAPTURE_FAIL") != ""
+			if view is BenchView:
+				# Stand-in styles have no base to craft: play the effect directly.
+				(view as BenchView).play_set(not fail)
 			else:
 				view.craft()
 			# CAPTURE_FAIL=1 shows the failure look (crack or snapped warp) instead.
-			var fail := OS.get_environment("CAPTURE_FAIL") != ""
 			if fail and view is ForgeView:
 				(view as ForgeView)._anvil.strike_ok = false
 			if fail and view is LoomView:
 				(view as LoomView)._frame.weave_ok = false
-			if fail and view is GemBenchView:
-				(view as GemBenchView)._mount.set_ok = false
-			await get_tree().create_timer(0.7 if fail else (0.45 if gem else 0.15)).timeout
+			var hold := OS.get_environment("CAPTURE_AT")
+			await get_tree().create_timer(float(hold) if hold != "" else (0.7 if fail else (0.45 if bench != &"" else 0.15))).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(out)
 			get_tree().quit()
@@ -568,3 +581,33 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out)
 	get_tree().quit()
+
+## A bench station's stand-in style and picks for captures.
+func _stand_in_style(bench: StringName) -> Dictionary:
+	var def := StyleDef.new()
+	def.station = bench
+	def.socket_count = 2
+	var picks := {}
+	match bench:
+		&"gem_bench":
+			def.id = &"signet_ring"
+			def.category = &"jewellery"
+			def.profession = &"jewelsmith"
+			def.slots = [_slot(&"main", [&"metal", &"alloy"]), _slot(&"secondary", [&"gem"]), _slot(&"trim", [&"metal", &"alloy", &"gem"])]
+			picks = {&"main": &"silver", &"secondary": &"ruby", &"trim": &"palladium"}
+		&"engineering_bench":
+			def.id = &"clockwork_bracer"
+			def.category = &"gadgets"
+			def.profession = &"engineer"
+			def.slots = [_slot(&"main", [&"metal", &"alloy"]), _slot(&"secondary", [&"metal", &"alloy"]), _slot(&"trim", [&"metal", &"alloy", &"wood"]), {"role": &"fuel", "allowed_categories": [&"fuel"], "share": 0.4, "count_rule": 0}]
+			picks = {&"main": &"bronze", &"secondary": &"copper", &"trim": &"steel"}
+		_:
+			def.id = &"healing_draught"
+			def.category = &"draughts"
+			def.profession = &"alchemist"
+			def.slots = [_slot(&"main", [&"herb"]), _slot(&"secondary", [&"trophy", &"herb"]), _slot(&"trim", [&"wood", &"crop"]), {"role": &"fuel", "allowed_categories": [&"fuel"], "share": 0.4, "count_rule": 0}]
+			picks = {&"main": &"dewbloom", &"secondary": MaterialCatalog.stack_key(&"ichor", 3, &"dire_wolf"), &"trim": &"oak"}
+	return {"def": def, "picks": picks}
+
+func _slot(role: StringName, cats: Array) -> Dictionary:
+	return {"role": role, "allowed_categories": cats, "share": 0.8 if role == &"main" else (0.4 if role == &"secondary" else 0.2), "count_rule": 0}
