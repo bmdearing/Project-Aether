@@ -3,7 +3,7 @@ class_name WorkshopScreen
 ## A hub crafting station's screen (overhaul Phase D; Phase G polishes it).
 ##   craft: pick a known style, a material per slot, an optional Damascus
 ##     metal and folds, fuel and gems; see the tier and failure odds; craft.
-##   process: Smelter, Tannery and Refinery recipes.
+##   process: Smelter, Tannery and Refinery recipes (ProcessView).
 ##   salvage: break crafted gear back into materials.
 ## Materials come from the inventory, then the stash; results go back there.
 
@@ -121,11 +121,13 @@ func _build() -> void:
 ## Gear stations get the big three-column frame; the rest stay compact.
 const CRAFT_SIZE := Vector2(1440, 860)
 const COMPACT_SIZE := Vector2(1080, 640)
+## Processing stations: room for a scene and up to five tags in a row.
+const PROCESS_SIZE := Vector2(1240, 680)
 
 func _refresh() -> void:
 	_refresh_header()
 	var big := _kind() == &"craft"
-	_panel.custom_minimum_size = CRAFT_SIZE if big else COMPACT_SIZE
+	_panel.custom_minimum_size = CRAFT_SIZE if big else (PROCESS_SIZE if _kind() == &"process" else COMPACT_SIZE)
 	# The craft view lays out its own scrolling areas.
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if big else ScrollContainer.SCROLL_MODE_AUTO
 	for child in _body.get_children():
@@ -234,49 +236,14 @@ func _list(d: Dictionary) -> String:
 
 ## ---- Processing -----------------------------------------------------------
 
-## The Tannery has its own screen; the other processing stations use the list.
-var tannery_view: TanneryView
+var process_view: ProcessView
 
 func _build_process() -> void:
-	if station == &"tannery":
-		tannery_view = TanneryView.new(station)
-		tannery_view.status.connect(func(text: String) -> void:
-			_status.text = text
-			_refresh_header())
-		_body.add_child(tannery_view)
-		return
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_child(col)
-	var source := MaterialSource.player()
-	for id in ProcessingRecipes.for_station(station):
-		var recipe: Dictionary = ProcessingRecipes.RECIPES[id]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		var ins: Array[String] = []
-		for input in recipe["inputs"]:
-			var want := String(input[0])
-			var name := "any %s" % MaterialText.category_name(StringName(want.substr(1))) if want.begins_with("@") else MaterialText.name_of(StringName(want))
-			ins.append("%d %s" % [input[1], name])
-		var text := "%s: %s" % [StyleText.recipe_name(id), " + ".join(ins)]
-		if recipe.get("master", false):
-			text += " (Master's upgrade)"
-		var label := _label(text, 15, AetherStyle.TEXT)
-		label.custom_minimum_size = Vector2(560, 0)
-		row.add_child(label)
-		for times in [1, 10]:
-			var button := Button.new()
-			button.text = "Make %d" % times
-			var why := ProcessingRecipes.error(id, _progress(), source, times)
-			button.disabled = why != ""
-			button.tooltip_text = why
-			button.pressed.connect(func() -> void:
-				var r := ProcessingRecipes.process(id, _progress(), MaterialSource.player(), times)
-				_status.text = "Made %s." % _list(r["made"]) if r["ok"] else r["error"]
-				_refresh())
-			row.add_child(button)
-		col.add_child(row)
+	process_view = ProcessView.new(station)
+	process_view.status.connect(func(text: String) -> void:
+		_status.text = text
+		_refresh_header())
+	_body.add_child(process_view)
 
 ## ---- Salvage ----------------------------------------------------------------
 

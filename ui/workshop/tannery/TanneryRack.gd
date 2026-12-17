@@ -1,30 +1,16 @@
-extends Control
+extends ProcessStage
 class_name TanneryRack
-## A hide laced into a wooden stretching frame. At rest it is raw hide; a
-## Tan sends a fleshing blade down it, leaving cured leather in the output's
-## colour behind and shaking salt off, then the yield rises off the hide.
+## The Tannery's scene: a hide laced into a wooden stretching frame. At rest
+## it is raw hide; a batch sends a fleshing blade down it, leaving cured
+## leather in the output's colour behind and shaking salt off, then the
+## yield rises off the hide.
 
-const HEIGHT := 250.0
 const SWEEP := 0.9
 const HOLD := 1.6
 
-var hide_color := Color(0.54, 0.42, 0.29)
-var leather_color := Color(0.45, 0.3, 0.18)
-var output_text := ""
-## msec of the last Tan (0 = none).
-var tan_ms := 0
-
-func _init() -> void:
-	custom_minimum_size = Vector2(0, HEIGHT)
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-func _process(_delta: float) -> void:
-	queue_redraw()
-
 func _frame_rect() -> Rect2:
 	var w := minf(size.x - 40.0, 420.0)
-	return Rect2(size.x * 0.5 - w * 0.5, 10, w, HEIGHT - 24)
+	return Rect2(size.x * 0.5 - w * 0.5, 10, w, size.y - 24)
 
 ## The hide's outline: an oval with four legs, a neck and a tail, nibbled.
 func _hide_points(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
@@ -46,15 +32,16 @@ func _draw() -> void:
 	var rx := f.size.x * 0.42
 	var ry := f.size.y * 0.44
 	var pts := _hide_points(c, rx, ry)
-	var age := (Time.get_ticks_msec() - tan_ms) * 0.001 if tan_ms != 0 else 99.0
+	var t := age()
+	var hide_color := MaterialCatalog.get_def(&"hide").icon_color
 	# How far down the blade has cured the hide (0..1), then fading back.
 	var cured := 0.0
 	var fade := 1.0
-	if age < SWEEP:
-		cured = age / SWEEP
-	elif age < SWEEP + HOLD + 0.8:
+	if t < SWEEP:
+		cured = t / SWEEP
+	elif t < SWEEP + HOLD + 0.8:
 		cured = 1.0
-		fade = clampf(1.0 - (age - SWEEP - HOLD) / 0.8, 0.0, 1.0)
+		fade = clampf(1.0 - (t - SWEEP - HOLD) / 0.8, 0.0, 1.0)
 	# Lacing from the hide's edge to the frame, behind everything.
 	for i in range(0, pts.size(), 6):
 		var p := pts[i]
@@ -86,35 +73,31 @@ func _draw() -> void:
 	if cured > 0.0:
 		var top := c.y - ry * 1.1
 		var bottom := top + (ry * 2.2) * cured
-		var leather := Color(leather_color, fade)
+		var leather := Color(output_color, fade)
 		var clip := PackedVector2Array([Vector2(c.x - rx * 2.0, top), Vector2(c.x + rx * 2.0, top), Vector2(c.x + rx * 2.0, bottom), Vector2(c.x - rx * 2.0, bottom)])
 		for part in Geometry2D.intersect_polygons(pts, clip):
 			var shades := PackedColorArray()
 			for p in part:
 				var g := 0.78 + 0.2 * clampf(1.0 - (p - c).length() / rx, 0.0, 1.0)
-				shades.append(Color(leather_color.r * g, leather_color.g * g, leather_color.b * g, fade))
+				shades.append(Color(output_color.r * g, output_color.g * g, output_color.b * g, fade))
 			draw_polygon(part, shades)
-			draw_polyline(part + PackedVector2Array([part[0]]), Color(leather_color.darkened(0.5), fade), 1.5)
+			draw_polyline(part + PackedVector2Array([part[0]]), Color(output_color.darkened(0.5), fade), 1.5)
 		var span := _span(pts, bottom)
 		if span.x >= span.y:
 			span = Vector2(c.x - 20.0, c.x + 20.0)
-		if age < SWEEP:
+		if t < SWEEP:
 			var blade := Rect2(span.x - 14, bottom - 3, maxf(span.y - span.x, 40.0) + 28, 6)
 			draw_rect(blade, Color(0.75, 0.75, 0.78))
 			draw_line(blade.position, Vector2(blade.end.x, blade.position.y), Color(1, 1, 1, 0.8), 1.0)
 			for handle in [blade.position.x - 18, blade.end.x]:
 				draw_rect(Rect2(handle, bottom - 5, 18, 10), wood.lightened(0.1))
 			var rng := RandomNumberGenerator.new()
-			rng.seed = tan_ms
+			rng.seed = play_ms
 			for i in 26:
 				var x := rng.randf_range(span.x, span.y)
-				var fall := fmod(age * 3.0 + rng.randf(), 1.0)
+				var fall := fmod(t * 3.0 + rng.randf(), 1.0)
 				draw_circle(Vector2(x, bottom + 4 + fall * 40.0), 1.3, Color(0.95, 0.95, 0.92, 0.8 * (1.0 - fall)))
-	# Yield rising off the hide.
-	if age > SWEEP and age < SWEEP + HOLD + 0.8 and output_text != "":
-		var rise := (age - SWEEP) * 18.0
-		var w := AetherStyle.title().get_string_size(output_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		AetherStyle.text_outlined(self, AetherStyle.title(), Vector2(c.x - w * 0.5, c.y + 8 - rise), output_text, 22, Color(AetherStyle.GOLD_BRIGHT, fade))
+	rise_text(c + Vector2(0, 8), SWEEP, HOLD + 0.8)
 
 ## Left and right edges of the hide polygon on a row.
 func _span(pts: PackedVector2Array, y: float) -> Vector2:

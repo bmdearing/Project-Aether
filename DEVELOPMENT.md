@@ -1120,14 +1120,20 @@ is refused.
   crosses the shed, or warp threads snap on failure). Words: Drafts / On the
   loom / Off the loom / Chance to snag. `CAPTURE_STRIKE=1` with
   `capture_ui workshop [loom]` shoots it mid-strike; add `CAPTURE_FAIL=1`
-  for the failure look. The Tannery (`ui/workshop/tannery/`, a processing
-  station, so `TanneryView` is built by `WorkshopScreen._build_process`)
-  has leather-tag recipes, a hide laced into a stretching frame
-  (`TanneryRack`), input and output tags (`TannerySlot`), a batch picker
-  (-, +, 10, Max) with Tanner expertise, and Tan: a fleshing blade scrapes
-  the raw hide into the output leather's colour, shedding salt, and the
-  yield rises off it. `CAPTURE_STRIKE=1` with `capture_ui station tannery`
-  tans 10 Fine Leather and shoots mid-scrape.
+  for the failure look. **Processing stations** (Smelter, Tannery,
+  Refinery) share `ProcessView` (`ui/workshop/process/`, built by
+  `WorkshopScreen._build_process`; `STYLES` holds each station's accent,
+  tag look and words): recipes in the station's look, its drawn scene (a
+  `ProcessStage`), input/output/byproduct `ProcessTag`s (cut leather tag,
+  riveted iron plate or brass label), a batch picker (-, +, 10, Max) with
+  the profession's expertise, and the action button, which plays the scene.
+  Scenes: `TanneryRack` (a laced hide; a fleshing blade scrapes it into
+  the leather's colour), `SmelterFurnace` (brick furnace, the crucible
+  tips and pours into an ingot mould that cools to the metal's colour),
+  `RefineryStill` (copper pot still, vapour along a swan neck through a
+  coiled condenser, the flask fills). `CAPTURE_STRIKE=1` with `capture_ui
+  station <smelter|tannery|refinery>` runs a batch of 10 and shoots
+  mid-scene (`CAPTURE_AT=seconds` to pick the moment).
   **Station backdrops** (`StationBackdrop`, code-painted placeholders until
   generated art): a tinted glow, a faint silhouette of the station's
   equipment and drifting motes behind each station screen; `capture_ui

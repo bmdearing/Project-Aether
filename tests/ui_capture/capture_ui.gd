@@ -69,13 +69,16 @@ func _run() -> void:
 						child.modulate.a = 0.0
 					elif (child as StationBackdrop)._painted:
 						((child as StationBackdrop)._painted.material as ShaderMaterial).set_shader_parameter("opacity", 1.0)
-			# CAPTURE_STRIKE=1 at the Tannery tans a batch and shoots mid-scrape.
-			if OS.get_environment("CAPTURE_STRIKE") != "" and screen.tannery_view:
+			# CAPTURE_STRIKE=1 at a processing station runs a batch of 10 and
+			# shoots mid-scene (CAPTURE_AT=seconds overrides when).
+			if OS.get_environment("CAPTURE_STRIKE") != "" and screen.process_view:
+				var pv := screen.process_view
 				await get_tree().create_timer(0.6).timeout
-				screen.tannery_view.recipe = &"fine_leather"
-				screen.tannery_view._set_batch(10)
-				screen.tannery_view.tan_hides()
-				await get_tree().create_timer(0.55).timeout
+				pv.recipe = {&"tannery": &"fine_leather", &"smelter": &"adamantium"}.get(pv.station, pv.recipe)
+				pv._set_batch(10)
+				pv.run()
+				var at := OS.get_environment("CAPTURE_AT")
+				await get_tree().create_timer(at.to_float() if at != "" else {&"tannery": 0.55, &"smelter": 1.4}.get(pv.station, 1.2)).timeout
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(out)
 				get_tree().quit()

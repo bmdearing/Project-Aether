@@ -1,20 +1,25 @@
 extends HBoxContainer
-class_name TanneryView
-## The Tannery's own screen: leather-tag recipes on the left, a hide on the
-## stretching rack (TanneryRack) with its inputs and output as tags
-## (TannerySlot), and a batch picker with a Tan button that scrapes the
-## hide into leather.
+class_name ProcessView
+## A processing station's screen (Smelter, Tannery, Refinery): recipes on the
+## left in the station's look, its drawn scene (a ProcessStage) with the
+## inputs and output as ProcessTags, and a batch picker with the station's
+## action button, which plays the scene.
 
 signal status(text: String)
 
-const TAN := Color(0.86, 0.6, 0.34)
 const MAX_BATCH := 99
+
+## Per station: accent, tag look, scene, and its words.
+const STYLES := {
+	&"tannery": {"accent": Color(0.86, 0.6, 0.34), "look": ProcessTag.Look.LEATHER, "list": "Hides to tan", "stage": "On the rack: %s", "go": "Tan", "done": "Tanned %s."},
+	&"smelter": {"accent": Color(1.0, 0.52, 0.2), "look": ProcessTag.Look.IRON, "list": "Ores to smelt", "stage": "In the crucible: %s", "go": "Smelt", "done": "Smelted %s."},
+	&"refinery": {"accent": Color(0.45, 0.8, 0.68), "look": ProcessTag.Look.BRASS, "list": "Oils to refine", "stage": "In the still: %s", "go": "Refine", "done": "Refined %s."},
+}
 
 var station: StringName = &"tannery"
 var recipe: StringName = &""
 var batch := 1
-var _rack: TanneryRack
-var _body: Control
+var _stage: ProcessStage
 
 func _init(p_station: StringName = &"tannery") -> void:
 	station = p_station
@@ -28,25 +33,38 @@ func _ready() -> void:
 		recipe = ids[0]
 	rebuild()
 
+func _style() -> Dictionary:
+	return STYLES.get(station, STYLES[&"smelter"])
+
+func _accent() -> Color:
+	return _style()["accent"]
+
 func _progress() -> CraftingProgress:
 	return GameState.crafting
 
+func _new_stage() -> ProcessStage:
+	match station:
+		&"tannery": return TanneryRack.new()
+		&"refinery": return RefineryStill.new()
+	return SmelterFurnace.new()
+
 func rebuild() -> void:
-	var tan_ms := _rack.tan_ms if _rack else 0
+	var play_ms := _stage.play_ms if _stage else 0
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
 	batch = clampi(batch, 1, maxi(_max_batch(), 1))
 	add_child(_recipes_column())
-	add_child(_rack_column())
+	add_child(_stage_column())
 	add_child(_batch_column())
-	_rack.tan_ms = tan_ms
+	if _stage:
+		_stage.play_ms = play_ms
 
 ## ---- Recipes -----------------------------------------------------------------
 
 func _recipes_column() -> Control:
 	var col := _column(220)
-	col.add_child(_heading("Hides to tan"))
+	col.add_child(_heading(_style()["list"]))
 	for id in ProcessingRecipes.for_station(station):
 		var r: Dictionary = ProcessingRecipes.RECIPES[id]
 		var b := Button.new()
@@ -55,9 +73,12 @@ func _recipes_column() -> Control:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var locked: bool = r.get("master", false) and not _progress().has_upgrade(station)
 		b.text = StyleText.recipe_name(id) + ("\n  Master's upgrade" if locked else "\n  " + _inputs_text(id))
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.clip_text = true
+		b.tooltip_text = _inputs_text(id)
 		b.custom_minimum_size = Vector2(0, 58)
 		b.add_theme_font_size_override("font_size", 15)
-		_dress_tag(b, locked)
+		_dress_recipe(b, locked)
 		b.pressed.connect(func() -> void:
 			recipe = id
 			rebuild())
@@ -74,27 +95,47 @@ func _want_name(want: StringName) -> String:
 	var s := String(want)
 	return "any %s" % MaterialText.category_name(StringName(s.substr(1))) if s.begins_with("@") else MaterialText.name_of(want)
 
-func _dress_tag(b: Button, locked: bool) -> void:
-	var leather := Color(0.2, 0.13, 0.08, 0.95)
-	b.add_theme_stylebox_override("normal", _tag_box(leather if not locked else Color(0.1, 0.09, 0.08, 0.9), Color(0.45, 0.3, 0.18)))
-	b.add_theme_stylebox_override("hover", _tag_box(leather.lightened(0.08), AetherStyle.GOLD))
-	b.add_theme_stylebox_override("pressed", _tag_box(Color(0.32, 0.19, 0.09, 0.97), TAN, 2))
-	b.add_theme_stylebox_override("hover_pressed", _tag_box(Color(0.36, 0.22, 0.1, 0.97), TAN.lightened(0.2), 2))
+func _dress_recipe(b: Button, locked: bool) -> void:
+	var accent := _accent()
+	var bg: Color
+	var edge: Color
+	match _style()["look"]:
+		ProcessTag.Look.IRON:
+			bg = Color(0.09, 0.085, 0.08, 0.95)
+			edge = AetherStyle.BRONZE_DARK.lightened(0.25)
+		ProcessTag.Look.BRASS:
+			bg = Color(0.13, 0.105, 0.065, 0.95)
+			edge = Color(0.62, 0.48, 0.25)
+		_:
+			bg = Color(0.2, 0.13, 0.08, 0.95)
+			edge = Color(0.45, 0.3, 0.18)
+	b.add_theme_stylebox_override("normal", _box(bg if not locked else Color(0.08, 0.075, 0.07, 0.9), edge))
+	b.add_theme_stylebox_override("hover", _box(bg.lightened(0.08), AetherStyle.GOLD))
+	b.add_theme_stylebox_override("pressed", _box(bg.lerp(accent, 0.22), accent, 2))
+	b.add_theme_stylebox_override("hover_pressed", _box(bg.lerp(accent, 0.28), accent.lightened(0.2), 2))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.add_theme_color_override("font_color", AetherStyle.TEXT if not locked else AetherStyle.TEXT_DIM)
-	b.add_theme_color_override("font_pressed_color", Color(1.0, 0.9, 0.75))
-	b.add_theme_color_override("font_hover_pressed_color", Color(1.0, 0.92, 0.8))
+	b.add_theme_color_override("font_pressed_color", Color(1.0, 0.92, 0.8))
+	b.add_theme_color_override("font_hover_pressed_color", Color(1.0, 0.94, 0.85))
 
-## A leather tag: square on the left, rounded on the right where it is cut.
-func _tag_box(bg: Color, border: Color, width := 1) -> StyleBoxFlat:
+## A button box in the station's look: a cut leather tag, a square iron
+## plate, or a rounded brass label.
+func _box(bg: Color, border: Color, width := 1) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = bg
 	box.border_color = border
 	box.set_border_width_all(width)
-	box.corner_radius_top_right = 14
-	box.corner_radius_bottom_right = 14
-	box.corner_radius_top_left = 2
-	box.corner_radius_bottom_left = 2
+	match _style()["look"]:
+		ProcessTag.Look.IRON:
+			box.set_corner_radius_all(1)
+			box.border_width_left = width + 2
+		ProcessTag.Look.BRASS:
+			box.set_corner_radius_all(9)
+		_:
+			box.corner_radius_top_right = 14
+			box.corner_radius_bottom_right = 14
+			box.corner_radius_top_left = 2
+			box.corner_radius_bottom_left = 2
 	box.content_margin_left = 14.0
 	box.content_margin_right = 10.0
 	box.content_margin_top = 6.0
@@ -103,34 +144,31 @@ func _tag_box(bg: Color, border: Color, width := 1) -> StyleBoxFlat:
 	box.shadow_size = 2
 	return box
 
-## ---- Rack ----------------------------------------------------------------------
+## ---- Scene and tags -------------------------------------------------------------
 
-func _rack_column() -> Control:
+func _stage_column() -> Control:
 	var col := _column(0)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if recipe == &"":
 		return col
 	var r: Dictionary = ProcessingRecipes.RECIPES[recipe]
 	var source := MaterialSource.player()
-	col.add_child(_heading("On the rack: %s" % StyleText.recipe_name(recipe)))
+	col.add_child(_heading(_style()["stage"] % StyleText.recipe_name(recipe)))
 	var picked := ProcessingRecipes.pick_inputs(recipe, source, batch)
-	_rack = TanneryRack.new()
 	var out: StringName = r["output"][0]
-	_rack.leather_color = MaterialCatalog.color_of(out)
-	# Trophy grades tint by rarity; the raw hide on the rack keeps its own colour.
-	_rack.hide_color = MaterialCatalog.get_def(&"hide").icon_color
-	_rack.output_text = "+%d %s" % [int(r["output"][1]) * batch, MaterialCatalog.name_of(out)]
-	col.add_child(_rack)
+	_stage = _new_stage()
+	_stage.output_color = MaterialCatalog.color_of(out)
+	_stage.output_text = "+%d %s" % [int(r["output"][1]) * batch, MaterialCatalog.name_of(out)]
+	col.add_child(_stage)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	for input in r["inputs"]:
 		var want: StringName = input[0]
 		var key := _picked_key(picked, want)
-		var tile := TannerySlot.new()
+		var tile := _tag()
 		tile.key = key
 		tile.heading = _want_name(want) if String(want).begins_with("@") else "Uses"
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var need: int = int(input[1]) * batch
 		var have := _have(want, source)
 		tile.detail = "%d / %d" % [have, need]
@@ -143,18 +181,35 @@ func _rack_column() -> Control:
 	var arrow := Label.new()
 	arrow.text = "➜"
 	arrow.add_theme_font_size_override("font_size", 22)
-	arrow.add_theme_color_override("font_color", TAN)
+	arrow.add_theme_color_override("font_color", _accent())
 	row.add_child(arrow)
-	var result := TannerySlot.new()
+	var result := _tag()
 	result.key = out
 	result.heading = "Makes"
 	result.detail = "+%d" % (int(r["output"][1]) * batch)
 	result.detail_color = AetherStyle.GOLD_BRIGHT
-	result.cured = true
-	result.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	result.finished = true
 	row.add_child(result)
+	var by: Array = r.get("byproduct", [])
+	if not by.is_empty():
+		var extra := _tag()
+		extra.key = by[0]
+		extra.heading = "Byproduct"
+		var has: bool = _progress().has_upgrade(by[2])
+		extra.detail = "+%d" % (int(by[1]) * batch) if has else "Needs %s" % StyleText.station_name(by[2])
+		extra.detail_color = AetherStyle.GOLD_BRIGHT if has else AetherStyle.TEXT_DIM
+		extra.finished = has
+		extra.dimmed = not has
+		row.add_child(extra)
 	col.add_child(row)
 	return col
+
+func _tag() -> ProcessTag:
+	var tile := ProcessTag.new()
+	tile.look = _style()["look"]
+	tile.accent = _accent()
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return tile
 
 ## The stack the batch will take for an input (the first, cheapest one).
 func _picked_key(picked: Array, want: StringName) -> StringName:
@@ -170,7 +225,7 @@ func _have(want: StringName, source: MaterialSource) -> int:
 			total += source.count(key)
 	return total
 
-## ---- Batch and Tan -------------------------------------------------------------
+## ---- Batch and the action ---------------------------------------------------------
 
 func _max_batch() -> int:
 	if recipe == &"":
@@ -213,37 +268,39 @@ func _batch_column() -> Control:
 	var why := ProcessingRecipes.error(recipe, _progress(), MaterialSource.player(), batch) if recipe != &"" else "Pick a recipe."
 	if why != "":
 		col.add_child(_small(why))
-	var tan := Button.new()
-	tan.text = "Tan"
-	tan.disabled = why != ""
-	tan.custom_minimum_size = Vector2(0, 54)
-	tan.add_theme_font_override("font", AetherStyle.title())
-	tan.add_theme_font_size_override("font_size", 22)
-	tan.add_theme_stylebox_override("normal", _tag_box(Color(0.38, 0.22, 0.1, 0.97), TAN, 2))
-	tan.add_theme_stylebox_override("hover", _tag_box(Color(0.5, 0.3, 0.13, 0.98), TAN.lightened(0.3), 2))
-	tan.add_theme_stylebox_override("pressed", _tag_box(Color(0.6, 0.38, 0.17, 0.98), Color(1.0, 0.9, 0.75), 2))
-	tan.add_theme_stylebox_override("disabled", _tag_box(Color(0.08, 0.075, 0.07, 0.9), AetherStyle.BRONZE_DARK))
-	tan.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	tan.add_theme_color_override("font_color", Color(1.0, 0.9, 0.75))
-	tan.pressed.connect(tan_hides)
-	col.add_child(tan)
+	var accent := _accent()
+	var go := Button.new()
+	go.text = _style()["go"]
+	go.disabled = why != ""
+	go.custom_minimum_size = Vector2(0, 54)
+	go.add_theme_font_override("font", AetherStyle.title())
+	go.add_theme_font_size_override("font_size", 22)
+	go.add_theme_stylebox_override("normal", _box(accent.darkened(0.6), accent, 2))
+	go.add_theme_stylebox_override("hover", _box(accent.darkened(0.45), accent.lightened(0.3), 2))
+	go.add_theme_stylebox_override("pressed", _box(accent.darkened(0.3), Color(1.0, 0.92, 0.8), 2))
+	go.add_theme_stylebox_override("disabled", _box(Color(0.08, 0.075, 0.07, 0.9), AetherStyle.BRONZE_DARK))
+	go.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	go.add_theme_color_override("font_color", Color(1.0, 0.93, 0.82))
+	go.pressed.connect(run)
+	col.add_child(go)
 	return col
 
 func _set_batch(n: int) -> void:
 	batch = n
 	rebuild()
 
-func tan_hides() -> void:
+## Processes the batch and plays the scene.
+func run() -> void:
 	var r := ProcessingRecipes.process(recipe, _progress(), MaterialSource.player(), batch)
 	var parts: Array[String] = []
 	for key in r.get("made", {}):
 		parts.append("%d %s" % [r["made"][key], MaterialCatalog.name_of(key)])
-	status.emit("Tanned %s." % ", ".join(parts) if r["ok"] else r["error"])
-	var output := _rack.output_text if _rack else ""
+	status.emit(_style()["done"] % ", ".join(parts) if r["ok"] else r["error"])
+	var output := _stage.output_text if _stage else ""
 	rebuild()
 	if r["ok"]:
-		_rack.output_text = output
-		_rack.tan_ms = maxi(Time.get_ticks_msec(), 1)
+		_stage.output_text = output
+		_stage.play_ms = maxi(Time.get_ticks_msec(), 1)
 
 ## ---- Small helpers ---------------------------------------------------------------
 
@@ -283,9 +340,10 @@ func _step(text: String, enabled: bool, on_press: Callable) -> Button:
 
 func _meter(fraction: float, text: String) -> Control:
 	var m := Control.new()
-	m.custom_minimum_size = Vector2(220, 22)
+	m.custom_minimum_size = Vector2(200, 22)
+	var accent := _accent()
 	m.draw.connect(func() -> void:
-		AetherStyle.bar(m, Rect2(0, 6, m.size.x - 70, 10), fraction, TAN)
+		AetherStyle.bar(m, Rect2(0, 6, m.size.x - 70, 10), fraction, accent)
 		AetherStyle.text(m, AetherStyle.numbers(), Vector2(m.size.x - 62, 17), text, 14, AetherStyle.TEXT))
 	return m
 
