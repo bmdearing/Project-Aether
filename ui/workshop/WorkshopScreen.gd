@@ -11,6 +11,7 @@ var station: StringName = &"forge"
 var _is_open := false
 var _title: Label
 var _sigils: HBoxContainer
+var _backdrop: StationBackdrop
 var _info: Label
 var _status: Label
 var _upgrades: HBoxContainer
@@ -77,6 +78,8 @@ func _build() -> void:
 	_panel = PanelContainer.new()
 	_panel.add_theme_stylebox_override("panel", AetherStyle.panel_box(18.0))
 	center.add_child(_panel)
+	_backdrop = StationBackdrop.new()
+	_panel.add_child(_backdrop)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 10)
 	_panel.add_child(root)
@@ -138,6 +141,12 @@ func _refresh() -> void:
 
 func _refresh_header() -> void:
 	_title.text = StyleText.station_name(station)
+	if _backdrop.station != station:
+		var backdrop := StationBackdrop.new(station)
+		_panel.add_child(backdrop)
+		_panel.move_child(backdrop, 0)
+		_backdrop.queue_free()
+		_backdrop = backdrop
 	for child in _sigils.get_children():
 		child.queue_free()
 	for key in ProfessionSigil.keys_for_station(station):

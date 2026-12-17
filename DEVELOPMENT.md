@@ -1101,6 +1101,10 @@ is refused.
   in code): a medallion per profession, plus Smelter, Refinery, Salvage and
   Extractor symbols; shown in the station header, on each style, by the
   expertise bar and over each hub station (SubViewport -> Sprite3D).
+  **Station backdrops** (`StationBackdrop`, code-painted placeholders until
+  generated art): a tinted glow, a faint silhouette of the station's
+  equipment and drifting motes behind each station screen; `capture_ui
+  station <id>` shoots one.
 - **Enemy gear and drops** (Phase E): each enemy carries 1-2 items
   (`EnemyLoadout`, generated at first ask, usually death) crafted from random
   styles and materials carried at its level (`MATERIAL_LEVEL_PER_VALUE`).

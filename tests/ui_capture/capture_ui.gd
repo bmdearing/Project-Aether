@@ -1,7 +1,7 @@
 extends Node
 ## Screenshots real UI states in the Hub for visual review.
 ## Run windowed: Godot --path . res://tests/ui_capture/capture_ui.tscn --resolution 1920x1080 -- <out.png> <mode>
-## Modes: workshop, workshop_card, workshop_hub, sigils (crafting overhaul), hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, shop, stash, card, sockets, uniques, death, craft_preview, siphon
+## Modes: workshop, workshop_card, workshop_hub, sigils, station <id> (crafting overhaul), hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, shop, stash, card, sockets, uniques, death, craft_preview, siphon
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -52,6 +52,18 @@ func _run() -> void:
 			else:
 				bench.place(slates[1])
 			await get_tree().create_timer(0.4).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(out)
+			get_tree().quit()
+			return
+		"station":
+			# station <id>: that station's screen, e.g. to check its backdrop.
+			for id in StyleCatalog.IDS:
+				GameState.crafting.learn(id)
+			var screen := WorkshopScreen.open_for(get_tree(), StringName(args[2] if args.size() > 2 else "forge"))
+			screen._dev_fill()
+			screen._status.text = ""
+			await get_tree().create_timer(1.5).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(out)
 			get_tree().quit()
