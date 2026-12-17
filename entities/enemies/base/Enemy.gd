@@ -189,6 +189,11 @@ func _apply_definition() -> void:
 	move_speed = definition.move_speed
 	chase_range = definition.chase_range
 	stop_distance = definition.stop_distance
+	# A melee unit stops inside its swing range: one that parked at
+	# stop_distance >= attack_range (the 2.3 m default against a 2.2 m reach)
+	# never swung at a player standing still.
+	if not definition.is_ranged and definition.attack_range > 0.0 and definition.archetype_category != "boss":
+		stop_distance = minf(stop_distance, definition.attack_range * MELEE_STOP_SHARE)
 	retreat_distance = definition.retreat_distance
 	armor_value = definition.armor_value
 	evasion_value = definition.evasion_value
@@ -198,6 +203,7 @@ func _apply_definition() -> void:
 	if level_override > 0:
 		level = level_override
 	evasion_value = DamageCalculator.enemy_evasion_at_level(definition.evasion_value, level)
+	armor_value = DamageCalculator.enemy_armour_at_level(definition.armor_value, level)
 	var scaled_health := _level_scaled_health(level)
 	var scaled_damage := _level_scaled_damage(level)
 	health.max_health = scaled_health
@@ -823,6 +829,9 @@ func _physics_process(delta: float) -> void:
 ## Shrinks while the player hides in Dagger's Stealth stance.
 func _detection_range() -> float:
 	return chase_range * _player.stance_attack.get_detection_multiplier() if _player.stance_attack else chase_range
+
+## A melee unit's stop distance as a share of its attack range at most.
+const MELEE_STOP_SHARE := 0.85
 
 func _update_chase() -> void:
 	if not is_instance_valid(_player):

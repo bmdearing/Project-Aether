@@ -87,6 +87,14 @@ const ACCURACY_PER_AGILITY := 2.0
 const ENEMY_EVASION_GROWTH := 0.06
 const ENEMY_EVADE_CAP := 0.6
 
+## Enemy Armour grows with Area Level at the rate monster Life does, which is
+## the rate an on-level player's hits are fitted to grow, so a unit's
+## Armour stops the same share of an on-level hit at every level. Before
+## 2026-12-17 it stayed flat: a 400-Armour golem stopped about half of a
+## level-1 hit and almost nothing past level 30.
+static func enemy_armour_at_level(base_armour: float, level: int) -> float:
+	return base_armour * pow(AreaLevel.HEALTH_GROWTH, maxi(level, 1) - 1)
+
 static func enemy_evasion_at_level(base_evasion: float, level: int) -> float:
 	return base_evasion * (1.0 + ENEMY_EVASION_GROWTH * (maxi(level, 1) - 1))
 

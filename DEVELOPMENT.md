@@ -824,12 +824,25 @@ the one number a Figment's monsters, drops and XP follow; player level
 never feeds monster stats (it gates equipping and the XP gap). Depths 1-23
 (Fragmented Reality's levelling stage) are Area Level 1-67, Tier N is
 68 + N (69-89), Pinnacles are 90. Monster level = Area Level for every unit
-(flattened); health and damage compound per level (`HEALTH_GROWTH` 1.037,
-`DAMAGE_GROWTH` 1.035, tuned with `tests/balance/probe_power_curve`), and
+(flattened); health and damage compound per level (`HEALTH_GROWTH` 1.085,
+`DAMAGE_GROWTH` 1.047, fitted to real saves 2026-11-06), and
 per Figment Tier on top (`TIER_HEALTH_GROWTH` 1.1, `TIER_DAMAGE_GROWTH`
 1.04: x7.4 Life, x2.3 damage at T21; Depths and Pinnacles don't ramp; see
 `tests/balance/probe_map_mobs`), with Figment mods, rarity and boss mods on top. Drops use Area Level + rank
-bonus as item level. XP: credited at the player's level times
+bonus as item level.
+Monster Armour grows with Area Level at `HEALTH_GROWTH`
+(`DamageCalculator.enemy_armour_at_level`), so it stops the same share of an
+on-level hit everywhere, as Evasion already did. Every regular monster sits
+in its archetype's budget (`tests/balance/mob_scaling_model.gd`: effective
+Life and DPS each at most 1.6x the plain unit's, power 0.85-1.9x; Unchartered
+Peon is fodder); `probe_mob_scaling` prints the numbers and the multipliers
+that would fit, `test_mob_scaling` checks the budget, flat hits-to-kill from
+AL1 to 89 and every unit's live stats in Depths and Tiers. `mob_arena` runs
+real AI fights against a Hub player for every unit and level (args levels=,
+mobs=, repeats=, speed=, verbose=1; Normal rarity only) and writes
+`documents/reports/mob_arena/arena_<stamp>.md` with flags (never hits, DPS
+off the model, kill time off the paper). A melee unit's stop distance is
+capped at 0.85x its attack range (`Enemy.MELEE_STOP_SHARE`). XP: credited at the player's level times
 `xp_multiplier()` (zone 7 + 10% of level: below tapers to 0, above up to
 +20%). The levelling stage: `FigmentItem.depth`, `FigmentRoller.roll_depth()`,
 `FigmentProgress.levelling_complete()`/`max_drop_depth()`,
