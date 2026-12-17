@@ -271,7 +271,7 @@ func _build_extract() -> void:
 	var sources: Array[Item] = []
 	var targets: Array[Item] = []
 	for entry in GameState.inventory.get_entries():
-		if entry.content is Item and not entry.content is PerkOrb and (entry.content as Item).is_equipment():
+		if entry.content is Item and (entry.content as Item).is_equipment():
 			targets.append(entry.content)
 			if not (entry.content as Item).perks.is_empty():
 				sources.append(entry.content)

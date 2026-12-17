@@ -54,7 +54,7 @@ var _lantern_slot: LanternSlot
 
 ## Currency picked up with right-click; the next item clicked receives it.
 var _armed: StringName = &""
-## A Lens to socket into a Slate, or a PerkOrb to apply, picked up with right-click.
+## A Lens to socket into a Slate, picked up with right-click.
 var _held: Item
 const ARMED_BORDER := Color(1.0, 0.82, 0.3)
 ## The picked-up currency, Lens or orb rides on the cursor until it's used or
@@ -468,7 +468,7 @@ func _on_entry_right_clicked(_view: InventoryGridView, entry: SlotInventory.Entr
 		_on_currency_right_clicked(entry.content)
 	elif _armed != &"":
 		_use_armed_on(entry.content)
-	elif entry.content is Lens or entry.content is PerkOrb:
+	elif entry.content is Lens:
 		_toggle_held(entry.content)
 	elif _held:
 		_use_held_on(entry.content)
@@ -485,7 +485,7 @@ func _on_entry_right_clicked(_view: InventoryGridView, entry: SlotInventory.Entr
 	else:
 		status_label.text = "%s can't be equipped." % entry.content.display_name
 
-## ---- Lenses and Infrequent Orbs ------------------------------------
+## ---- Lenses ------------------------------------
 
 func _toggle_held(held: Item) -> void:
 	if _held == held:
@@ -493,10 +493,7 @@ func _toggle_held(held: Item) -> void:
 		return
 	_armed = &""
 	_held = held
-	if held is PerkOrb:
-		status_label.text = "Click a %s to give it %s. Esc or right-click the orb again to put it back." % [(held as PerkOrb).slot_name(), PerkCatalog.name_of((held as PerkOrb).perk_id())]
-	else:
-		status_label.text = "Click a Slate with a free socket to set the Lens. Esc or right-click it again to put it back."
+	status_label.text = "Click a Slate with a free socket to set the Lens. Esc or right-click it again to put it back."
 	inventory_grid.refresh()
 
 func _release_held() -> void:
@@ -507,20 +504,6 @@ func _release_held() -> void:
 func _use_held_on(target: Resource) -> void:
 	if _held is Lens:
 		_lens_into(_held as Lens, target)
-	elif _held is PerkOrb:
-		_apply_perk_orb(_held as PerkOrb, target)
-
-## An Infrequent Orb gives its perk to an unequipped item for its slot.
-func _apply_perk_orb(orb: PerkOrb, target: Resource) -> void:
-	if target is Item and (target as Item).resource_path != "":
-		status_label.text = "Unequip this item first to give it a perk."
-		return
-	var outcome := orb.apply_to(target as Item) if target is Item else {"success": false, "message": orb.refusal(null)}
-	status_label.text = outcome["message"]
-	if outcome["success"]:
-		GameState.remove_from_inventory(orb)
-		_held = null
-		_after_craft(target)
 
 ## A Lens goes into a Slate's free socket (in the grid; placed Slates come
 ## off the board first).
@@ -548,7 +531,7 @@ func _take_lenses_out(slate: Slate) -> void:
 
 ## ---- Crafting -------------------------------------------------------
 ## Only the physical crafting items are used here (Tempering, the Stone of
-## Vharos, Extraction).
+## Vharos, Dust of Dreams).
 
 func _is_usable_currency(id: StringName) -> bool:
 	return Constants.CRAFTING_CONSUMABLE_IDS.has(String(id))
@@ -619,8 +602,6 @@ static func use_consumable(id: StringName, target: Resource) -> Dictionary:
 			return {"success": false, "message": "Dust of Dreams only works on Figments."}
 		"tempering":
 			return CraftingSystem.temper(target) if target is Item else {"success": false, "message": "Tempering only works on weapons and armour."}
-		"extraction":
-			return PerkOrb.extract(target) if target is Item else {"success": false, "message": "Only Monster Infrequents have a perk to take out."}
 		"shard_of_tharsis":
 			if not target is Item:
 				return {"success": false, "message": "The Stone of Vharos only corrupts gear."}

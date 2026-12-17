@@ -1,5 +1,5 @@
 extends Node
-## 2026-12-06 batch: nameplate options, PerkOrb extract/apply/save, gems in
+## 2026-12-06 batch: nameplate options, gems in
 ## the Currency tab, base unlock levels, settings and wiki pages build.
 ## Run: Godot --headless --path . res://tests/v1206/test_v1206.tscn --quit-after 600
 
@@ -33,25 +33,6 @@ func _run() -> void:
 	var panel := SettingsPanel.new()
 	add_child(panel)
 	panel.queue_free()
-
-	# PerkOrb: extract from an MI, apply to another item of the slot, save round trip.
-	GameState.inventory = SlotInventory.new()
-	var perk: StringName = PerkCatalog.PERKS.keys().filter(func(p): return not PerkCatalog.is_boss(p))[0]
-	var mi := MonsterInfrequent.roll_perk(perk, 40)
-	_check(mi != null, "MI rolls")
-	if mi:
-		var out := InventoryScreen.use_consumable(&"extraction", mi)
-		_check(out["success"] and mi.perks.is_empty(), "extraction takes the perk: %s" % out["message"])
-		var orb: PerkOrb = out.get("orb")
-		_check(orb != null and orb.perk_id() == perk, "orb holds the perk")
-		if orb:
-			var back := ItemSerializer.from_dict(ItemSerializer.to_dict(orb))
-			_check(back is PerkOrb and (back as PerkOrb).source_slot == orb.source_slot and back.perks == orb.perks, "orb saves")
-			var applied := orb.apply_to(mi)
-			_check(applied["success"] and mi.perks.has(String(perk)), "orb applies: %s" % applied["message"])
-			_check(not orb.apply_to(mi)["success"], "same perk twice refused")
-		var bad := InventoryScreen.use_consumable(&"extraction", ItemRoller.roll(40, 1.0, Callable(), Constants.ItemRarity.RARE))
-		_check(not bad["success"], "extraction needs an MI")
 
 	# Base unlocks.
 	_check(BaseUnlocks.line_level("machine_gun_line1") == 36 and BaseUnlocks.line_level("dagger_line3") == 13, "line levels")

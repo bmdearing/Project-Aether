@@ -95,8 +95,8 @@ const STATUS_EFFECT_DAMAGE_TYPE := {
 }
 
 ## The physical crafting items: Tempering, the Stone of Vharos (id
-## shard_of_tharsis) and Extraction. Stackable currency.
-const CRAFTING_CONSUMABLE_IDS := ["tempering", "shard_of_tharsis", "extraction", "dust_of_dreams"]
+## shard_of_tharsis) and Dust of Dreams. Stackable currency.
+const CRAFTING_CONSUMABLE_IDS := ["tempering", "shard_of_tharsis", "dust_of_dreams"]
 
 ## Every reserve is unlimited; ARROW weapons also have no
 ## magazine. THROWN: throwing weapons.
@@ -346,6 +346,10 @@ const ENEMY_GEAR_SECOND_CHANCE := {EnemyRarity.NORMAL: 0.25, EnemyRarity.ELITE: 
 ## Gear quality steps by enemy rarity (a Boss adds ENEMY_GEAR_BOSS_QUALITY).
 const ENEMY_GEAR_QUALITY := {EnemyRarity.NORMAL: 0, EnemyRarity.ELITE: 1, EnemyRarity.CHAMPION: 2, EnemyRarity.ASCENDANT: 3}
 const ENEMY_GEAR_BOSS_QUALITY := 2
+## Each carried item past the first rolls at the last chance times this,
+## so counts stay low but have no cap (the chance starts at
+## ENEMY_GEAR_SECOND_CHANCE x Item Rarity).
+const ENEMY_GEAR_EXTRA_DECAY := 0.4
 ## Each quality step tilts material picks toward higher rarity values and
 ## adds this much to the Trophy grade roll's Item Rarity.
 const ENEMY_GEAR_QUALITY_BIAS := 0.5
@@ -593,7 +597,15 @@ const GEAR_TIER_WEIGHTS: Array[int] = [2, 4, 10, 20, 30, 36]
 const SLATE_TIER_WEIGHTS: Array[int] = [10, 30, 60]
 
 ## Drop weights for the physical crafting items (chests, secrets).
-const CRAFTING_CONSUMABLE_WEIGHTS := {&"tempering": 80.0, &"shard_of_tharsis": 13.0, &"extraction": 7.0, &"dust_of_dreams": 12.0}
+const CRAFTING_CONSUMABLE_WEIGHTS := {&"tempering": 80.0, &"shard_of_tharsis": 13.0, &"dust_of_dreams": 12.0}
+
+## Dust of Dreams: its own uncommon enemy roll. Item Rarity raises both
+## the chance and the pile size.
+const DUST_DROP_CHANCE := 0.02
+static func roll_dust_count(rarity_mult: float) -> int:
+	if randf() >= DUST_DROP_CHANCE * rarity_mult:
+		return 0
+	return 1 + int(randf() * 2.0 * rarity_mult)
 
 static func roll_currency_drop(_item_level: int = 100) -> StringName:
 	var total := 0.0

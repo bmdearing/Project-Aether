@@ -10,8 +10,6 @@ static func error(source: Item, target: Item) -> String:
 		return "Pick an infrequent and a target."
 	if source == target:
 		return "Needs two different items."
-	if source is PerkOrb or target is PerkOrb:
-		return "Infrequent Orbs can't be used here."
 	if source.perks.is_empty():
 		return "%s has no perk to extract." % source.display_name
 	if not target.is_equipment():

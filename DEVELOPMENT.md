@@ -1199,7 +1199,9 @@ is refused.
   Bench lapidary wheel and crystal caustics, Engineering pegboard/gears/
   pendulum, Laboratory alembic and flasks, Salvage scrap heap and grinder
   sparks, Extractor rune wall and crystal arc.
-- **Enemy gear and drops** (Phase E): each enemy carries 1-2 items
+- **Enemy gear and drops** (Phase E): each enemy carries one item, with no
+  cap on more: each extra rolls at `ENEMY_GEAR_SECOND_CHANCE` x Item Rarity,
+  then x`ENEMY_GEAR_EXTRA_DECAY` per further item (bosses always get a second)
   (`EnemyLoadout`, generated at first ask, usually death) crafted from random
   styles and materials carried at its level (`MATERIAL_LEVEL_PER_VALUE`).
   Enemy rarity/Boss quality steps and Item Rarity lean picks toward
@@ -1232,6 +1234,10 @@ is refused.
   x1.2 (`HELLSCAPE_*`, via `FigmentItem.monster_*_mult()`), +100% Item Rarity
   (`HELLSCAPE_RARITY_BONUS` in `recompute_rewards`). Hellscapes can't be
   dusted, empowered or corrupted again; Depth Figments take neither.
+  Enemies drop Dust on their own uncommon roll (`Constants.roll_dust_count`:
+  `DUST_DROP_CHANCE` x Item Rarity, piles of 1 + up to 2 x Item Rarity);
+  chests can still roll it as currency. The Orb of Extraction and its
+  Infrequent Orb (`PerkOrb`) are retired: the Extractor moves perks.
 - **Monster Infrequents** (`data/perks/`): one of the enemy's carried items
   (`MonsterInfrequent.roll_from`; a fresh enemy-style item when none fits)
   with one perk (`Item.perks`); its tier comes from its materials. Dropped

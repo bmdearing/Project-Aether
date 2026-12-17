@@ -169,7 +169,7 @@ func is_jewellery() -> bool:
 ## never equipped - their equip_slot is left at the default (HELMET), so
 ## nothing may read it as a real slot.
 func is_equipment() -> bool:
-	if self is Lens or self is FigmentItem or self is SkillTome or self is PerkOrb or self is StyleRecipe:
+	if self is Lens or self is FigmentItem or self is SkillTome or self is StyleRecipe:
 		return false
 	return not Constants.CRAFTING_CONSUMABLE_IDS.has(item_id)
 

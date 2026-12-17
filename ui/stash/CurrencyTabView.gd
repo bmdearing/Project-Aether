@@ -21,7 +21,7 @@ const PAD := 18.0
 ## Slots between groups on a shelf, and between shelves.
 const GROUP_GAP := 1.0
 const SHELF_GAP := 0.5
-const CRAFTING: Array[StringName] = [&"tempering", &"shard_of_tharsis", &"extraction", &"dust_of_dreams", &"crystallized_aether"]
+const CRAFTING: Array[StringName] = [&"tempering", &"shard_of_tharsis", &"dust_of_dreams", &"crystallized_aether"]
 const FRAGMENTS: Array[StringName] = [&"maw_fragment_ash", &"maw_fragment_tide", &"maw_fragment_storm", &"maw_fragment_hollow"]
 const COLUMNS := 12
 

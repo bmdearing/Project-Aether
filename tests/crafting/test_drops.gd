@@ -44,7 +44,7 @@ func _test_loadout() -> void:
 			if item.crafted_style == &"" or item.craft_materials.is_empty():
 				_check(false, "carried gear is crafted from a style and materials")
 				return
-	_check(sizes.has(1) and sizes.has(2) and sizes.size() == 2, "enemies carry 1-2 items")
+	_check(sizes.has(1) and sizes.has(2) and sizes.has(3), "enemies carry one item, sometimes more (no cap)")
 	# A level-1 enemy only uses materials carried at level 1 (or the cheapest).
 	var cheap := EnemyLoadout.pick_material([&"metal"], 1, 0.0, rng)
 	_check(EnemyLoadout.material_level(MaterialCatalog.get_def(cheap)) <= 1 or MaterialCatalog.get_def(cheap).rarity_value <= 10.0, "low level picks low-level metal")

@@ -15,8 +15,6 @@ static func error(base: Item, donor: Item) -> String:
 		return "Place a base item and a donor."
 	if base == donor:
 		return "Needs two different items."
-	if base is PerkOrb or donor is PerkOrb:
-		return "Infrequent Orbs can't be recombined."
 	if base.unique_id != "" or donor.unique_id != "":
 		return "Uniques and Mythics can't be recombined."
 	if base.is_corrupted or donor.is_corrupted:

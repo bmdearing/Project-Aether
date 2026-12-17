@@ -12,7 +12,6 @@ names = {
 "crystallized_aether": "Crystallized Aether",
 "tempering": "Tempering",
 "shard_of_tharsis": "Stone of Vharos",
-"extraction": "Orb of Extraction",
 "dust_of_dreams": "Dust of Dreams"
 }
 descriptions = {
@@ -23,7 +22,6 @@ descriptions = {
 "crystallized_aether": "Raises a spell's level at the Abilities screen, along with gold.",
 "tempering": "Adds 2 to 4 quality to a weapon or armour piece, up to 25. On weapons each point is 1% more weapon damage; on armour and shields, 1% more base defences. Works on corrupted, Unique and Mythic items.",
 "shard_of_tharsis": "Corrupts an item: either nothing happens or its sockets are rerolled past the usual limit. Corrupted items can only be Tempered afterwards. On a Figment, makes a Hellscape: tougher, faster monsters and much richer drops. A Hellscape can't be changed again.",
-"extraction": "Takes the perk out of a Monster Infrequent (its first, if it has two) into an Infrequent Orb, which gives that perk to another item for the same slot. The item keeps its modifiers.",
 "dust_of_dreams": "Rerolls every mod on a Figment. Its Tier stays; the new mods set how hard it is."
 }
 errors = {

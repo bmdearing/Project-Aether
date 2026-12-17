@@ -42,8 +42,6 @@ static func to_dict(item: Item) -> Dictionary:
 		"item_level": item.item_level,
 		"base_level": item.base_level,
 	}
-	if item is PerkOrb:
-		d["source_slot"] = item.source_slot
 	if item is StyleRecipe:
 		d["style_id"] = String(item.style_id)
 	if item is Lens:
@@ -154,8 +152,6 @@ static func from_dict(d: Dictionary) -> Item:
 	item.quality = d.get("quality", 0)
 	item.quality_cap_bonus = d.get("quality_cap_bonus", 0)
 
-	if item is PerkOrb:
-		item.source_slot = int(d.get("source_slot", -1))
 	if item is StyleRecipe:
 		item.style_id = StringName(d.get("style_id", ""))
 	if item is Lens:
@@ -218,14 +214,11 @@ static func _new_of_class(tag: String) -> Item:
 		"Shield": return Shield.new()
 		"FigmentItem": return FigmentItem.new()
 		"SkillTome": return SkillTome.new()
-		"PerkOrb": return PerkOrb.new()
 		"StyleRecipe": return StyleRecipe.new()
 		"Lens": return Lens.new()
 	return Item.new()
 
 static func _class_tag(item: Item) -> String:
-	if item is PerkOrb:
-		return "PerkOrb"
 	if item is StyleRecipe:
 		return "StyleRecipe"
 	if item is Lens:

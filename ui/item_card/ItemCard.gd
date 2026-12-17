@@ -211,7 +211,7 @@ func _render_item(item: Item) -> void:
 		badge_row.add_child(_make_badge("FUSED", Constants.MONSTER_INFREQUENT_COLOR.lightened(0.3)))
 	if item.is_corrupted:
 		badge_row.add_child(_make_badge("CORRUPTED", CORRUPTED_BADGE_COLOR))
-	elif not item.is_craftable and not item is PerkOrb and not item is StyleRecipe:
+	elif not item.is_craftable and not item is StyleRecipe:
 		badge_row.add_child(_make_badge("UNCRAFTABLE", CORRUPTED_BADGE_COLOR))
 	var equipment := GameState.player_equipment as EquipmentComponent
 	if equipment and equipment.get_all_equipped_items().has(item):
@@ -254,9 +254,6 @@ func _render_item(item: Item) -> void:
 	_add_crafted_lines(item)
 	if item is Weapon:
 		_add_stance_lines(item as Weapon, true)
-	if item is PerkOrb:
-		_add_separator()
-		_add_mod_line("Right-click it, then click a %s this perk can roll on to give it the perk (two perks per item at most)." % (item as PerkOrb).slot_name(), HINT_COLOR)
 	if item is Lens:
 		_add_separator()
 		_add_mod_line(LENS_HINT, HINT_COLOR)
@@ -988,8 +985,6 @@ func _format_num(v: float) -> String:
 
 ## "UNIQUE" / "MYTHIC" for those rarities, else "ITEM".
 func _item_badge(item: Item) -> String:
-	if item is PerkOrb:
-		return "CURRENCY"
 	if not item.perks.is_empty():
 		return "MONSTER INFREQUENT"
 	if item.rarity == Constants.ItemRarity.MYTHIC:
@@ -1001,8 +996,6 @@ func _item_badge(item: Item) -> String:
 	return "ITEM"
 
 func _item_type_line(item: Item) -> String:
-	if item is PerkOrb:
-		return "Infrequent Orb  ·  %s" % (item as PerkOrb).slot_name()
 	if item is Lens:
 		return "Lens  ·  Radius %d" % (item as Lens).radius
 	if item is Weapon:

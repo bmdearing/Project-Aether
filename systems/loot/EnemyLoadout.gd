@@ -1,6 +1,6 @@
 extends RefCounted
 class_name EnemyLoadout
-## The gear an enemy carries (overhaul Phase E): 1-2 items crafted from
+## The gear an enemy carries (overhaul Phase E): items crafted from
 ## random styles and the materials available at its item level. Better
 ## enemies (quality steps) and Item Rarity lean toward higher-value
 ## materials and better Trophies, so the gear's rarity rises with both. A carried item is what
@@ -9,7 +9,11 @@ class_name EnemyLoadout
 ## quality: Constants.ENEMY_GEAR_QUALITY steps; definition gives the Trophies.
 static func generate(definition: EnemyDefinition, item_level: int, quality: int, second_chance: float, rarity_mult: float, rng: RandomNumberGenerator) -> Array[Item]:
 	var result: Array[Item] = []
-	var count := 1 + (1 if rng.randf() < second_chance else 0)
+	var count := 1
+	var extra := second_chance * maxf(rarity_mult, 1.0)
+	while rng.randf() < extra:
+		count += 1
+		extra *= Constants.ENEMY_GEAR_EXTRA_DECAY
 	for i in count:
 		var item := build(random_style(item_level, rng), definition, item_level, lean_for(quality, rarity_mult), rarity_mult + Constants.ENEMY_GEAR_QUALITY_BIAS * quality, rng)
 		if item:

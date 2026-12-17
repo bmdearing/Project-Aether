@@ -1400,6 +1400,9 @@ func _maybe_drop_loot() -> void:
 	_maybe_drop_aether()
 	_maybe_drop_trophy()
 	var mods := Loot.multipliers(rarity_component)
+	var dust := Constants.roll_dust_count(mods["rarity"] * _reward_mult("currency"))
+	if dust > 0:
+		_spawn_currency_pickup(&"dust_of_dreams", dust)
 	for i in Loot.roll_count(Loot.base_drop_rolls(rank, rarity_component) + extra_drop_rolls()):
 		_roll_drop(mods["rarity"])
 	_maybe_drop_monster_infrequent(mods["rarity"])
