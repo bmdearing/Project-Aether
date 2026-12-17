@@ -1095,7 +1095,12 @@ is refused.
   value, lean, affinity, damage type, fuel targets and benefits by role;
   crafted items show their style, score and "Made from". Wiki tabs
   Materials, Styles, Trophies, Stations (`CraftingWiki`). Captures:
-  `capture_ui` modes `workshop`, `workshop_card`, `workshop_hub`.
+  `capture_ui` modes `workshop`, `workshop_card`, `workshop_hub`, `sigils`.
+  Styles sit under collapsible categories (`StyleDef.category`, names in
+  `StyleText.categories`). **Profession sigils** (`ProfessionSigil`, drawn
+  in code): a medallion per profession, plus Smelter, Refinery, Salvage and
+  Extractor symbols; shown in the station header, on each style, by the
+  expertise bar and over each hub station (SubViewport -> Sprite3D).
 - **Enemy gear and drops** (Phase E): each enemy carries 1-2 items
   (`EnemyLoadout`, generated at first ask, usually death) crafted from random
   styles and materials carried at its level (`MATERIAL_LEVEL_PER_VALUE`).

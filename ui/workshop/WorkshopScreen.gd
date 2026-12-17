@@ -10,6 +10,7 @@ class_name WorkshopScreen
 var station: StringName = &"forge"
 var _is_open := false
 var _title: Label
+var _sigils: HBoxContainer
 var _info: Label
 var _status: Label
 var _upgrades: HBoxContainer
@@ -79,9 +80,16 @@ func _build() -> void:
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 10)
 	_panel.add_child(root)
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 6)
+	root.add_child(title_row)
+	_sigils = HBoxContainer.new()
+	_sigils.add_theme_constant_override("separation", 4)
+	title_row.add_child(_sigils)
 	_title = _label("", 26, AetherStyle.GOLD_BRIGHT)
 	_title.add_theme_font_override("font", AetherStyle.title())
-	root.add_child(_title)
+	_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_row.add_child(_title)
 	_info = _label("", 14, AetherStyle.TEXT_DIM)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(_info)
@@ -130,6 +138,13 @@ func _refresh() -> void:
 
 func _refresh_header() -> void:
 	_title.text = StyleText.station_name(station)
+	for child in _sigils.get_children():
+		child.queue_free()
+	for key in ProfessionSigil.keys_for_station(station):
+		var sigil := ProfessionSigil.new(key, 52.0)
+		sigil.mouse_filter = Control.MOUSE_FILTER_STOP
+		sigil.tooltip_text = StyleText.profession_name(key) if StyleCatalog.PROFESSIONS.has(key) else StyleText.station_name(key)
+		_sigils.add_child(sigil)
 	var lines: Array[String] = [StyleText.get_instance().station_descriptions.get(String(station), "")]
 	var profession := _station_profession()
 	if profession != &"" and _kind() != &"craft":

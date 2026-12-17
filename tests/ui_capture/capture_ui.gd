@@ -1,7 +1,7 @@
 extends Node
 ## Screenshots real UI states in the Hub for visual review.
 ## Run windowed: Godot --path . res://tests/ui_capture/capture_ui.tscn --resolution 1920x1080 -- <out.png> <mode>
-## Modes: workshop, workshop_card, workshop_hub (crafting overhaul), hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, shop, stash, card, sockets, uniques, death, craft_preview, siphon
+## Modes: workshop, workshop_card, workshop_hub, sigils (crafting overhaul), hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, shop, stash, card, sockets, uniques, death, craft_preview, siphon
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -56,7 +56,7 @@ func _run() -> void:
 			get_viewport().get_texture().get_image().save_png(out)
 			get_tree().quit()
 			return
-		"workshop", "workshop_card", "workshop_hub":
+		"workshop", "workshop_card", "workshop_hub", "sigils":
 			await _capture_workshop(mode, hub, out)
 			return
 		"stations":
@@ -431,6 +431,29 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 		cam.look_at(Vector3(-18, 0.5, 14), Vector3.UP)
 		cam.fov = 70.0
 		cam.make_current()
+	elif mode == "sigils":
+		var layer := CanvasLayer.new()
+		layer.layer = 50
+		get_tree().root.add_child(layer)
+		var dim := ColorRect.new()
+		dim.color = Color(0.05, 0.05, 0.06)
+		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(dim)
+		var keys: Array = ProfessionSigil.COLORS.keys()
+		for i in keys.size():
+			var at := Vector2(80 + (i % 6) * 300, 120 + (i / 6) * 420)
+			var big := ProfessionSigil.new(keys[i], 220.0)
+			big.position = at
+			big.size = Vector2(220, 220)
+			layer.add_child(big)
+			var small := ProfessionSigil.new(keys[i], 38.0)
+			small.position = at + Vector2(90, 240)
+			small.size = Vector2(38, 38)
+			layer.add_child(small)
+			var name_label := Label.new()
+			name_label.text = String(keys[i])
+			name_label.position = at + Vector2(20, 300)
+			layer.add_child(name_label)
 	elif mode == "workshop":
 		var screen := WorkshopScreen.open_for(get_tree(), &"forge")
 		screen._dev_fill()

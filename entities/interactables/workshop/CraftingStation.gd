@@ -55,9 +55,10 @@ func _build() -> void:
 	title.outline_size = 8
 	title.modulate = Color(1.0, 0.86, 0.55)
 	add_child(title)
+	_build_sigils()
 	_prompt = Label3D.new()
 	_prompt.text = "Press E to use the %s" % StyleText.station_name(station_id)
-	_prompt.position.y = 2.0
+	_prompt.position.y = 2.55
 	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_prompt.font_size = 32
 	_prompt.outline_size = 8
@@ -74,6 +75,32 @@ func _build() -> void:
 	add_child(area)
 	area.body_entered.connect(_on_body_entered)
 	area.body_exited.connect(_on_body_exited)
+
+## The station's profession sigils over its name, drawn once into a
+## SubViewport.
+func _build_sigils() -> void:
+	var keys := ProfessionSigil.keys_for_station(station_id)
+	if keys.is_empty():
+		return
+	const PX := 128
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(PX * keys.size(), PX)
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(viewport)
+	for i in keys.size():
+		var sigil := ProfessionSigil.new(keys[i], PX)
+		sigil.position = Vector2(PX * i, 0)
+		sigil.size = Vector2(PX, PX)
+		viewport.add_child(sigil)
+	var sprite := Sprite3D.new()
+	sprite.texture = viewport.get_texture()
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.shaded = false
+	sprite.pixel_size = 0.0042
+	sprite.position.y = 2.0
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sprite)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _player_in_range and event.is_action_pressed("interact") and not get_tree().paused:

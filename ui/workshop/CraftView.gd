@@ -98,6 +98,10 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 			button.button_pressed = plan != null and plan.style == def
 			button.custom_minimum_size = Vector2(236, 52)
 			button.pressed.connect(func() -> void: select_style(def))
+			var sigil := ProfessionSigil.new(def.profession, 38.0)
+			sigil.position = Vector2(190, 7)
+			sigil.size = sigil.custom_minimum_size
+			button.add_child(sigil)
 			list.add_child(button)
 	if plan == null:
 		return col
@@ -118,7 +122,13 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 	col.add_child(_spacer(10))
 	var profession := plan.style.profession
 	var level := _progress().expertise(profession)
-	col.add_child(_heading("%s expertise" % StyleText.profession_name(profession)))
+	var expertise_row := HBoxContainer.new()
+	expertise_row.add_theme_constant_override("separation", 8)
+	expertise_row.add_child(ProfessionSigil.new(profession, 30.0))
+	var expertise_heading := _heading("%s expertise" % StyleText.profession_name(profession))
+	expertise_heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	expertise_row.add_child(expertise_heading)
+	col.add_child(expertise_row)
 	col.add_child(_meter(_expertise_fraction(profession, level), "%d / %d" % [level, Constants.EXPERTISE_MAX_LEVEL]))
 	col.add_child(_small("Lowers the failure chance. Each tier asks for a level; short levels add failure."))
 	return col
