@@ -211,7 +211,7 @@ func _render_item(item: Item) -> void:
 		badge_row.add_child(_make_badge("FUSED", Constants.MONSTER_INFREQUENT_COLOR.lightened(0.3)))
 	if item.is_corrupted:
 		badge_row.add_child(_make_badge("CORRUPTED", CORRUPTED_BADGE_COLOR))
-	elif not item.is_craftable and not item is StyleRecipe:
+	elif not item.is_craftable and not item is StyleRecipe and not item is MasterPlans:
 		badge_row.add_child(_make_badge("UNCRAFTABLE", CORRUPTED_BADGE_COLOR))
 	var equipment := GameState.player_equipment as EquipmentComponent
 	if equipment and equipment.get_all_equipped_items().has(item):
@@ -326,6 +326,8 @@ func _add_material_lines(key: StringName) -> void:
 		for c in def.fuel_compatible:
 			boosts.append("magical materials" if c == &"magical" else MaterialText.category_name(c))
 		_add_value_line("Fuel for", STAT_LABEL_COLOR, ", ".join(boosts))
+	if def.master:
+		_add_mod_line("Master's material: needs a station's Master's workbench to work or use.", AetherStyle.GOLD, SMALL_FONT)
 	if def.is_catalyst:
 		_add_mod_line("Catalyst: needed by some processing recipes.", STAT_LABEL_COLOR, SMALL_FONT)
 	if def.category in [MaterialDef.Category.FUEL]:
@@ -1019,6 +1021,8 @@ func _item_type_line(item: Item) -> String:
 		return "Skill Tome"
 	if item is StyleRecipe:
 		return "Style Recipe"
+	if item is MasterPlans:
+		return "Master's Plans"
 	if not item.is_equipment():
 		return "Currency"
 	return String(Constants.EquipmentSlot.find_key(item.equip_slot)).capitalize()

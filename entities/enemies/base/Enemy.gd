@@ -1441,6 +1441,13 @@ func _roll_drop(rarity_mult: float) -> void:
 			_spawn_pickup(recipe)
 			return
 
+	var plans_chance := Constants.MASTER_PLANS_DROP_CHANCE * (Constants.MASTER_PLANS_BOSS_MULT if rank == Constants.EnemyRank.BOSS else 1.0)
+	if drop_area_level() >= Constants.MASTER_PLANS_MIN_LEVEL and randf() <= plans_chance:
+		var plans := MasterPlans.roll()
+		if plans:
+			_spawn_pickup(plans)
+			return
+
 	if randf() <= CRAFTING_CONSUMABLE_DROP_CHANCE * _reward_mult("currency"):
 		_spawn_currency_pickup(Constants.roll_currency_drop())
 		return

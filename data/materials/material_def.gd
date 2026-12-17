@@ -16,6 +16,8 @@ const ROLES: Array[StringName] = [&"main", &"secondary", &"liner", &"trim"]
 @export var group: Group = Group.NONE
 @export var line: Line = Line.NONE
 @export var rarity_value: float = 0.0
+## Master material: only a station with its Master's workbench can use it.
+@export var master: bool = false
 @export var broad_lean: BroadLean = BroadLean.NONE
 ## Mod family this material steers (MaterialAffinity); &"" for none.
 @export var affinity: StringName = &""

@@ -53,12 +53,24 @@ static func pick_inputs(id: StringName, source: MaterialSource, times: int = 1) 
 			return []
 	return picked
 
+## Marked master, or its output is a Master's material (only at stations
+## that take a Master's workbench).
+static func needs_master(id: StringName) -> bool:
+	var recipe: Dictionary = RECIPES.get(id, {})
+	if recipe.is_empty() or not StyleCatalog.has_master(recipe["station"]):
+		return false
+	if recipe.get("master", false):
+		return true
+	var out: Array = recipe.get("output", [])
+	var def := MaterialCatalog.def_of(out[0]) if not out.is_empty() else null
+	return def != null and def.master
+
 static func error(id: StringName, progress: CraftingProgress, source: MaterialSource, times: int = 1) -> String:
 	var recipe: Dictionary = RECIPES.get(id, {})
 	if recipe.is_empty():
 		return "Unknown recipe."
-	if recipe.get("master", false) and not progress.has_upgrade(recipe["station"]):
-		return "Needs the %s's Master's upgrade." % StyleText.station_name(recipe["station"])
+	if needs_master(id) and not progress.has_upgrade(recipe["station"]):
+		return "Needs the %s's Master's workbench." % StyleText.station_name(recipe["station"])
 	if pick_inputs(id, source, times).is_empty():
 		return "Not enough materials."
 	return ""

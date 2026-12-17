@@ -66,13 +66,12 @@ func _recipes_column() -> Control:
 	var col := _column(220)
 	col.add_child(_heading(_style()["list"]))
 	for id in ProcessingRecipes.for_station(station):
-		var r: Dictionary = ProcessingRecipes.RECIPES[id]
 		var b := Button.new()
 		b.toggle_mode = true
 		b.button_pressed = id == recipe
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var locked: bool = r.get("master", false) and not _progress().has_upgrade(station)
-		b.text = StyleText.recipe_name(id) + ("\n  Master's upgrade" if locked else "\n  " + _inputs_text(id))
+		var locked: bool = ProcessingRecipes.needs_master(id) and not _progress().has_upgrade(station)
+		b.text = StyleText.recipe_name(id) + ("\n  Master's workbench" if locked else "\n  " + _inputs_text(id))
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.clip_text = true
 		b.tooltip_text = _inputs_text(id)

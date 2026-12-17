@@ -9,6 +9,7 @@ category = 8
 group = 3
 line = 4
 rarity_value = 6.0
+master = true
 broad_lean = 5
 affinity = &""
 icon_color = Color(0.925, 0.894, 0.800, 1)

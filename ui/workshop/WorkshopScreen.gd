@@ -178,7 +178,12 @@ func _build_upgrades() -> void:
 	for child in _upgrades.get_children():
 		child.queue_free()
 	if StyleCatalog.has_master(station):
-		_upgrades.add_child(_upgrade_button(station, "Master's upgrade", Constants.MASTER_UPGRADE_COST))
+		var master := Label.new()
+		master.text = "Master's workbench installed" if _progress().has_upgrade(station) else "No Master's workbench: find the %s's Master's Plans" % StyleText.station_name(station)
+		master.add_theme_color_override("font_color", AetherStyle.GOLD if _progress().has_upgrade(station) else AetherStyle.TEXT_DIM)
+		_upgrades.add_child(master)
+		if Dev.enabled and not _progress().has_upgrade(station):
+			_upgrades.add_child(_upgrade_button(station, "Dev: Master's workbench", 0))
 	if station == &"refinery":
 		_upgrades.add_child(_upgrade_button(StyleCatalog.CONDENSER, "Rime Tar Condenser", Constants.CONDENSER_UPGRADE_COST))
 	if Dev.enabled:

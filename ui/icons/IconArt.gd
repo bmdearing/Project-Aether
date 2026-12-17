@@ -243,6 +243,7 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 		"lens": _lens(pen, accent)
 		"skill_tome": _book(pen, Color(0.2, 0.32, 0.6), GOLD, "star")
 		"style_recipe": _book(pen, Color(0.45, 0.3, 0.16), GOLD, "hammer")
+		"master_plans": _book(pen, Color(0.3, 0.12, 0.1), GOLD, "star")
 		"slate": _slate_blank(pen)
 		# Armour and jewellery
 		"helmet": _helmet(pen, accent)

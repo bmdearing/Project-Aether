@@ -987,8 +987,7 @@ Silver at 30-50, two-digit Silver at 60-90, and from 90 any monster has a 1%
 chance of a whole Gold (`coin_drop`). Non-boss drops stop at 99s 99c, so
 elites cap there too. Figment bosses roll 40 points (uncapped) and chests
 15-45 at their tier. Shops (1 old Gold = 10 Copper), Lenscrafter, Slate bench, ability level-ups and Figment empowering
-are x10 in Copper; the crafting stations went lower (Master's upgrade 1
-Gold, Rime Tar Condenser 40 Silver, Extractor 5 Silver). Gold is meant to
+are x10 in Copper; the crafting stations went lower (Rime Tar Condenser 40 Silver, Extractor 5 Silver). Gold is meant to
 be a savings milestone, not pocket change. Money code uses `GameState.coin`
 and `Coin.format`; `GameState.gold` (whole Gold) is left for old callers.
 Saves carry `coin_scale`; older ones are divided by 1000 on load. **Gear**: invented `35%`
@@ -1085,7 +1084,17 @@ is refused.
   station x Master's x folds, + soft gate), loss on failure
   (`FAILURE_LOSS_SCOPE`) and the craft. Rolls are seeded from the plan and
   `CraftingProgress.nonce`. Celestial/Divine need the station's Master's
-  upgrade. Crafted weapons take their dominant damage type's range.
+  workbench, as do **Master's styles and materials** (`StyleDef.master`,
+  `MaterialDef.master`; `CraftResolver.master_material`). Processing a Master's
+  material needs it too, at stations that take one
+  (`ProcessingRecipes.needs_master`; the Smelter has none, so Darksteel and
+  Adamantium smelt freely). The workbench is drop only: **Master's Plans**
+  (`MasterPlans`, right-click to install; `MASTER_PLANS_*`: Area Level 30+,
+  x10 for bosses). Master's materials today (a placeholder section):
+  Starlite, Abyssium, Adamantium, Darksteel, Orichalcum, Godseye, Amphyere,
+  Bloody Heart, Kilaxes, Entwood, Ivorywood, Pristine Leather, the seven
+  dragonhides, Wraithskin, Krakenskin, Aetherweave, Temporal Silk, Voided Silk,
+  Demonhair. No style is master yet. Crafted weapons take their dominant damage type's range.
   `ProcessingRecipes` (Smelter, Tannery, Refinery + Rime Tar Condenser),
   `Salvage` (per-unit returns, capped). `GameState.crafting`
   (`CraftingProgress`: known styles, expertise XP, upgrades, nonce) saves

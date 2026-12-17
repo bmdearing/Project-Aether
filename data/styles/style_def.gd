@@ -19,6 +19,8 @@ enum CountRule { ONE, INGOTS }
 @export var category: StringName = &""
 @export var station: StringName = &"forge"
 @export var profession: StringName = &"armorsmith"
+## Master style: needs its station's Master's workbench.
+@export var master: bool = false
 
 func material_slots() -> Array[Dictionary]:
 	return slots.filter(func(s: Dictionary) -> bool: return s["role"] != &"fuel")

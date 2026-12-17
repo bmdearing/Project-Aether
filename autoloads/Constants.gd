@@ -317,8 +317,6 @@ const FAILURE_LOSS_SCOPE: Array[float] = [0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0, 1.0
 ## Hub stations (until Connections workshops) and the Master's upgrade.
 const STATION_FAILURE_MULT := 1.0
 const MASTER_FAILURE_MULT := 0.7
-## Prices are in Copper (Coin.gd). Gold is scarce: the Master's upgrade is 1 Gold.
-const MASTER_UPGRADE_COST := 10000
 const CONDENSER_UPGRADE_COST := 4000
 ## Expertise: level from crafting XP; failure x lerp(1, EXPERTISE_MAX_FAILURE_MULT, level / max).
 const EXPERTISE_MAX_LEVEL := 10
@@ -337,6 +335,11 @@ const SALVAGE_STATION_BONUS := 0.1
 const SALVAGE_CAP := 0.7
 ## StyleRecipe drops: chance per drop roll, and weight = 1 / (1 + min_level / falloff).
 const STYLE_RECIPE_DROP_CHANCE := 0.004
+## Master's Plans (MasterPlans): chance per drop roll from this Area Level up;
+## bosses roll at x MASTER_PLANS_BOSS_MULT.
+const MASTER_PLANS_DROP_CHANCE := 0.0015
+const MASTER_PLANS_MIN_LEVEL := 30
+const MASTER_PLANS_BOSS_MULT := 10.0
 const STYLE_RECIPE_WEIGHT_FALLOFF := 20.0
 
 ## ---- Drops, enemy gear, infrequents, Slates (overhaul Phase E) ------------------

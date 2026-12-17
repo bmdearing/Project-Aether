@@ -149,7 +149,7 @@ func _stations(list: Control) -> void:
 		for recipe in ProcessingRecipes.for_station(id):
 			_row(list, "  " + _recipe_text(recipe))
 		if info.get("master", false):
-			_row(list, "  Master's upgrade (%s): x%.1f failure chance; needed for Celestial and Divine crafts and Pristine leather." % [Coin.format(Constants.MASTER_UPGRADE_COST), Constants.MASTER_FAILURE_MULT], AetherStyle.GOLD)
+			_row(list, "  Master's workbench (from Master's Plans, a rare drop): x%.1f failure chance; needed for Master's styles and materials and for Celestial and Divine crafts." % Constants.MASTER_FAILURE_MULT, AetherStyle.GOLD)
 		if id == &"refinery":
 			_row(list, "  Rime Tar Condenser (%s): refining Crude Oil also yields Rime Tar." % Coin.format(Constants.CONDENSER_UPGRADE_COST), AetherStyle.GOLD)
 

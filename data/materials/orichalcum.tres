@@ -9,6 +9,7 @@ category = 2
 group = 3
 line = 4
 rarity_value = 6.0
+master = true
 broad_lean = 4
 affinity = &"item_rarity"
 is_catalyst = true

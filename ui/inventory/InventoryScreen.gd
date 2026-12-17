@@ -480,6 +480,8 @@ func _on_entry_right_clicked(_view: InventoryGridView, entry: SlotInventory.Entr
 		_empower_figment(entry.content)
 	elif entry.content is StyleRecipe:
 		_learn_style(entry.content)
+	elif entry.content is MasterPlans:
+		_install_master(entry.content)
 	elif _is_equippable(entry.content):
 		_equip_from_inventory(entry)
 	else:
@@ -619,6 +621,16 @@ func _learn_style(recipe: StyleRecipe) -> void:
 		return
 	GameState.inventory.remove_content(recipe)
 	status_label.text = "Learned %s. Craft it at the %s." % [name, StyleText.station_name(StyleCatalog.get_def(recipe.style_id).station)]
+	_build_inventory_grid()
+
+func _install_master(plans: MasterPlans) -> void:
+	var bench := StyleText.station_name(plans.station)
+	if GameState.crafting.has_upgrade(plans.station):
+		status_label.text = "Your %s already has its Master's workbench." % bench
+		return
+	GameState.crafting.add_upgrade(plans.station)
+	GameState.inventory.remove_content(plans)
+	status_label.text = "Installed the %s's Master's workbench." % bench
 	_build_inventory_grid()
 
 func _empower_figment(figment: FigmentItem) -> void:

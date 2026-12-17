@@ -27,6 +27,14 @@ static func needed(plan: CraftPlan) -> Dictionary:
 		_add(result, gem, 1)
 	return result
 
+## The first Master's material the plan uses, or &"".
+static func master_material(plan: CraftPlan) -> StringName:
+	for key in needed(plan):
+		var def := MaterialCatalog.def_of(key)
+		if def and def.master:
+			return key
+	return &""
+
 static func _add(d: Dictionary, key: StringName, n: int) -> void:
 	d[key] = int(d.get(key, 0)) + n
 
@@ -146,6 +154,13 @@ static func error(plan: CraftPlan, progress: CraftingProgress, source: MaterialS
 		return "This style needs level %d." % plan.style.min_level
 	if ItemRoller.base_for_line(plan.style.item_kind, plan.level) == null:
 		return "This style has no base item yet."
+	var bench := StyleText.station_name(plan.style.station)
+	if not progress.has_upgrade(plan.style.station):
+		if plan.style.master:
+			return "A Master's style: needs the %s's Master's workbench." % bench
+		var master_key := master_material(plan)
+		if master_key != &"":
+			return "%s is a Master's material: needs the %s's Master's workbench." % [MaterialCatalog.name_of(master_key), bench]
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]
 		var key: StringName = plan.picks.get(role, &"")
@@ -173,7 +188,7 @@ static func error(plan: CraftPlan, progress: CraftingProgress, source: MaterialS
 		if def == null or def.category != MaterialDef.Category.GEM:
 			return "Only gems go in the sockets."
 	if tier(plan) >= Constants.CraftedRarity.CELESTIAL and not progress.has_upgrade(plan.style.station):
-		return "Celestial and Divine crafts need the %s's Master's upgrade." % StyleText.station_name(plan.style.station)
+		return "Celestial and Divine crafts need the %s's Master's workbench." % bench
 	var need := needed(plan)
 	for key in need:
 		if source.count(key) < int(need[key]):

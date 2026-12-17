@@ -193,6 +193,18 @@ func _test_masters() -> void:
 	_set_values(70.0)
 	_check(CraftResolver.error(plan, _progress(), _rich_source()) == "", "Arcana needs no upgrade")
 	_set_values(6.0)
+	# Master's materials and styles need the workbench.
+	var dark := CraftPlan.make(StyleCatalog.get_def(&"plate"), 10, {&"main": &"darksteel", &"secondary": &"copper", &"liner": &"linen", &"trim": &"granite"})
+	var src := _rich_source()
+	src.add(&"darksteel", 50)
+	_check(CraftResolver.error(dark, _progress(), src).contains("Master's material"), "a Master's material needs the workbench")
+	var with_bench := _progress()
+	with_bench.add_upgrade(&"forge")
+	_check(CraftResolver.error(dark, with_bench, src) == "", "the workbench allows it")
+	_check(ProcessingRecipes.needs_master(&"pristine_leather") and not ProcessingRecipes.needs_master(&"darksteel"), "smelting Darksteel needs no workbench (the Smelter has none)")
+	var plans := MasterPlans.roll()
+	var plans_copy := ItemSerializer.from_dict(ItemSerializer.to_dict(plans))
+	_check(plans_copy is MasterPlans and (plans_copy as MasterPlans).station == plans.station and StyleCatalog.has_master(plans.station) and not plans.is_equipment(), "Master's Plans roll and survive a save")
 
 func _test_salvage() -> void:
 	var item := Armor.new()

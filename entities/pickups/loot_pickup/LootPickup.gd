@@ -361,7 +361,7 @@ func auto_pickup() -> bool:
 		return false
 	if currency_id != &"":
 		return true
-	return item is SkillTome or item is FigmentItem or item is StyleRecipe
+	return item is SkillTome or item is FigmentItem or item is StyleRecipe or item is MasterPlans
 
 func display_name() -> String:
 	if slate:
