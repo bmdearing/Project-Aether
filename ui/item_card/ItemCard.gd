@@ -344,9 +344,6 @@ func _add_crafted_lines(item: Item) -> void:
 	if not parts.is_empty():
 		_add_mod_line("Made from " + ", ".join(parts), STAT_LABEL_COLOR, SMALL_FONT)
 
-## Crafted guns: the gunmaker and its trait, then each part perk.
-const GUN_COLOR := Color(0.9, 0.72, 0.34)
-
 ## A Damascus billet: its layers, folds and what it does in a main slot.
 func _add_billet_lines(key: StringName) -> void:
 	var metals := Damascus.metals_of(key)
@@ -357,6 +354,9 @@ func _add_billet_lines(key: StringName) -> void:
 	_add_value_line("Folds", STAT_LABEL_COLOR, "%d" % Damascus.folds_of(key))
 	_add_mod_line("Main slot only: counts as both metals, each at %d%% of the slot, main benefits ×%.2f." % [roundi(Constants.DAMASCUS_LAYER_SHARE * 100.0), Damascus.ceiling(key)], AFFIX_COLOR, SMALL_FONT)
 	_add_mod_line("Crafts using it are %d%% more likely to fail." % roundi(Constants.DAMASCUS_FOLD_FAILURE * Damascus.folds_of(key) * 100.0), STAT_LABEL_COLOR, SMALL_FONT)
+
+## Crafted guns: the gunmaker and its trait, then each part perk.
+const GUN_COLOR := Color(0.9, 0.72, 0.34)
 
 func _add_gun_lines(item: Item) -> void:
 	var w := item as Weapon
@@ -386,12 +386,12 @@ func _add_material_lines(key: StringName) -> void:
 		_add_leader_row("Rarity", STAT_LABEL_COLOR, RarityText.crafted_name(tier), Constants.CRAFTED_RARITY_COLOR[tier])
 	_add_value_line("Rarity value", STAT_LABEL_COLOR, "%d" % roundi(MaterialCatalog.value_of(key)))
 	_add_value_line("Base price", STAT_LABEL_COLOR, "%s each" % Coin.format(TownMarket.base_price(key)))
-	if def.broad_lean != MaterialDef.BroadLean.NONE:
-		_add_value_line("Lean", STAT_LABEL_COLOR, String(MaterialDef.BroadLean.keys()[def.broad_lean]).capitalize())
-	if def.affinity != &"":
 	if Damascus.is_billet(key):
 		_add_billet_lines(key)
 		return
+	if def.broad_lean != MaterialDef.BroadLean.NONE:
+		_add_value_line("Lean", STAT_LABEL_COLOR, String(MaterialDef.BroadLean.keys()[def.broad_lean]).capitalize())
+	if def.affinity != &"":
 		_add_value_line("Affinity", STAT_LABEL_COLOR, MaterialText.family_name(def.affinity))
 	if def.damage_type >= 0:
 		_add_value_line("Damage type", STAT_LABEL_COLOR, Constants.DAMAGE_TYPE_NAME.get(def.damage_type, "?"))
