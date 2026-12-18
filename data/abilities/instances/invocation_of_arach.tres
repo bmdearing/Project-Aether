@@ -8,7 +8,6 @@ ability_id = "invocation_of_arach"
 display_name = "Invocation of Arach"
 description = "The Weaver of the Deep answers a death with a birth."
 damage_type = 7
-motion_value = 1.0
 cooldown_seconds = 0.0
 resource_cost = 18.0
 can_trigger_riposte = false

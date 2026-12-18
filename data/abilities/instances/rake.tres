@@ -8,7 +8,6 @@ ability_id = "rake"
 display_name = "Rake"
 description = "A raking slash that tears open every wound it crosses."
 damage_type = 0
-motion_value = 1.0
 cooldown_seconds = 0.0
 resource_cost = 16.0
 can_trigger_riposte = false

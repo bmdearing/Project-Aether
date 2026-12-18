@@ -8,7 +8,6 @@ ability_id = "triangulation"
 display_name = "Triangulation"
 description = "Three points of fire, frost and storm, held in balance around you."
 damage_type = 5
-motion_value = 1.0
 cooldown_seconds = 0.0
 resource_cost = 20.0
 can_trigger_riposte = false

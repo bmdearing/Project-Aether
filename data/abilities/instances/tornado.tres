@@ -8,7 +8,6 @@ ability_id = "tornado"
 display_name = "Tornado"
 description = "Summons a churning tornado that hunts down and rips through nearby enemies. Up to 3 can be active at once."
 damage_type = 0
-motion_value = 0.4
 cooldown_seconds = 0.0
 resource_cost = 14.0
 can_trigger_riposte = false

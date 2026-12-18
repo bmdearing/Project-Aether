@@ -8,7 +8,6 @@ ability_id = "spark"
 display_name = "Spark"
 description = "Unleashes 3 crackling sparks that crawl along the ground, hunting down nearby enemies."
 damage_type = 5
-motion_value = 0.3
 cooldown_seconds = 0.0
 resource_cost = 9.0
 cast_type = 1

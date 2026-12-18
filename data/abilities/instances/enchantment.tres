@@ -8,7 +8,6 @@ ability_id = "enchantment"
 display_name = "Enchantment"
 description = "Your weapon and your words both burn a little brighter."
 damage_type = 3
-motion_value = 1.0
 cooldown_seconds = 0.0
 resource_cost = 20.0
 can_trigger_riposte = false

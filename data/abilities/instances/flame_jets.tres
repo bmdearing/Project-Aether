@@ -8,7 +8,6 @@ ability_id = "flame_jets"
 display_name = "Flame Jets"
 description = "A sustained torrent of fire expelled at whatever you're looking at, hitting enemies multiple times over a short channel. Slows you while channeling."
 damage_type = 3
-motion_value = 0.9
 cooldown_seconds = 0.0
 resource_cost = 14.0
 can_trigger_riposte = false

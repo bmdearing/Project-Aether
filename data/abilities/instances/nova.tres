@@ -8,7 +8,6 @@ ability_id = "nova"
 display_name = "Nova"
 description = "Lightning bursts out from you in a ring, arcing into everything it touches."
 damage_type = 5
-motion_value = 1.0
 cooldown_seconds = 0.0
 resource_cost = 22.0
 can_trigger_riposte = false

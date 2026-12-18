@@ -8,7 +8,6 @@ ability_id = "thunder_javelin"
 display_name = "Thunder Javelin"
 description = "A bolt of lightning hurled at a single target. Fast, piercing projectile."
 damage_type = 5
-motion_value = 0.5
 cooldown_seconds = 0.0
 resource_cost = 7.0
 can_trigger_riposte = false

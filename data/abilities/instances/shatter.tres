@@ -8,7 +8,6 @@ ability_id = "shatter"
 display_name = "Shatter"
 description = "Breaks every ailment on the enemy at your crosshair. Each one bursts in its own element, and the harder it was to inflict, the harder it bursts."
 damage_type = 4
-motion_value = 1.0
 cooldown_seconds = 0.0
 cast_type = 1
 base_cast_time = 1.0

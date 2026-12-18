@@ -8,7 +8,6 @@ ability_id = "manasaber"
 display_name = "Aether Rebuke"
 description = "Your Mana, poured into the edge of your weapon and loosed in one sweeping rebuke."
 damage_type = 6
-motion_value = 1.0
 cooldown_seconds = 0.0
 resource_cost = 0.0
 can_trigger_riposte = false

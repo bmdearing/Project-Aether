@@ -8,7 +8,6 @@ ability_id = "mage_armor"
 display_name = "Mage Armor"
 description = "A skin of woven Aether that takes the blow before your flesh does."
 damage_type = 6
-motion_value = 1.0
 cooldown_seconds = 0.0
 resource_cost = 20.0
 can_trigger_riposte = false

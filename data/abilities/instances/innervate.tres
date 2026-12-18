@@ -8,7 +8,6 @@ ability_id = "innervate"
 display_name = "Innervate"
 description = "The Aether runs back into you faster than you can spend it."
 damage_type = 6
-motion_value = 1.0
 cooldown_seconds = 0.0
 resource_cost = 20.0
 can_trigger_riposte = false

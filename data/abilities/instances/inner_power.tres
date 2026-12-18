@@ -8,7 +8,6 @@ ability_id = "inner_power"
 display_name = "Inner Power"
 description = "You turn your power inward, and the body drinks what the mind would spend."
 damage_type = 6
-motion_value = 1.0
 cooldown_seconds = 0.0
 resource_cost = 0.0
 can_trigger_riposte = false

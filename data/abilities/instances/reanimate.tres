@@ -8,7 +8,6 @@ ability_id = "reanimate"
 display_name = "Reanimate"
 description = "Call a fallen foe back to its feet, whole and obedient, to fight for you until it falls again."
 damage_type = 7
-motion_value = 0.0
 cooldown_seconds = 1.0
 resource_cost = 30.0
 can_trigger_riposte = false

@@ -1,16 +1,15 @@
 extends Resource
 class_name Ability
 ## A spell. Damage comes from its per-level base damage
-## (base_damage_min/max); tags decide which gear modifiers apply. motion_value is legacy data only.
+## (base_damage_min/max); tags decide which gear modifiers apply.
 
 @export var ability_id: String
 @export var display_name: String
 @export var description: String                 # player-facing flavor text only - no tips/cross-refs per style rules
 @export var damage_type: Constants.DamageType
-@export var motion_value: float = 1.0
 @export var cooldown_seconds: float = 0.0
 @export var resource_cost: float = 0.0
-@export var can_trigger_riposte: bool = false    # high-MV committed attacks only
+@export var can_trigger_riposte: bool = false
 @export var is_auto_cast_eligible: bool = true   # false for e.g. Riposte itself
 @export var applies_status_effects: Array[String] = []  # status effect ids, e.g. "chill", "ignite"
 ## Chance each applies_status_effects entry lands per hit, before the

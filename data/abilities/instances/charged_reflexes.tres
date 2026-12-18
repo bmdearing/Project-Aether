@@ -8,7 +8,6 @@ ability_id = "charged_reflexes"
 display_name = "Charged Reflexes"
 description = "Aether surges through your nerves, quickening every pull of the trigger."
 damage_type = 5
-motion_value = 1.0
 cooldown_seconds = 0.0
 resource_cost = 15.0
 can_trigger_riposte = false
