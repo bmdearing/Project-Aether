@@ -414,7 +414,7 @@ func try_pickup() -> bool:
 	if is_queued_for_deletion():
 		return false
 	if currency_id != &"":
-		var leftover := GameState.inventory.add(currency_id, currency_count)
+		var leftover := GameState.carry(currency_id, currency_count)
 		if leftover > 0:
 			currency_count = leftover
 			EventBus.inventory_full.emit(null)

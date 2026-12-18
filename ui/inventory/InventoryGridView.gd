@@ -14,6 +14,7 @@ signal empty_clicked(view: InventoryGridView)
 const CELL_COLOR := Color(0.033, 0.031, 0.029, 0.88)
 const LINE_COLOR := Color(0.55, 0.45, 0.28, 0.28)
 const CURRENCY_COLOR := Color(0.62, 0.5, 0.22)
+const LOCKED_COLOR := Color(0.0, 0.0, 0.0, 0.62)
 
 @export var cell_size: int = 52
 var inventory: SlotInventory
@@ -75,6 +76,10 @@ func _draw() -> void:
 		draw_line(Vector2(x * cell_size, 0), Vector2(x * cell_size, inventory.height * cell_size), LINE_COLOR)
 	for y in inventory.height + 1:
 		draw_line(Vector2(0, y * cell_size), Vector2(inventory.width * cell_size, y * cell_size), LINE_COLOR)
+	# Slots past the capacity (the pouch's last row) are shut.
+	for i in range(inventory.slot_count(), inventory.width * inventory.height):
+		var cell := Vector2(i % inventory.width, floori(float(i) / inventory.width)) * cell_size
+		draw_rect(Rect2(cell + Vector2.ONE, Vector2.ONE * (cell_size - 1)), LOCKED_COLOR)
 
 func _make_block(entry: SlotInventory.Entry) -> EntryBlock:
 	var block := EntryBlock.new()
@@ -167,7 +172,7 @@ func _draw_mark(block: EntryBlock) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if event.is_action_pressed("drop_item") and inventory == GameState.inventory and allow_drag:
+	if event.is_action_pressed("drop_item") and (inventory == GameState.inventory or inventory == GameState.pouch) and allow_drag:
 		_drop_hovered()
 		return
 	if not (event.is_action_pressed("mark_trash") or event.is_action_pressed("mark_favored")):

@@ -40,4 +40,7 @@ static func role_name(role: StringName) -> String:
 	return get_instance().roles.get(String(role), String(role).capitalize())
 
 static func recipe_name(id: StringName) -> String:
+	var pouch: int = ProcessingRecipes.RECIPES.get(id, {}).get("pouch", -1)
+	if pouch >= 0:
+		return MaterialsPouch.name_of(pouch)
 	return get_instance().recipes.get(String(id), String(id).capitalize())

@@ -52,6 +52,8 @@ signal loot_dropped(item: Item, at_position: Vector3)
 signal loot_picked_up(item: Item)
 ## A pickup stayed on the ground because the carried inventory had no room.
 signal inventory_full(content: Resource)
+## The materials pouch was swapped for a bigger one (grade = CraftedRarity).
+signal pouch_upgraded(grade: int)
 signal slate_dropped(slate: Slate, at_position: Vector3)
 signal slate_picked_up(slate: Slate)
 signal tome_picked_up(tome: SkillTome)

@@ -14,6 +14,15 @@ const RECIPES := {
 	&"fine_leather": {"station": &"tannery", "profession": &"tanner", "inputs": [[&"hide", 1], [&"salt", 1], [&"@herb", 1]], "output": [&"fine_leather", 1]},
 	&"pristine_leather": {"station": &"tannery", "profession": &"tanner", "master": true, "inputs": [[&"hide", 1], [&"salt", 1], [&"@herb", 1]], "output": [&"pristine_leather", 1]},
 	&"refined_naphtha": {"station": &"refinery", "inputs": [[&"crude_oil", 1]], "output": [&"refined_naphtha", 1], "byproduct": [&"rime_tar", 1, StyleCatalog.CONDENSER]},
+	## Materials pouches: "pouch" is the grade it makes. One at a time, each
+	## needs the grade below carried, and it replaces that pouch.
+	&"pouch_1": {"station": &"tannery", "profession": &"tanner", "pouch": 1, "inputs": [[&"rugged_leather", 4], [&"@fabric", 2]], "output": []},
+	&"pouch_2": {"station": &"tannery", "profession": &"tanner", "pouch": 2, "inputs": [[&"rugged_leather", 8], [&"@fabric", 4]], "output": []},
+	&"pouch_3": {"station": &"tannery", "profession": &"tanner", "pouch": 3, "inputs": [[&"fine_leather", 6], [&"@fabric", 6]], "output": []},
+	&"pouch_4": {"station": &"tannery", "profession": &"tanner", "pouch": 4, "inputs": [[&"fine_leather", 12], [&"@fabric", 10]], "output": []},
+	&"pouch_5": {"station": &"tannery", "profession": &"tanner", "pouch": 5, "inputs": [[&"pristine_leather", 8], [&"@fabric", 12], [&"@gem", 2]], "output": []},
+	&"pouch_6": {"station": &"tannery", "profession": &"tanner", "pouch": 6, "inputs": [[&"pristine_leather", 12], [&"@fabric", 16], [&"@gem", 4]], "output": []},
+	&"pouch_7": {"station": &"tannery", "profession": &"tanner", "pouch": 7, "inputs": [[&"pristine_leather", 16], [&"@fabric", 20], [&"@gem", 6]], "output": []},
 }
 
 static func for_station(station: StringName) -> Array[StringName]:
@@ -69,6 +78,14 @@ static func error(id: StringName, progress: CraftingProgress, source: MaterialSo
 	var recipe: Dictionary = RECIPES.get(id, {})
 	if recipe.is_empty():
 		return "Unknown recipe."
+	if recipe.has("pouch"):
+		var grade: int = recipe["pouch"]
+		if GameState.pouch_grade >= grade:
+			return "You already carry this pouch or a bigger one."
+		if GameState.pouch_grade < grade - 1:
+			return "Needs the %s first." % MaterialsPouch.name_of(grade - 1)
+		if times > 1:
+			return "One pouch at a time."
 	if needs_master(id) and not progress.has_upgrade(recipe["station"]):
 		return "Needs the %s's Master's workbench." % StyleText.station_name(recipe["station"])
 	if pick_inputs(id, source, times).is_empty():
@@ -84,6 +101,10 @@ static func process(id: StringName, progress: CraftingProgress, source: Material
 	var recipe: Dictionary = RECIPES[id]
 	for pair in pick_inputs(id, source, times):
 		source.remove(pair[0], pair[1])
+	if recipe.has("pouch"):
+		GameState.upgrade_pouch(int(recipe["pouch"]))
+		progress.add_xp(recipe.get("profession", &""), Constants.CRAFT_XP_BY_TIER[int(recipe["pouch"])])
+		return {"ok": true, "made": {}, "pouch": int(recipe["pouch"])}
 	var made := {}
 	var out: Array = recipe["output"]
 	made[out[0]] = int(out[1]) * times

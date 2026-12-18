@@ -1,5 +1,5 @@
 extends Node
-## Headless checks for the slot inventory and the unlimited Stash.
+## Headless checks for the slot inventory, the Stash and the materials pouch.
 ## Run: Godot --headless --path . res://tests/inventory/test_inventory.tscn
 ## Exits 0 when every check passes.
 
@@ -57,17 +57,23 @@ func _test_slots() -> void:
 	_finished += 1
 
 func _test_unlimited() -> void:
-	var tab := Stash.new_tab()
-	_check(tab.unlimited and tab.width == Constants.STASH_TAB_SIZE.x, "stash tabs are unlimited")
-	var total := Constants.STASH_TAB_SIZE.x * Constants.STASH_TAB_SIZE.y + 30
-	var refused := 0
-	for i in total:
-		refused += tab.add(_weapon("W%d" % i))
-	_check(refused == 0 and tab.get_entries().size() == total, "an unlimited tab never refuses an item (%d stored)" % tab.get_entries().size())
-	_check(tab.height > Constants.STASH_TAB_SIZE.y, "it grows rows past its starting size")
-	_check(tab.place(_weapon("Far"), Vector2i(0, tab.height + 4)) == 0, "dropping below the last row grows it")
-	var copy := SlotInventory.from_dict(JSON.parse_string(JSON.stringify(tab.to_dict())))
-	_check(copy.unlimited and copy.get_entries().size() == total + 1, "unlimited survives a save")
+	var general := Stash.new_tab()
+	_check(not general.unlimited and general.width == Constants.STASH_TAB_SIZE.x, "general stash tabs have a fixed size")
+	var tab := Stash.new_tab(SlotInventory.Accepts.MATERIAL)
+	_check(tab.unlimited, "the Materials tab is unlimited")
+	var ids: Array[StringName] = [&"iron", &"bone", &"copper"]
+	for i in 120:
+		tab.add(ids[i % 3], 90)
+	_check(tab.count_of(&"iron") == 3600 and tab.height > Constants.STASH_TAB_SIZE.y, "it grows rows past its starting size")
+	var stash := Stash.create_default()
+	var mats := stash.get_tab(SlotInventory.Accepts.MATERIAL)
+	var high := MaterialCatalog.stack_key(&"teeth", 3, &"wolf")
+	var low := MaterialCatalog.stack_key(&"teeth", 1, &"wolf")
+	for key in [&"iron", high, &"bone", low, &"copper"]:
+		mats.add(key, 5)
+	var order := mats.get_entries()
+	order.sort_custom(func(a, b) -> bool: return a.position.y * 100 + a.position.x < b.position.y * 100 + b.position.x)
+	_check(order.map(func(e): return e.content) == [&"bone", &"copper", &"iron", low, high], "Materials tab sorts by name, then grade")
 	_finished += 1
 
 func _test_stacks() -> void:
@@ -89,7 +95,7 @@ func _test_stacks() -> void:
 func _test_special_tabs() -> void:
 	var stash := Stash.create_default()
 	_check(stash.tabs.size() == Constants.STASH_TAB_COUNT + 4, "stash has general + 4 special tabs")
-	_check(stash.tabs.all(func(t: SlotInventory): return t.unlimited), "every stash tab is unlimited")
+	_check(stash.get_tab(SlotInventory.Accepts.MATERIAL).unlimited and not stash.tabs[0].unlimited, "only the Currency and Materials tabs are unlimited")
 	var currency := stash.get_tab(SlotInventory.Accepts.CURRENCY)
 	var slates := stash.get_tab(SlotInventory.Accepts.SLATE)
 	_check(currency.add(&"maw_fragment_hollow", 3) == 0, "currency tab accepts currency")
@@ -120,14 +126,35 @@ func _test_save_round_trip() -> void:
 	inv.add(&"tempering", 130)
 	var slate := Slate.new()
 	slate.display_name = "Test Slate"
-	inv.place(slate, Vector2i(11, 4))
+	inv.place(slate, Vector2i(9, 3))
 	var copy := SlotInventory.from_dict(JSON.parse_string(JSON.stringify(inv.to_dict())))
 	_check(copy.get_entries().size() == 4 and copy.count_of(&"tempering") == 130, "round trip keeps entries and counts")
 	var copied_sword = copy.entry_at(Vector2i(3, 1)).content
 	_check(copied_sword is Weapon and copied_sword.quality == 7, "round trip keeps gear position and state")
-	_check(copy.entry_at(Vector2i(11, 4)).content is Slate, "round trip keeps slates")
+	_check(copy.entry_at(Vector2i(9, 3)).content is Slate, "round trip keeps slates")
 	var stash := Stash.create_default()
 	stash.get_tab(SlotInventory.Accepts.CURRENCY).add(&"maw_fragment_storm", 7)
 	var stash_copy := Stash.from_dict(JSON.parse_string(JSON.stringify(stash.to_dict())))
 	_check(stash_copy.tabs.size() == stash.tabs.size() and stash_copy.get_tab(SlotInventory.Accepts.CURRENCY).count_of(&"maw_fragment_storm") == 7, "stash round trip keeps tab types and contents")
+	var old := SlotInventory.new(12, 12, SlotInventory.Accepts.ANY, true)
+	for i in 100:
+		old.add(_weapon("Old%d" % i))
+	var old_stash := {"tabs": [old.to_dict()]}
+	var fitted: SlotInventory = Stash.from_dict(old_stash).tabs[0]
+	_check(not fitted.unlimited and fitted.get_entries().size() == 100, "an old growing tab becomes fixed and keeps everything")
+	var pouch := GameState.new_pouch(0)
+	_check(pouch.add(&"iron", 700) == 100 and pouch.add(&"tempering") == 1, "Basic pouch: 6 stacks of materials, nothing else")
+	var saved_grade := GameState.pouch_grade
+	var saved_pouch := GameState.pouch
+	GameState.pouch_grade = 0
+	GameState.pouch = GameState.new_pouch(0)
+	GameState.pouch.add(&"iron", 50)
+	var bench := SlotInventory.new()
+	bench.add(&"rugged_leather", 4)
+	bench.add(&"linen", 2)
+	var made := ProcessingRecipes.process(&"pouch_1", CraftingProgress.new(), MaterialSource.of([bench]))
+	_check(made["ok"] and GameState.pouch_size() == 8 and GameState.pouch.count_of(&"iron") == 50 and bench.count_of(&"rugged_leather") == 0, "tanning a Grand pouch swaps it in, materials kept")
+	_check(ProcessingRecipes.error(&"pouch_3", CraftingProgress.new(), MaterialSource.of([bench])) != "", "a pouch two grades up is refused")
+	GameState.pouch_grade = saved_grade
+	GameState.pouch = saved_pouch
 	_finished += 1

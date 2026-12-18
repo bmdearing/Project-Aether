@@ -2,7 +2,9 @@ extends Resource
 class_name Stash
 ## Hub stash: general tabs plus currency-only, material-only, Slate-only and Figment-only
 ## tabs, and the Unique tab: one slot per UniqueCatalog entry, holding one
-## copy each. Every tab is unlimited: it adds rows as it fills.
+## copy each. General, Slate and Figment tabs are a fixed
+## Constants.STASH_TAB_SIZE; the Currency and Materials tabs are unlimited,
+## and the Materials tab keeps itself sorted (material_sort).
 ##
 ## Affinities: each item category can point at one tab. Anything sent to
 ## the stash goes to its category's tab first (StashScreen). Currency,
@@ -13,6 +15,11 @@ var tabs: Array[SlotInventory] = []
 var uniques: Dictionary = {}
 ## Category -> tab index, or UNIQUE_TAB for the Unique tab.
 var affinities: Dictionary = {}
+
+enum MaterialSort { NAME, GRADE, CATEGORY }
+const MATERIAL_SORT_NAMES := ["Name", "Grade", "Category"]
+## How the Materials tab orders itself. NAME: name, then grade.
+var material_sort: MaterialSort = MaterialSort.NAME
 
 const UNIQUE_TAB := -1
 const CATEGORIES: Array[String] = ["currency", "materials", "slates", "uniques", "figments", "weapons", "armour", "accessories", "lenses"]
@@ -27,11 +34,13 @@ static func create_default() -> Stash:
 		stash.tabs.append(new_tab())
 	for accepts in [SlotInventory.Accepts.CURRENCY, SlotInventory.Accepts.MATERIAL, SlotInventory.Accepts.SLATE, SlotInventory.Accepts.FIGMENT]:
 		stash.tabs.append(new_tab(accepts))
+	stash.apply_material_sort()
 	stash.reset_affinities()
 	return stash
 
 static func new_tab(accepts: SlotInventory.Accepts = SlotInventory.Accepts.ANY) -> SlotInventory:
-	return SlotInventory.new(Constants.STASH_TAB_SIZE.x, Constants.STASH_TAB_SIZE.y, accepts, true)
+	var unlimited := accepts == SlotInventory.Accepts.CURRENCY or accepts == SlotInventory.Accepts.MATERIAL
+	return SlotInventory.new(Constants.STASH_TAB_SIZE.x, Constants.STASH_TAB_SIZE.y, accepts, unlimited)
 
 func get_tab(accepts: SlotInventory.Accepts) -> SlotInventory:
 	for tab in tabs:
@@ -146,7 +155,7 @@ func to_dict() -> Dictionary:
 	var unique_data := {}
 	for id in uniques:
 		unique_data[id] = ItemSerializer.to_dict(uniques[id])
-	var d := {"tabs": data, "uniques": unique_data, "affinities": affinities.duplicate()}
+	var d := {"tabs": data, "uniques": unique_data, "affinities": affinities.duplicate(), "material_sort": material_sort}
 	return d
 
 static func from_dict(d: Dictionary) -> Stash:
@@ -155,7 +164,9 @@ static func from_dict(d: Dictionary) -> Stash:
 		return create_default()
 	var stash := Stash.new()
 	for tab in raw:
-		stash.tabs.append(SlotInventory.from_dict(tab))
+		stash.tabs.append(_fit_tab(SlotInventory.from_dict(tab)))
+	stash.material_sort = clampi(int(d.get("material_sort", MaterialSort.NAME)), 0, MaterialSort.size() - 1) as MaterialSort
+	stash.apply_material_sort()
 	var unique_data = d.get("uniques", {})
 	if unique_data is Dictionary:
 		for id in unique_data:
@@ -186,3 +197,67 @@ func _store_in_tab(content) -> bool:
 		if tab.add(content) == 0:
 			return true
 	return false
+
+## A loaded tab at today's rules: fixed tabs shrink to STASH_TAB_SIZE (old
+## saves had growing tabs); whatever no longer fits keeps extra rows, so
+## nothing stored is lost.
+static func _fit_tab(tab: SlotInventory) -> SlotInventory:
+	var unlimited := tab.accepts == SlotInventory.Accepts.CURRENCY or tab.accepts == SlotInventory.Accepts.MATERIAL
+	tab.unlimited = unlimited
+	if unlimited:
+		return tab
+	var leftovers := tab.refit(Constants.STASH_TAB_SIZE.x, Constants.STASH_TAB_SIZE.y)
+	while not leftovers.is_empty():
+		tab.height += 1
+		var still: Array = []
+		for pair in leftovers:
+			var left := tab.add(pair[0], pair[1])
+			if left > 0:
+				still.append([pair[0], left])
+		leftovers = still
+	return tab
+
+## ---- Materials tab order ----------------------------------------------------
+
+func set_material_sort(mode: MaterialSort) -> void:
+	material_sort = mode
+	apply_material_sort()
+
+func apply_material_sort() -> void:
+	var tab := get_tab(SlotInventory.Accepts.MATERIAL)
+	if tab == null:
+		return
+	var mode := material_sort
+	tab.sorter = func(a, b) -> bool: return material_less(a, b, mode)
+	tab.resort()
+
+## Name, then grade (NAME); grade, then name (GRADE); category, name, grade
+## (CATEGORY). Monster loot sorts with materials by its own name.
+static func material_less(a: StringName, b: StringName, mode: MaterialSort = MaterialSort.NAME) -> bool:
+	var ka := _sort_key(a, mode)
+	var kb := _sort_key(b, mode)
+	for i in ka.size():
+		if ka[i] != kb[i]:
+			return ka[i] < kb[i]
+	return String(a) < String(b)
+
+static func _sort_key(key: StringName, mode: MaterialSort) -> Array:
+	var name: String
+	var grade: int
+	var category := 99
+	if MaterialCatalog.is_material(key):
+		name = MaterialText.name_of(MaterialCatalog.id_of(key))
+		grade = MaterialCatalog.grade_of(key)
+		if grade < 0:
+			grade = MaterialCatalog.tier_of(key)
+		category = MaterialCatalog.def_of(key).category
+	else:
+		name = MonsterLoot.name_of(key)
+		grade = MonsterLoot.tier_of(key)
+	name = name.to_lower()
+	match mode:
+		MaterialSort.GRADE:
+			return [grade, name]
+		MaterialSort.CATEGORY:
+			return [category, name, grade]
+	return [name, grade]

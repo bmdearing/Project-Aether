@@ -131,6 +131,7 @@ func _open_shop() -> void:
 		"stack_quote": func(content, count: int) -> int: return market().quote(content, count) if TownMarket.sells(content) else 0,
 		"stack_note": func(content) -> String: return "demand %d%%" % market().demand_percent(content) if TownMarket.sells(content) else "",
 		"action": {"label": "Reroll Stock", "cost": REROLL_COST, "on_action": _reroll_and_reopen},
+		"actions": [MaterialsPouch.shop_action(_on_pouch_bought)],
 		"notice": "Sold %d Trash item%s for %s." % [sold.x, "" if sold.x == 1 else "s", Coin.format(sold.y)] if sold.x > 0 else "",
 	})
 
@@ -173,6 +174,13 @@ static func sell_price(item: Item) -> int:
 	return SELL_PRICE_BY_RARITY.get(item.rarity, 50)
 
 ## A fresh stock grid, reopened so the screen shows it.
+## Reopens so the button offers the next pouch up.
+func _on_pouch_bought() -> void:
+	_open_shop()
+	var screen := get_tree().get_first_node_in_group("vendor_screen") as VendorScreen
+	if screen:
+		screen.set_notice("Your materials now go in the %s (%d slots)." % [MaterialsPouch.name_of(GameState.pouch_grade), GameState.pouch_size()])
+
 func _reroll_and_reopen() -> void:
 	_roll_stock()
 	_open_shop()

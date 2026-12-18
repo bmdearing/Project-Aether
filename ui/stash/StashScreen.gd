@@ -17,6 +17,10 @@ const CELL := 44
 var _is_open := false
 var _active_tab := 0
 var _carried_view: InventoryGridView
+var _pouch_view: InventoryGridView
+var _pouch_title: Label
+var _sort_row: HBoxContainer
+var _sort_pick: OptionButton
 var _stash_view: InventoryGridView
 var _stash_scroll: ScrollContainer
 var _currency_view: CurrencyTabView
@@ -117,6 +121,10 @@ func _build() -> void:
 	carried_head.add_child(dump)
 	_carried_view = _make_view()
 	left.add_child(_carried_view)
+	_pouch_title = _label("", AetherStyle.MENU_FONT_SMALL)
+	left.add_child(_pouch_title)
+	_pouch_view = _make_view()
+	left.add_child(_pouch_view)
 
 	# The stash: tabs over one fixed-size page, whatever the tab shows.
 	var right := VBoxContainer.new()
@@ -127,6 +135,18 @@ func _build() -> void:
 	_tab_bar.add_theme_constant_override("h_separation", 4)
 	_tab_bar.add_theme_constant_override("v_separation", 4)
 	right.add_child(_tab_bar)
+	_sort_row = HBoxContainer.new()
+	_sort_row.add_theme_constant_override("separation", 8)
+	_sort_row.add_child(_label("Sort by", AetherStyle.MENU_FONT_SMALL))
+	_sort_pick = OptionButton.new()
+	for i in Stash.MATERIAL_SORT_NAMES.size():
+		_sort_pick.add_item(Stash.MATERIAL_SORT_NAMES[i], i)
+	_sort_pick.item_selected.connect(func(index: int) -> void:
+		GameState.stash.set_material_sort(index as Stash.MaterialSort)
+		_refresh())
+	_sort_row.add_child(_sort_pick)
+	_sort_row.visible = false
+	right.add_child(_sort_row)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = PAGE_SIZE
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -189,6 +209,9 @@ func _label(text: String, size: int) -> Label:
 
 func _refresh() -> void:
 	_carried_view.set_inventory(GameState.inventory)
+	_pouch_view.set_inventory(GameState.pouch)
+	_pouch_title.text = MaterialsPouch.title()
+	_pouch_title.add_theme_color_override("font_color", MaterialsPouch.color_of(GameState.pouch_grade))
 	var stash := GameState.stash
 	var tabs := stash.tabs
 	_active_tab = clampi(_active_tab, 0, tabs.size())
@@ -208,6 +231,9 @@ func _refresh() -> void:
 	_stash_view.visible = not uniques_open and not currency_open
 	_unique_view.visible = uniques_open
 	_currency_view.visible = currency_open
+	var materials_open := not uniques_open and tabs[_active_tab].accepts == SlotInventory.Accepts.MATERIAL
+	_sort_row.visible = materials_open
+	_sort_pick.select(stash.material_sort)
 	if uniques_open:
 		_unique_view.stash = stash
 		_unique_view.refresh()
@@ -236,7 +262,7 @@ func matches(content, query: String) -> bool:
 func _apply_search() -> void:
 	var query := _query()
 	var miss := func(entry: SlotInventory.Entry) -> bool: return not matches(entry.content, query)
-	for view in [_carried_view, _stash_view]:
+	for view in [_carried_view, _pouch_view, _stash_view]:
 		view.dimmed = miss if query != "" else Callable()
 		view.refresh()
 	_currency_view.dimmed = (func(content) -> bool: return not matches(content, query)) if query != "" else Callable()
@@ -334,10 +360,10 @@ func _on_entry_right_clicked(view: InventoryGridView, entry: SlotInventory.Entry
 	if _held != &"":
 		_drop_held()
 		return
-	if view == _carried_view:
-		if not deposit(entry):
+	if view == _carried_view or view == _pouch_view:
+		if not deposit(entry, view.inventory):
 			_status.text = "No room for that."
-	elif not send(view.inventory, entry, GameState.inventory):
+	elif not withdraw(view.inventory, entry):
 		_status.text = "No room for that."
 	_refresh()
 
@@ -351,7 +377,9 @@ func _on_dump_pressed() -> void:
 func dump_by_affinity() -> int:
 	var stash := GameState.stash
 	var moved := 0
-	for entry in GameState.inventory.get_entries().duplicate():
+	for pair in _carried_entries():
+		var from: SlotInventory = pair[0]
+		var entry: SlotInventory.Entry = pair[1]
 		var content = entry.content
 		if content is Item and (content as Item).mark == Item.Mark.FAVORED:
 			continue
@@ -361,17 +389,17 @@ func dump_by_affinity() -> int:
 			var index: int = stash.affinities[category]
 			if index == Stash.UNIQUE_TAB:
 				if stash.store_unique(content):
-					GameState.inventory.remove(entry)
+					from.remove(entry)
 					moved += 1
 					break
-			elif stash.tab_can_take(index, category) and send(GameState.inventory, entry, stash.tabs[index]):
+			elif stash.tab_can_take(index, category) and send(from, entry, stash.tabs[index]):
 				moved += 1
 				break
 	return moved
 
 ## Sends a carried entry into the stash: its category's tab first, then the
 ## open tab, then the first tab that takes it. Returns false if none had room.
-func deposit(entry: SlotInventory.Entry) -> bool:
+func deposit(entry: SlotInventory.Entry, from: SlotInventory = GameState.inventory) -> bool:
 	var stash := GameState.stash
 	var content = entry.content
 	for category in Stash.categories_of(content):
@@ -380,19 +408,37 @@ func deposit(entry: SlotInventory.Entry) -> bool:
 		var index: int = stash.affinities[category]
 		if index == Stash.UNIQUE_TAB:
 			if stash.store_unique(content):
-				GameState.inventory.remove(entry)
+				from.remove(entry)
 				return true
-		elif stash.tab_can_take(index, category) and send(GameState.inventory, entry, stash.tabs[index]):
+		elif stash.tab_can_take(index, category) and send(from, entry, stash.tabs[index]):
 			return true
 	if is_unique_tab_open() and content is Item and stash.store_unique(content):
-		GameState.inventory.remove(entry)
+		from.remove(entry)
 		return true
-	if not is_unique_tab_open() and stash.tabs[_active_tab].accepts_content(content) and send(GameState.inventory, entry, stash.tabs[_active_tab]):
+	if not is_unique_tab_open() and stash.tabs[_active_tab].accepts_content(content) and send(from, entry, stash.tabs[_active_tab]):
 		return true
 	for tab in stash.tabs:
-		if tab.accepts_content(content) and send(GameState.inventory, entry, tab):
+		if tab.accepts_content(content) and send(from, entry, tab):
 			return true
 	return false
+
+## Every carried entry with the grid it sits in: inventory, then pouch.
+func _carried_entries() -> Array:
+	var result: Array = []
+	for inv in [GameState.inventory, GameState.pouch]:
+		for entry in inv.get_entries():
+			result.append([inv, entry])
+	return result
+
+## Takes a stash entry out: materials fill the pouch first, then the
+## inventory. False when nothing moved.
+static func withdraw(from: SlotInventory, entry: SlotInventory.Entry) -> bool:
+	var before := entry.count
+	if GameState.pouch.accepts_content(entry.content):
+		send(from, entry, GameState.pouch)
+	if from.get_entries().has(entry) and entry.count > 0:
+		send(from, entry, GameState.inventory)
+	return entry.count != before or not from.get_entries().has(entry)
 
 ## Moves an entry into the first free space of another grid. Currency
 ## stacks move as much as fits.
@@ -484,6 +530,7 @@ func _use_held_on(target: Resource) -> void:
 
 func _refresh_views() -> void:
 	_carried_view.refresh()
+	_pouch_view.refresh()
 	_stash_view.refresh()
 	_currency_view.refresh()
 

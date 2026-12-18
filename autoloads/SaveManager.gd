@@ -160,6 +160,8 @@ func save_game() -> void:
 		"fate_board_layout": GameState.fate_board_layout,
 		"fate_board_star_lenses": GameState.fate_board_star_lenses,
 		"inventory": GameState.inventory.to_dict(),
+		"pouch": GameState.pouch.to_dict(),
+		"pouch_grade": GameState.pouch_grade,
 		"portal_map_state": GameState.portal_map_state,
 		"portals_opened": GameState.portals_opened,
 		"player_name": GameState.player_name,
@@ -259,6 +261,8 @@ func load_game() -> void:
 	var inventory_raw = parsed.get("inventory")
 	if typeof(inventory_raw) == TYPE_DICTIONARY:
 		GameState.inventory = SlotInventory.from_dict(inventory_raw)
+	_load_pouch(parsed)
+	_fit_inventory()
 	var portal_raw = parsed.get("portal_map_state")
 	GameState.portal_map_state = portal_raw if typeof(portal_raw) == TYPE_DICTIONARY else {}
 	GameState.portals_opened = int(parsed.get("portals_opened", 0))
@@ -351,3 +355,33 @@ func load_shared_stash() -> void:
 		d = _read_save(stash_path(".bak"))
 	var usable := not d.is_empty() and int(d.get("save_version", 0)) >= SAVE_VERSION
 	GameState.stash = Stash.from_dict(d) if usable else Stash.create_default()
+
+func _load_pouch(parsed: Dictionary) -> void:
+	GameState.pouch_grade = clampi(int(parsed.get("pouch_grade", 0)), 0, GameState.max_pouch_grade())
+	GameState.pouch = GameState.new_pouch(GameState.pouch_grade)
+	var raw: Variant = parsed.get("pouch")
+	if raw is Dictionary:
+		var saved := SlotInventory.from_dict(raw)
+		for e in saved.get_entries():
+			var left := GameState.pouch.place(e.content, e.position, e.count)
+			if left > 0:
+				GameState.inventory.add(e.content, left)
+
+## Older saves carried a bigger inventory: it shrinks to INVENTORY_SIZE, and
+## whatever no longer fits goes to the pouch, then the stash. Only if both
+## are full does the inventory keep extra rows.
+func _fit_inventory() -> void:
+	var inv := GameState.inventory
+	inv.accepts = SlotInventory.Accepts.ANY
+	inv.unlimited = false
+	if inv.width == Constants.INVENTORY_SIZE.x and inv.height == Constants.INVENTORY_SIZE.y:
+		return
+	var leftovers := inv.refit(Constants.INVENTORY_SIZE.x, Constants.INVENTORY_SIZE.y)
+	for pair in leftovers:
+		var left := GameState.pouch.add(pair[0], pair[1]) if GameState.pouch.accepts_content(pair[0]) else int(pair[1])
+		for tab in GameState.stash.tabs:
+			if left > 0 and tab.accepts_content(pair[0]):
+				left = tab.add(pair[0], left)
+		while left > 0:
+			inv.height += 1
+			left = inv.add(pair[0], left)

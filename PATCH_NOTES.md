@@ -7,6 +7,18 @@ there. Most recent first.
 
 ---
 
+## 2026-12-18 — Smaller inventory and stash, materials pouch (user)
+
+- **Inventory** 14x5 -> 10x4. **Stash tabs** (general, Slate, Figment) no longer grow: a fixed 12x8 each. The Currency and Materials tabs stay unlimited.
+- **Materials tab sorts itself**: by name, then grade, by default. A Sort by picker also offers Grade and Category.
+- **Materials pouch**: a carried bag for crafting materials only. Pickups and craft results fill it before the inventory, and crafts draw from it. Sizes follow the crafted rarity grades: Basic 6 (the starter), Grand 8, Rare 12, Heroic 16, Epic 20, Arcana 26, Celestial 32, Divine 40.
+- **Getting a bigger pouch**: the Gear Shop sells the next grade up (60c Grand rising to 6,000c Divine), or tan it at the Tannery from leather and fabric, with gems from Arcana up. One grade at a time; the materials carry over.
+- **Old saves**: an oversized inventory shrinks, and what doesn't fit moves to the pouch, then the stash. Grown stash tabs shrink to 12x8 and keep extra rows only when their items wouldn't fit, so nothing is lost.
+- Judgment calls (unconfirmed): inventory 10x4, stash tabs 12x8, pouch prices, Tannery recipe costs, monster loot stays out of the pouch, Pristine Leather (Master's Tannery) for Arcana and up.
+- Tests: `test_inventory` updated for fixed tabs; new checks for the sorted Materials tab, old-tab migration, pouch contents and a Tannery pouch upgrade.
+
+---
+
 ## 2026-12-18 — Uniques retired except the Band of Wishes (user)
 
 - **Every Unique and Mythic but the Band of Wishes is gone** from `UniqueCatalog.DEFS` (18 items, including Arkanus, Sands of Time and Blade of Runes) while unique power grades and their purpose are rethought.

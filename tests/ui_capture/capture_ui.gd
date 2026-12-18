@@ -1,7 +1,7 @@
 extends Node
 ## Screenshots real UI states in the Hub for visual review.
 ## Run windowed: Godot --path . res://tests/ui_capture/capture_ui.tscn --resolution 1920x1080 -- <out.png> <mode>
-## Modes: workshop, workshop_card, workshop_hub, sigils, station <id> (crafting overhaul), hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, shop, stash, card, sockets, uniques, death, craft_preview, siphon
+## Modes: workshop, workshop_card, workshop_hub, sigils, station <id> (crafting overhaul), hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, shop, stash, card, sockets, uniques, death, craft_preview, siphon, stash_materials. CAPTURE_POUCH=<grade> fills a pouch of that grade.
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -28,6 +28,12 @@ func _run() -> void:
 	var off_path := OS.get_environment("CAPTURE_OFFHAND")
 	if off_path != "":
 		(get_tree().get_first_node_in_group("player") as Player).equipment.equip(load(off_path) as Item, true, -1, true)
+	# CAPTURE_POUCH=<grade> carries that materials pouch, part filled.
+	var pouch_grade := OS.get_environment("CAPTURE_POUCH")
+	if pouch_grade != "":
+		GameState.upgrade_pouch(pouch_grade.to_int())
+		for id in [&"iron", &"hide", &"oak", &"salt", &"ruby", &"linen", &"coal"]:
+			GameState.carry(id, randi_range(3, 140))
 	await get_tree().create_timer(0.5).timeout
 	match mode:
 		"split", "recombine":
@@ -314,6 +320,17 @@ func _run() -> void:
 							break
 		"stash", "stash_currency":
 			_fill_stash(mode == "stash_currency")
+		"stash_materials":
+			var mats := GameState.stash.get_tab(SlotInventory.Accepts.MATERIAL)
+			for def in MaterialCatalog.all().slice(0, 60):
+				if def.is_trophy():
+					for g in [4, 0, 2]:
+						mats.add(MaterialCatalog.stack_key(def.id, g, &"wolf"), randi_range(1, 40))
+				else:
+					mats.add(def.id, randi_range(1, 260))
+			var screen := _screen("stash_screen") as StashScreen
+			screen.open()
+			screen._select_tab(GameState.stash.tabs.find(mats))
 		"spell_assign":
 			var spells := _screen("abilities_screen") as AbilitiesScreen
 			spells.open()

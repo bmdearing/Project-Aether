@@ -10,6 +10,9 @@ var look := Look.LEATHER
 ## The output: lighter, trimmed in the station's accent.
 var finished := false
 var accent := AetherStyle.GOLD
+## Shown instead of the material name (an output that isn't a material).
+var title_text := ""
+var title_color := AetherStyle.TEXT
 
 func _init() -> void:
 	super()
@@ -36,12 +39,12 @@ func _draw() -> void:
 	if heading != "":
 		AetherStyle.text(self, AetherStyle.serif(), Vector2(x, 18), heading.to_upper(), 11, AetherStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, tw)
 	var font := AetherStyle.serif_text()
-	var name := MaterialCatalog.name_of(key) if key != &"" else "None"
+	var name := title_text if title_text != "" else (MaterialCatalog.name_of(key) if key != &"" else "None")
 	# Shrink a long name a little before trimming it.
 	var px := 14
 	while px > 11 and font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > tw:
 		px -= 1
-	AetherStyle.text(self, font, Vector2(x, 36), _fit(font, name, px, tw), px, MaterialCatalog.color_of(key).lightened(0.2) if key != &"" else AetherStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT, tw)
+	AetherStyle.text(self, font, Vector2(x, 36), _fit(font, name, px, tw), px, (title_color if title_text != "" else (MaterialCatalog.color_of(key).lightened(0.2) if key != &"" else AetherStyle.TEXT_DIM)), HORIZONTAL_ALIGNMENT_LEFT, tw)
 	if detail != "":
 		AetherStyle.text(self, AetherStyle.numbers(), Vector2(x, 54), detail, 13, detail_color, HORIZONTAL_ALIGNMENT_LEFT, tw)
 	if dimmed:

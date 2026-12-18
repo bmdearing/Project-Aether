@@ -154,10 +154,15 @@ func _stage_column() -> Control:
 	var source := MaterialSource.player()
 	col.add_child(_heading(_style()["stage"] % StyleText.recipe_name(recipe)))
 	var picked := ProcessingRecipes.pick_inputs(recipe, source, batch)
-	var out: StringName = r["output"][0]
+	var pouch: int = r.get("pouch", -1)
+	var out: StringName = r["output"][0] if pouch < 0 else &""
 	_stage = _new_stage()
-	_stage.output_color = MaterialCatalog.color_of(out)
-	_stage.output_text = "+%d %s" % [int(r["output"][1]) * batch, MaterialCatalog.name_of(out)]
+	if pouch >= 0:
+		_stage.output_color = MaterialsPouch.color_of(pouch)
+		_stage.output_text = MaterialsPouch.name_of(pouch)
+	else:
+		_stage.output_color = MaterialCatalog.color_of(out)
+		_stage.output_text = "+%d %s" % [int(r["output"][1]) * batch, MaterialCatalog.name_of(out)]
 	col.add_child(_stage)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -185,7 +190,12 @@ func _stage_column() -> Control:
 	var result := _tag()
 	result.key = out
 	result.heading = "Makes"
-	result.detail = "+%d" % (int(r["output"][1]) * batch)
+	if pouch >= 0:
+		result.title_text = MaterialsPouch.name_of(pouch)
+		result.title_color = MaterialsPouch.color_of(pouch)
+		result.detail = "%d slots" % MaterialsPouch.slots_of(pouch)
+	else:
+		result.detail = "+%d" % (int(r["output"][1]) * batch)
 	result.detail_color = AetherStyle.GOLD_BRIGHT
 	result.finished = true
 	row.add_child(result)
@@ -233,6 +243,8 @@ func _max_batch() -> int:
 	var most := MAX_BATCH
 	for input in ProcessingRecipes.RECIPES[recipe]["inputs"]:
 		most = mini(most, floori(float(_have(input[0], source)) / maxi(int(input[1]), 1)))
+	if ProcessingRecipes.RECIPES[recipe].has("pouch"):
+		return mini(most, 1)
 	return most
 
 func _batch_column() -> Control:
@@ -294,7 +306,10 @@ func run() -> void:
 	var parts: Array[String] = []
 	for key in r.get("made", {}):
 		parts.append("%d %s" % [r["made"][key], MaterialCatalog.name_of(key)])
-	status.emit(_style()["done"] % ", ".join(parts) if r["ok"] else r["error"])
+	if r["ok"] and r.has("pouch"):
+		status.emit("Stitched the %s: %d slots for materials." % [MaterialsPouch.name_of(r["pouch"]), MaterialsPouch.slots_of(r["pouch"])])
+	else:
+		status.emit(_style()["done"] % ", ".join(parts) if r["ok"] else r["error"])
 	var output := _stage.output_text if _stage else ""
 	rebuild()
 	if r["ok"]:

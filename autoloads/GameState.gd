@@ -82,6 +82,10 @@ func get_level_stat_bonus() -> float:
 ## equipped gear lives on EquipmentComponent and placed Slates on the Fate Board.
 var inventory: SlotInventory = SlotInventory.new()
 var stash: Stash = Stash.create_default()
+## Materials pouch: carried crafting materials (Accepts.POUCH). Its size is
+## Constants.POUCH_SIZES[pouch_grade]; materials go here before the inventory.
+var pouch_grade: int = 0
+var pouch: SlotInventory = new_pouch(0)
 
 ## Fate Board layout, kept current by sync_fate_board() and restored by
 ## Player on every scene load. Each entry: {"slate_ref": String resource_path (hand-authored palette
@@ -253,6 +257,8 @@ func reset_to_defaults() -> void:
 	fate_board_star_lenses = {}
 	inventory = SlotInventory.new()
 	stash = Stash.create_default()
+	pouch_grade = 0
+	pouch = new_pouch(0)
 	coin = 0
 	play_time = 0.0
 	shop_stock = null
@@ -317,7 +323,43 @@ var active_map: FigmentItem = null
 ## Adds to the carried inventory; false if it (or some of a currency
 ## stack) didn't fit.
 func add_to_inventory(content, count: int = 1) -> bool:
-	return inventory.add(content, count) == 0
+	return carry(content, count) == 0
+
+## Picks something up: crafting materials fill the pouch first, then the
+## inventory. Returns how many didn't fit.
+func carry(content, count: int = 1) -> int:
+	if pouch and pouch.accepts_content(content):
+		count = pouch.add(content, count)
+		if count == 0:
+			return 0
+	return inventory.add(content, count)
+
+## ---- Materials pouch ---------------------------------------------------------
+
+static func new_pouch(grade: int) -> SlotInventory:
+	var slots: int = Constants.POUCH_SIZES[clampi(grade, 0, Constants.POUCH_SIZES.size() - 1)]
+	var pouch_inv := SlotInventory.new(Constants.POUCH_WIDTH, ceili(float(slots) / Constants.POUCH_WIDTH), SlotInventory.Accepts.POUCH)
+	pouch_inv.capacity = slots
+	return pouch_inv
+
+func pouch_size() -> int:
+	return Constants.POUCH_SIZES[pouch_grade]
+
+func max_pouch_grade() -> int:
+	return Constants.POUCH_SIZES.size() - 1
+
+## Swaps in a bigger pouch; the materials move over in their slots. False
+## when grade isn't bigger than the one carried.
+func upgrade_pouch(grade: int) -> bool:
+	if grade <= pouch_grade or grade > max_pouch_grade():
+		return false
+	pouch_grade = grade
+	var slots := pouch_size()
+	var leftovers := pouch.refit(Constants.POUCH_WIDTH, ceili(float(slots) / Constants.POUCH_WIDTH), slots)
+	for pair in leftovers:
+		inventory.add(pair[0], pair[1])
+	EventBus.pouch_upgraded.emit(grade)
+	return true
 
 func remove_from_inventory(content) -> bool:
 	return inventory.remove_content(content)

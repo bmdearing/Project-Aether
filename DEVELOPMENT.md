@@ -1314,16 +1314,36 @@ is refused.
   past `MAX_PERKS` or when a perk doesn't fit. Dev: the Gear Shop stocks 6
   MIs at 1 Gold.
 - **Inventory (B)**: a slot inventory (`systems/inventory/SlotInventory.gd`,
-  `GameState.inventory`, `Constants.INVENTORY_SIZE` 14x5 slots). Every item
+  `GameState.inventory`, `Constants.INVENTORY_SIZE` 10x4 slots). Every item
   takes one slot; currency stacks to 100 per slot. Right-click to equip
   (displaced gear goes back, or the swap is undone if there's no room), click
   the paper doll to unequip, left-drag moves, Q drops the hovered item. Full
   inventory leaves pickups on the ground ("Inventory full" on the HUD).
+  Older saves with a bigger inventory shrink on load; what no longer fits
+  goes to the pouch, then the stash (`SaveManager._fit_inventory`).
+- **Materials pouch**: `GameState.pouch`, a `SlotInventory` of
+  `Accepts.POUCH` (crafting materials only, not monster loot) shown under the
+  inventory in the inventory, stash and vendor screens. Pickups and craft
+  results go to it before the inventory (`GameState.carry`), and crafts draw
+  from it (`MaterialSource.player`). One size per crafted rarity grade
+  (`Constants.POUCH_SIZES`, Basic 6 / Grand 8 / Rare 12 / Heroic 16 / Epic 20 /
+  Arcana 26 / Celestial 32 / Divine 40); `POUCH_WIDTH` 10 wide with
+  `SlotInventory.capacity` shutting the rest of the last row. Players start
+  with Basic. The next grade up is a Gear Shop button
+  (`MaterialsPouch.shop_action`, `POUCH_PRICES`) or a Tannery recipe
+  (`ProcessingRecipes` `pouch_1`..`pouch_7`, leather + fabric, gems from
+  Arcana up; one grade at a time). Right-click a material to move it between
+  pouch and inventory.
 - **Stash**: the chest in the Hub (E) opens 4 general tabs plus Currency,
-  Slate and Figment tabs. Tabs are unlimited (`SlotInventory.unlimited`: they
-  grow a row at a time, starting at `Constants.STASH_TAB_SIZE`). Drag between
-  sides or right-click to send. Shared by every save slot
-  (`SaveManager.stash_path()`).
+  Materials, Slate and Figment tabs. General, Slate and Figment tabs are a
+  fixed `Constants.STASH_TAB_SIZE` (12x8); Currency and Materials are
+  unlimited (`SlotInventory.unlimited`). The Materials tab keeps itself sorted
+  (`SlotInventory.sorter` / `resort()`; `Stash.material_sort`, a Sort by
+  picker): Name (name, then grade, the default), Grade or Category. Old saves'
+  grown tabs shrink to the fixed size on load and keep extra rows only if
+  their items wouldn't fit (`Stash._fit_tab`). Drag between sides or
+  right-click to send. Dump to Stash also empties the pouch. Shared by every
+  save slot (`SaveManager.stash_path()`).
 - **Old saves**: `SaveManager.slot_is_outdated()` / `stash_is_outdated()`
   check `save_version`. The slot list shows "Old save (can't be loaded)" and
   the main menu offers "Start Fresh" (`delete_outdated_saves()`); nothing is

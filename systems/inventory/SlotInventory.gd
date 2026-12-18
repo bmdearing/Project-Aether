@@ -5,7 +5,8 @@ class_name SlotInventory
 ## Constants.MAX_STACK per slot. An unlimited inventory (the Hub stash tabs)
 ## adds rows whenever it runs out of room.
 
-enum Accepts { ANY, CURRENCY, SLATE, FIGMENT, MATERIAL }
+## POUCH: crafting materials only (no monster loot), for the materials pouch.
+enum Accepts { ANY, CURRENCY, SLATE, FIGMENT, MATERIAL, POUCH }
 
 class Entry:
 	## Item, Slate, or StringName for a stack.
@@ -26,6 +27,12 @@ const NO_SPACE := Vector2i(-1, -1)
 @export var height: int
 @export var accepts: Accepts = Accepts.ANY
 @export var unlimited: bool = false
+## Usable slots, counted row by row from the top-left; -1 = every slot. The
+## pouch is POUCH_WIDTH wide with its last row partly locked.
+@export var capacity: int = -1
+## Optional (a, b) -> bool on stack contents: when set, the board re-lays
+## itself in that order (merging stacks) after every change.
+var sorter: Callable
 var entries: Array[Entry] = []
 
 func _init(p_width: int = Constants.INVENTORY_SIZE.x, p_height: int = Constants.INVENTORY_SIZE.y, p_accepts: Accepts = Accepts.ANY, p_unlimited: bool = false) -> void:
@@ -45,6 +52,8 @@ func accepts_content(content) -> bool:
 			return content is StringName and not MaterialCatalog.is_material(content) and not MonsterLoot.is_loot(content)
 		Accepts.MATERIAL:
 			return MaterialCatalog.is_material(content) or MonsterLoot.is_loot(content)
+		Accepts.POUCH:
+			return MaterialCatalog.is_material(content)
 		Accepts.SLATE:
 			return content is Slate
 		Accepts.FIGMENT:
@@ -66,8 +75,11 @@ func find_space(_size: Vector2i = Vector2i.ONE) -> Vector2i:
 		return Vector2i(0, height - 1)
 	return NO_SPACE
 
+func slot_count() -> int:
+	return width * height if capacity < 0 else mini(capacity, width * height)
+
 func free_slots() -> int:
-	return width * height - entries.size()
+	return slot_count() - entries.size()
 
 ## Drops content at pos. A stack dropped on a matching stack merges into it;
 ## overflow goes to new slots. Returns how many couldn't be stored.
@@ -75,6 +87,9 @@ func place(content, pos: Vector2i, count: int = 1) -> int:
 	content = as_currency_if_consumable(content)
 	if not accepts_content(content):
 		return count
+	# A sorted board picks its own slot.
+	if sorter.is_valid():
+		return add(content, count)
 	if unlimited and pos.y >= height:
 		height = pos.y + 1
 	if not content is StringName:
@@ -109,10 +124,13 @@ func add(content, count: int = 1) -> int:
 			break
 		if _same(e.content, content):
 			count = _fill(e, count)
-	return _add_new_stacks(content, count)
+	count = _add_new_stacks(content, count)
+	resort()
+	return count
 
 func remove(entry: Entry) -> void:
 	entries.erase(entry)
+	resort()
 
 func remove_content(content) -> bool:
 	for e in entries:
@@ -135,6 +153,8 @@ func move(entry: Entry, pos: Vector2i) -> bool:
 			if entry.count == 0:
 				remove(entry)
 			return true
+	if sorter.is_valid():
+		return false
 	if unlimited and pos.y >= height and pos.x >= 0 and pos.x < width:
 		height = pos.y + 1
 	if not _is_free(pos, entry):
@@ -185,9 +205,10 @@ func remove_currency(id: StringName, amount: int = 1) -> bool:
 		e.count -= taken
 		amount -= taken
 		if e.count == 0:
-			remove(e)
+			entries.erase(e)
 		if amount == 0:
 			break
+	resort()
 	return true
 
 ## ---- Save data ---------------------------------------------------------
@@ -203,7 +224,7 @@ func to_dict() -> Dictionary:
 		else:
 			d["item"] = ItemSerializer.to_dict(e.content)
 		data.append(d)
-	return {"width": width, "height": height, "accepts": accepts, "unlimited": unlimited, "entries": data}
+	return {"width": width, "height": height, "accepts": accepts, "unlimited": unlimited, "capacity": capacity, "entries": data}
 
 ## Enlarges the board (never shrinks it); entries keep their slots.
 func grow_to(size: Vector2i) -> void:
@@ -213,6 +234,7 @@ func grow_to(size: Vector2i) -> void:
 static func from_dict(d: Dictionary) -> SlotInventory:
 	var inv := SlotInventory.new(int(d.get("width", Constants.INVENTORY_SIZE.x)), int(d.get("height", Constants.INVENTORY_SIZE.y)),
 			int(d.get("accepts", Accepts.ANY)), bool(d.get("unlimited", false)))
+	inv.capacity = int(d.get("capacity", -1))
 	for e in d.get("entries", []):
 		var content
 		if e.has("currency"):
@@ -225,10 +247,73 @@ static func from_dict(d: Dictionary) -> SlotInventory:
 			inv.place(content, Vector2i(int(e.get("x", 0)), int(e.get("y", 0))), int(e.get("count", 1)))
 	return inv
 
+## Changes the board's size. Entries keep their slot where it still exists,
+## the rest move to free slots; returns what found no room as
+## [[content, count], ...].
+func refit(new_width: int, new_height: int, new_capacity: int = capacity) -> Array:
+	var old := entries.duplicate()
+	entries.clear()
+	width = new_width
+	height = new_height
+	capacity = new_capacity
+	var homeless: Array[Entry] = []
+	for e: Entry in old:
+		if _is_free(e.position):
+			entries.append(e)
+		else:
+			homeless.append(e)
+	var leftovers: Array = []
+	for e in homeless:
+		var left := add(e.content, e.count)
+		if left > 0:
+			leftovers.append([e.content, left])
+	resort()
+	return leftovers
+
+## Re-lays a sorted board: stacks of the same content merge, then fill the
+## slots row by row in sorter order. Entry objects are reused so the UI
+## keeps its blocks.
+func resort() -> void:
+	if not sorter.is_valid():
+		return
+	var totals := {}
+	var order: Array = []
+	var others: Array[Entry] = []
+	for e in entries:
+		if e.is_currency():
+			if not totals.has(e.content):
+				totals[e.content] = 0
+				order.append(e.content)
+			totals[e.content] += e.count
+		else:
+			others.append(e)
+	order.sort_custom(sorter)
+	var pool := entries.filter(func(e: Entry) -> bool: return e.is_currency())
+	entries.clear()
+	var slot := 0
+	for key in order:
+		var left: int = totals[key]
+		while left > 0:
+			var e: Entry = pool.pop_front() if not pool.is_empty() else Entry.new()
+			e.content = key
+			e.count = mini(left, Constants.MAX_STACK)
+			e.position = Vector2i(slot % width, floori(float(slot) / width))
+			left -= e.count
+			entries.append(e)
+			slot += 1
+	for e in others:
+		e.position = Vector2i(slot % width, floori(float(slot) / width))
+		entries.append(e)
+		slot += 1
+	if unlimited:
+		height = maxi(Constants.STASH_TAB_SIZE.y, ceili(float(slot) / width) + 1)
+
 ## ---- Internals ---------------------------------------------------------
 
 func _is_free(pos: Vector2i, ignore: Entry = null) -> bool:
 	if pos.x < 0 or pos.y < 0 or pos.x >= width or pos.y >= height:
+		return false
+	if capacity >= 0 and pos.y * width + pos.x >= capacity:
 		return false
 	for e in entries:
 		if e != ignore and e.position == pos:

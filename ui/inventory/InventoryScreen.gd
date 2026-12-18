@@ -62,6 +62,7 @@ const ARMED_BORDER := Color(1.0, 0.82, 0.3)
 const CURSOR_ICON_SIZE := 46.0
 var _cursor_icon: ItemIcon
 const STATUS_LINES := 2
+const POUCH_CELL := 42
 const HINT := "Right-click an item to equip it; click an equipped slot to unequip. Right-click Tempering or the Stone of Vharos to pick it up, then click an item to use it. Right-click a Lens to pick it up, then click a Slate to set it. C shows the character sheet. Hold Alt over an item for details."
 
 func _ready() -> void:
@@ -112,6 +113,7 @@ func _ready() -> void:
 	stats_panel.visible = false
 	_build_record_section()
 	inventory_grid.drop_failed.connect(func(): status_label.text = "That doesn't fit there.")
+	_build_pouch_panel()
 	# Messages and the hint sit under the grid, so the doll and grid never move.
 	side_panel.move_child(status_label, -1)
 	side_panel.move_child(hint_label, -1)
@@ -450,6 +452,47 @@ func _unhandled_input(event: InputEvent) -> void:
 func _build_inventory_grid() -> void:
 	inventory_grid.set_inventory(GameState.inventory)
 	(inventory_grid.get_parent() as Control).custom_minimum_size = inventory_grid.custom_minimum_size
+	if pouch_grid:
+		pouch_grid.set_inventory(GameState.pouch)
+		_refresh_pouch_title()
+
+## ---- Materials pouch ---------------------------------------------------------
+
+var pouch_grid: InventoryGridView
+var _pouch_title: Label
+
+## The pouch under the inventory: drag materials between them, or
+## right-click a material to send it across.
+func _build_pouch_panel() -> void:
+	_pouch_title = Label.new()
+	_pouch_title.add_theme_font_size_override("font_size", AetherStyle.MENU_FONT_SMALL)
+	_pouch_title.tooltip_text = "Crafting materials go here before the inventory. Bigger pouches: the Gear Shop, or the Tannery."
+	_pouch_title.mouse_filter = Control.MOUSE_FILTER_PASS
+	inventory_panel.add_child(_pouch_title)
+	pouch_grid = InventoryGridView.new()
+	pouch_grid.cell_size = POUCH_CELL
+	pouch_grid.entry_right_clicked.connect(_on_entry_right_clicked)
+	pouch_grid.entry_hovered.connect(_on_entry_hovered)
+	pouch_grid.empty_clicked.connect(func(_view): _drop_held())
+	pouch_grid.drop_failed.connect(func(): status_label.text = "Only crafting materials go in the pouch.")
+	pouch_grid.changed.connect(_refresh_pouch_title)
+	inventory_grid.changed.connect(_refresh_pouch_title)
+	inventory_panel.add_child(pouch_grid)
+
+func _refresh_pouch_title() -> void:
+	_pouch_title.text = MaterialsPouch.title()
+	_pouch_title.add_theme_color_override("font_color", MaterialsPouch.color_of(GameState.pouch_grade))
+
+## A material right-clicked in the inventory goes to the pouch, and one in
+## the pouch comes out to the inventory. False when it isn't a material.
+func _swap_material(view: InventoryGridView, entry: SlotInventory.Entry) -> bool:
+	if not MaterialCatalog.is_material(entry.content):
+		return false
+	var to := GameState.inventory if view == pouch_grid else GameState.pouch
+	if not StashScreen.send(view.inventory, entry, to):
+		status_label.text = "No room for that."
+	_build_inventory_grid()
+	return true
 
 func _is_equippable(item: Item) -> bool:
 	return item.is_equipment()
@@ -462,8 +505,10 @@ func _on_entry_clicked(_view: InventoryGridView, entry: SlotInventory.Entry) -> 
 	elif _held and not entry.is_currency() and entry.content != _held:
 		_use_held_on(entry.content)
 
-func _on_entry_right_clicked(_view: InventoryGridView, entry: SlotInventory.Entry) -> void:
+func _on_entry_right_clicked(view: InventoryGridView, entry: SlotInventory.Entry) -> void:
 	status_label.text = ""
+	if entry.is_currency() and _armed == &"" and _swap_material(view, entry):
+		return
 	if entry.is_currency():
 		_on_currency_right_clicked(entry.content)
 	elif _armed != &"":
@@ -669,7 +714,8 @@ func _equip_from_inventory(entry: SlotInventory.Entry) -> void:
 	var displaced := before.filter(func(i): return not after.has(i))
 	for old in displaced:
 		var copy := _inventory_copy(old)
-		if GameState.add_to_inventory(copy):
+		# The first thing replaced takes the slot the new piece came from.
+		if (stored.is_empty() and GameState.inventory.place(copy, old_position) == 0) or GameState.add_to_inventory(copy):
 			stored.append(copy)
 			continue
 		for s in stored:

@@ -18,6 +18,7 @@ class_name VendorScreen
 ##   infinite: bool (optional) - buying never draws the stock down (counts hidden);
 ##     shift + right-click buys INFINITE_BULK of a currency at once
 ##   action: {label, cost, on_action} (optional) - one button under the stock (e.g. Reroll)
+##   actions: Array of the same (optional) - more buttons, after action
 ##   notice: String (optional) - a line under the Gold total
 
 const STOCK_CELL := 36
@@ -32,7 +33,9 @@ var _hint: Label
 var _stock_label: Label
 var _stock_view: InventoryGridView
 var _inventory_view: InventoryGridView
-var _action_button: Button
+var _pouch_view: InventoryGridView
+var _pouch_title: Label
+var _action_row: HFlowContainer
 ## Sold this visit: content -> the price it sold for (its buyback price).
 var _buyback: Dictionary = {}
 
@@ -69,6 +72,8 @@ func open_with(p_config: Dictionary) -> void:
 	_stock_view.set_inventory(config["stock"])
 	_stock_label.text = "For sale - right-click to buy%s" % (", shift + right-click for %d" % INFINITE_BULK if infinite else "")
 	_inventory_view.set_inventory(GameState.inventory)
+	_pouch_view.set_inventory(GameState.pouch)
+	_pouch_title.text = MaterialsPouch.title()
 	set_notice(config.get("notice", ""))
 	_set_hint("")
 	_build_action()
@@ -125,7 +130,7 @@ func buy(entry: SlotInventory.Entry) -> bool:
 		_set_hint("Need %s" % Coin.format(price))
 		return false
 	if entry.is_currency():
-		var left := GameState.inventory.add(content, amount)
+		var left := GameState.carry(content, amount)
 		if left == amount:
 			_set_hint("No room in your inventory")
 			return false
@@ -146,15 +151,15 @@ func buy(entry: SlotInventory.Entry) -> bool:
 	_after_trade()
 	return true
 
-func sell(entry: SlotInventory.Entry) -> bool:
+func sell(entry: SlotInventory.Entry, from: SlotInventory = GameState.inventory) -> bool:
 	var content = entry.content
 	if entry.is_currency():
-		return _sell_stack(entry)
+		return _sell_stack(entry, from)
 	var price := price_to_sell(content)
 	if price <= 0:
 		_set_hint("Favored - unmark it to sell" if content is Item and content.mark == Item.Mark.FAVORED else "The vendor won't buy that")
 		return false
-	GameState.inventory.remove(entry)
+	from.remove(entry)
 	GameState.coin += price
 	var stock: SlotInventory = config["stock"]
 	if stock.add(content) == 0:
@@ -164,13 +169,13 @@ func sell(entry: SlotInventory.Entry) -> bool:
 	return true
 
 ## A stack the vendor buys (monster loot) sells whole.
-func _sell_stack(entry: SlotInventory.Entry) -> bool:
+func _sell_stack(entry: SlotInventory.Entry, from: SlotInventory) -> bool:
 	if _stack_quote(entry) <= 0:
 		_set_hint("The vendor doesn't buy currency")
 		return false
 	var seller: Callable = config.get("sell_stack", Callable())
 	var price: int = seller.call(entry.content, entry.count) if seller.is_valid() else price_to_sell(entry.content) * entry.count
-	GameState.inventory.remove(entry)
+	from.remove(entry)
 	GameState.coin += price
 	_set_hint("Sold %d for %s" % [entry.count, Coin.format(price)])
 	_after_trade()
@@ -179,6 +184,8 @@ func _sell_stack(entry: SlotInventory.Entry) -> bool:
 func _after_trade() -> void:
 	_stock_view.refresh()
 	_inventory_view.refresh()
+	_pouch_view.refresh()
+	_pouch_title.text = MaterialsPouch.title()
 	_refresh_gold()
 
 ## ---- UI -------------------------------------------------------------------
@@ -223,9 +230,10 @@ func _build() -> void:
 	_stock_view.entry_right_clicked.connect(func(_v, entry): buy(entry))
 	_stock_view.entry_hovered.connect(func(_v, entry): _set_hint("Right-click to buy: %s%s" % [Coin.format(price_to_buy(entry.content)), " (buyback)" if _buyback.has(entry.content) else ""]))
 	left.add_child(_stock_view)
-	_action_button = Button.new()
-	_action_button.visible = false
-	left.add_child(_action_button)
+	_action_row = HFlowContainer.new()
+	_action_row.add_theme_constant_override("h_separation", 6)
+	_action_row.custom_minimum_size.x = STOCK_CELL * 10
+	left.add_child(_action_row)
 
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 6)
@@ -237,6 +245,14 @@ func _build() -> void:
 	_inventory_view.entry_right_clicked.connect(func(_v, entry): sell(entry))
 	_inventory_view.entry_hovered.connect(_hover_own)
 	right.add_child(_inventory_view)
+	_pouch_title = _label("", 14, AetherStyle.TEXT)
+	right.add_child(_pouch_title)
+	_pouch_view = InventoryGridView.new()
+	_pouch_view.cell_size = STOCK_CELL
+	_pouch_view.allow_drop = true
+	_pouch_view.entry_right_clicked.connect(func(_v, entry): sell(entry, GameState.pouch))
+	_pouch_view.entry_hovered.connect(_hover_own)
+	right.add_child(_pouch_view)
 
 	_hint = _label("", 15, AetherStyle.TEXT)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -268,15 +284,23 @@ func _hover_own(_view: InventoryGridView, entry: SlotInventory.Entry) -> void:
 	_set_hint("Right-click to sell: +%s" % Coin.format(price) if price > 0 else ("Favored - unmark it to sell" if entry.content is Item and entry.content.mark == Item.Mark.FAVORED else "The vendor won't buy that"))
 
 func _build_action() -> void:
-	for c in _action_button.pressed.get_connections():
-		_action_button.pressed.disconnect(c["callable"])
-	var action: Dictionary = config.get("action", {})
-	_action_button.visible = not action.is_empty()
-	if action.is_empty():
-		return
+	for child in _action_row.get_children():
+		child.queue_free()
+	var list: Array = []
+	if not config.get("action", {}).is_empty():
+		list.append(config["action"])
+	for action in config.get("actions", []):
+		if not action.is_empty():
+			list.append(action)
+	_action_row.visible = not list.is_empty()
+	for action: Dictionary in list:
+		_action_row.add_child(_make_action_button(action))
+
+func _make_action_button(action: Dictionary) -> Button:
+	var button := Button.new()
 	var cost: int = action.get("cost", 0)
-	_action_button.text = "%s (%s)" % [action.get("label", "Action"), Coin.format(cost)] if cost > 0 else action.get("label", "Action")
-	_action_button.pressed.connect(func():
+	button.text = "%s (%s)" % [action.get("label", "Action"), Coin.format(cost)] if cost > 0 else action.get("label", "Action")
+	button.pressed.connect(func():
 		if GameState.coin < cost:
 			_set_hint("Need %s" % Coin.format(cost))
 			return
@@ -286,6 +310,7 @@ func _build_action() -> void:
 			on_action.call()
 		_stock_view.refresh()
 		_refresh_gold())
+	return button
 
 func _refresh_gold() -> void:
 	_gold.set_amount("Your coin:", GameState.coin)

@@ -1,12 +1,15 @@
 extends RefCounted
 class_name MaterialSource
-## Where a craft draws materials from: the inventory first, then the stash
-## tabs. Results go back to the inventory, or the stash when it's full.
+## Where a craft draws materials from: the materials pouch, the inventory,
+## then the stash tabs. Results go to the pouch first, then the inventory,
+## then the stash.
 
 var inventories: Array[SlotInventory] = []
 
 static func player() -> MaterialSource:
 	var source := MaterialSource.new()
+	if GameState.pouch:
+		source.inventories.append(GameState.pouch)
 	if GameState.inventory:
 		source.inventories.append(GameState.inventory)
 	if GameState.stash:
