@@ -1,24 +1,135 @@
 extends RefCounted
 class_name EnemyLoadout
-## The gear an enemy carries (overhaul Phase E): items crafted from
-## random styles and the materials available at its item level. Better
-## enemies (quality steps) and Item Rarity lean toward higher-value
-## materials and better Trophies, so the gear's rarity rises with both. A carried item is what
-## the enemy drops.
+## The gear an enemy uses: the pieces of its MonsterArmoury kit, each crafted
+## from item parts (its style's material slots) in its faction's materials at
+## its item level. Better enemies (quality steps) and Item Rarity wear more of
+## the optional pieces, lean toward higher-value materials and better
+## Trophies, and sometimes carry spares from the kit. What it uses is what it
+## drops; an enemy with no kit uses and drops no gear.
 
-## quality: Constants.ENEMY_GEAR_QUALITY steps; definition gives the Trophies.
+## quality: Constants.ENEMY_GEAR_QUALITY steps; definition gives the kit,
+## faction materials and Trophies. second_chance (by enemy rarity) scales
+## the spare chance. The result is in drop order (weighted by slot).
 static func generate(definition: EnemyDefinition, item_level: int, quality: int, second_chance: float, rarity_mult: float, rng: RandomNumberGenerator) -> Array[Item]:
 	var result: Array[Item] = []
-	var count := 1
-	var extra := second_chance * maxf(rarity_mult, 1.0)
-	while rng.randf() < extra:
-		count += 1
-		extra *= Constants.ENEMY_GEAR_EXTRA_DECAY
-	for i in count:
-		var item := build(random_style(item_level, rng), definition, item_level, lean_for(quality, rarity_mult), rarity_mult + Constants.ENEMY_GEAR_QUALITY_BIAS * quality, rng)
+	var kit := MonsterArmoury.kit_for(definition)
+	if kit.is_empty():
+		return result
+	var lean := lean_for(quality, rarity_mult)
+	var trophy_rarity := rarity_mult + Constants.ENEMY_GEAR_QUALITY_BIAS * quality
+	var lift := 1.0 + MonsterArmoury.OPTIONAL_LIFT * (quality + maxf(rarity_mult - 1.0, 0.0))
+	for piece: Dictionary in kit:
+		var chance := float(piece.get("chance", 1.0))
+		if chance < 1.0 and rng.randf() >= chance * lift:
+			continue
+		var item := build_piece(piece, definition, item_level, lean, trophy_rarity, rng)
 		if item:
 			result.append(item)
+	var spare := second_chance * MonsterArmoury.SPARE_SCALE * maxf(rarity_mult, 1.0)
+	while rng.randf() < spare:
+		var item := build_piece(kit[rng.randi() % kit.size()], definition, item_level, lean, trophy_rarity, rng)
+		if item:
+			result.append(item)
+		spare *= Constants.ENEMY_GEAR_EXTRA_DECAY
+	return drop_order(result, rng)
+
+## One kit piece as a crafted item: a base line of its type that this level
+## has unlocked, its style's material slots filled from the faction palette.
+## Null when the piece's data is unusable (MonsterArmoury.validate says why).
+static func build_piece(piece: Dictionary, definition: EnemyDefinition, level: int, lean: float, trophy_rarity: float, rng: RandomNumberGenerator) -> Item:
+	var bases: Array = piece["base"] if piece["base"] is Array else [piece["base"]]
+	if bases.is_empty():
+		return null
+	var line := pick_line(MonsterArmoury.lines_for(String(bases[rng.randi() % bases.size()])), level, rng)
+	if line == "":
+		return null
+	var style := kit_style(MonsterArmoury.style_for(piece, line), line)
+	var item := build(style, definition, level, lean, trophy_rarity, rng, MonsterArmoury.palette_for(definition))
+	if item == null:
+		return null
+	apply_piece_share(item, MonsterArmoury.piece_share(item))
+	if float(piece.get("weight", -1.0)) > 0.0:
+		item.set_meta(&"drop_weight", float(piece["weight"]))
+	return item
+
+## A line whose first tier this level has reached (random among them), else
+## the line that unlocks earliest.
+static func pick_line(lines: Array[String], level: int, rng: RandomNumberGenerator) -> String:
+	var open: Array[String] = []
+	var earliest := ""
+	var earliest_level := 1 << 30
+	for line in lines:
+		var base := ItemRoller.base_for_line(line, level)
+		if base == null:
+			continue
+		if base.item_level <= level:
+			open.append(line)
+		elif base.item_level < earliest_level:
+			earliest_level = base.item_level
+			earliest = line
+	return open[rng.randi() % open.size()] if not open.is_empty() else earliest
+
+static var _kit_styles: Dictionary = {}
+
+## The style with its base swapped for the kit's line (same id and slots), so
+## the crafted item is a helmet or greataxe but follows the style's parts.
+static func kit_style(style: StyleDef, line: String) -> StyleDef:
+	if style == null or style.item_kind == line:
+		return style
+	var key := "%s|%s" % [style.id, line]
+	if not _kit_styles.has(key):
+		var copy := style.duplicate() as StyleDef
+		copy.item_kind = line
+		_kit_styles[key] = copy
+	return _kit_styles[key]
+
+## Scales a crafted item's material lines (a helmet is a smaller part than a
+## breastplate); the card's Alt breakdown shows it as a "piece" factor.
+static func apply_piece_share(item: Item, share: float) -> void:
+	if is_equal_approx(share, 1.0):
+		return
+	for part: Dictionary in item.craft_parts:
+		(part["factors"] as Array).append(["piece", share])
+		for b: Dictionary in part["benefits"]:
+			b["value"] = float(b["value"]) * share
+	for affix in item.affixes:
+		if affix.affix_id.begins_with("material_"):
+			affix.value *= share
+			affix.description = StatText.describe(affix.stat_key, affix.value)
+
+## Items in a weighted random order (MonsterArmoury.drop_weight), so taking
+## from the front drops the weapon most often.
+static func drop_order(items: Array[Item], rng: RandomNumberGenerator) -> Array[Item]:
+	var left := items.duplicate()
+	var result: Array[Item] = []
+	while not left.is_empty():
+		var total := 0.0
+		for item: Item in left:
+			total += MonsterArmoury.drop_weight(item)
+		var r := rng.randf() * total
+		var pick := left.size() - 1
+		for i in left.size():
+			r -= MonsterArmoury.drop_weight(left[i])
+			if r <= 0.0:
+				pick = i
+				break
+		result.append(left[pick])
+		left.remove_at(pick)
 	return result
+
+## A kit piece that passes fits (Monster Infrequents), or null.
+static func build_fitting_piece(definition: EnemyDefinition, level: int, rarity_mult: float, rng: RandomNumberGenerator, fits: Callable) -> Item:
+	var kit := MonsterArmoury.kit_for(definition).duplicate()
+	kit.shuffle()
+	for piece: Dictionary in kit:
+		var bases: Array = piece["base"] if piece["base"] is Array else [piece["base"]]
+		var line := pick_line(MonsterArmoury.lines_for(String(bases[0])), level, rng)
+		if line == "" or not fits.call(ItemRoller.base_for_line(line, level)):
+			continue
+		var item := build_piece({"base": line, "style": MonsterArmoury.style_for(piece, line).id}, definition, level, lean_for(0, rarity_mult), rarity_mult, rng)
+		if item:
+			return item
+	return null
 
 static func random_style(level: int, rng: RandomNumberGenerator, fits: Callable = Callable()) -> StyleDef:
 	var pool: Array[StyleDef] = []
@@ -32,11 +143,13 @@ static func lean_for(quality: int, rarity_mult: float) -> float:
 	return maxf(Constants.ENEMY_GEAR_QUALITY_BIAS * quality + Constants.ENEMY_GEAR_RARITY_BIAS * (rarity_mult - 1.0), 0.0)
 
 ## lean: tilt toward higher-value materials (lean_for()); trophy_rarity: the
-## Item Rarity the Trophy grade rolls with.
-static func build(style: StyleDef, definition: EnemyDefinition, level: int, lean: float, trophy_rarity: float, rng: RandomNumberGenerator) -> Item:
+## Item Rarity the Trophy grade rolls with; palette: MonsterArmoury.palette_for().
+static func build(style: StyleDef, definition: EnemyDefinition, level: int, lean: float, trophy_rarity: float, rng: RandomNumberGenerator, palette: Dictionary = {}) -> Item:
 	if style == null:
 		return null
 	var plan := CraftPlan.make(style, level)
+	if GunParts.is_gun(style):
+		plan.maker = GunParts.random_maker(rng)
 	var trophies: Array[StringName] = definition.trophies if definition else ([] as Array[StringName])
 	for slot in style.material_slots():
 		var allowed: Array = slot["allowed_categories"]
@@ -44,7 +157,7 @@ static func build(style: StyleDef, definition: EnemyDefinition, level: int, lean
 		if allowed.has(&"trophy") and not trophies.is_empty() and rng.randf() < Constants.ENEMY_GEAR_TROPHY_CHANCE:
 			key = MaterialCatalog.stack_key(trophies[rng.randi() % trophies.size()], Trophies.roll_grade(level, rng, trophy_rarity), Trophies.source_id(definition))
 		else:
-			key = pick_material(allowed, level, lean, rng, slot["role"], style)
+			key = pick_material(allowed, level, lean, rng, slot["role"], style, palette)
 		if key == &"":
 			if bool(slot.get("optional", false)):
 				continue
@@ -63,7 +176,9 @@ static func material_level(def: MaterialDef) -> int:
 ## A non-Trophy material of an allowed category carried at this level (the
 ## cheapest ones when none are), weighted toward higher values by lean.
 ## With a style, the role is checked through its slot (jewellery's band etc.).
-static func pick_material(allowed: Array, level: int, lean: float, rng: RandomNumberGenerator, role: StringName = &"", style: StyleDef = null) -> StringName:
+## A palette {ids, stray} keeps to its ids where one fits, except at the stray
+## chance (the open pool then).
+static func pick_material(allowed: Array, level: int, lean: float, rng: RandomNumberGenerator, role: StringName = &"", style: StyleDef = null, palette: Dictionary = {}) -> StringName:
 	var pool: Array[MaterialDef] = []
 	var fallback: Array[MaterialDef] = []
 	for def in MaterialCatalog.all():
@@ -77,6 +192,11 @@ static func pick_material(allowed: Array, level: int, lean: float, rng: RandomNu
 			fallback.append(def)
 	if pool.is_empty():
 		pool = fallback
+	var ids: Array = palette.get("ids", [])
+	if not ids.is_empty() and rng.randf() >= float(palette.get("stray", 0.0)):
+		var own := pool.filter(func(d: MaterialDef) -> bool: return ids.has(d.id))
+		if not own.is_empty():
+			pool.assign(own)
 	if pool.is_empty():
 		return &""
 	var weights: Array[float] = []

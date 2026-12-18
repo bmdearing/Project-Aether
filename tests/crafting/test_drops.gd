@@ -37,20 +37,69 @@ func _grunt() -> EnemyDefinition:
 	return load("res://data/enemies/definitions/orc_grunt.tres") as EnemyDefinition
 
 func _test_loadout() -> void:
+	_check(MonsterArmoury.validate().is_empty(), "monster kits are sound: %s" % [MonsterArmoury.validate()])
 	var rng := _rng(1)
 	var sizes := {}
+	var axes := 0
 	for i in 200:
-		var gear := EnemyLoadout.generate(_grunt(), 40, 0, 0.5, 1.0, rng)
+		var gear := EnemyLoadout.generate(_grunt(), 40, 0, 1.0, 2.0, rng)
 		sizes[gear.size()] = true
 		for item in gear:
 			if item.crafted_style == &"" or item.craft_materials.is_empty():
 				_check(false, "carried gear is crafted from a style and materials")
 				return
-	_check(sizes.has(1) and sizes.has(2) and sizes.has(3), "enemies carry one item, sometimes more (no cap)")
+			if item is Weapon and item.base_line_id.begins_with("greataxe"):
+				axes += 1
+	_check(axes >= 200, "an Orc Grunt always wields its greataxe")
+	_check(sizes.has(2) and sizes.has(3), "kit pieces, and spares with Item Rarity (no cap)")
+	_check(EnemyLoadout.generate(load("res://data/enemies/definitions/dire_wolf.tres"), 40, 2, 1.0, 3.0, rng).is_empty(), "an enemy with no kit uses and carries no gear")
+	# Every kit builds at low, mid and high level, its required pieces always.
+	for key in MonsterArmoury.KITS:
+		var def := load("res://data/enemies/definitions/%s.tres" % key) as EnemyDefinition
+		var required: int = MonsterArmoury.KITS[key].filter(func(p: Dictionary) -> bool: return float(p["chance"]) >= 1.0).size()
+		for lvl in [1, 40, 85]:
+			var built := EnemyLoadout.generate(def, lvl, 0, 0.0, 1.0, rng).size()
+			if built < required:
+				_check(false, "%s at level %d builds its %d required pieces (got %d)" % [key, lvl, required, built])
+	# Smaller pieces carry a share of the material lines.
+	var helm := EnemyLoadout.build_piece({"base": "helmet_line2", "style": &"plate"}, _grunt(), 40, 0.0, 1.0, _rng(5))
+	var body := EnemyLoadout.build_piece({"base": "body_armour_line2", "style": &"plate"}, _grunt(), 40, 0.0, 1.0, _rng(5))
+	_check(helm != null and helm.equip_slot == Constants.EquipmentSlot.HELMET, "a kit helmet is a helmet made with the plate style")
+	if helm and body:
+		_check(_piece_scaled(helm, MonsterArmoury.PIECE_SHARE[Constants.EquipmentSlot.HELMET]), "a helmet takes its piece share of the material lines")
+		_check(_piece_scaled(body, 1.0), "a body armour keeps its full material lines")
+	# Faction materials: orc mains stay on the orc palette apart from strays.
+	var own := 0
+	var mains := 0
+	var ids: Array = MonsterArmoury.FACTION_MATERIALS["orcs"]["ids"]
+	for i in 100:
+		for item in EnemyLoadout.generate(_grunt(), 60, 0, 0.0, 1.0, rng):
+			for key in item.craft_materials:
+				var def := MaterialCatalog.def_of(key)
+				if def and (def.category_key() == &"metal" or def.category_key() == &"alloy"):
+					mains += 1
+					own += 1 if ids.has(MaterialCatalog.id_of(key)) else 0
+	_check(mains > 0 and own > mains * 0.75, "orc gear keeps to orc materials (%d of %d)" % [own, mains])
 	# A level-1 enemy only uses materials carried at level 1 (or the cheapest).
 	var cheap := EnemyLoadout.pick_material([&"metal"], 1, 0.0, rng)
 	_check(EnemyLoadout.material_level(MaterialCatalog.get_def(cheap)) <= 1 or MaterialCatalog.get_def(cheap).rarity_value <= 10.0, "low level picks low-level metal")
 	_check(_avg_score(0, 1.0, 2) < _avg_score(4, 1.0, 2), "better enemies carry higher-value materials")
+
+## Every part carries the piece factor (none at 1.0) and every line is its base
+## times its factors.
+func _piece_scaled(item: Item, share: float) -> bool:
+	for part: Dictionary in item.craft_parts:
+		var scale := 1.0
+		var has_piece := false
+		for f in part["factors"]:
+			scale *= float(f[1])
+			has_piece = has_piece or f[0] == "piece"
+		if has_piece != not is_equal_approx(share, 1.0):
+			return false
+		for b: Dictionary in part["benefits"]:
+			if not is_equal_approx(float(b["value"]), float(b["base"]) * scale):
+				return false
+	return true
 
 func _avg_score(quality: int, rarity: float, s: int) -> float:
 	var rng := _rng(s)

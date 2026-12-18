@@ -60,11 +60,14 @@ static func roll(definition: EnemyDefinition, item_level: int, rarity_mult: floa
 		return null
 	return roll_perk(perks.pick_random(), item_level, rarity_mult, definition)
 
-## An MI carrying `perk`: enemy-style gear from a style that fits it, else a
-## bare base where no style does yet. Named after its first source enemy.
+## An MI carrying `perk`: a piece of the enemy's kit that fits it, else gear
+## from any style that fits, else a bare base where no style does yet. Named after its first source enemy.
 static func roll_perk(perk: StringName, item_level: int, rarity_mult: float = 1.0, definition: EnemyDefinition = null) -> Item:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	var kit_item := EnemyLoadout.build_fitting_piece(definition, item_level, rarity_mult, rng, func(base: Item) -> bool: return PerkCatalog.fits(perk, base))
+	if kit_item:
+		return _mark(kit_item, perk)
 	var style := EnemyLoadout.random_style(item_level, rng, func(s: StyleDef) -> bool: return PerkCatalog.fits(perk, ItemRoller.base_for_line(s.item_kind, item_level)))
 	var item: Item = EnemyLoadout.build(style, definition, item_level, EnemyLoadout.lean_for(0, rarity_mult), rarity_mult, rng) if style else null
 	if item == null:
