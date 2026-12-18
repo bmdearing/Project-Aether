@@ -10,7 +10,8 @@ const SECTION := "settings"
 const CONTROLS := "controls"
 const NAMEPLATES := "nameplates"
 
-## Remappable actions in the order the Controls tab lists them.
+## Remappable actions and their labels (saved and loaded in this order);
+## CONTROL_GROUPS lays them out on the Controls tab.
 const REMAPPABLE := [
 	["move_forward", "Move Forward"], ["move_backward", "Move Back"],
 	["move_left", "Move Left"], ["move_right", "Move Right"],
@@ -18,12 +19,33 @@ const REMAPPABLE := [
 	["attack", "Attack"], ["stance", "Stance / Aim / Shield"], ["parry", "Parry"],
 	["reload", "Reload"], ["gun_bash", "Gun Bash"], ["offhand_attack", "Offhand Attack (mixed dual wield)"], ["weapon_swap", "Swap Weapons / Stance Page"], ["weapon_swap_scroll", "Swap Weapons (scroll)"],
 	["ability_1", "Spell 1"], ["ability_2", "Spell 2"], ["ability_3", "Spell 3"], ["ability_4", "Spell 4"],
+	["use_health_potion", "Drink Healing Draught"], ["use_mana_potion", "Drink Aether Draught"],
 	["interact", "Interact / Pick Up"], ["toggle_lantern", "Hip Lantern"], ["return_to_hub", "Portal to Hub"],
 	["open_inventory", "Inventory"], ["open_character", "Character"], ["open_abilities", "Abilities"],
 	["open_fate_board", "Fate Board"], ["open_map", "Map"], ["open_figment_tree", "Figment Tree"], ["open_damage_meter", "Damage Meter"], ["open_menu", "Menu (cycle screens)"],
 	["mark_trash", "Mark Item as Trash"], ["mark_favored", "Mark Item as Favored"], ["drop_item", "Drop Hovered Item"],
 	["fate_board_rotate", "Rotate Slate"], ["fate_board_flip", "Flip Slate"], ["toggle_tooltips", "Hide / Show Tooltips"],
 ]
+
+## The Controls tab, by where in the game each binding is used: [heading, [action ids]].
+## A key may repeat across areas that are never active together (Q drinks in
+## the field and drops the hovered item in the inventory).
+const CONTROL_GROUPS := [
+	["Movement", ["move_forward", "move_backward", "move_left", "move_right", "jump", "sprint", "crouch"]],
+	["Combat", ["attack", "stance", "parry", "reload", "gun_bash", "offhand_attack", "weapon_swap", "weapon_swap_scroll"]],
+	["Spells", ["ability_1", "ability_2", "ability_3", "ability_4"]],
+	["Consumables", ["use_health_potion", "use_mana_potion"]],
+	["World", ["interact", "toggle_lantern", "return_to_hub"]],
+	["Screens", ["open_inventory", "open_character", "open_abilities", "open_fate_board", "open_map", "open_figment_tree", "open_damage_meter", "open_menu", "toggle_tooltips"]],
+	["Inventory", ["mark_trash", "mark_favored", "drop_item"]],
+	["Fate Board", ["fate_board_rotate", "fate_board_flip"]],
+]
+
+static func label_of(action: String) -> String:
+	for entry in REMAPPABLE:
+		if entry[0] == action:
+			return entry[1]
+	return action
 
 static func load_and_apply() -> void:
 	Dev.load_saved()

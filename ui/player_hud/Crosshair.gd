@@ -4,6 +4,8 @@ class_name Crosshair
 ## or bow out, its ticks spread to the area shots can land in (an ellipse:
 ## full spread sideways, half up and down), and a ring round it fills while
 ## reloading.
+## A crimson diamond frames it while a Riposte or Backstab is lined up
+## (PlayerMeleeAttack.visceral_target()).
 
 const COLOR := Color(1.0, 1.0, 1.0, 0.8)
 const RING_RADIUS := 9.0
@@ -18,9 +20,13 @@ const RELOAD_WIDTH := 3.0
 const RELOAD_GAP := 5.0
 const RELOAD_COLOR := Color(1.0, 0.82, 0.45, 0.95)
 const RELOAD_TRACK_COLOR := Color(0.0, 0.0, 0.0, 0.35)
+const VISCERAL_COLOR := Color(0.95, 0.25, 0.2, 0.95)
+const VISCERAL_CHECK_EVERY := 0.08
 
 var _spread := Vector2.ZERO  # half-size of the landing area, px
 var _reload := -1.0
+var _visceral := false
+var _visceral_check := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -38,6 +44,10 @@ func _process(delta: float) -> void:
 	var target := _target_spread(player)
 	_spread = _spread.lerp(target, clampf(delta * SPREAD_EASE, 0.0, 1.0))
 	_reload = player.ranged_attack.get_reload_progress() if player and player.ranged_attack else -1.0
+	_visceral_check -= delta
+	if _visceral_check <= 0.0:
+		_visceral_check = VISCERAL_CHECK_EVERY
+		_visceral = player != null and player.melee_attack != null and player.melee_attack.visceral_target() != null
 	queue_redraw()
 
 ## Screen half-size (px) of where the active ranged weapon's shots can land.
@@ -71,6 +81,10 @@ func _draw() -> void:
 		var from := c + d * (reach + Vector2(GAP, GAP))
 		draw_line(from, from + d * ARM_LENGTH, COLOR, THICKNESS, true)
 	draw_circle(c, 1.6, Color(1, 1, 1, 0.9))
+	if _visceral:
+		var r := RING_RADIUS + GAP + ARM_LENGTH + 3.0
+		var diamond := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0), c + Vector2(0, -r)])
+		draw_polyline(diamond, VISCERAL_COLOR, 2.0, true)
 	if _reload >= 0.0:
 		var r := RING_RADIUS + GAP + ARM_LENGTH + RELOAD_GAP
 		draw_arc(c, r, 0.0, TAU, 48, RELOAD_TRACK_COLOR, RELOAD_WIDTH, true)

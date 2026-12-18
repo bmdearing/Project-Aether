@@ -210,10 +210,20 @@ func cell_for(local_pos: Vector2, grab_offset: Vector2) -> Vector2i:
 	var p := local_pos - grab_offset + Vector2(cell_size, cell_size) * 0.5
 	return Vector2i(floori(p.x / cell_size), floori(p.y / cell_size))
 
+## Optional drops from outside the grid (an item dragged off the paper doll):
+## accepts_external(data) -> bool, external_drop(data, cell).
+var accepts_external: Callable
+var external_drop: Callable
+
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	if allow_drop and accepts_external.is_valid() and accepts_external.call(data):
+		return true
 	return allow_drop and data is Dictionary and data.has("grid_entry")
 
 func _drop_data(at_position: Vector2, data: Variant) -> void:
+	if accepts_external.is_valid() and external_drop.is_valid() and accepts_external.call(data):
+		external_drop.call(data, cell_for(at_position, Vector2(cell_size, cell_size) * 0.5))
+		return
 	var source: InventoryGridView = data["view"]
 	var cell := cell_for(at_position, data["grab_offset"])
 	if source.inventory.transfer(data["grid_entry"], inventory, cell):

@@ -151,6 +151,7 @@ func _ready() -> void:
 	_spawn_enemies()
 	_spawn_league_encounters()
 	_spawn_chests()
+	_spawn_barrels()
 	_bake_navigation()
 	randomize()
 	if not restore.is_empty():
@@ -533,6 +534,7 @@ func capture_state() -> Dictionary:
 		"player": _vec_to_array(player_pos),
 		"player_yaw": _portal_player_yaw,
 		"chests_opened": _opened_chest_indices(),
+		"barrels_broken": _broken_barrel_indices(),
 		"time_of_day": atmosphere.time_of_day if atmosphere else 0.0,
 		"secret": secret.capture() if secret else {},
 		"league": _capture_league(),
@@ -557,7 +559,7 @@ func _apply_restore(state: Dictionary) -> void:
 		var pos := _array_to_vec(entry.get("pos", []))
 		if entry.has("gold"):
 			var gold: GoldPickup = GOLD_PICKUP_SCENE.instantiate()
-			gold.amount = int(entry["gold"]) * Enemy.COPPER_PER_DROP_POINT
+			gold.amount = int(entry["gold"])  # saved in Copper
 			gold.position = pos
 			add_child(gold)
 			continue
@@ -579,6 +581,9 @@ func _apply_restore(state: Dictionary) -> void:
 	for i in state.get("chests_opened", []):
 		if int(i) >= 0 and int(i) < _chests.size():
 			_chests[int(i)].set_opened()
+	for i in state.get("barrels_broken", []):
+		if int(i) >= 0 and int(i) < _barrels.size() and is_instance_valid(_barrels[int(i)]):
+			_barrels[int(i)].set_broken()
 	var portal_saved: Array = state.get("portal", [])
 	var portal_pos := _array_to_vec(portal_saved)
 	var completion_saved: Array = state.get("completion_portal", [])
@@ -1916,6 +1921,49 @@ func _ground_chests() -> void:
 	for chest in _chests:
 		if is_instance_valid(chest):
 			chest.settle()
+
+## Loot barrels (LootBarrel): BARREL_GROUPS clusters of 1-3 in random rooms
+## other than the start and the Vault, in free corners like the chests. Seeded
+## with the map; broken ones are remembered for a portal return.
+const BARREL_GROUPS := Vector2i(3, 6)
+var _barrels: Array[LootBarrel] = []
+
+func _spawn_barrels() -> void:
+	var cells: Array[Vector2i] = []
+	for cell in graph.rooms:
+		var room: MapGraph.RoomData = graph.rooms[cell]
+		if not room.is_start and not room.is_vault and not (secret and secret.blocks(_cell_to_world(cell))):
+			cells.append(cell)
+	cells.sort()
+	var groups := mini(randi_range(BARREL_GROUPS.x, BARREL_GROUPS.y), cells.size())
+	for g in groups:
+		var cell: Vector2i = cells.pick_random()
+		var spot := _chest_spot(cell)
+		if not spot.is_finite():
+			continue
+		var count := randi_range(1, 3)
+		var turn := randf() * TAU
+		for i in count:
+			var barrel := LootBarrel.new()
+			barrel.rotation.y = randf() * TAU
+			add_child(barrel)
+			var offset := Vector3.ZERO if i == 0 else Vector3.FORWARD.rotated(Vector3.UP, turn + i * 2.2) * LootBarrel.RADIUS * 2.15
+			barrel.global_position = spot + offset
+			_barrels.append(barrel)
+	_ground_barrels.call_deferred()
+
+func _ground_barrels() -> void:
+	await get_tree().physics_frame
+	for barrel in _barrels:
+		if is_instance_valid(barrel):
+			barrel.settle()
+
+func _broken_barrel_indices() -> Array:
+	var out := []
+	for i in _barrels.size():
+		if not is_instance_valid(_barrels[i]) or _barrels[i].is_broken:
+			out.append(i)
+	return out
 
 func _opened_chest_indices() -> Array:
 	var opened := []

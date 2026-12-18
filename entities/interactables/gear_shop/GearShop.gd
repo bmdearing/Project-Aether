@@ -92,6 +92,8 @@ func _roll_stock() -> void:
 		var item := ItemRoller.roll(shop_item_level, 1.0)
 		if item:
 			_stock.add(item)
+	for pair in consumable_stock():
+		_stock.add(pair[0], pair[1])
 	var tome_ids := TOME_ABILITY_IDS.filter(func(id: String) -> bool: return not GameState.owned_ability_ids.has(id))
 	tome_ids.shuffle()
 	for id: String in tome_ids.slice(0, TOME_STOCK):
@@ -126,9 +128,9 @@ func _open_shop() -> void:
 		"stock": _stock,
 		"buy_price": buy_price,
 		"on_bought": _on_bought,
-		"sell_price": func(content) -> int: return sell_price(content) if content is Item else (market().unit_price(content) if TownMarket.sells(content) else 0),
-		"sell_stack": func(content, count: int) -> int: return market().sell(content, count) if TownMarket.sells(content) else 0,
-		"stack_quote": func(content, count: int) -> int: return market().quote(content, count) if TownMarket.sells(content) else 0,
+		"sell_price": func(content) -> int: return sell_price(content) if content is Item else (market().unit_price(content) if TownMarket.sells(content) else (Consumables.sell_price(content) if Consumables.is_consumable(content) else 0)),
+		"sell_stack": func(content, count: int) -> int: return market().sell(content, count) if TownMarket.sells(content) else (Consumables.sell_price(content) * count if Consumables.is_consumable(content) else 0),
+		"stack_quote": func(content, count: int) -> int: return market().quote(content, count) if TownMarket.sells(content) else (Consumables.sell_price(content) * count if Consumables.is_consumable(content) else 0),
 		"stack_note": func(content) -> String: return "demand %d%%" % market().demand_percent(content) if TownMarket.sells(content) else "",
 		"action": {"label": "Reroll Stock", "cost": REROLL_COST, "on_action": _reroll_and_reopen},
 		"actions": [MaterialsPouch.shop_action(_on_pouch_bought)],
@@ -140,12 +142,24 @@ func market() -> TownMarket:
 	return TownMarket.make(market_id, market_level, plentiful, scarce)
 
 func buy_price(content) -> int:
+	if Consumables.is_consumable(content):
+		return Consumables.price(content)
 	var item := content as Item
 	if item == null:
 		return 0
 	if item is SkillTome:
 		return tome_price()
 	return TEST_STOCK_COST if TEST_STOCK.has(item.unique_id) or (Dev.enabled and MonsterInfrequent.is_mi(item)) else COST_BY_RARITY.get(item.rarity, 200)
+
+## Potions always; two oils and an elixir picked each restock: [id, count].
+static func consumable_stock() -> Array:
+	var out := [[&"potion_health", 20], [&"potion_mana", 20]]
+	var oils := Consumables.ids_of_kind("oil")
+	oils.shuffle()
+	for id in oils.slice(0, 2):
+		out.append([id, 3])
+	out.append([Consumables.ids_of_kind("elixir").pick_random(), 2])
+	return out
 
 static func tome_price() -> int:
 	return roundi(TOME_PRICE * AreaLevel.gold_scale(GameState.player_level))

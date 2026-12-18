@@ -270,7 +270,7 @@ var finesse_crit_bonus: float = 0.0
 var misc_bonus: Dictionary = {}
 
 func get_misc_bonus(key: String) -> float:
-	return misc_bonus.get(key, 0.0) + slate_misc_bonus.get(key, 0.0)
+	return misc_bonus.get(key, 0.0) + slate_misc_bonus.get(key, 0.0) + consumable_misc_bonus.get(key, 0.0)
 
 ## True while the player holds a weapon stance (Player keeps it in sync),
 ## for "increased Spell damage while in stance".
@@ -279,6 +279,9 @@ var in_stance: bool = false
 ## Placed Slates' non-attribute modifiers, by canonical key (ChainCalculator.
 ## slate_misc_bonuses()), added on top of gear's.
 var slate_misc_bonus: Dictionary = {}
+
+## The active weapon oil and elixirs (ConsumableEffects), on top of the rest.
+var consumable_misc_bonus: Dictionary = {}
 
 ## Total "% increased" for a hit of damage_type: generic, the type's own and
 ## its category's (Physical/Elemental/Esoteric), plus attack damage for

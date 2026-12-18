@@ -23,6 +23,8 @@ var unique_effects: UniqueEffects
 var gear_effects: GearEffects
 var perk_effects: PerkEffects
 var loot_picker: LootPicker
+## Potions, weapon oils and elixirs (ConsumableEffects).
+var consumables: ConsumableEffects
 
 @onready var head: Node3D = $Head
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
@@ -257,6 +259,9 @@ func _ready() -> void:
 	loot_picker = LootPicker.new()
 	loot_picker.name = "LootPicker"
 	add_child(loot_picker)
+	consumables = ConsumableEffects.new()
+	consumables.name = "ConsumableEffects"
+	add_child(consumables)
 	equipment.equipment_changed.connect(_on_equipment_changed)
 	EventBus.slate_placed.connect(func(_id, _pos): _apply_fate_board_bonuses())
 	EventBus.slate_removed.connect(func(_id, _pos): _apply_fate_board_bonuses())
@@ -1016,6 +1021,11 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed("throw_secondary"):
 		use_throwable()
+
+	if Input.is_action_just_pressed("use_health_potion"):
+		consumables.notify(consumables.drink_potion("life"))
+	if Input.is_action_just_pressed("use_mana_potion"):
+		consumables.notify(consumables.drink_potion("mana"))
 
 	_handle_attack_input(delta)
 	_handle_weapon_swap_input(delta)

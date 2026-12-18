@@ -144,7 +144,8 @@ func _process(delta: float) -> void:
 	_swing_step(delta)
 	if not GameState.lantern_lit:
 		return
-	GameState.lantern_oil = maxf(GameState.lantern_oil - delta, 0.0)
+	# Elixir of the Long Wick slows the burn.
+	GameState.lantern_oil = maxf(GameState.lantern_oil - delta * maxf(1.0 - Consumables.bonus("lantern_burn") / 100.0, 0.1), 0.0)
 	if GameState.lantern_oil <= 0.0:
 		GameState.lantern_lit = false
 		_gauge.say("The lantern has burned dry")

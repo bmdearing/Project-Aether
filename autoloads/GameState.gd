@@ -129,6 +129,10 @@ var world_sim: Dictionary = {}
 var lantern_oil := 1200.0
 var lantern_flasks := 3
 var lantern_lit := false
+## Consumables (ConsumableEffects): the weapon oil {"id", "left" (combat seconds),
+## "lo", "hi"} or {}, and elixir id -> seconds of play left.
+var consumable_oil: Dictionary = {}
+var consumable_elixirs: Dictionary = {}
 
 ## The scene a character plays from: the world in the Campaign, else the Hub.
 func home_scene() -> String:
@@ -272,6 +276,8 @@ func reset_to_defaults() -> void:
 	lantern_oil = 1200.0
 	lantern_flasks = 3
 	lantern_lit = false
+	consumable_oil = {}
+	consumable_elixirs = {}
 	crafting = CraftingProgress.new()
 	markets = {}
 	deaths = 0

@@ -47,6 +47,7 @@ static func player_bonuses() -> Dictionary:
 static func multipliers(enemy_rarity: EnemyRarityComponent = null, player_override: Variant = null) -> Dictionary:
 	var player: Dictionary = player_override if player_override is Dictionary else player_bonuses()
 	var rarity := rarity_percent(player)
+	rarity += Consumables.bonus("item_rarity")  # Elixir of Fortune
 	var map := GameState.active_map
 	if map:
 		rarity += (map.loot_rarity_multiplier - 1.0) * 100.0

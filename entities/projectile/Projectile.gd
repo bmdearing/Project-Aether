@@ -152,6 +152,8 @@ func _on_body_entered(body: Node3D) -> void:
 		_hit_enemy(body as Enemy)
 		if body is CrackedWall:
 			(body as CrackedWall).strike()
+		elif body is LootBarrel:
+			(body as LootBarrel).strike()
 	else:
 		_hit_player(body as Player)
 	if body is Enemy and _pierced.size() <= pierce:
@@ -239,6 +241,9 @@ func _blast() -> void:
 		var enemy := node as Enemy
 		if enemy and enemy.health.is_alive() and enemy.distance_to_body(at) <= blast_radius:
 			_hit_enemy(enemy)
+	for node in get_tree().get_nodes_in_group("loot_barrel"):
+		if (node as LootBarrel).global_position.distance_to(at) <= blast_radius + LootBarrel.RADIUS:
+			(node as LootBarrel).strike()
 
 func _hit_player(player: Player) -> void:
 	if player == null:
@@ -311,6 +316,8 @@ func _resolve_hitscan() -> void:
 			_hit_enemy(body as Enemy, dir)
 			if body is CrackedWall:
 				(body as CrackedWall).strike()
+			elif body is LootBarrel:
+				(body as LootBarrel).strike()
 		if body is Enemy and _pierced.size() < pierce:
 			_pierced[body.get_instance_id()] = true
 			exclude.append((body as Enemy).get_rid())

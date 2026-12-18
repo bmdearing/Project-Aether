@@ -63,7 +63,7 @@ const CURSOR_ICON_SIZE := 46.0
 var _cursor_icon: ItemIcon
 const STATUS_LINES := 2
 const POUCH_CELL := 42
-const HINT := "Right-click an item to equip it; click an equipped slot to unequip. Right-click Tempering or the Stone of Vharos to pick it up, then click an item to use it. Right-click a Lens to pick it up, then click a Slate to set it. C shows the character sheet. Hold Alt over an item for details."
+const HINT := "Right-click or drag an item onto its slot to equip it; click an equipped slot, or drag it back to the grid, to unequip. Right-click a potion, oil or elixir to use it. Right-click Tempering or the Stone of Vharos to pick it up, then click an item to use it. Right-click a Lens to pick it up, then click a Slate to set it. C shows the character sheet. Hold Alt over an item for details."
 
 func _ready() -> void:
 	layer = AetherStyle.SCREEN_LAYER  # above the HUD
@@ -91,6 +91,9 @@ func _ready() -> void:
 	for row in _doll_rows:
 		(row["button"] as ItemSlotButton).pressed.connect(_on_doll_slot_pressed.bind(row))
 		(row["button"] as ItemSlotButton).gui_input.connect(_on_doll_slot_input.bind(row))
+		_wire_doll_drag(row)
+	inventory_grid.accepts_external = func(data) -> bool: return data is Dictionary and data.has("doll_row")
+	inventory_grid.external_drop = _unequip_to_cell
 	inventory_grid.cell_size = 52
 	_layout_doll()
 	_build_weapon_set_indicator()
@@ -584,6 +587,9 @@ func _is_usable_currency(id: StringName) -> bool:
 	return Constants.CRAFTING_CONSUMABLE_IDS.has(String(id))
 
 func _on_currency_right_clicked(id: StringName) -> void:
+	if Consumables.is_consumable(id):
+		_use_consumable(id)
+		return
 	if _is_usable_currency(id):
 		if _armed == id:
 			_disarm()
@@ -595,6 +601,13 @@ func _on_currency_right_clicked(id: StringName) -> void:
 		status_label.text = CurrencyText.description_of(id)
 	inventory_grid.refresh()
 
+## Potions, oils and elixirs: right-click drinks or applies one.
+func _use_consumable(id: StringName) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if player == null or player.consumables == null:
+		return
+	status_label.text = player.consumables.use_from_inventory(id)
+	inventory_grid.refresh()
 func _drop_held() -> void:
 	if _armed != &"":
 		_disarm()
@@ -697,14 +710,17 @@ func _after_craft(target: Resource) -> void:
 
 ## Moves an item from the grid onto the paper doll. Whatever it displaces
 ## goes back into the grid; if that doesn't fit, the swap is undone.
-func _equip_from_inventory(entry: SlotInventory.Entry) -> void:
+## ring_index: the ring slot to fill (-1 = first free); to_offhand: a
+## one-handed weapon goes in the offhand (also Shift).
+func _equip_from_inventory(entry: SlotInventory.Entry, ring_index: int = -1, to_offhand: bool = false) -> void:
 	if _equipment == null:
 		return
 	var item: Item = entry.content
 	var old_position := entry.position
 	var before := _equipment.get_all_equipped_items()
-	# Shift: a one-handed weapon goes in the offhand (dual wielding).
-	_equipment.equip(item, false, -1, item is Weapon and Input.is_key_pressed(KEY_SHIFT))
+	_equipment.preferred_ring = ring_index
+	_equipment.equip(item, false, -1, item is Weapon and (to_offhand or Input.is_key_pressed(KEY_SHIFT)))
+	_equipment.preferred_ring = -1
 	var after := _equipment.get_all_equipped_items()
 	if not after.has(item):
 		return  # equip_failed already reported why
@@ -727,6 +743,64 @@ func _equip_from_inventory(entry: SlotInventory.Entry) -> void:
 		break
 	_after_equipment_change()
 
+## ---- Drag and drop with the paper doll ---------------------------------
+## Drag gear from the grid onto a doll slot it fits to equip it; drag an
+## equipped piece back into the grid (onto a cell, or onto a piece that fits
+## the same slot to swap them).
+
+func _wire_doll_drag(row: Dictionary) -> void:
+	var button := row["button"] as ItemSlotButton
+	button.drag_out = func() -> Variant: return _doll_drag_data(row)
+	button.accepts = func(data) -> bool: return _doll_accepts(row, data)
+	button.dropped = func(data) -> void: _drop_on_doll(row, data)
+
+func _doll_drag_data(row: Dictionary) -> Variant:
+	if _equipment == null or _armed != &"" or _held:
+		return null
+	var item := _equipment.get_equipped(row["slot"], row.get("ring_index", 0))
+	return {"doll_row": row, "doll_item": item} if item else null
+
+func _doll_accepts(row: Dictionary, data) -> bool:
+	if _equipment == null or not (data is Dictionary and data.has("grid_entry")) or data.get("view") != inventory_grid:
+		return false
+	var content = (data["grid_entry"] as SlotInventory.Entry).content
+	return content is Item and _fits_slot(content, row)
+
+static func _fits_slot(item: Item, row: Dictionary) -> bool:
+	if not item.is_equipment():
+		return false
+	match int(row["slot"]):
+		Constants.EquipmentSlot.PRIMARY_WEAPON:
+			return item is Weapon
+		Constants.EquipmentSlot.OFFHAND:
+			return (item.equip_slot == Constants.EquipmentSlot.OFFHAND and not item is Weapon) or (item is Weapon and (item as Weapon).can_dual_wield())
+	return item.equip_slot == row["slot"]
+
+func _drop_on_doll(row: Dictionary, data) -> void:
+	var entry: SlotInventory.Entry = data["grid_entry"]
+	status_label.text = ""
+	var is_ring: bool = row["slot"] == Constants.EquipmentSlot.RING
+	_equip_from_inventory(entry, int(row.get("ring_index", -1)) if is_ring else -1, row["slot"] == Constants.EquipmentSlot.OFFHAND and entry.content is Weapon)
+
+func _unequip_to_cell(data, cell: Vector2i) -> void:
+	if _equipment == null:
+		return
+	var row: Dictionary = data["doll_row"]
+	var there := GameState.inventory.entry_at(cell)
+	if there and there.content is Item and _fits_slot(there.content, row):
+		_drop_on_doll(row, {"grid_entry": there})
+		return
+	var ring_index: int = row.get("ring_index", 0)
+	var item := _equipment.get_equipped(row["slot"], ring_index)
+	if item == null:
+		return
+	var copy := _inventory_copy(item)
+	if GameState.inventory.place(copy, cell) != 0 and not GameState.add_to_inventory(copy):
+		status_label.text = "No room in your inventory."
+		return
+	_equipment.unequip(row["slot"], ring_index)
+	status_label.text = ""
+	_after_equipment_change()
 func _on_doll_slot_input(event: InputEvent, row: Dictionary) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT):
 		return

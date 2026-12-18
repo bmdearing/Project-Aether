@@ -396,7 +396,8 @@ func _enter_strike() -> void:
 		_player.ability_cast.on_melee_swing()
 	_strike_breakables()
 
-## A swing that meets a CrackedWall within reach knocks at it.
+## A swing that meets a CrackedWall within reach knocks at it; one that
+## sweeps a LootBarrel (in reach and inside the swing's arc) breaks it.
 func _strike_breakables() -> void:
 	var origin := _player.camera.global_position
 	var forward := -_player.camera.global_transform.basis.z
@@ -405,6 +406,18 @@ func _strike_breakables() -> void:
 	var wall := _player.get_world_3d().direct_space_state.intersect_ray(query).get("collider") as CrackedWall
 	if wall:
 		wall.strike()
+	var shape := get_swing_shape()
+	var flat_forward := Vector3(forward.x, 0.0, forward.z).normalized()
+	for node in get_tree().get_nodes_in_group("loot_barrel"):
+		var barrel := node as LootBarrel
+		var to := barrel.global_position - origin
+		to.y = 0.0
+		if to.length() - LootBarrel.RADIUS > float(shape["reach"]):
+			continue
+		var slack := rad_to_deg(atan2(LootBarrel.RADIUS, maxf(to.length(), 0.1)))
+		if to.length() > 0.05 and rad_to_deg(flat_forward.angle_to(to.normalized())) > float(shape["half_angle"]) + slack:
+			continue
+		barrel.strike()
 
 func _end_strike() -> void:
 	if _hitbox:
@@ -545,13 +558,11 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 	damage_type = _stance_release.get("damage_type", damage_type)
 	var motion_value := _effective_motion_value(weapon) * _attack_type_motion_multiplier()
 
-	# A melee hit on an already-broken enemy is a Riposte, not a normal
-	# swing - big bonus damage + a moment of player invulnerability,
-	# handled entirely by ParryRiposteHandler.
-	# A charged attack into the back of a rank-and-file enemy is a visceral too.
-	var backstab := is_primary and _attack_type == AttackType.CHARGED and _stance_release.is_empty() \
-		and target.is_rank_and_file() and target.is_behind(_player.global_position)
-	if is_primary and _player.parry_handler and (_player.parry_handler.can_riposte(target) or backstab):
+	# A visceral (Riposte or Backstab) replaces the hit: big bonus damage and
+	# a moment of invulnerability (ParryRiposteHandler). It needs the target
+	# close and under the crosshair (lined_up_for_visceral()); a broken enemy
+	# merely clipped by a wide swing takes an ordinary hit.
+	if is_primary and _player.parry_handler and can_visceral(target) and (_stance_release.is_empty() or _player.parry_handler.can_riposte(target)):
 		_begin_visceral(target, weapon, motion_value, damage_type)
 		return
 
@@ -660,6 +671,47 @@ func _react_to_hit(target: Enemy, scale: float) -> void:
 	push.y = 0.0
 	if push.length() > 0.01:
 		target.apply_knockback(push.normalized() * KNOCKBACK_PER_WEIGHT * _swing_weight() * scale)
+
+## A Riposte needs the target Composure-broken; a Backstab, a rank-and-file
+## enemy with its back to you (any attack). Both need the target lined up
+## (lined_up_for_visceral()).
+func can_visceral(target: Enemy) -> bool:
+	if target == null or not target.health.is_alive() or not lined_up_for_visceral(target):
+		return false
+	if _player.parry_handler.can_riposte(target):
+		return true
+	return target.is_rank_and_file() and target.is_behind(_player.global_position)
+
+## Close (VISCERAL_REACH past the body) and with the crosshair on the body
+## (VISCERAL_AIM_DEG either side of it).
+const VISCERAL_REACH := 1.5
+const VISCERAL_AIM_DEG := 6.0
+
+func lined_up_for_visceral(target: Enemy) -> bool:
+	var origin := _player.camera.global_position
+	var forward := -_player.camera.global_transform.basis.z
+	var to := target.global_position + Vector3(0, ENEMY_AIM_HEIGHT, 0) - origin
+	var flat := Vector3(to.x, 0.0, to.z)
+	if flat.length() - ENEMY_BODY_RADIUS > VISCERAL_REACH:
+		return false
+	var flat_forward := Vector3(forward.x, 0.0, forward.z).normalized()
+	if flat.length() < 0.05:
+		return true
+	var body_deg := rad_to_deg(atan2(ENEMY_BODY_RADIUS * 0.6, flat.length()))
+	return rad_to_deg(flat_forward.angle_to(flat.normalized())) <= VISCERAL_AIM_DEG + body_deg
+
+## The enemy a visceral would land on right now, for the crosshair's cue.
+func visceral_target() -> Enemy:
+	if _player.parry_handler == null:
+		return null
+	var weapon := _player.get_active_weapon()
+	if weapon and (weapon.is_ranged or weapon.is_conduit):
+		return null
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Enemy
+		if enemy and can_visceral(enemy):
+			return enemy
+	return null
 
 ## True if target's own melee or ranged attack component is mid-swing
 ## (Windup/Telegraph through Strike) - "mid attack animation" per the

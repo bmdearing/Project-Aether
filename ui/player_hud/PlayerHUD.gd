@@ -123,6 +123,7 @@ func _ready() -> void:
 	_build_console(orb_offset + StatOrb.FRAME_PAD + ORB_RADIUS)
 	_life_orb = _build_orb(AetherStyle.LIFE, "Life", -orb_offset - orb_box.x, -orb_offset)
 	_mana_orb = _build_orb(AetherStyle.MANA, "Mana", orb_offset, orb_offset + orb_box.x)
+	_build_potion_belt(-orb_offset - orb_box.x - 10.0)
 
 	_build_vignette()
 	var ailments := AilmentOverlay.new()
@@ -272,6 +273,21 @@ func _build_orb(color: Color, prefix: String, offset_left: float, offset_right: 
 	orb.grow_vertical = 0
 	add_child(orb)
 	return orb
+
+## Potions to the left of the Life orb, bottoms level with the globe.
+func _build_potion_belt(right_x: float) -> void:
+	var belt := PotionBelt.new()
+	belt.player = _player
+	var belt_size := PotionBelt.belt_size()
+	belt.anchor_left = 0.5
+	belt.anchor_right = 0.5
+	belt.anchor_top = 1.0
+	belt.anchor_bottom = 1.0
+	belt.offset_right = right_x
+	belt.offset_left = right_x - belt_size.x
+	belt.offset_bottom = -AbilityBar.CENTRE_FROM_BOTTOM + ORB_RADIUS * 0.55
+	belt.offset_top = belt.offset_bottom - belt_size.y
+	add_child(belt)
 
 ## The iron plinth the orbs and skill plate sit on, resting on the XP bar.
 ## Added before the orbs so their globes and ticks draw over its housings.

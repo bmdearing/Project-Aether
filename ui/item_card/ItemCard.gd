@@ -143,6 +143,9 @@ func display_currency(id: StringName, count: int, hint: String = "") -> void:
 	elif MonsterLoot.is_loot(id):
 		kind = "MONSTER LOOT"
 		color = MonsterLoot.color_of(id)
+	elif Consumables.is_consumable(id):
+		kind = Consumables.kind_of(id).to_upper()
+		color = Consumables.color_of(id)
 	_set_card_style(color, ITEM_BG, ITEM_CORNER_RADIUS, ITEM_BORDER_WIDTH, AetherStyle.GOLD)
 	_add_type_badge(kind, color)
 	_add_title(CurrencyText.name_of(id), color)

@@ -40,6 +40,8 @@ func entries() -> Array[Dictionary]:
 			buffs.append({"id": aura_id, "left": -1.0, "stacks": 1})
 		for id in GameState.toggled_spells:
 			buffs.append({"id": id, "left": -1.0, "stacks": 1})
+	if player.consumables:
+		buffs.append_array(player.consumables.hud_entries())
 	if player.stance_attack and player.stance_attack.flow_stacks > 0:
 		buffs.append({"id": "flow", "left": -1.0, "stacks": player.stance_attack.flow_stacks})
 	var uniques := player.unique_effects
@@ -96,4 +98,6 @@ func _draw() -> void:
 
 ## Tenths under 10 s (short stuns read properly), whole seconds above.
 static func time_text(left: float) -> String:
+	if left >= 90.0:
+		return "%dm" % ceili(left / 60.0)
 	return "%.1f" % left if left < 10.0 else str(ceili(left))

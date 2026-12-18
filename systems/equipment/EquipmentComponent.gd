@@ -390,7 +390,14 @@ func _ref_for(item: Item):
 func _requirement_block_reason(item: Item) -> String:
 	return ItemRequirements.block_reason(item, GameState.player_level, _player.stat_sheet if _player else null)
 
+## Set before equip(): the ring slot a ring goes into (a drag onto Ring 2); -1 = first free.
+var preferred_ring := -1
+
 func _equip_ring(item: Item) -> void:
+	if preferred_ring >= 0 and preferred_ring < rings.size():
+		rings[preferred_ring] = item
+		preferred_ring = -1
+		return
 	for i in range(rings.size()):
 		if rings[i] == null:
 			rings[i] = item

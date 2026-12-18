@@ -35,7 +35,11 @@ in `PRIMARY_WEAPON` (`Weapon.is_ranged`), each a real swept/static
 `ParryRiposteHandler`, which also handles Riposte: melee-attacking an
 enemy while its Composure is broken (see Enemies below) deals 3x motion
 value and grants 1 second of player invulnerability instead of a normal
-hit. **Counter damage** (2026-08-30, user request, exact wording): melee-
+hit. **Visceral gate** (2026-12-18): Riposte and Backstab only when the target is
+within 1.5 m past its body and under the crosshair
+(`PlayerMeleeAttack.lined_up_for_visceral()`); otherwise a normal hit.
+Backstab takes any attack into a rank-and-file enemy's back. A red diamond
+round the crosshair marks a lined-up visceral. **Counter damage** (2026-08-30, user request, exact wording): melee-
 attacking an enemy while ITS OWN attack is mid-swing (`EnemyMeleeAttack`/
 `EnemyRangedAttack.is_attacking()` - Telegraph-or-Strike / Windup) instead
 deals a flat +15% bonus, a separate, smaller bonus than Riposte's -
@@ -561,6 +565,30 @@ unknown ones fall back to a gold orb with their first letter.
 Abilities route to `ui/icons/SpellArt.gd` (one function per ability_id, used by
 the HUD AbilityBar, the Abilities screen and Skill Tome covers); a new spell
 needs an arm there or it shows its damage type's glyph.
+
+**Controls** (`ui/settings/GameSettings.gd`): every remappable action is in
+`REMAPPABLE`; the Settings Controls tab lays them out by area of the game
+(`CONTROL_GROUPS`: Movement, Combat, Spells, Consumables, World, Screens,
+Inventory, Fate Board). A key can repeat across areas never active together.
+
+**Consumables** (`systems/consumables/`, 2026-12-18): potions, weapon oils
+and elixirs stack in the inventory by id (`Consumables.DEFS`). Healing and
+Aether Draughts (Q / Z, `use_health_potion` / `use_mana_potion`) restore 35%
+Life / 40% Mana over 2.5 s, one of each flowing at a time, refused at full;
+`PotionBelt` shows them left of the Life orb. Oils (right-click) coat the
+weapons: flat typed damage to attacks (`added_<type>_damage`, 1.3x a ring's
+range at your level) plus an ailment chance, 120 s that only run in combat
+(an engaged enemy within 45 m, or a hit dealt/taken in the last 5 s); one
+oil at a time. Elixirs (right-click) last an hour of play: Fortune (Item
+Rarity), Insight (XP), Wayfarer (Move Speed), Long Wick (lantern burn). The
+Player's `ConsumableEffects` runs them and writes
+`StatSheet.consumable_misc_bonus`; state is `GameState.consumable_oil` /
+`consumable_elixirs` (saved). Drops: `Consumables.roll_drop()` per kill,
+bosses leave both potions; the Gear Shop stocks 20 of each potion, two oils
+and an elixir. **Loot barrels** (`LootBarrel`): 3-6 clusters per generated
+map (`GeneratedMap._spawn_barrels()`, broken ones kept for portal returns);
+one melee swing, shot or blast breaks one; Copper and/or a consumable,
+30% empty.
 
 **Throwable Stacks** (`data/items/ThrowableStack.gd`, Patch v3.5 Section
 3): a stackable inventory consumable, not an equipment slot - `Player.
@@ -1347,9 +1375,10 @@ is refused.
   MIs at 1 Gold.
 - **Inventory (B)**: a slot inventory (`systems/inventory/SlotInventory.gd`,
   `GameState.inventory`, `Constants.INVENTORY_SIZE` 10x4 slots). Every item
-  takes one slot; currency stacks to 100 per slot. Right-click to equip
-  (displaced gear goes back, or the swap is undone if there's no room), click
-  the paper doll to unequip, left-drag moves, Q drops the hovered item. Full
+  takes one slot; currency stacks to 100 per slot. Right-click or drag onto
+  a paper-doll slot to equip (displaced gear takes the freed slot, or the
+  swap is undone if there's no room), click the paper doll or drag a piece
+  back to the grid to unequip, left-drag moves, Q drops the hovered item. Full
   inventory leaves pickups on the ground ("Inventory full" on the HUD).
   Older saves with a bigger inventory shrink on load; what no longer fits
   goes to the pouch, then the stash (`SaveManager._fit_inventory`).

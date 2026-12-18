@@ -33,6 +33,11 @@ var ability: Ability:
 		ability = value
 		_refresh_icon()
 var draggable: bool = false
+## Optional outside drag and drop (the paper doll): drag_out() -> Variant
+## (the drag data, null for none), accepts(data) -> bool and dropped(data).
+var drag_out: Callable
+var accepts: Callable
+var dropped: Callable
 ## Shows the equipped item(s) this item would replace beside its card.
 var compare: bool = false
 ## Shown at the bottom right of an ability's hover card (Abilities screen).
@@ -88,6 +93,18 @@ func _placeholder() -> Texture2D:
 
 ## Only a slot holding an item can be dragged.
 func _get_drag_data(_at_position: Vector2) -> Variant:
+	if drag_out.is_valid() and item:
+		var out: Variant = drag_out.call()
+		if out != null:
+			var icon := ItemIcon.new()
+			icon.content = item
+			icon.size = size
+			icon.modulate.a = 0.8
+			icon.position = -size * 0.5
+			var holder := Control.new()
+			holder.add_child(icon)
+			set_drag_preview(holder)
+			return out
 	if not draggable or item == null:
 		return null
 	var preview := Label.new()
@@ -106,9 +123,14 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 
 ## Empty slots accept drops too.
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	if accepts.is_valid() and accepts.call(data):
+		return true
 	return draggable and data is Dictionary and data.has("source_index")
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	if accepts.is_valid() and dropped.is_valid() and accepts.call(data):
+		dropped.call(data)
+		return
 	item_drag_dropped.emit(data["source_index"], get_index())
 
 func _make_custom_tooltip(_for_text: String) -> Object:

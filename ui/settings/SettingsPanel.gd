@@ -69,19 +69,10 @@ func _build_controls_tab() -> Control:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 4)
 	scroll.add_child(list)
-	for entry in GameSettings.REMAPPABLE:
-		var action: String = entry[0]
-		var row := HBoxContainer.new()
-		var label := Label.new()
-		label.text = entry[1]
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(label)
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(170, 0)
-		button.pressed.connect(_start_capture.bind(action))
-		row.add_child(button)
-		list.add_child(row)
-		_bind_buttons[action] = button
+	for group in GameSettings.CONTROL_GROUPS:
+		list.add_child(_controls_heading(group[0], list.get_child_count() > 0))
+		for action: String in group[1]:
+			_add_binding_row(list, action)
 	var reset := Button.new()
 	reset.text = "Reset to Defaults"
 	reset.pressed.connect(func():
@@ -92,6 +83,39 @@ func _build_controls_tab() -> Control:
 	tab.add_child(reset)
 	_refresh_bindings()
 	return tab
+
+## One area's heading on the Controls tab, a rule over it after the first.
+func _controls_heading(text: String, gap: bool) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	if gap:
+		var spacer := Control.new()
+		spacer.custom_minimum_size = Vector2(0, 8)
+		box.add_child(spacer)
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_override("font", AetherStyle.serif())
+	label.add_theme_font_size_override("font_size", 19)
+	label.add_theme_color_override("font_color", AetherStyle.GOLD)
+	box.add_child(label)
+	var rule := ColorRect.new()
+	rule.color = Color(AetherStyle.GOLD, 0.35)
+	rule.custom_minimum_size = Vector2(0, 1)
+	box.add_child(rule)
+	return box
+
+func _add_binding_row(list: VBoxContainer, action: String) -> void:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = GameSettings.label_of(action)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(170, 0)
+	button.pressed.connect(_start_capture.bind(action))
+	row.add_child(button)
+	list.add_child(row)
+	_bind_buttons[action] = button
 
 func _build_nameplates_tab() -> Control:
 	var tab := VBoxContainer.new()

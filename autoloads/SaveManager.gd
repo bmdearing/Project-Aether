@@ -180,6 +180,7 @@ func save_game() -> void:
 		"world_discovered": GameState.world_discovered,
 		"world_sim": GameState.world_sim,
 		"lantern": {"oil": GameState.lantern_oil, "flasks": GameState.lantern_flasks, "lit": GameState.lantern_lit},
+		"consumables": {"oil": GameState.consumable_oil, "elixirs": GameState.consumable_elixirs},
 	}
 	_write_atomic(JSON.stringify(data), _path())
 	var stash := GameState.stash.to_dict()
@@ -295,6 +296,15 @@ func load_game() -> void:
 		GameState.lantern_oil = float(lantern.get("oil", 1200.0))
 		GameState.lantern_flasks = int(lantern.get("flasks", 3))
 		GameState.lantern_lit = bool(lantern.get("lit", false))
+	var consumables: Variant = parsed.get("consumables")
+	if consumables is Dictionary:
+		var oil: Variant = consumables.get("oil")
+		GameState.consumable_oil = (oil as Dictionary).duplicate() if oil is Dictionary else {}
+		var elixirs: Variant = consumables.get("elixirs")
+		GameState.consumable_elixirs = (elixirs as Dictionary).duplicate() if elixirs is Dictionary else {}
+	else:
+		GameState.consumable_oil = {}
+		GameState.consumable_elixirs = {}
 	GameState.figment_completions = {}
 	var completions: Variant = parsed.get("figment_completions", {})
 	if completions is Dictionary:

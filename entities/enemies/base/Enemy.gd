@@ -1290,7 +1290,7 @@ func _on_died() -> void:
 	AudioManager.play_at(SoundLib.pick_random(SoundLib.library.enemy_death), global_position)
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if player and player.experience:
-		player.experience.add_xp(earned_xp(GameState.player_level))
+		player.experience.add_xp(earned_xp(GameState.player_level) * (1.0 + Consumables.bonus("experience_gain") / 100.0))
 	if player and player.ward:
 		player.ward.restore_on_kill()
 	_drop_gold()
@@ -1410,6 +1410,7 @@ func _maybe_drop_loot() -> void:
 	_maybe_drop_trophy()
 	var mods := Loot.multipliers(rarity_component)
 	_maybe_drop_monster_loot(mods["rarity"])
+	_maybe_drop_consumable()
 	var dust := Constants.roll_dust_count(mods["rarity"] * _reward_mult("currency"))
 	if dust > 0:
 		_spawn_currency_pickup(&"dust_of_dreams", dust)
@@ -1526,6 +1527,15 @@ func _maybe_drop_monster_loot(rarity_mult: float) -> void:
 		var key := MonsterLoot.roll_for(definition, drop_area_level(), rarity_mult)
 		if key != &"":
 			_spawn_currency_pickup(key)
+
+## Potions, oils and elixirs (Consumables); bosses always leave a couple of potions.
+func _maybe_drop_consumable() -> void:
+	if rank == Constants.EnemyRank.BOSS:
+		for i in 2:
+			_spawn_currency_pickup(&"potion_health" if i == 0 else &"potion_mana")
+	var id := Consumables.roll_drop(_reward_mult("currency"))
+	if id != &"":
+		_spawn_currency_pickup(id)
 
 ## Trophies (overhaul Phase C): one of this enemy's Trophy types, graded by level.
 func _maybe_drop_trophy() -> void:

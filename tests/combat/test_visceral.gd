@@ -36,6 +36,7 @@ func _run() -> void:
 	await _test_kill_shove()
 	await _test_riposte_lock()
 	await _test_backstab()
+	await _test_visceral_needs_aim()
 	print("visceral tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -193,3 +194,23 @@ func _test_backstab() -> void:
 	await _wait(Player.VISCERAL_LOCK + 0.2)
 	await _reset()
 	await _frames(3)
+
+## A broken enemy only clipped by the swing's edge, or out past arm's reach,
+## takes a normal hit: the Riposte wants it close and under the crosshair.
+func _test_visceral_needs_aim() -> void:
+	await _reset()
+	var melee := _player.melee_attack
+	var side := _ahead(1.6).rotated(Vector3.UP, deg_to_rad(30.0))
+	var e := _dummy(side)
+	await _frames(3)
+	e.set_physics_process(false)
+	e.composure.enter_broken_state()
+	_check(not melee.can_visceral(e), "no riposte 30 degrees off the crosshair")
+	_player.look_at(Vector3(side.x, _player.global_position.y, side.z))
+	await _frames(1)
+	_check(melee.can_visceral(e), "a riposte once the crosshair is on it")
+	e.global_position = -_player.global_transform.basis.z * 3.2
+	await _frames(1)
+	_check(not melee.can_visceral(e), "no riposte from past arm's reach")
+	e.composure.end_broken_state()
+	e.queue_free()

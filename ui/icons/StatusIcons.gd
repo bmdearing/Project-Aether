@@ -64,6 +64,9 @@ static func has(effect_id: String) -> bool:
 
 ## [glyph, colour, Kind] for effect_id, PLACEHOLDER when it has no icon.
 static func def_of(effect_id: String) -> Array:
+	if effect_id.begins_with("consumable:"):
+		var id := StringName(effect_id.trim_prefix("consumable:"))
+		return [String(Consumables.def_of(id).get("glyph", "drop")), Consumables.color_of(id), Kind.BUFF]
 	if effect_id.begins_with("aura:"):
 		var base: Array = DEFS.get(effect_id.trim_prefix("aura:"), PLACEHOLDER)
 		return [base[0], base[1], Kind.BUFF]

@@ -234,6 +234,9 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 	if MonsterLoot.is_loot(key):
 		_loot(pen, MonsterLoot.def_of(key))
 		return
+	if Consumables.is_consumable(key):
+		_consumable(pen, key)
+		return
 	if k.begins_with("vestige"):
 		_plate(pen, Color(0.7, 0.2, 0.25), "skull")
 		return
@@ -352,6 +355,38 @@ static func _loot(pen: Pen, def: Dictionary) -> void:
 			_jewel(pen, c)
 		_:
 			_plate(pen, c, "diamond")
+
+## Potions and elixirs: a corked bottle (round for potions, tall for
+## elixirs); oils: a small flask with a drip. The liquid is the colour,
+## its glyph on the label.
+static func _consumable(pen: Pen, key: StringName) -> void:
+	var c := Consumables.color_of(key)
+	var glass := Color(0.75, 0.82, 0.85, 0.35)
+	var cork := Color(0.55, 0.4, 0.26)
+	match Consumables.kind_of(key):
+		"potion":
+			pen.circle(0.5, 0.62, 0.27, glass)
+			pen.circle(0.5, 0.64, 0.23, c)
+			pen.rect(0.43, 0.22, 0.57, 0.4, glass)
+			pen.rect(0.41, 0.14, 0.59, 0.24, cork)
+			pen.shine(0.42, 0.55, 0.05)
+			glyph(pen, String(Consumables.def_of(key).get("glyph", "drop")), pen.v(0.5, 0.65), 0.26, Color(1, 1, 1, 0.85))
+		"oil":
+			pen.poly([0.36, 0.38, 0.64, 0.38, 0.72, 0.8, 0.28, 0.8], glass)
+			pen.poly([0.38, 0.5, 0.62, 0.5, 0.69, 0.77, 0.31, 0.77], c)
+			pen.rect(0.44, 0.2, 0.56, 0.38, glass)
+			pen.rect(0.42, 0.13, 0.58, 0.22, cork)
+			pen.circle(0.74, 0.3, 0.045, c)
+			pen.shine(0.4, 0.56, 0.04)
+			glyph(pen, String(Consumables.def_of(key).get("glyph", "drop")), pen.v(0.5, 0.65), 0.22, Color(1, 1, 1, 0.85))
+		_:
+			pen.rect(0.36, 0.34, 0.64, 0.84, glass)
+			pen.rect(0.38, 0.44, 0.62, 0.82, c)
+			pen.rect(0.45, 0.18, 0.55, 0.34, glass)
+			pen.rect(0.43, 0.1, 0.57, 0.2, cork)
+			pen.rect(0.36, 0.55, 0.64, 0.7, Color(0.88, 0.82, 0.66))
+			pen.shine(0.41, 0.48, 0.035)
+			glyph(pen, String(Consumables.def_of(key).get("glyph", "star")), pen.v(0.5, 0.625), 0.18, c.darkened(0.35))
 
 # --- currency -----------------------------------------------------------------
 
