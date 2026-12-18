@@ -554,23 +554,41 @@ Primary or Offhand via `Weapon.is_main_hand`/`is_offhand` instead
 (`EquipmentComponent.equip()`), and rings dropped from 4 to 2. Throwables
 are no longer equipment at all - see the Throwable Stack entry below.
 `ui/inventory/InventoryScreen.gd` is the character screen and the bag in
-one (2026-12-18). The character panel is a Hero panel: `CharacterHeader` and
-the Basic/Advanced toggle across the top; then an Equipment list of carried
-gear (filter + search, click to equip; C view only); the doll, with armour
-slots in a column left of a turning 3D figure (`HeroPortrait`, a
-SubViewport; `facet_knight.glb` stands in until the player has a body),
-weapons on its right and trinkets under it (`DOLL_CELL` cells,
-`_layout_doll()`); then one stats column (Offense, Defense, Misc, Record,
-`_merge_stat_columns()`). Advanced puts `StatDetailsPanel` there instead.
-The inventory plate beside it has the slots-used count, search, Compact and
-Deposit Materials on top, the bag slots (`BagSlot`) down the left of the
-grid (`BAG_CELL` 44 px), the pouch at `POUCH_CELL`, coin, status line and
-key hints. The window style is provisional: a menu style for the game is
-still to be chosen. `B` (Inventory
-tab) shows the panel and the bag; `C` (Character tab, `CharacterScreen`
-proxy) hides the bag. `is_showing_items()` means the bag is up,
-`is_showing_stats()` that the screen is open without it. The plates wrap
-`CharacterPanel`, so reach the body through `_body`, not a node path. Every
+one (2026-12-18), shown as two pages of the Tab menu. **Equipment** (`C`, the
+`CharacterScreen` proxy, `is_showing_stats()`) is a Hero panel:
+`CharacterHeader` and Basic/Advanced across the top; a Gear list of carried
+gear (filter + search, click to equip); the doll, with armour slots in a
+column left of a turning 3D figure (`HeroPortrait`, a SubViewport;
+`facet_knight.glb` stands in until the player has a body), weapons on its
+right and trinkets under it (`DOLL_CELL` cells, `_layout_doll()`); then one
+stats column (Offense, Defense, Misc, Record, `_merge_stat_columns()`;
+Advanced puts `StatDetailsPanel` there). **Inventory** (`B`,
+`is_showing_items()`) is the bags alone: slots-used count, search, Compact
+and Deposit Materials on top, the bag slots (`BagSlot`) down the left of the
+grid (`BAG_CELL` 54 px), the pouch at `POUCH_CELL`, coin, status line and
+key hints. **Combat lock**: the screen notes the player's combat state
+(`ConsumableEffects.is_in_combat()`) when it opens; while it was in combat,
+equipping, crafting, Lenses, style/plan/Figment use, bags and menu potions
+refuse with "... is locked in combat." (`_locked()`) and a red banner shows;
+sorting, moving and reading stay free. The plates wrap `CharacterPanel`, so
+reach the body through `_body`, not a node path.
+
+**Tab menu (Dispatch Terminal, 2026-12-18).** Every main screen is a
+full-screen page; there are no floating windows. `MenuTabStrip.SCREENS` lists
+the pages in three `GROUPS`: Character (Equipment, Inventory, Abilities, Fate
+Board), World (Map, Story, Figment Tree), Records (Achievements, Damage). The
+strip shows the groups with the open group's pages spelled out. Tab
+(`open_menu`) opens Equipment or closes the open page; Q / E (`menu_prev` /
+`menu_next`, rebindable) step through every page, skipping pages the level
+lacks, unless the page claims the key (`claims_key()`: Q over a hovered item
+drops it, Q/R with a Slate selected on the Fate Board flip/rotate it) or a
+text box has focus. Story and Achievements are `MenuShellPage` placeholders
+that PauseMenu adds. The look is `ui/theme/TerminalStyle.gd`: blackened steel
+plates (`wrap()`, stepped deco corners, brass brackets, rivets), amber
+readouts, Rajdhani capitals, `header()` chevron headings, the tab `band()`,
+key badges and a segmented `gauge()`. So far the strip, Equipment, Inventory,
+Story and Achievements use it; the other pages and CharacterHeader are still
+gilded iron (`AetherStyle`). Every
 Item, Slate and currency id draws as a code-drawn vector icon
 (`ui/icons/IconArt.gd`, shown by the `ItemIcon` Control in the grid,
 `ItemSlotButton`, and the HUD weapon plate), fitted at `IconArt.ART_ASPECT`.

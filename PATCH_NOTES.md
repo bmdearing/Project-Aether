@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-12-18 — Tab menu as Dispatch Terminal pages, combat lock (user)
+
+- **One menu, full-screen pages.** Equipment and Inventory are separate pages now, no longer two panels side by side. The tab strip has three groups: Character (Equipment, Inventory, Abilities, Fate Board), World (Map, Story, Figment Tree) and Records (Achievements, Damage). The open group's pages are spelled out beside it.
+- **Keys.** Tab opens Equipment, the default page, and closes the menu. Q and E step through every page (rebindable as Previous / Next Menu Page). A page keeps the key when it needs it: Q over a hovered item still drops it, and Q/R still flip and rotate a selected Slate on the Fate Board. Before, Tab cycled the screens.
+- **Story and Achievements** pages exist as empty shells for now.
+- **Combat lock.** The menu still pauses in a fight. If enemies were on you when it opened, equipping, crafting, Lenses, styles, plans, Figments, bags and potions from the menu are locked, and a red "IN COMBAT // GEAR LOCKED" banner shows. Sorting and reading stay free.
+- **Dispatch Terminal look** (`TerminalStyle`): blackened-steel plates with stepped art-deco corners, brass brackets and rivets, amber readouts, Rajdhani capitals, a darker veil, and a band with a brass notch for the tab strip. Bigger inventory cells (54 px) now that the inventory has the page to itself.
+- Judgment calls (unconfirmed): the page grouping and order; Tab closing instead of cycling; the lock is decided when the menu opens; drinking with the potion hotkeys in play stays allowed. Not yet moved over to the new look: Abilities, Fate Board, Map, Figment Tree, Damage, and the character header's portrait ring and name.
+
+---
+
 ## 2026-12-18 — Bags, Material Storage, deposit in safe zones, Hero panel (user)
 
 - **Bags (GW2 style).** The inventory is a 20-slot Backpack plus 4 bag slots. Bags are items, one size per crafted rarity grade (6 / 8 / 12 / 16 / 20 / 26 / 32 / 40). The Gear Shop sells Basic to Epic (20c to 900c); the Tannery makes Arcana and up. Right-click a bag or drop it on a slot to put it on; click an empty bag's slot to take it out. Each bag starts on its own row of the grid.

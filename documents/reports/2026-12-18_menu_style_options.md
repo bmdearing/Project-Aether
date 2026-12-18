@@ -1,5 +1,7 @@
 # Menu style for a fast FPS in a dieselpunk world: options
 
+**Chosen (2026-12-18): A, Dispatch Terminal, with combat option 2 (pause, gear locked in combat). Built the same day; see PATCH_NOTES.**
+
 2026-12-18. Nothing here is built. This is a set of directions to pick from before the
 Equipment and Inventory screens are reworked again.
 

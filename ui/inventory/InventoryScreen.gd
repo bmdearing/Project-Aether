@@ -17,8 +17,9 @@ const EMPTY_GRID_COLOR := Color(0.55, 0.45, 0.28, 0.3)
 ## the body column.
 const DOLL_CELL := 50
 const DOLL_GAP := 4
-const BAG_CELL := 44
-const POUCH_CELL := 36
+const BAG_CELL := 54
+const GEAR_CELL := 46
+const POUCH_CELL := 44
 
 const BODY := "Root/CharacterPanel/Body/"
 @onready var offense_list: VBoxContainer = get_node(BODY + "OffenseScroll/OffenseBox/OffenseList")
@@ -75,7 +76,7 @@ const ARMED_BORDER := Color(1.0, 0.82, 0.3)
 const CURSOR_ICON_SIZE := 46.0
 var _cursor_icon: ItemIcon
 const STATUS_LINES := 2
-const HINT := "Right-click or drag an item onto its slot to equip it; click an equipped slot, or drag it back to the grid, to unequip. Right-click a potion, oil or elixir to use it. Right-click Tempering or the Stone of Vharos to pick it up, then click an item to use it. Right-click a Lens to pick it up, then click a Slate to set it. C hides the bag. Hold Alt over an item for details."
+const HINT := "Right-click or drag an item onto its slot to equip it; click an equipped slot, or drag it back to the grid, to unequip. Right-click a potion, oil or elixir to use it. Right-click Tempering or the Stone of Vharos to pick it up, then click an item to use it. Right-click a Lens to pick it up, then click a Slate to set it. Hold Alt over an item for details."
 
 func _ready() -> void:
 	layer = AetherStyle.SCREEN_LAYER  # above the HUD
@@ -196,8 +197,11 @@ func _dress_panels() -> void:
 		_ornate(get_node(BODY + path))
 	_ornate(_record_title)
 	_ornate($Root/BagPanel/InventoryTitle)
-	_character_plate = AetherStyle.wrap_in_plate(character_panel)
-	_bag_plate = AetherStyle.wrap_in_plate(inventory_panel)
+	_character_plate = TerminalStyle.wrap(character_panel)
+	_bag_plate = TerminalStyle.wrap(inventory_panel)
+	$Root.theme = TerminalStyle.theme()
+	$DimBackground.color = TerminalStyle.VEIL
+	_build_lock_banners(top)
 	_bag_plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_merge_stat_columns()
 
@@ -217,7 +221,7 @@ func _merge_stat_columns() -> void:
 	_build_gear_list()
 
 func _ornate(label: Label) -> void:
-	var header := AetherStyle.section_header(label.text)
+	var header := TerminalStyle.header(label.text)
 	label.get_parent().add_child(header)
 	label.get_parent().move_child(header, label.get_index())
 	label.visible = false
@@ -417,15 +421,15 @@ func _on_weapon_set_toggle_pressed() -> void:
 func is_open() -> bool:
 	return _is_open
 
-## Two views of one screen: with the bag (B, the Inventory tab) or the
-## character panel alone (C, the Character tab). The game pauses while it's
-## open. show_stats only matters when show_items is false: the character
-## panel always shows.
+## Two pages of the Tab menu: Inventory (B, the bags) or Equipment (C, the
+## Hero panel). The game pauses while either is open; in combat, gear and
+## crafting are locked (combat_locked()).
 func open(show_stats: bool = false, show_items: bool = true) -> void:
 	_is_open = true
 	visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_combat_at_open = _player_in_combat()
 	_equipment = GameState.player_equipment
 	if _equipment and not _equipment.equip_failed.is_connected(_on_equip_failed):
 		_equipment.equip_failed.connect(_on_equip_failed)
@@ -445,19 +449,23 @@ func close() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+## The Equipment page (the Hero panel) and the Inventory page (the bags) are
+## separate pages of the Tab menu: one shows at a time.
 func _show_bag(shown: bool) -> void:
 	inventory_panel.visible = shown
-	if _gear_list:
-		_gear_list.visible = not shown
-		_refresh_gear_list()
 	if _bag_plate:
 		_bag_plate.visible = shown
+	character_panel.visible = not shown
+	if _character_plate:
+		_character_plate.visible = not shown
+	_refresh_gear_list()
+	_refresh_lock_banners()
 
-## C: switches to the character panel alone, or closes it if that's showing.
+## C: switches to the Equipment page, or closes it if that's showing.
 func toggle_stats() -> void:
 	set_panels(not is_showing_stats(), false)
 
-## B: switches to the view with the bag, or closes it if that's showing.
+## B: switches to the Inventory page, or closes it if that's showing.
 func toggle_items() -> void:
 	set_panels(false, not is_showing_items())
 
@@ -471,11 +479,11 @@ func set_panels(show_stats: bool, show_items: bool) -> void:
 	_show_bag(show_items)
 	_refresh_stats()
 
-## The character panel alone (the Character tab).
+## The Equipment page.
 func is_showing_stats() -> bool:
 	return _is_open and not inventory_panel.visible
 
-## The character panel with the bag (the Inventory tab).
+## The Inventory page.
 func is_showing_items() -> bool:
 	return _is_open and inventory_panel.visible
 
@@ -509,6 +517,59 @@ func _build_inventory_grid() -> void:
 		_refresh_bag_window()
 	_refresh_gear_list()
 
+## ---- Combat lock -----------------------------------------------------------------
+## The menu still opens and pauses in a fight, but gear, crafting, Lenses,
+## bags and menu potions are locked while enemies are on you (the player's
+## ConsumableEffects combat state, as of opening). Sorting, moving and
+## reading stay free.
+
+var _lock_banners: Array[Label] = []
+var _combat_at_open := false
+var _hero_status: Label
+
+func combat_locked() -> bool:
+	return _combat_at_open
+
+func _player_in_combat() -> bool:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	return player != null and player.consumables != null and player.consumables.is_in_combat()
+
+## True (and says why) when `what` is locked by combat.
+func _locked(what: String) -> bool:
+	if not _combat_at_open:
+		return false
+	status_label.text = "%s is locked in combat." % what
+	return true
+
+func _build_lock_banners(header_row: Control) -> void:
+	for parent in [header_row, inventory_panel]:
+		var banner := Label.new()
+		banner.text = "IN COMBAT  //  GEAR LOCKED"
+		banner.tooltip_text = "Equipping, crafting, Lenses, bags and potions are locked while enemies are on you. Sorting and reading are not."
+		banner.mouse_filter = Control.MOUSE_FILTER_PASS
+		banner.add_theme_color_override("font_color", TerminalStyle.LOCKED)
+		banner.add_theme_font_size_override("font_size", 18)
+		banner.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		banner.visible = false
+		parent.add_child(banner)
+		_lock_banners.append(banner)
+	inventory_panel.move_child(_lock_banners[1], 1)
+	# The Equipment page's own message line (status_label is on the Inventory page).
+	_hero_status = Label.new()
+	_hero_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hero_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hero_status.custom_minimum_size = Vector2(paper_doll.custom_minimum_size.x, 48)
+	_hero_status.add_theme_color_override("font_color", TerminalStyle.AMBER)
+	doll_column.add_child(_hero_status)
+
+func _refresh_lock_banners() -> void:
+	for banner in _lock_banners:
+		banner.visible = _combat_at_open
+
+## Keys the Tab menu leaves alone on this page: drop_item over an item.
+func claims_key(event: InputEvent) -> bool:
+	return event.is_action_pressed("drop_item") and get_viewport().gui_get_hovered_control() is InventoryGridView.EntryBlock
+
 ## ---- Hero panel equipment list --------------------------------------------------
 ## GW2's Hero: Equipment list: every piece of gear you carry, filtered and
 ## searchable, left of the figure. Click or right-click one to equip it.
@@ -524,7 +585,7 @@ var _gear_search: LineEdit
 func _build_gear_list() -> void:
 	_gear_list = VBoxContainer.new()
 	_gear_list.add_theme_constant_override("separation", 6)
-	_gear_list.add_child(AetherStyle.section_header("Equipment"))
+	_gear_list.add_child(TerminalStyle.header("Gear"))
 	_gear_filter = OptionButton.new()
 	for f in GEAR_FILTERS:
 		_gear_filter.add_item(f)
@@ -538,9 +599,9 @@ func _build_gear_list() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(GEAR_COLUMNS * BAG_CELL + 10, 0)
+	scroll.custom_minimum_size = Vector2(GEAR_COLUMNS * GEAR_CELL + 10, 0)
 	_gear_grid = InventoryGridView.new()
-	_gear_grid.cell_size = BAG_CELL
+	_gear_grid.cell_size = GEAR_CELL
 	_gear_grid.allow_drag = false
 	_gear_grid.allow_drop = false
 	_gear_grid.entry_clicked.connect(_equip_from_gear_list)
@@ -591,7 +652,7 @@ func _refresh_gear_list() -> void:
 ## ---- Inventory window (GW2 style) ---------------------------------------------
 
 ## How tall the bags show before scrolling.
-const BAG_VIEW_HEIGHT := 430.0
+const BAG_VIEW_HEIGHT := 650.0
 var _bag_row: VBoxContainer
 var _bag_search: LineEdit
 var _deposit_button: Button
@@ -673,11 +734,15 @@ func _apply_bag_search() -> void:
 
 ## Puts a carried bag in a bag slot (-1: the first free one).
 func _equip_bag(bag: InventoryBag, slot: int = -1) -> void:
+	if _locked("Changing bags"):
+		return
 	var why := GameState.equip_bag(bag, slot)
 	status_label.text = why if why != "" else "%s equipped: %d more slots." % [bag.display_name, bag.slots()]
 	_build_inventory_grid()
 
 func _unequip_bag(slot: int) -> void:
+	if _locked("Changing bags"):
+		return
 	var why := GameState.unequip_bag(slot)
 	status_label.text = why
 	_build_inventory_grid()
@@ -691,7 +756,7 @@ class BagSlot extends Button:
 
 	func _ready() -> void:
 		focus_mode = Control.FOCUS_NONE
-		custom_minimum_size = Vector2(44, 44)
+		custom_minimum_size = Vector2(52, 52)
 		AetherStyle.style_slot_button(self, AetherStyle.GOLD_DIM)
 		pressed.connect(func() -> void:
 			if index > 0:
@@ -822,6 +887,8 @@ func _release_held() -> void:
 	inventory_grid.refresh()
 
 func _use_held_on(target: Resource) -> void:
+	if _locked("Setting Lenses"):
+		return
 	if _held is Lens:
 		_lens_into(_held as Lens, target)
 
@@ -843,6 +910,8 @@ func _lens_into(lens: Lens, target: Resource) -> void:
 
 ## Lenses come out freely, back into the grid as far as room allows.
 func _take_lenses_out(slate: Slate) -> void:
+	if _locked("Taking Lenses out"):
+		return
 	var moved := slate.take_lenses_out()
 	status_label.text = "Took %d Lens%s out of %s." % [moved, "" if moved == 1 else "es", slate.display_name]
 	if not slate.lenses.is_empty():
@@ -873,6 +942,8 @@ func _on_currency_right_clicked(id: StringName) -> void:
 
 ## Potions, oils and elixirs: right-click drinks or applies one.
 func _use_consumable(id: StringName) -> void:
+	if _locked("Drinking from the menu"):
+		return
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if player == null or player.consumables == null:
 		return
@@ -904,6 +975,8 @@ func _hint_for(entry: SlotInventory.Entry) -> String:
 
 ## Uses the picked-up Tempering or Stone on target (a grid or equipped item).
 func _use_armed_on(target: Resource) -> void:
+	if _locked("Crafting"):
+		return
 	var id := _armed
 	if not target is Item or (target is FigmentItem and not FIGMENT_CONSUMABLES.has(id)) or (id == &"dust_of_dreams" and not target is FigmentItem):
 		status_label.text = "%s can't be used on that." % CurrencyText.name_of(id)
@@ -944,6 +1017,8 @@ func _on_entry_hovered(_view: InventoryGridView, _entry: SlotInventory.Entry) ->
 	pass
 
 func _learn_style(recipe: StyleRecipe) -> void:
+	if _locked("Learning styles"):
+		return
 	var name := StyleText.style_name(recipe.style_id)
 	if not GameState.crafting.learn(recipe.style_id):
 		status_label.text = "You already know %s." % name
@@ -953,6 +1028,8 @@ func _learn_style(recipe: StyleRecipe) -> void:
 	_build_inventory_grid()
 
 func _install_master(plans: MasterPlans) -> void:
+	if _locked("Installing plans"):
+		return
 	var bench := StyleText.station_name(plans.station)
 	if GameState.crafting.has_upgrade(plans.station):
 		status_label.text = "Your %s already has its Master's workbench." % bench
@@ -963,6 +1040,8 @@ func _install_master(plans: MasterPlans) -> void:
 	_build_inventory_grid()
 
 func _empower_figment(figment: FigmentItem) -> void:
+	if _locked("Empowering Figments"):
+		return
 	if GameState.coin < CraftingSystem.EMPOWER_FIGMENT_GOLD_COST and not Dev.free_crafting():
 		status_label.text = "Empowering a Figment costs %s." % Coin.format(CraftingSystem.EMPOWER_FIGMENT_GOLD_COST)
 		return
@@ -984,6 +1063,8 @@ func _after_craft(target: Resource) -> void:
 ## ring_index: the ring slot to fill (-1 = first free); to_offhand: a
 ## one-handed weapon goes in the offhand (also Shift).
 func _equip_from_inventory(entry: SlotInventory.Entry, ring_index: int = -1, to_offhand: bool = false) -> void:
+	if _locked("Equipping"):
+		return
 	if _equipment == null:
 		return
 	var item: Item = entry.content
@@ -1054,7 +1135,7 @@ func _drop_on_doll(row: Dictionary, data) -> void:
 	_equip_from_inventory(entry, int(row.get("ring_index", -1)) if is_ring else -1, row["slot"] == Constants.EquipmentSlot.OFFHAND and entry.content is Weapon)
 
 func _unequip_to_cell(data, cell: Vector2i) -> void:
-	if _equipment == null:
+	if _equipment == null or _locked("Unequipping"):
 		return
 	var row: Dictionary = data["doll_row"]
 	var there := GameState.inventory.entry_at(cell)
@@ -1085,7 +1166,7 @@ func _on_doll_slot_input(event: InputEvent, row: Dictionary) -> void:
 		_use_held_on(item)
 
 func _on_doll_slot_pressed(row: Dictionary) -> void:
-	if _equipment == null:
+	if _equipment == null or _locked("Changing gear"):
 		return
 	var ring_index: int = row.get("ring_index", 0)
 	var item := _equipment.get_equipped(row["slot"], ring_index)
@@ -1187,6 +1268,8 @@ func _on_equip_failed(reason: String) -> void:
 	status_label.text = "Can't equip: %s" % reason
 
 func _process(_delta: float) -> void:
+	if _hero_status and _hero_status.text != status_label.text:
+		_hero_status.text = status_label.text
 	var held: Variant = _held if _held else (_armed if _armed != &"" else null)
 	_cursor_icon.visible = _is_open and held != null
 	if not _cursor_icon.visible:

@@ -215,7 +215,16 @@ func _run() -> void:
 		"inventory":
 			_screen("inventory_screen").open(true)
 		"hero":
-			_screen("inventory_screen").open(true, false)
+			var inv := _screen("inventory_screen") as InventoryScreen
+			inv.open(true, false)
+			# CAPTURE_LOCKED=1 shows the combat lock.
+			if OS.get_environment("CAPTURE_LOCKED") != "":
+				inv._combat_at_open = true
+				inv._refresh_lock_banners()
+				inv.status_label.text = "Equipping is locked in combat."
+		"story":
+			await get_tree().process_frame
+			_screen("story_screen").open()
 		"character":
 			_screen("character_screen").open()
 		"abilities":

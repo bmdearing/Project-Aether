@@ -27,8 +27,6 @@ var _abilities_screen: AbilitiesScreen
 var _character_screen: CharacterScreen
 var _map_screen: Node  # MapScreen, or WorldMapScreen in the Campaign world
 var _tab_strip: MenuTabStrip
-## The screen Tab opens when none is open (MenuTabStrip.SCREENS index).
-var _last_tab := 0
 
 func _ready() -> void:
 	layer = AetherStyle.SCREEN_LAYER  # above the HUD
@@ -49,6 +47,9 @@ func _ready() -> void:
 	quit_button.pressed.connect(_on_quit_pressed)
 	_build_settings()
 	_compose_menu()
+	for page in [["story_screen", "Story", MenuShellPage.STORY_TEXT], ["achievements_screen", "Achievements", MenuShellPage.ACHIEVEMENTS_TEXT]]:
+		if get_tree().get_first_node_in_group(page[0]) == null:
+			add_sibling.call_deferred(MenuShellPage.make(page[0], page[1], page[2]))
 	_tab_strip = MenuTabStrip.new()
 	_tab_strip.tab_chosen.connect(_switch_to_tab)
 	add_sibling.call_deferred(_tab_strip)  # its own layer, not hidden with this menu
@@ -128,24 +129,60 @@ func _show_settings(open_settings: bool) -> void:
 	_settings_center.visible = open_settings
 	resume_button.get_parent().get_parent().visible = not open_settings
 
-## Tab cycles the main screens (Shift+Tab backwards), opening the last one
-## used when none is open. Read in _input: GUI focus would eat Tab otherwise.
+## Tab opens the menu on Equipment, or closes whatever page is open; Q / E
+## (menu_prev / menu_next) step through the pages. Read in _input: GUI focus
+## would eat Tab otherwise.
 func _input(event: InputEvent) -> void:
-	if not event.is_action_pressed("open_menu") or (_is_open and (_settings_center.visible or _wiki_center.visible)):
+	if _is_open and (_settings_center.visible or _wiki_center.visible):
+		return
+	var current := MenuTabStrip.open_index(get_tree())
+	if event.is_action_pressed("open_menu"):
+		get_viewport().set_input_as_handled()
+		if current < 0:
+			_switch_to_tab(0)
+		else:
+			_close_page(current)
+		return
+	if current < 0 or event.is_echo():
+		return
+	var step := 0
+	if event.is_action_pressed("menu_prev"):
+		step = -1
+	elif event.is_action_pressed("menu_next"):
+		step = 1
+	if step == 0 or _page_claims(current, event):
 		return
 	get_viewport().set_input_as_handled()
-	var current := MenuTabStrip.open_index(get_tree())
-	if current < 0:
-		_switch_to_tab(_last_tab)
-		return
-	var step := -1 if Input.is_key_pressed(KEY_SHIFT) else 1
-	_switch_to_tab(posmod(current + step, MenuTabStrip.SCREENS.size()))
+	# Skip pages this level doesn't have.
+	var target := current
+	for _i in MenuTabStrip.SCREENS.size():
+		target = posmod(target + step, MenuTabStrip.SCREENS.size())
+		if get_tree().get_first_node_in_group(MenuTabStrip.SCREENS[target][0]):
+			break
+	_switch_to_tab(target)
+
+## True when the open page uses this key itself (Q drops a hovered item,
+## flips a Slate on the Fate Board), or a text box is being typed in.
+func _page_claims(index: int, event: InputEvent) -> bool:
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit:
+		return true
+	var screen := get_tree().get_first_node_in_group(MenuTabStrip.SCREENS[index][0])
+	if screen is CharacterScreen:
+		screen = _inventory_screen
+	return screen != null and screen.has_method("claims_key") and screen.claims_key(event)
+
+func _close_page(index: int) -> void:
+	var screen := get_tree().get_first_node_in_group(MenuTabStrip.SCREENS[index][0])
+	if screen is CharacterScreen or screen is InventoryScreen:
+		_inventory_screen.close()
+	elif screen:
+		screen.close()
 
 func _switch_to_tab(index: int) -> void:
 	var screen := get_tree().get_first_node_in_group(MenuTabStrip.SCREENS[index][0])
 	if screen == null:
 		return
-	_last_tab = index
 	# Inventory and Character are one screen with and without the bag.
 	if screen is InventoryScreen or screen is CharacterScreen:
 		var inv := _inventory_screen

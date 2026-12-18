@@ -98,6 +98,10 @@ func close() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+## Keys the Tab menu leaves alone here: rotate / flip while a Slate is selected.
+func claims_key(event: InputEvent) -> bool:
+	return _selected_slate != null and (event.is_action_pressed("fate_board_flip") or event.is_action_pressed("fate_board_rotate"))
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_open:
 		return

@@ -88,9 +88,10 @@ class Niche extends Control:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, Color(0.05, 0.045, 0.04, 0.85))
+		draw_rect(r, Color(0.03, 0.032, 0.035, 0.9))
 		var c := Vector2(r.size.x * 0.5, r.size.y * 0.42)
 		for i in 10:
 			var t := float(i) / 9.0
-			draw_circle(c, r.size.x * 0.48 * (1.0 - t * 0.85), Color(Color(0.12, 0.09, 0.06).lerp(Color(0.34, 0.25, 0.13), t), 0.4))
-		draw_rect(r, Color(AetherStyle.GOLD_FAINT, 0.6), false, 1.0)
+			draw_circle(c, r.size.x * 0.48 * (1.0 - t * 0.85), Color(Color(0.08, 0.085, 0.09).lerp(Color(0.42, 0.28, 0.1), t), 0.35))
+		TerminalStyle.stepped(self, r, 10.0, Color(TerminalStyle.STEEL_EDGE, 0.8), 1.0)
+		draw_line(Vector2(r.size.x * 0.2, r.size.y * 0.93), Vector2(r.size.x * 0.8, r.size.y * 0.93), Color(TerminalStyle.AMBER, 0.35), 2.0)

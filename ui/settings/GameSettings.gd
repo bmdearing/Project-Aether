@@ -22,7 +22,7 @@ const REMAPPABLE := [
 	["use_health_potion", "Drink Healing Draught"], ["use_mana_potion", "Drink Aether Draught"],
 	["interact", "Interact / Pick Up"], ["toggle_lantern", "Hip Lantern"], ["return_to_hub", "Portal to Hub"],
 	["open_inventory", "Inventory"], ["open_character", "Character"], ["open_abilities", "Abilities"],
-	["open_fate_board", "Fate Board"], ["open_map", "Map"], ["open_figment_tree", "Figment Tree"], ["open_damage_meter", "Damage Meter"], ["open_menu", "Menu (cycle screens)"],
+	["open_fate_board", "Fate Board"], ["open_map", "Map"], ["open_figment_tree", "Figment Tree"], ["open_damage_meter", "Damage Meter"], ["open_menu", "Menu (open / close)"], ["menu_prev", "Previous Menu Page"], ["menu_next", "Next Menu Page"],
 	["mark_trash", "Mark Item as Trash"], ["mark_favored", "Mark Item as Favored"], ["drop_item", "Drop Hovered Item"],
 	["fate_board_rotate", "Rotate Slate"], ["fate_board_flip", "Flip Slate"], ["toggle_tooltips", "Hide / Show Tooltips"],
 ]
@@ -36,7 +36,7 @@ const CONTROL_GROUPS := [
 	["Spells", ["ability_1", "ability_2", "ability_3", "ability_4"]],
 	["Consumables", ["use_health_potion", "use_mana_potion"]],
 	["World", ["interact", "toggle_lantern", "return_to_hub"]],
-	["Screens", ["open_inventory", "open_character", "open_abilities", "open_fate_board", "open_map", "open_figment_tree", "open_damage_meter", "open_menu", "toggle_tooltips"]],
+	["Screens", ["open_inventory", "open_character", "open_abilities", "open_fate_board", "open_map", "open_figment_tree", "open_damage_meter", "open_menu", "menu_prev", "menu_next", "toggle_tooltips"]],
 	["Inventory", ["mark_trash", "mark_favored", "drop_item"]],
 	["Fate Board", ["fate_board_rotate", "fate_board_flip"]],
 ]

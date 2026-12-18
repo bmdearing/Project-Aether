@@ -238,7 +238,7 @@ func _test_small_helpers() -> void:
 	var yaw := GeneratedMap.facing_away(Vector3.ZERO, Vector3(0, 0, -2), 1.0)
 	var forward := Vector3(-sin(yaw), 0, -cos(yaw))
 	_check(forward.dot(Vector3(0, 0, -1)) > 0.99, "facing away from a portal behind you")
-	_check(MenuTabStrip.SCREENS.size() == 7, "seven screens in the Tab cycle (Figment Tree, then Damage)")
+	_check(MenuTabStrip.SCREENS.size() == 9 and MenuTabStrip.SCREENS[0][1] == "Equipment", "nine pages in three groups, Equipment first")
 	_check(InputMap.has_action("open_menu") and InputMap.has_action("mark_trash") and InputMap.has_action("mark_favored"), "new input actions exist")
 	var k_bound := false
 	for e in InputMap.action_get_events("open_abilities"):
@@ -320,17 +320,35 @@ func _test_hub_screens() -> void:
 	tab.pressed = true
 	pause._input(tab)
 	await _frames(1)
-	_check(MenuTabStrip.open_index(get_tree()) == 0, "Tab opens the Inventory first")
-	pause._input(tab)
-	await _frames(1)
-	_check(MenuTabStrip.open_index(get_tree()) == 1, "Tab again moves to the Character screen")
-	pause._switch_to_tab(0)
+	_check(MenuTabStrip.open_index(get_tree()) == 0, "Tab opens the Equipment page")
+	var next := InputEventAction.new()
+	next.action = "menu_next"
+	next.pressed = true
+	pause._input(next)
 	await _frames(1)
 	var inv := get_tree().get_first_node_in_group("inventory_screen") as InventoryScreen
-	_check(inv.is_showing_items() and not inv.is_showing_stats(), "the Inventory tab switches back from the Character tab")
-	pause._switch_to_tab(1)
+	_check(MenuTabStrip.open_index(get_tree()) == 1 and inv.is_showing_items() and not inv.character_panel.visible, "E steps to the Inventory page, which shows alone")
+	pause._switch_to_tab(0)
 	await _frames(1)
-	_check(inv.is_showing_stats() and not inv.is_showing_items(), "and the Character tab switches to the sheet")
+	_check(inv.is_showing_stats() and not inv.inventory_panel.visible, "and back to the Equipment page")
+	pause._switch_to_tab(5)
+	await _frames(1)
+	_check(MenuTabStrip.open_index(get_tree()) == 5 and not inv.is_open(), "the Story page opens in place of the inventory")
+	pause._input(tab)
+	await _frames(1)
+	_check(MenuTabStrip.open_index(get_tree()) == -1 and not get_tree().paused, "Tab closes the menu")
+	inv.open(true, false)
+	inv._combat_at_open = true
+	var gear := _weapon_for_lock()
+	GameState.add_to_inventory(gear)
+	var entry: SlotInventory.Entry = GameState.inventory.get_entries().filter(func(e): return e.content == gear)[0]
+	inv._equip_from_inventory(entry)
+	_check(GameState.inventory.has_content(gear) and inv.status_label.text.contains("locked"), "gear is locked in combat")
+	inv._combat_at_open = false
+	GameState.remove_from_inventory(gear)
+	inv.close()
+	pause._input(tab)
+	await _frames(1)
 	var strip := hub.find_children("*", "MenuTabStrip", true, false)
 	_check(not strip.is_empty() and (strip[0] as CanvasLayer).visible, "tab strip shows over the screen")
 	for menu in get_tree().get_nodes_in_group("blocking_menu"):
@@ -339,6 +357,13 @@ func _test_hub_screens() -> void:
 	hub.queue_free()
 	await _frames(2)
 	_finished += 1
+
+func _weapon_for_lock() -> Item:
+	var w := Weapon.new()
+	w.display_name = "Lock Test Blade"
+	w.weapon_type = "Shortsword"
+	w.equip_slot = Constants.EquipmentSlot.PRIMARY_WEAPON
+	return w
 
 func _test_compare() -> void:
 	var map: GeneratedMap = load(MAP).instantiate()
