@@ -617,7 +617,15 @@ const MAX_ANCHORED_MODIFIERS := 1
 const SLATE_TIER_CAP_BY_SIZE := {}
 
 ## ---- Inventory & stash -------------------------------------------------------
+## Width of the carried inventory, and the size of a bare SlotInventory.
 const INVENTORY_SIZE := Vector2i(10, 4)
+## The carried inventory is bags (GW2 style): a fixed Backpack plus
+## BAG_SLOTS slots for InventoryBags, each its own section (GameState.bags).
+const BACKPACK_SIZE := 20
+const BAG_SLOTS := 4
+## Slots per bag grade (CraftedRarity), and Copper to buy one at the Gear Shop.
+const BAG_SIZES: Array[int] = [6, 8, 12, 16, 20, 26, 32, 40]
+const BAG_PRICES: Array[int] = [20, 80, 200, 450, 900, 1800, 3600, 7200]
 const MAX_STACK := 100
 const STASH_TAB_COUNT := 4
 ## Fixed size of a stash tab. The Materials and Currency tabs are unlimited;

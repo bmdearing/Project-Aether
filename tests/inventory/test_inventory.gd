@@ -25,7 +25,8 @@ func _run() -> void:
 	_test_special_tabs()
 	_test_stash_crafting()
 	_test_save_round_trip()
-	_check(_finished == 6, "every test function ran to the end (%d/6)" % _finished)
+	_test_bags()
+	_check(_finished == 7, "every test function ran to the end (%d/7)" % _finished)
 	print("inventory tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -156,5 +157,45 @@ func _test_save_round_trip() -> void:
 	_check(made["ok"] and GameState.pouch_size() == 8 and GameState.pouch.count_of(&"iron") == 50 and bench.count_of(&"rugged_leather") == 0, "tanning a Grand pouch swaps it in, materials kept")
 	_check(ProcessingRecipes.error(&"pouch_3", CraftingProgress.new(), MaterialSource.of([bench])) != "", "a pouch two grades up is refused")
 	GameState.pouch_grade = saved_grade
+	GameState.pouch = saved_pouch
+	_finished += 1
+
+func _test_bags() -> void:
+	var saved_inv := GameState.inventory
+	var saved_bags := GameState.bags
+	var saved_pouch := GameState.pouch
+	GameState.bags = GameState.empty_bags()
+	GameState.inventory = GameState.new_inventory()
+	_check(GameState.inventory.slot_count() == Constants.BACKPACK_SIZE, "a new character carries only the Backpack")
+	var bag := InventoryBag.make(2)
+	GameState.add_to_inventory(bag)
+	_check(GameState.equip_bag(bag) == "" and GameState.inventory.slot_count() == Constants.BACKPACK_SIZE + 12 and not GameState.inventory.has_content(bag), "a Rare bag adds 12 slots")
+	_check(GameState.inventory.section_start_row(1) == 2, "the bag starts on its own row")
+	for i in 25:
+		GameState.inventory.add(_weapon("W%d" % i))
+	_check(GameState.unequip_bag(0) != "", "a bag holding items can't be taken out")
+	var round := SlotInventory.from_dict(JSON.parse_string(JSON.stringify(GameState.inventory.to_dict())))
+	_check(round.sections == GameState.inventory.sections and round.get_entries().size() == 25, "sections survive a save")
+	GameState.inventory.add(&"tempering", 30)
+	GameState.inventory.add(&"tempering", 30)
+	GameState.inventory.compact()
+	var firsts := GameState.inventory.get_entries().filter(func(e) -> bool: return e.position == Vector2i(0, 0))
+	_check(GameState.inventory.count_of(&"tempering") == 60 and firsts.size() == 1 and firsts[0].content is Weapon, "Compact packs gear to the front and keeps stacks")
+	_check(GameState.inventory.get_entries().all(func(e) -> bool: return GameState.inventory.is_usable(e.position)), "Compact keeps everything in usable slots")
+	GameState.pouch = GameState.new_pouch(1)
+	GameState.pouch.add(&"iron", 40)
+	var mats := GameState.stash.get_tab(SlotInventory.Accepts.MATERIAL)
+	var had := mats.count_of(&"iron")
+	var zone := GameState.safe_zone
+	GameState.safe_zone = ""
+	if not GameState.in_safe_zone():
+		_check(MaterialsPouch.deposit_all() != "" and GameState.pouch.count_of(&"iron") == 40, "no deposit outside a safe zone")
+	GameState.safe_zone = "test_town"
+	MaterialsPouch.deposit_all()
+	_check(GameState.pouch.count_of(&"iron") == 0 and mats.count_of(&"iron") == had + 40, "deposit in a safe zone sends the pouch to Material Storage")
+	mats.remove_currency(&"iron", 40)
+	GameState.safe_zone = zone
+	GameState.inventory = saved_inv
+	GameState.bags = saved_bags
 	GameState.pouch = saved_pouch
 	_finished += 1

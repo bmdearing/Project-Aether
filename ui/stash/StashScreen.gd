@@ -24,6 +24,7 @@ var _sort_pick: OptionButton
 var _stash_view: InventoryGridView
 var _stash_scroll: ScrollContainer
 var _currency_view: CurrencyTabView
+var _material_view: MaterialStorageView
 var _unique_view: UniqueTabView
 var _tab_bar: HFlowContainer
 var _search: LineEdit
@@ -119,6 +120,13 @@ func _build() -> void:
 	dump.tooltip_text = "Sends everything carried to the tab its category has an affinity for (right-click a tab to set them). Favored items and things with no affinity stay."
 	dump.pressed.connect(_on_dump_pressed)
 	carried_head.add_child(dump)
+	var deposit_button := Button.new()
+	deposit_button.text = "Deposit Materials"
+	deposit_button.tooltip_text = "Sends every crafting material in your pouch and bags to Materials storage."
+	deposit_button.pressed.connect(func() -> void:
+		_status.text = MaterialsPouch.deposit_all()
+		_refresh())
+	carried_head.add_child(deposit_button)
 	_carried_view = _make_view()
 	left.add_child(_carried_view)
 	_pouch_title = _label("", AetherStyle.MENU_FONT_SMALL)
@@ -139,7 +147,7 @@ func _build() -> void:
 	_sort_row.add_theme_constant_override("separation", 8)
 	_sort_row.add_child(_label("Sort by", AetherStyle.MENU_FONT_SMALL))
 	_sort_pick = OptionButton.new()
-	for i in Stash.MATERIAL_SORT_NAMES.size():
+	for i in [Stash.MaterialSort.NAME, Stash.MaterialSort.GRADE]:
 		_sort_pick.add_item(Stash.MATERIAL_SORT_NAMES[i], i)
 	_sort_pick.item_selected.connect(func(index: int) -> void:
 		GameState.stash.set_material_sort(index as Stash.MaterialSort)
@@ -156,6 +164,11 @@ func _build() -> void:
 	scroll.add_child(page)
 	_stash_view = _make_view()
 	page.add_child(_stash_view)
+	_material_view = MaterialStorageView.new()
+	_material_view.visible = false
+	_material_view.slot_clicked.connect(_withdraw_material)
+	_material_view.material_dropped.connect(_on_material_dropped)
+	page.add_child(_material_view)
 	_currency_view = CurrencyTabView.new()
 	_currency_view.visible = false
 	_currency_view.slot_clicked.connect(_withdraw_currency)
@@ -228,17 +241,21 @@ func _refresh() -> void:
 		_tab_bar.add_child(b)
 	var uniques_open := is_unique_tab_open()
 	var currency_open := not uniques_open and tabs[_active_tab].accepts == SlotInventory.Accepts.CURRENCY
-	_stash_view.visible = not uniques_open and not currency_open
+	var materials_open := not uniques_open and tabs[_active_tab].accepts == SlotInventory.Accepts.MATERIAL
+	_stash_view.visible = not uniques_open and not currency_open and not materials_open
+	_material_view.visible = materials_open
 	_unique_view.visible = uniques_open
 	_currency_view.visible = currency_open
-	var materials_open := not uniques_open and tabs[_active_tab].accepts == SlotInventory.Accepts.MATERIAL
 	_sort_row.visible = materials_open
-	_sort_pick.select(stash.material_sort)
+	_sort_pick.select(mini(stash.material_sort, Stash.MaterialSort.GRADE))
 	if uniques_open:
 		_unique_view.stash = stash
 		_unique_view.refresh()
 	elif currency_open:
 		_currency_view.set_inventory(tabs[_active_tab])
+	elif materials_open:
+		_material_view.sort_mode = stash.material_sort
+		_material_view.set_inventory(tabs[_active_tab])
 	else:
 		_stash_view.set_inventory(tabs[_active_tab])
 	_apply_search()
@@ -267,6 +284,9 @@ func _apply_search() -> void:
 		view.refresh()
 	_currency_view.dimmed = (func(content) -> bool: return not matches(content, query)) if query != "" else Callable()
 	_currency_view.refresh()
+	_material_view.dimmed = (func(content) -> bool: return not matches(content, query)) if query != "" else Callable()
+	if _material_view.visible:
+		_material_view.refresh()
 	_unique_view.dimmed = (func(def: Dictionary, item: Item) -> bool: return not (String(def["name"]).to_lower().contains(query) or (item != null and matches(item, query)))) if query != "" else Callable()
 	if _unique_view.visible:
 		_unique_view.refresh()
@@ -451,6 +471,29 @@ static func send(from: SlotInventory, entry: SlotInventory.Entry, to: SlotInvent
 		from.remove(entry)
 	return true
 
+## A material stack dragged onto Materials storage.
+func _on_material_dropped(data: Dictionary) -> void:
+	var entry: SlotInventory.Entry = data["grid_entry"]
+	var source: InventoryGridView = data["view"]
+	var tab := GameState.stash.get_tab(SlotInventory.Accepts.MATERIAL)
+	if tab == null or not send(source.inventory, entry, tab):
+		_status.text = "No room for that."
+	_refresh()
+
+## Takes a stack (or everything that fits) of one material: the pouch first,
+## then the bags.
+func _withdraw_material(key: StringName, take_all: bool) -> void:
+	var tab := GameState.stash.get_tab(SlotInventory.Accepts.MATERIAL)
+	var held := tab.count_of(key)
+	var want := held if take_all else mini(held, Constants.MAX_STACK)
+	var moved := want - GameState.carry(key, want)
+	if moved > 0:
+		tab.remove_currency(key, moved)
+		_status.text = ""
+	else:
+		_status.text = "No room for that."
+	_refresh()
+
 ## A currency stack dragged onto the Currency tab.
 func _on_currency_dropped(data: Dictionary) -> void:
 	var entry: SlotInventory.Entry = data["grid_entry"]
@@ -529,6 +572,8 @@ func _use_held_on(target: Resource) -> void:
 	_refresh()
 
 func _refresh_views() -> void:
+	if _material_view.visible:
+		_material_view.refresh()
 	_carried_view.refresh()
 	_pouch_view.refresh()
 	_stash_view.refresh()

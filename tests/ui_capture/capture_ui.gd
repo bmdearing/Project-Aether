@@ -34,6 +34,14 @@ func _run() -> void:
 		GameState.upgrade_pouch(pouch_grade.to_int())
 		for id in [&"iron", &"hide", &"oak", &"salt", &"ruby", &"linen", &"coal"]:
 			GameState.carry(id, randi_range(3, 140))
+	# CAPTURE_BAGS=<g,g,..> equips bags of those grades (and one spare to carry).
+	var bag_list := OS.get_environment("CAPTURE_BAGS")
+	if bag_list != "":
+		for g in bag_list.split(","):
+			var bag := InventoryBag.make(g.to_int())
+			GameState.add_to_inventory(bag)
+			GameState.equip_bag(bag)
+		GameState.add_to_inventory(InventoryBag.make(5))
 	await get_tree().create_timer(0.5).timeout
 	match mode:
 		"split", "recombine":
@@ -206,6 +214,8 @@ func _run() -> void:
 			return
 		"inventory":
 			_screen("inventory_screen").open(true)
+		"hero":
+			_screen("inventory_screen").open(true, false)
 		"character":
 			_screen("character_screen").open()
 		"abilities":

@@ -216,6 +216,9 @@ static func _draw_key(pen: Pen, key: StringName, content, accent: Color) -> void
 	if content is SkillTome:
 		_skill_tome(pen, content)
 		return
+	if key == &"bag":
+		_bag(pen, accent)
+		return
 	if ORBS.has(k):
 		_orb(pen, ORBS[k][0], ORBS[k][1])
 		return
@@ -335,6 +338,15 @@ static func _material(pen: Pen, def: MaterialDef) -> void:
 			pen.poly([0.18, 0.22, 0.82, 0.2, 0.78, 0.34, 0.22, 0.36], c.lightened(0.2))
 		_:
 			_plate(pen, c, "diamond")
+
+## An inventory bag: a leather sack tied at the neck, trimmed in its grade's colour.
+static func _bag(pen: Pen, trim: Color) -> void:
+	var leather := Color(0.46, 0.31, 0.18)
+	pen.poly([0.22, 0.42, 0.78, 0.42, 0.86, 0.8, 0.72, 0.9, 0.28, 0.9, 0.14, 0.8], leather)
+	pen.poly([0.36, 0.2, 0.64, 0.2, 0.6, 0.42, 0.4, 0.42], leather.lightened(0.12))
+	pen.line([0.34, 0.4, 0.66, 0.4], trim, 0.06)
+	pen.line([0.2, 0.66, 0.8, 0.66], Color(trim, 0.75), 0.04)
+	pen.line([0.62, 0.4, 0.74, 0.3], leather.darkened(0.4), 0.03)
 
 static func _loot(pen: Pen, def: Dictionary) -> void:
 	var c: Color = def.get("color", Color(0.6, 0.55, 0.45))

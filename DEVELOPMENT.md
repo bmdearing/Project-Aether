@@ -554,13 +554,19 @@ Primary or Offhand via `Weapon.is_main_hand`/`is_offhand` instead
 (`EquipmentComponent.equip()`), and rings dropped from 4 to 2. Throwables
 are no longer equipment at all - see the Throwable Stack entry below.
 `ui/inventory/InventoryScreen.gd` is the character screen and the bag in
-one (2026-12-18). The character panel has `CharacterHeader` and the
-Basic/Advanced toggle across the top, then the paper doll in the middle
-(laid out in `DOLL_CELL` cells by `_layout_doll()`, independent of the bag's
-cell size) with Offense and Record on its left, Defense on its right and Misc
-under it; Advanced puts `StatDetailsPanel` where the stat columns were. The
-bag is a compact plate beside it: the slot grid at `BAG_CELL` (44 px), the
-materials pouch at `POUCH_CELL`, status line and key hints. `B` (Inventory
+one (2026-12-18). The character panel is a Hero panel: `CharacterHeader` and
+the Basic/Advanced toggle across the top; then an Equipment list of carried
+gear (filter + search, click to equip; C view only); the doll, with armour
+slots in a column left of a turning 3D figure (`HeroPortrait`, a
+SubViewport; `facet_knight.glb` stands in until the player has a body),
+weapons on its right and trinkets under it (`DOLL_CELL` cells,
+`_layout_doll()`); then one stats column (Offense, Defense, Misc, Record,
+`_merge_stat_columns()`). Advanced puts `StatDetailsPanel` there instead.
+The inventory plate beside it has the slots-used count, search, Compact and
+Deposit Materials on top, the bag slots (`BagSlot`) down the left of the
+grid (`BAG_CELL` 44 px), the pouch at `POUCH_CELL`, coin, status line and
+key hints. The window style is provisional: a menu style for the game is
+still to be chosen. `B` (Inventory
 tab) shows the panel and the bag; `C` (Character tab, `CharacterScreen`
 proxy) hides the bag. `is_showing_items()` means the bag is up,
 `is_showing_stats()` that the screen is open without it. The plates wrap
@@ -1382,7 +1388,16 @@ is refused.
   past `MAX_PERKS` or when a perk doesn't fit. Dev: the Gear Shop stocks 6
   MIs at 1 Gold.
 - **Inventory (B)**: a slot inventory (`systems/inventory/SlotInventory.gd`,
-  `GameState.inventory`, `Constants.INVENTORY_SIZE` 10x4 slots). Every item
+  `GameState.inventory`). GW2-style bags: the Backpack (`BACKPACK_SIZE` 20)
+  plus `BAG_SLOTS` (4) bag slots. A bag is an `InventoryBag` item, one size
+  per crafted rarity grade (`BAG_SIZES` 6..40, `BAG_PRICES`); Basic-Epic
+  from the Gear Shop, Arcana-Divine from the Tannery (`bag_5`..`bag_7`).
+  Right-click a bag or drop it on a slot to equip it (`GameState.equip_bag`;
+  a full row of slots swaps out the smallest smaller bag); click an empty
+  bag's slot to take it out. The board is one 10-wide `SlotInventory` whose
+  `sections` (one per bag) each start a new row; `is_usable()` shuts the
+  cells past a bag's end. Compact (`SlotInventory.compact()`) merges stacks
+  and packs gear first, then items, then stacks. Every item
   takes one slot; currency stacks to 100 per slot. Right-click or drag onto
   a paper-doll slot to equip (displaced gear takes the freed slot, or the
   swap is undone if there's no room), click the paper doll or drag a piece
@@ -1403,6 +1418,10 @@ is refused.
   (`ProcessingRecipes` `pouch_1`..`pouch_7`, leather + fabric, gems from
   Arcana up; one grade at a time). Right-click a material to move it between
   pouch and inventory.
+  **Deposit Materials** (`MaterialsPouch.deposit_all`) sends every crafting
+  material in the pouch and bags to the stash's Material Storage. It works
+  only in a safe zone (`GameState.in_safe_zone()`: the Hub, or a campaign
+  settlement's grounds, set by `WorldPlaceTracker` in `GameState.safe_zone`).
 - **Stash**: the chest in the Hub (E) opens 4 general tabs plus Currency,
   Materials, Slate and Figment tabs. General, Slate and Figment tabs are a
   fixed `Constants.STASH_TAB_SIZE` (12x8); Currency and Materials are
@@ -1411,7 +1430,10 @@ is refused.
   picker): Name (name, then grade, the default), Grade or Category. Old saves'
   grown tabs shrink to the fixed size on load and keep extra rows only if
   their items wouldn't fit (`Stash._fit_tab`). Drag between sides or
-  right-click to send. Dump to Stash also empties the pouch. Shared by every
+  right-click to send. Dump to Stash also empties the pouch. The Materials tab shows as GW2-style
+  Material Storage (`MaterialStorageView`): slots grouped under category
+  headers, one per material (Trophies one per held grade), faded at 0;
+  click takes a stack, Shift+click takes all. Sort by Name or Grade. Shared by every
   save slot (`SaveManager.stash_path()`).
 - **Old saves**: `SaveManager.slot_is_outdated()` / `stash_is_outdated()`
   check `save_version`. The slot list shows "Old save (can't be loaded)" and

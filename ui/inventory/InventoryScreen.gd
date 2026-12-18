@@ -58,7 +58,10 @@ var _is_open: bool = false
 var _equipment: EquipmentComponent
 var _doll_rows: Array[Dictionary] = []
 ## The hip lantern's slot, below the main hand beside the gloves.
-const LANTERN_CELLS := Rect2i(0, 4, 1, 2)
+const LANTERN_CELLS := Rect2(8.5, 9, 1, 1)
+## The Hero panel's figure between the armour and weapon columns.
+const PORTRAIT_CELLS := Rect2(2.15, 0, 5.7, 9)
+var _portrait: HeroPortrait
 var _lantern_slot: LanternSlot
 
 
@@ -86,16 +89,16 @@ func _ready() -> void:
 	add_to_group("inventory_screen")
 	add_to_group("blocking_menu")
 	_doll_rows = [
-		{"button": slot_helmet, "slot": Constants.EquipmentSlot.HELMET, "label": "Helmet", "cells": Rect2i(3, 0, 2, 2), "ghost": &"helmet"},
-		{"button": slot_body_armour, "slot": Constants.EquipmentSlot.BODY_ARMOUR, "label": "Body Armour", "cells": Rect2i(3, 2, 2, 3), "ghost": &"body_armour"},
-		{"button": slot_gloves, "slot": Constants.EquipmentSlot.GLOVES, "label": "Gloves", "cells": Rect2i(1, 4, 2, 2), "ghost": &"gloves"},
-		{"button": slot_boots, "slot": Constants.EquipmentSlot.BOOTS, "label": "Boots", "cells": Rect2i(5, 4, 2, 2), "ghost": &"boots"},
-		{"button": slot_primary_weapon, "slot": Constants.EquipmentSlot.PRIMARY_WEAPON, "label": "Primary Weapon", "cells": Rect2i(0, 0, 2, 4), "ghost": &"shortsword"},
-		{"button": slot_offhand, "slot": Constants.EquipmentSlot.OFFHAND, "label": "Offhand", "cells": Rect2i(6, 0, 2, 4), "ghost": &"kite_shield"},
-		{"button": slot_amulet, "slot": Constants.EquipmentSlot.AMULET, "label": "Amulet", "cells": Rect2i(5, 2, 1, 1), "ghost": &"amulet"},
-		{"button": slot_belt, "slot": Constants.EquipmentSlot.BELT, "label": "Belt", "cells": Rect2i(3, 5, 2, 1), "ghost": &"belt"},
-		{"button": slot_ring_left, "slot": Constants.EquipmentSlot.RING, "ring_index": 0, "label": "Ring 1", "cells": Rect2i(2, 3, 1, 1), "ghost": &"ring"},
-		{"button": slot_ring_right, "slot": Constants.EquipmentSlot.RING, "ring_index": 1, "label": "Ring 2", "cells": Rect2i(5, 3, 1, 1), "ghost": &"ring"},
+		{"button": slot_helmet, "slot": Constants.EquipmentSlot.HELMET, "label": "Helmet", "cells": Rect2(0, 0, 2, 2), "ghost": &"helmet"},
+		{"button": slot_body_armour, "slot": Constants.EquipmentSlot.BODY_ARMOUR, "label": "Body Armour", "cells": Rect2(0, 2, 2, 3), "ghost": &"body_armour"},
+		{"button": slot_gloves, "slot": Constants.EquipmentSlot.GLOVES, "label": "Gloves", "cells": Rect2(0, 5, 2, 2), "ghost": &"gloves"},
+		{"button": slot_boots, "slot": Constants.EquipmentSlot.BOOTS, "label": "Boots", "cells": Rect2(0, 7, 2, 2), "ghost": &"boots"},
+		{"button": slot_primary_weapon, "slot": Constants.EquipmentSlot.PRIMARY_WEAPON, "label": "Primary Weapon", "cells": Rect2(8, 0, 2, 4), "ghost": &"shortsword"},
+		{"button": slot_offhand, "slot": Constants.EquipmentSlot.OFFHAND, "label": "Offhand", "cells": Rect2(8, 4, 2, 4), "ghost": &"kite_shield"},
+		{"button": slot_amulet, "slot": Constants.EquipmentSlot.AMULET, "label": "Amulet", "cells": Rect2(4.5, 9, 1, 1), "ghost": &"amulet"},
+		{"button": slot_belt, "slot": Constants.EquipmentSlot.BELT, "label": "Belt", "cells": Rect2(0, 9, 2, 1), "ghost": &"belt"},
+		{"button": slot_ring_left, "slot": Constants.EquipmentSlot.RING, "ring_index": 0, "label": "Ring 1", "cells": Rect2(3.5, 9, 1, 1), "ghost": &"ring"},
+		{"button": slot_ring_right, "slot": Constants.EquipmentSlot.RING, "ring_index": 1, "label": "Ring 2", "cells": Rect2(5.5, 9, 1, 1), "ghost": &"ring"},
 	]
 	for row in _doll_rows:
 		(row["button"] as ItemSlotButton).pressed.connect(_on_doll_slot_pressed.bind(row))
@@ -124,6 +127,7 @@ func _ready() -> void:
 	_build_record_section()
 	inventory_grid.drop_failed.connect(func(): status_label.text = "That doesn't fit there.")
 	_build_pouch_panel()
+	_build_bag_window()
 	# Messages and the hints sit at the foot of the bag.
 	inventory_panel.move_child(status_label, -1)
 	inventory_panel.move_child(hint_label, -1)
@@ -195,6 +199,22 @@ func _dress_panels() -> void:
 	_character_plate = AetherStyle.wrap_in_plate(character_panel)
 	_bag_plate = AetherStyle.wrap_in_plate(inventory_panel)
 	_bag_plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_merge_stat_columns()
+
+## Hero panel: every stat group in one column beside the figure (Offense,
+## Defense, Misc, then the Record).
+func _merge_stat_columns() -> void:
+	var column: VBoxContainer = _body.get_node("OffenseScroll/OffenseBox")
+	for path in ["DefenseScroll/DefenseBox", "DollColumn/MiscScroll/MiscBox"]:
+		var box := _body.get_node(path) as Control
+		var scroll := box.get_parent() as Control
+		box.reparent(column, false)
+		scroll.visible = false
+	for node in [_record_title.get_parent().get_child(_record_title.get_index() - 1), _record_title, _record_list]:
+		column.move_child(node, -1)
+	(_stats_scroll as Control).custom_minimum_size.x = 330.0
+	_body.move_child(_stats_scroll, doll_column.get_index() + 1)
+	_build_gear_list()
 
 func _ornate(label: Label) -> void:
 	var header := AetherStyle.section_header(label.text)
@@ -206,21 +226,33 @@ func _ornate(label: Label) -> void:
 ## size the bag's cells are.
 func _layout_doll() -> void:
 	var pitch := DOLL_CELL + DOLL_GAP
-	var extent := Vector2i.ZERO
+	var extent := Vector2.ZERO
+	var gap := Vector2(DOLL_GAP, DOLL_GAP)
+	if _portrait == null:
+		var niche := HeroPortrait.Niche.new()
+		paper_doll.add_child(niche)
+		paper_doll.move_child(niche, 0)
+		_portrait = HeroPortrait.new()
+		paper_doll.add_child(_portrait)
+		paper_doll.move_child(_portrait, 1)
+		for c: Control in [niche, _portrait]:
+			c.position = PORTRAIT_CELLS.position * pitch
+			c.size = PORTRAIT_CELLS.size * pitch - gap
+		extent = extent.max(PORTRAIT_CELLS.end)
 	for row in _doll_rows:
-		var cells: Rect2i = row["cells"]
+		var cells: Rect2 = row["cells"]
 		var button: ItemSlotButton = row["button"]
-		button.position = Vector2(cells.position * pitch)
-		button.size = Vector2(cells.size * pitch - Vector2i(DOLL_GAP, DOLL_GAP))
+		button.position = cells.position * pitch
+		button.size = cells.size * pitch - gap
 		button.ghost_key = row["ghost"]
 		extent = extent.max(cells.end)
 	if _lantern_slot == null:
 		_lantern_slot = LanternSlot.new()
 		paper_doll.add_child(_lantern_slot)
-	_lantern_slot.position = Vector2(LANTERN_CELLS.position * pitch)
-	_lantern_slot.size = Vector2(LANTERN_CELLS.size * pitch - Vector2i(DOLL_GAP, DOLL_GAP))
+	_lantern_slot.position = LANTERN_CELLS.position * pitch
+	_lantern_slot.size = LANTERN_CELLS.size * pitch - gap
 	extent = extent.max(LANTERN_CELLS.end)
-	paper_doll.custom_minimum_size = Vector2(extent * pitch - Vector2i(DOLL_GAP, DOLL_GAP))
+	paper_doll.custom_minimum_size = extent * pitch - gap
 
 ## Equipment / Stances tabs above the doll; the weapon set and its swap
 ## button under it.
@@ -415,6 +447,9 @@ func close() -> void:
 
 func _show_bag(shown: bool) -> void:
 	inventory_panel.visible = shown
+	if _gear_list:
+		_gear_list.visible = not shown
+		_refresh_gear_list()
 	if _bag_plate:
 		_bag_plate.visible = shown
 
@@ -464,9 +499,233 @@ func _unhandled_input(event: InputEvent) -> void:
 func _build_inventory_grid() -> void:
 	inventory_grid.set_inventory(GameState.inventory)
 	(inventory_grid.get_parent() as Control).custom_minimum_size = inventory_grid.custom_minimum_size
+	var scroll := inventory_grid.get_parent() as ScrollContainer
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(inventory_grid.custom_minimum_size.x + 10.0, minf(inventory_grid.custom_minimum_size.y, BAG_VIEW_HEIGHT))
 	if pouch_grid:
 		pouch_grid.set_inventory(GameState.pouch)
 		_refresh_pouch_title()
+	if _bag_row:
+		_refresh_bag_window()
+	_refresh_gear_list()
+
+## ---- Hero panel equipment list --------------------------------------------------
+## GW2's Hero: Equipment list: every piece of gear you carry, filtered and
+## searchable, left of the figure. Click or right-click one to equip it.
+## Shown on the Character view (C); with the inventory open it's redundant.
+
+const GEAR_FILTERS := ["All", "Weapons", "Armour", "Jewellery"]
+const GEAR_COLUMNS := 4
+var _gear_list: VBoxContainer
+var _gear_grid: InventoryGridView
+var _gear_filter: OptionButton
+var _gear_search: LineEdit
+
+func _build_gear_list() -> void:
+	_gear_list = VBoxContainer.new()
+	_gear_list.add_theme_constant_override("separation", 6)
+	_gear_list.add_child(AetherStyle.section_header("Equipment"))
+	_gear_filter = OptionButton.new()
+	for f in GEAR_FILTERS:
+		_gear_filter.add_item(f)
+	_gear_filter.item_selected.connect(func(_i: int) -> void: _refresh_gear_list())
+	_gear_list.add_child(_gear_filter)
+	_gear_search = LineEdit.new()
+	_gear_search.placeholder_text = "Search"
+	_gear_search.clear_button_enabled = true
+	_gear_search.text_changed.connect(func(_t: String) -> void: _refresh_gear_list())
+	_gear_list.add_child(_gear_search)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size = Vector2(GEAR_COLUMNS * BAG_CELL + 10, 0)
+	_gear_grid = InventoryGridView.new()
+	_gear_grid.cell_size = BAG_CELL
+	_gear_grid.allow_drag = false
+	_gear_grid.allow_drop = false
+	_gear_grid.entry_clicked.connect(_equip_from_gear_list)
+	_gear_grid.entry_right_clicked.connect(_equip_from_gear_list)
+	scroll.add_child(_gear_grid)
+	_gear_list.add_child(scroll)
+	_body.add_child(_gear_list)
+	_body.move_child(_gear_list, 0)
+
+## The gear list shows copies of the carried entries; equipping goes through
+## the real entry so a swapped piece lands where the new one was.
+func _equip_from_gear_list(_view: InventoryGridView, shown: SlotInventory.Entry) -> void:
+	for entry in GameState.inventory.get_entries():
+		if entry.content == shown.content:
+			_equip_from_inventory(entry)
+			return
+
+func _gear_matches(item: Item) -> bool:
+	if not _is_equippable(item):
+		return false
+	var jewellery := item.equip_slot in [Constants.EquipmentSlot.RING, Constants.EquipmentSlot.AMULET, Constants.EquipmentSlot.BELT]
+	match _gear_filter.selected:
+		1:
+			if not item is Weapon:
+				return false
+		2:
+			if item is Weapon or jewellery:
+				return false
+		3:
+			if not jewellery:
+				return false
+	var query := _gear_search.text.strip_edges().to_lower()
+	return query == "" or ItemText.of(item).to_lower().contains(query)
+
+func _refresh_gear_list() -> void:
+	if _gear_list == null or not _gear_list.visible:
+		return
+	var list := SlotInventory.new(GEAR_COLUMNS, 1, SlotInventory.Accepts.ANY, true)
+	var items: Array = []
+	for entry in GameState.inventory.get_entries():
+		if entry.content is Item and _gear_matches(entry.content):
+			items.append(entry.content)
+	items.sort_custom(func(a: Item, b: Item) -> bool: return SlotInventory._compact_key(a) < SlotInventory._compact_key(b))
+	for item in items:
+		list.add(item)
+	_gear_grid.set_inventory(list)
+
+## ---- Inventory window (GW2 style) ---------------------------------------------
+
+## How tall the bags show before scrolling.
+const BAG_VIEW_HEIGHT := 430.0
+var _bag_row: VBoxContainer
+var _bag_search: LineEdit
+var _deposit_button: Button
+var _coin: CoinLabel
+var _count_label: Label
+
+## GW2 layout: the slots-used count, search, Compact and Deposit Materials on
+## top; the bag slots in a strip down the left of the grid; coin at the foot.
+func _build_bag_window() -> void:
+	$Root/BagPanel/InventoryTitle.text = "Inventory"
+	var tools := HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 6)
+	_count_label = Label.new()
+	_count_label.add_theme_color_override("font_color", AetherStyle.TEXT_DIM)
+	_count_label.tooltip_text = "Slots used / slots in your Backpack and bags."
+	_count_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	tools.add_child(_count_label)
+	_bag_search = LineEdit.new()
+	_bag_search.placeholder_text = "Search"
+	_bag_search.clear_button_enabled = true
+	_bag_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bag_search.text_changed.connect(func(_t: String) -> void: _apply_bag_search())
+	tools.add_child(_bag_search)
+	var compact := Button.new()
+	compact.text = "Compact"
+	compact.tooltip_text = "Merges stacks and packs everything to the front: gear first, then items, then stacks."
+	compact.pressed.connect(func() -> void:
+		GameState.inventory.compact()
+		GameState.pouch.compact()
+		_build_inventory_grid())
+	tools.add_child(compact)
+	_deposit_button = Button.new()
+	_deposit_button.text = "Deposit Materials"
+	_deposit_button.pressed.connect(func() -> void:
+		status_label.text = MaterialsPouch.deposit_all()
+		_build_inventory_grid())
+	tools.add_child(_deposit_button)
+	inventory_panel.add_child(tools)
+	inventory_panel.move_child(tools, inventory_grid.get_parent().get_index())
+	_bag_row = VBoxContainer.new()
+	_bag_row.add_theme_constant_override("separation", 4)
+	for i in Constants.BAG_SLOTS + 1:
+		var slot := BagSlot.new()
+		slot.screen = self
+		slot.index = i
+		_bag_row.add_child(slot)
+	var scroll := inventory_grid.get_parent()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	inventory_panel.add_child(row)
+	inventory_panel.move_child(row, scroll.get_index())
+	row.add_child(_bag_row)
+	scroll.reparent(row, false)
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	_coin = CoinLabel.new()
+	foot.add_child(_coin)
+	inventory_panel.add_child(foot)
+
+func _refresh_bag_window() -> void:
+	for slot in _bag_row.get_children():
+		(slot as BagSlot).queue_redraw()
+		(slot as BagSlot).update_tip()
+	var safe := GameState.in_safe_zone()
+	_deposit_button.disabled = not safe
+	_deposit_button.tooltip_text = "Sends every crafting material in your pouch and bags to the stash's Materials storage." if safe else "Only at the Hub or in a settlement."
+	_coin.set_amount("", GameState.coin)
+	var used := GameState.inventory.get_entries().size()
+	_count_label.text = "%d/%d" % [used, GameState.inventory.slot_count()]
+	_apply_bag_search()
+
+func _apply_bag_search() -> void:
+	var query := _bag_search.text.strip_edges().to_lower() if _bag_search else ""
+	var miss := func(entry: SlotInventory.Entry) -> bool: return not ItemText.of(entry.content).to_lower().contains(query)
+	for grid in [inventory_grid, pouch_grid]:
+		if grid:
+			grid.dimmed = miss if query != "" else Callable()
+			grid.refresh()
+
+## Puts a carried bag in a bag slot (-1: the first free one).
+func _equip_bag(bag: InventoryBag, slot: int = -1) -> void:
+	var why := GameState.equip_bag(bag, slot)
+	status_label.text = why if why != "" else "%s equipped: %d more slots." % [bag.display_name, bag.slots()]
+	_build_inventory_grid()
+
+func _unequip_bag(slot: int) -> void:
+	var why := GameState.unequip_bag(slot)
+	status_label.text = why
+	_build_inventory_grid()
+
+## A bag slot over the inventory: the fixed Backpack (index 0) or a slot for
+## an InventoryBag. Drop a bag on it, or right-click a bag in the grid, to
+## fill it; click a filled slot to take an empty bag out.
+class BagSlot extends Button:
+	var screen: InventoryScreen
+	var index := 0
+
+	func _ready() -> void:
+		focus_mode = Control.FOCUS_NONE
+		custom_minimum_size = Vector2(44, 44)
+		AetherStyle.style_slot_button(self, AetherStyle.GOLD_DIM)
+		pressed.connect(func() -> void:
+			if index > 0:
+				screen._unequip_bag(index - 1))
+		update_tip()
+
+	func grade() -> int:
+		return -2 if index == 0 else GameState.bags[index - 1]
+
+	func update_tip() -> void:
+		var g := grade()
+		if g == -2:
+			tooltip_text = "Backpack: %d slots. Always carried." % Constants.BACKPACK_SIZE
+		elif g < 0:
+			tooltip_text = "Empty bag slot. Drop a bag here, or right-click one in your inventory. Bags: Gear Shop, or the Tannery for Arcana and up."
+		else:
+			tooltip_text = "%s: %d slots. Click to take it out (it must be empty)." % [InventoryBag.name_of(g), InventoryBag.slots_of(g)]
+
+	func _draw() -> void:
+		var g := grade()
+		var r := Rect2(Vector2.ZERO, size).grow(-6)
+		if g == -1:
+			IconArt.draw_ghost(self, &"bag", r, Color(AetherStyle.GOLD_DIM, 0.35))
+			return
+		var bag := InventoryBag.make(maxi(g, 0))
+		IconArt.draw(self, bag, r)
+		var n := Constants.BACKPACK_SIZE if g == -2 else bag.slots()
+		AetherStyle.text(self, AetherStyle.numbers(), Vector2(4, size.y - 4), str(n), 13, Color(1.0, 0.95, 0.82))
+
+	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+		return index > 0 and data is Dictionary and data.has("grid_entry") and (data["grid_entry"] as SlotInventory.Entry).content is InventoryBag
+
+	func _drop_data(_at: Vector2, data: Variant) -> void:
+		screen._equip_bag((data["grid_entry"] as SlotInventory.Entry).content, index - 1)
 
 ## ---- Materials pouch ---------------------------------------------------------
 
@@ -537,6 +796,8 @@ func _on_entry_right_clicked(view: InventoryGridView, entry: SlotInventory.Entry
 		_empower_figment(entry.content)
 	elif entry.content is StyleRecipe:
 		_learn_style(entry.content)
+	elif entry.content is InventoryBag:
+		_equip_bag(entry.content)
 	elif entry.content is MasterPlans:
 		_install_master(entry.content)
 	elif _is_equippable(entry.content):
@@ -880,8 +1141,7 @@ var _stats_scroll: Control
 ## Basic: Offense, Defense and Misc around the doll. Advanced: every changed
 ## stat with its sources, beside the doll in their place.
 func _show_stat_view(advanced: bool) -> void:
-	for path in ["OffenseScroll", "DefenseScroll", "DollColumn/MiscScroll"]:
-		(_body.get_node(path) as Control).visible = not advanced
+	_stats_scroll.visible = not advanced
 	_stat_details.visible = advanced
 	_advanced_tab.set_pressed_no_signal(advanced)
 	_basic_tab.set_pressed_no_signal(not advanced)

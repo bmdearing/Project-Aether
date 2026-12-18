@@ -46,6 +46,9 @@ func _ready() -> void:
 	banner = PlaceBanner.new()
 	add_child(banner)
 
+func _exit_tree() -> void:
+	GameState.safe_zone = ""
+
 func _process(delta: float) -> void:
 	_tick -= delta
 	if _tick > 0.0:
@@ -72,6 +75,7 @@ func update_at(px: Vector2, dt: float) -> void:
 			_pending = -1
 			_announce_region(idx, px)
 	var near := _place_at(px)
+	GameState.safe_zone = near if near != "" and str(nodes.node_by_id(near).get("type", "")) == "settlement" else ""
 	if near != place:
 		place = near
 		if near != "":

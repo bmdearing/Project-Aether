@@ -43,4 +43,7 @@ static func recipe_name(id: StringName) -> String:
 	var pouch: int = ProcessingRecipes.RECIPES.get(id, {}).get("pouch", -1)
 	if pouch >= 0:
 		return MaterialsPouch.name_of(pouch)
+	var bag: int = ProcessingRecipes.RECIPES.get(id, {}).get("bag", -1)
+	if bag >= 0:
+		return InventoryBag.name_of(bag)
 	return get_instance().recipes.get(String(id), String(id).capitalize())

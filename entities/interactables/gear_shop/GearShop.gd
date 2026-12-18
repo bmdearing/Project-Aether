@@ -85,6 +85,9 @@ func _refresh_stock() -> void:
 			if entry.content is SkillTome and GameState.owned_ability_ids.has((entry.content as SkillTome).ability_id):
 				_stock.remove(entry)
 
+## Bag grades (CraftedRarity) the shop always sells.
+const SHOP_BAG_GRADES: Array[int] = [0, 1, 2, 3, 4]
+
 func _roll_stock() -> void:
 	_stock = SlotInventory.new(STOCK_GRID.x, STOCK_GRID.y)
 	var shop_item_level := maxi(GameState.player_level, MIN_SHOP_ITEM_LEVEL)
@@ -94,6 +97,9 @@ func _roll_stock() -> void:
 			_stock.add(item)
 	for pair in consumable_stock():
 		_stock.add(pair[0], pair[1])
+	# Bags up to Epic are always in stock; bigger ones come from the Tannery.
+	for grade in SHOP_BAG_GRADES:
+		_stock.add(InventoryBag.make(grade))
 	var tome_ids := TOME_ABILITY_IDS.filter(func(id: String) -> bool: return not GameState.owned_ability_ids.has(id))
 	tome_ids.shuffle()
 	for id: String in tome_ids.slice(0, TOME_STOCK):
@@ -149,6 +155,8 @@ func buy_price(content) -> int:
 		return 0
 	if item is SkillTome:
 		return tome_price()
+	if item is InventoryBag:
+		return Constants.BAG_PRICES[(item as InventoryBag).grade]
 	return TEST_STOCK_COST if TEST_STOCK.has(item.unique_id) or (Dev.enabled and MonsterInfrequent.is_mi(item)) else COST_BY_RARITY.get(item.rarity, 200)
 
 ## Potions always; two oils and an elixir picked each restock: [id, count].
@@ -185,6 +193,8 @@ static func sell_trash() -> Vector2i:
 	return sold
 
 static func sell_price(item: Item) -> int:
+	if item is InventoryBag:
+		return floori(Constants.BAG_PRICES[(item as InventoryBag).grade] / 4.0)
 	return SELL_PRICE_BY_RARITY.get(item.rarity, 50)
 
 ## A fresh stock grid, reopened so the screen shows it.

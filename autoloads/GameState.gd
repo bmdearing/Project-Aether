@@ -80,7 +80,10 @@ func get_level_stat_bonus() -> float:
 ## Carried slot inventory and Hub stash. Holds every
 ## unequipped item, unplaced Slate and crafting currency the player owns;
 ## equipped gear lives on EquipmentComponent and placed Slates on the Fate Board.
-var inventory: SlotInventory = SlotInventory.new()
+## Bag slots after the fixed Backpack: the grade of the InventoryBag in each,
+## -1 when empty. The inventory has one section per slot (bag_sections()).
+var bags: Array[int] = empty_bags()
+var inventory: SlotInventory = new_inventory()
 var stash: Stash = Stash.create_default()
 ## Materials pouch: carried crafting materials (Accepts.POUCH). Its size is
 ## Constants.POUCH_SIZES[pouch_grade]; materials go here before the inventory.
@@ -259,7 +262,8 @@ func reset_to_defaults() -> void:
 	fate_board_placements = []
 	fate_board_layout = FateBoard.LAYOUT_VERSION
 	fate_board_star_lenses = {}
-	inventory = SlotInventory.new()
+	bags = empty_bags()
+	inventory = new_inventory()
 	stash = Stash.create_default()
 	pouch_grade = 0
 	pouch = new_pouch(0)
@@ -339,6 +343,78 @@ func carry(content, count: int = 1) -> int:
 		if count == 0:
 			return 0
 	return inventory.add(content, count)
+
+## ---- Bags ---------------------------------------------------------------------
+
+static func empty_bags() -> Array[int]:
+	var result: Array[int] = []
+	result.resize(Constants.BAG_SLOTS)
+	result.fill(-1)
+	return result
+
+static func sections_for(bag_grades: Array[int]) -> Array[int]:
+	var result: Array[int] = [Constants.BACKPACK_SIZE]
+	for g in bag_grades:
+		result.append(InventoryBag.slots_of(g) if g >= 0 else 0)
+	return result
+
+static func new_inventory(bag_grades: Array[int] = empty_bags()) -> SlotInventory:
+	var inv := SlotInventory.new(Constants.INVENTORY_SIZE.x, 1)
+	inv.set_sections(sections_for(bag_grades))
+	return inv
+
+func bag_sections() -> Array[int]:
+	return sections_for(bags)
+
+## Puts a carried bag in a bag slot (slot -1: the first empty one, else the
+## smallest smaller bag). A bag it replaces goes back to the inventory with
+## its items keeping their places where the new bag has room. Returns why
+## not, or "" when done.
+func equip_bag(bag: InventoryBag, slot: int = -1) -> String:
+	if slot < 0:
+		slot = bags.find(-1)
+	if slot < 0:
+		var smallest := -1
+		for i in bags.size():
+			if bags[i] < bag.grade and (smallest < 0 or bags[i] < bags[smallest]):
+				smallest = i
+		slot = smallest
+	if slot < 0 or slot >= bags.size():
+		return "No free bag slot, and no smaller bag to replace."
+	var old := bags[slot]
+	var new_total := inventory.slot_count() - (InventoryBag.slots_of(old) if old >= 0 else 0) + bag.slots()
+	var after := inventory.get_entries().size() - (1 if inventory.has_content(bag) else 0) + (1 if old >= 0 else 0)
+	if after > new_total:
+		return "Not enough room for what that bag holds."
+	inventory.remove_content(bag)
+	bags[slot] = bag.grade
+	inventory.set_sections(bag_sections())
+	if old >= 0:
+		inventory.add(InventoryBag.make(old))
+	return ""
+
+## Takes the bag out of a slot, back into the inventory. It must be empty.
+func unequip_bag(slot: int) -> String:
+	if slot < 0 or slot >= bags.size() or bags[slot] < 0:
+		return ""
+	if not inventory.section_entries(slot + 1).is_empty():
+		return "Empty the bag first."
+	var grade := bags[slot]
+	bags[slot] = -1
+	inventory.set_sections(bag_sections())
+	if inventory.add(InventoryBag.make(grade)) > 0:
+		bags[slot] = grade
+		inventory.set_sections(bag_sections())
+		return "No room for the bag."
+	return ""
+
+## Deposit at the Hub, or on a settlement's grounds in the open world
+## (WorldPlaceTracker sets safe_zone).
+var safe_zone := ""
+
+func in_safe_zone() -> bool:
+	var tree := get_tree()
+	return safe_zone != "" or (tree != null and tree.get_first_node_in_group("hub") != null)
 
 ## ---- Materials pouch ---------------------------------------------------------
 

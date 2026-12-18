@@ -35,3 +35,23 @@ static func shop_action(after: Callable) -> Dictionary:
 		GameState.upgrade_pouch(grade)
 		if after.is_valid():
 			after.call()}
+
+## ---- Depositing ----------------------------------------------------------------
+
+## Sends every crafting material carried (pouch and bags) to the stash's
+## Materials storage. Only in a safe zone (GameState.in_safe_zone). Returns a
+## status line.
+static func deposit_all() -> String:
+	if not GameState.in_safe_zone():
+		return "Materials can only be deposited at the Hub or in a settlement."
+	var storage := GameState.stash.get_tab(SlotInventory.Accepts.MATERIAL)
+	if storage == null:
+		return "No Materials storage."
+	var moved := 0
+	for inv in [GameState.pouch, GameState.inventory]:
+		for entry in inv.get_entries():
+			if MaterialCatalog.is_material(entry.content):
+				moved += entry.count
+				storage.add(entry.content, entry.count)
+				inv.remove(entry)
+	return "Deposited %d material%s." % [moved, "" if moved == 1 else "s"] if moved > 0 else "No materials to deposit."

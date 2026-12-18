@@ -71,15 +71,19 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if inventory == null:
 		return
-	draw_rect(Rect2(Vector2.ZERO, custom_minimum_size), CELL_COLOR)
-	for x in inventory.width + 1:
-		draw_line(Vector2(x * cell_size, 0), Vector2(x * cell_size, inventory.height * cell_size), LINE_COLOR)
-	for y in inventory.height + 1:
-		draw_line(Vector2(0, y * cell_size), Vector2(inventory.width * cell_size, y * cell_size), LINE_COLOR)
-	# Slots past the capacity (the pouch's last row) are shut.
-	for i in range(inventory.slot_count(), inventory.width * inventory.height):
-		var cell := Vector2(i % inventory.width, floori(float(i) / inventory.width)) * cell_size
-		draw_rect(Rect2(cell + Vector2.ONE, Vector2.ONE * (cell_size - 1)), LOCKED_COLOR)
+	# Slots past the capacity are shut; on a bagged board (sections) the
+	# slots past each bag's end are left blank, as in GW2.
+	var bagged := not inventory.sections.is_empty()
+	for y in inventory.height:
+		for x in inventory.width:
+			var cell := Rect2(Vector2(x, y) * cell_size, Vector2.ONE * cell_size)
+			var usable := inventory.is_usable(Vector2i(x, y))
+			if not usable and bagged:
+				continue
+			draw_rect(cell, CELL_COLOR)
+			draw_rect(cell, LINE_COLOR, false, 1.0)
+			if not usable:
+				draw_rect(cell.grow(-1.0), LOCKED_COLOR)
 
 func _make_block(entry: SlotInventory.Entry) -> EntryBlock:
 	var block := EntryBlock.new()

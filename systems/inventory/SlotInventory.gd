@@ -30,6 +30,10 @@ const NO_SPACE := Vector2i(-1, -1)
 ## Usable slots, counted row by row from the top-left; -1 = every slot. The
 ## pouch is POUCH_WIDTH wide with its last row partly locked.
 @export var capacity: int = -1
+## Bag sections (the carried inventory): slot counts, each starting on a new
+## row and shutting the rest of its last row. Empty = no sections; a 0 (an
+## empty bag slot) takes no rows but keeps its index.
+var sections: Array[int] = []
 ## Optional (a, b) -> bool on stack contents: when set, the board re-lays
 ## itself in that order (merging stacks) after every change.
 var sorter: Callable
@@ -76,7 +80,77 @@ func find_space(_size: Vector2i = Vector2i.ONE) -> Vector2i:
 	return NO_SPACE
 
 func slot_count() -> int:
+	if not sections.is_empty():
+		var total := 0
+		for n in sections:
+			total += n
+		return total
 	return width * height if capacity < 0 else mini(capacity, width * height)
+
+## Whether a cell exists and isn't shut (past capacity or a section's end).
+func is_usable(pos: Vector2i) -> bool:
+	if pos.x < 0 or pos.y < 0 or pos.x >= width or pos.y >= height:
+		return false
+	if not sections.is_empty():
+		var at := section_at(pos.y)
+		return at.x >= 0 and at.y * width + pos.x < sections[at.x]
+	return capacity < 0 or pos.y * width + pos.x < capacity
+
+## ---- Sections ---------------------------------------------------------------
+
+func rows_for(slots: int) -> int:
+	return ceili(float(slots) / width)
+
+## (section index, row inside it) for a board row; (-1, -1) past the end.
+func section_at(row: int) -> Vector2i:
+	var start := 0
+	for i in sections.size():
+		var rows := rows_for(sections[i])
+		if row < start + rows:
+			return Vector2i(i, row - start)
+		start += rows
+	return Vector2i(-1, -1)
+
+func section_start_row(index: int) -> int:
+	var start := 0
+	for i in mini(index, sections.size()):
+		start += rows_for(sections[i])
+	return start
+
+func section_entries(index: int) -> Array[Entry]:
+	var result: Array[Entry] = []
+	for e in entries:
+		if section_at(e.position.y).x == index:
+			result.append(e)
+	return result
+
+## Re-lays the board for new section sizes. Each entry keeps its place in
+## its own section while that still has the slot; the rest move to free
+## slots. Returns what found no room as [[content, count], ...].
+func set_sections(sizes: Array[int]) -> Array:
+	var placed: Array = []
+	for e in entries:
+		var at := section_at(e.position.y)
+		placed.append([e, at.x, at.y * width + e.position.x])
+	sections = sizes.duplicate()
+	height = section_start_row(sections.size())
+	entries.clear()
+	var homeless: Array[Entry] = []
+	for p in placed:
+		var e: Entry = p[0]
+		var index: int = p[1]
+		var local: int = p[2]
+		if index >= 0 and index < sections.size() and local < sections[index]:
+			e.position = Vector2i(local % width, section_start_row(index) + floori(float(local) / width))
+			entries.append(e)
+		else:
+			homeless.append(e)
+	var leftovers: Array = []
+	for e in homeless:
+		var left := add(e.content, e.count)
+		if left > 0:
+			leftovers.append([e.content, left])
+	return leftovers
 
 func free_slots() -> int:
 	return slot_count() - entries.size()
@@ -224,7 +298,7 @@ func to_dict() -> Dictionary:
 		else:
 			d["item"] = ItemSerializer.to_dict(e.content)
 		data.append(d)
-	return {"width": width, "height": height, "accepts": accepts, "unlimited": unlimited, "capacity": capacity, "entries": data}
+	return {"width": width, "height": height, "accepts": accepts, "unlimited": unlimited, "capacity": capacity, "sections": sections, "entries": data}
 
 ## Enlarges the board (never shrinks it); entries keep their slots.
 func grow_to(size: Vector2i) -> void:
@@ -235,6 +309,8 @@ static func from_dict(d: Dictionary) -> SlotInventory:
 	var inv := SlotInventory.new(int(d.get("width", Constants.INVENTORY_SIZE.x)), int(d.get("height", Constants.INVENTORY_SIZE.y)),
 			int(d.get("accepts", Accepts.ANY)), bool(d.get("unlimited", false)))
 	inv.capacity = int(d.get("capacity", -1))
+	for n in d.get("sections", []):
+		inv.sections.append(int(n))
 	for e in d.get("entries", []):
 		var content
 		if e.has("currency"):
@@ -269,6 +345,61 @@ func refit(new_width: int, new_height: int, new_capacity: int = capacity) -> Arr
 			leftovers.append([e.content, left])
 	resort()
 	return leftovers
+
+## Compact (GW2's sort button): merges stacks, then packs everything into the
+## first usable slots, gear first (weapons, armour, jewellery, by rarity then
+## name), then Slates and other items, then stacks by name.
+func compact() -> void:
+	var totals := {}
+	var keys: Array = []
+	var things: Array[Entry] = []
+	for e in entries:
+		if e.is_currency():
+			if not totals.has(e.content):
+				totals[e.content] = 0
+				keys.append(e.content)
+			totals[e.content] += e.count
+		else:
+			things.append(e)
+	things.sort_custom(func(a: Entry, b: Entry) -> bool: return _compact_key(a.content) < _compact_key(b.content))
+	keys.sort_custom(func(a, b) -> bool: return CurrencyText.name_of(a) < CurrencyText.name_of(b))
+	var pool := entries.filter(func(e: Entry) -> bool: return e.is_currency())
+	entries.clear()
+	var cells: Array[Vector2i] = []
+	for y in height:
+		for x in width:
+			if is_usable(Vector2i(x, y)):
+				cells.append(Vector2i(x, y))
+	var next := 0
+	for e in things:
+		e.position = cells[next] if next < cells.size() else Vector2i(0, height)
+		entries.append(e)
+		next += 1
+	for key in keys:
+		var left: int = totals[key]
+		while left > 0:
+			var e: Entry = pool.pop_front() if not pool.is_empty() else Entry.new()
+			e.content = key
+			e.count = mini(left, Constants.MAX_STACK)
+			e.position = cells[next] if next < cells.size() else Vector2i(0, height)
+			left -= e.count
+			entries.append(e)
+			next += 1
+
+static func _compact_key(content) -> String:
+	if content is Slate:
+		return "4 %s" % content.display_name
+	var item := content as Item
+	if item == null:
+		return "9"
+	var group := 5
+	if item is Weapon:
+		group = 0
+	elif item.is_equipment():
+		group = 2 if item.equip_slot in [Constants.EquipmentSlot.RING, Constants.EquipmentSlot.AMULET, Constants.EquipmentSlot.BELT] else 1
+	elif item is InventoryBag:
+		group = 3
+	return "%d %d %s" % [group, 9 - clampi(int(item.get("rarity")), 0, 9), item.display_name]
 
 ## Re-lays a sorted board: stacks of the same content merge, then fill the
 ## slots row by row in sorter order. Entry objects are reused so the UI
@@ -311,9 +442,7 @@ func resort() -> void:
 ## ---- Internals ---------------------------------------------------------
 
 func _is_free(pos: Vector2i, ignore: Entry = null) -> bool:
-	if pos.x < 0 or pos.y < 0 or pos.x >= width or pos.y >= height:
-		return false
-	if capacity >= 0 and pos.y * width + pos.x >= capacity:
+	if not is_usable(pos):
 		return false
 	for e in entries:
 		if e != ignore and e.position == pos:

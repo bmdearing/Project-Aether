@@ -154,12 +154,13 @@ func _stage_column() -> Control:
 	var source := MaterialSource.player()
 	col.add_child(_heading(_style()["stage"] % StyleText.recipe_name(recipe)))
 	var picked := ProcessingRecipes.pick_inputs(recipe, source, batch)
-	var pouch: int = r.get("pouch", -1)
+	var pouch: int = r.get("pouch", r.get("bag", -1))
 	var out: StringName = r["output"][0] if pouch < 0 else &""
+	var made_name := (MaterialsPouch.name_of(pouch) if r.has("pouch") else InventoryBag.name_of(pouch)) if pouch >= 0 else ""
 	_stage = _new_stage()
 	if pouch >= 0:
 		_stage.output_color = MaterialsPouch.color_of(pouch)
-		_stage.output_text = MaterialsPouch.name_of(pouch)
+		_stage.output_text = made_name
 	else:
 		_stage.output_color = MaterialCatalog.color_of(out)
 		_stage.output_text = "+%d %s" % [int(r["output"][1]) * batch, MaterialCatalog.name_of(out)]
@@ -191,9 +192,9 @@ func _stage_column() -> Control:
 	result.key = out
 	result.heading = "Makes"
 	if pouch >= 0:
-		result.title_text = MaterialsPouch.name_of(pouch)
+		result.title_text = made_name
 		result.title_color = MaterialsPouch.color_of(pouch)
-		result.detail = "%d slots" % MaterialsPouch.slots_of(pouch)
+		result.detail = "%d slots" % (MaterialsPouch.slots_of(pouch) if r.has("pouch") else InventoryBag.slots_of(pouch))
 	else:
 		result.detail = "+%d" % (int(r["output"][1]) * batch)
 	result.detail_color = AetherStyle.GOLD_BRIGHT
@@ -243,7 +244,7 @@ func _max_batch() -> int:
 	var most := MAX_BATCH
 	for input in ProcessingRecipes.RECIPES[recipe]["inputs"]:
 		most = mini(most, floori(float(_have(input[0], source)) / maxi(int(input[1]), 1)))
-	if ProcessingRecipes.RECIPES[recipe].has("pouch"):
+	if ProcessingRecipes.RECIPES[recipe].has("pouch") or ProcessingRecipes.RECIPES[recipe].has("bag"):
 		return mini(most, 1)
 	return most
 
@@ -306,7 +307,9 @@ func run() -> void:
 	var parts: Array[String] = []
 	for key in r.get("made", {}):
 		parts.append("%d %s" % [r["made"][key], MaterialCatalog.name_of(key)])
-	if r["ok"] and r.has("pouch"):
+	if r["ok"] and r.has("bag"):
+		status.emit("Made the %s: right-click it in your inventory to put it in a bag slot." % InventoryBag.name_of(r["bag"]))
+	elif r["ok"] and r.has("pouch"):
 		status.emit("Stitched the %s: %d slots for materials." % [MaterialsPouch.name_of(r["pouch"]), MaterialsPouch.slots_of(r["pouch"])])
 	else:
 		status.emit(_style()["done"] % ", ".join(parts) if r["ok"] else r["error"])

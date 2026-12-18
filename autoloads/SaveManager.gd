@@ -162,6 +162,7 @@ func save_game() -> void:
 		"inventory": GameState.inventory.to_dict(),
 		"pouch": GameState.pouch.to_dict(),
 		"pouch_grade": GameState.pouch_grade,
+		"bags": GameState.bags,
 		"portal_map_state": GameState.portal_map_state,
 		"portals_opened": GameState.portals_opened,
 		"player_name": GameState.player_name,
@@ -262,6 +263,7 @@ func load_game() -> void:
 	var inventory_raw = parsed.get("inventory")
 	if typeof(inventory_raw) == TYPE_DICTIONARY:
 		GameState.inventory = SlotInventory.from_dict(inventory_raw)
+	_load_bags(parsed)
 	_load_pouch(parsed)
 	_fit_inventory()
 	var portal_raw = parsed.get("portal_map_state")
@@ -377,21 +379,31 @@ func _load_pouch(parsed: Dictionary) -> void:
 			if left > 0:
 				GameState.inventory.add(e.content, left)
 
-## Older saves carried a bigger inventory: it shrinks to INVENTORY_SIZE, and
-## whatever no longer fits goes to the pouch, then the stash. Only if both
-## are full does the inventory keep extra rows.
+func _load_bags(parsed: Dictionary) -> void:
+	GameState.bags = GameState.empty_bags()
+	var raw: Variant = parsed.get("bags", [])
+	if raw is Array:
+		for i in mini(raw.size(), Constants.BAG_SLOTS):
+			GameState.bags[i] = clampi(int(raw[i]), -1, Constants.BAG_SIZES.size() - 1)
+
+## Lays the loaded inventory out as Backpack + bag sections. Older saves (a
+## plain 14x5 or 10x4 board) repack into them; whatever no longer fits goes
+## to the pouch, then the stash, so nothing is lost.
 func _fit_inventory() -> void:
 	var inv := GameState.inventory
 	inv.accepts = SlotInventory.Accepts.ANY
 	inv.unlimited = false
-	if inv.width == Constants.INVENTORY_SIZE.x and inv.height == Constants.INVENTORY_SIZE.y:
-		return
-	var leftovers := inv.refit(Constants.INVENTORY_SIZE.x, Constants.INVENTORY_SIZE.y)
+	inv.capacity = -1
+	if inv.width != Constants.INVENTORY_SIZE.x:
+		inv.refit(Constants.INVENTORY_SIZE.x, maxi(inv.height, 1) * 2)
+	var leftovers := inv.set_sections(GameState.bag_sections())
 	for pair in leftovers:
 		var left := GameState.pouch.add(pair[0], pair[1]) if GameState.pouch.accepts_content(pair[0]) else int(pair[1])
 		for tab in GameState.stash.tabs:
 			if left > 0 and tab.accepts_content(pair[0]):
 				left = tab.add(pair[0], left)
-		while left > 0:
-			inv.height += 1
-			left = inv.add(pair[0], left)
+		if left > 0:
+			var tab: SlotInventory = GameState.stash.tabs[0]
+			while left > 0:
+				tab.height += 1
+				left = tab.add(pair[0], left)

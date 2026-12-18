@@ -47,6 +47,8 @@ static func to_dict(item: Item) -> Dictionary:
 		d["style_id"] = String(item.style_id)
 	if item is MasterPlans:
 		d["station"] = String(item.station)
+	if item is InventoryBag:
+		d["bag_grade"] = item.grade
 	if item is Lens:
 		d["radius"] = item.radius
 		d["radius_mod"] = item.radius_mod
@@ -162,6 +164,8 @@ static func from_dict(d: Dictionary) -> Item:
 		item.style_id = StringName(d.get("style_id", ""))
 	if item is MasterPlans:
 		item.station = StringName(d.get("station", ""))
+	if item is InventoryBag:
+		item.grade = int(d.get("bag_grade", 0))
 	if item is Lens:
 		item.radius = int(d.get("radius", 2))
 		item.radius_mod = d.get("radius_mod", "")
@@ -229,6 +233,7 @@ static func _new_of_class(tag: String) -> Item:
 		"SkillTome": return SkillTome.new()
 		"StyleRecipe": return StyleRecipe.new()
 		"MasterPlans": return MasterPlans.new()
+		"InventoryBag": return InventoryBag.new()
 		"Lens": return Lens.new()
 	return Item.new()
 
@@ -237,6 +242,8 @@ static func _class_tag(item: Item) -> String:
 		return "StyleRecipe"
 	if item is MasterPlans:
 		return "MasterPlans"
+	if item is InventoryBag:
+		return "InventoryBag"
 	if item is Lens:
 		return "Lens"
 	if item is SkillTome:

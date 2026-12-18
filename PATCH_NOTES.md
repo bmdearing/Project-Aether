@@ -7,6 +7,19 @@ there. Most recent first.
 
 ---
 
+## 2026-12-18 — Bags, Material Storage, deposit in safe zones, Hero panel (user)
+
+- **Bags (GW2 style).** The inventory is a 20-slot Backpack plus 4 bag slots. Bags are items, one size per crafted rarity grade (6 / 8 / 12 / 16 / 20 / 26 / 32 / 40). The Gear Shop sells Basic to Epic (20c to 900c); the Tannery makes Arcana and up. Right-click a bag or drop it on a slot to put it on; click an empty bag's slot to take it out. Each bag starts on its own row of the grid.
+- **Compact** packs the inventory: stacks merge, gear goes first, then other items, then stacks. **Search** fades whatever doesn't match.
+- **Deposit Materials** (inventory and stash) sends every crafting material in the pouch and bags to the stash's Materials storage. It works only at the Hub or on a settlement's grounds in the campaign world.
+- **Material Storage.** The stash's Materials tab is a GW2-style storage: slots grouped under category headers, one per material, sorted by Name or Grade. Click to take a stack; Shift+click takes everything.
+- **Hero panel.** The character screen has a searchable, filtered Equipment list on the left (C view), armour slots beside a turning 3D figure (drag to turn), weapons on its right, trinkets under it, and the stats in one column on the right. The figure is `facet_knight.glb` until the player has a body model.
+- **Old saves**: a 10x4 inventory becomes the 20-slot Backpack, and whatever doesn't fit goes to the pouch, then the stash.
+- Judgment calls (unconfirmed): bag prices, Tannery bag recipes, Compact order, the safe-zone rule (Hub + settlement grounds), and the stand-in figure. The window style is provisional: the user wants a menu style for a fast FPS set in a dieselpunk world worked out first.
+- Tests: `test_inventory` 50/50 (new bag/Compact/deposit checks), `test_inventory_game` 34/34.
+
+---
+
 ## 2026-12-18 — Character screen and bag combined (user)
 
 - **One screen.** The paper doll now sits in the middle of the character panel. Offense and Record are on its left, Defense on its right, Misc under the doll, and the header (portrait, level, XP) with Basic/Advanced runs across the top. Advanced keeps the doll on screen and shows the details list where the stat columns were.

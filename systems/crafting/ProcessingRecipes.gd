@@ -23,6 +23,10 @@ const RECIPES := {
 	&"pouch_5": {"station": &"tannery", "profession": &"tanner", "pouch": 5, "inputs": [[&"pristine_leather", 8], [&"@fabric", 12], [&"@gem", 2]], "output": []},
 	&"pouch_6": {"station": &"tannery", "profession": &"tanner", "pouch": 6, "inputs": [[&"pristine_leather", 12], [&"@fabric", 16], [&"@gem", 4]], "output": []},
 	&"pouch_7": {"station": &"tannery", "profession": &"tanner", "pouch": 7, "inputs": [[&"pristine_leather", 16], [&"@fabric", 20], [&"@gem", 6]], "output": []},
+	## Bags past what the Gear Shop sells: "bag" is the grade made.
+	&"bag_5": {"station": &"tannery", "profession": &"tanner", "bag": 5, "inputs": [[&"pristine_leather", 10], [&"@fabric", 14], [&"@gem", 2]], "output": []},
+	&"bag_6": {"station": &"tannery", "profession": &"tanner", "bag": 6, "inputs": [[&"pristine_leather", 14], [&"@fabric", 18], [&"@gem", 4]], "output": []},
+	&"bag_7": {"station": &"tannery", "profession": &"tanner", "bag": 7, "inputs": [[&"pristine_leather", 18], [&"@fabric", 24], [&"@gem", 6]], "output": []},
 }
 
 static func for_station(station: StringName) -> Array[StringName]:
@@ -78,6 +82,8 @@ static func error(id: StringName, progress: CraftingProgress, source: MaterialSo
 	var recipe: Dictionary = RECIPES.get(id, {})
 	if recipe.is_empty():
 		return "Unknown recipe."
+	if recipe.has("bag") and times > 1:
+		return "One bag at a time."
 	if recipe.has("pouch"):
 		var grade: int = recipe["pouch"]
 		if GameState.pouch_grade >= grade:
@@ -101,6 +107,12 @@ static func process(id: StringName, progress: CraftingProgress, source: Material
 	var recipe: Dictionary = RECIPES[id]
 	for pair in pick_inputs(id, source, times):
 		source.remove(pair[0], pair[1])
+	if recipe.has("bag"):
+		var bag := InventoryBag.make(int(recipe["bag"]))
+		if not GameState.add_to_inventory(bag):
+			GameState.stash.store_anywhere(bag)
+		progress.add_xp(recipe.get("profession", &""), Constants.CRAFT_XP_BY_TIER[bag.grade])
+		return {"ok": true, "made": {}, "bag": bag.grade}
 	if recipe.has("pouch"):
 		GameState.upgrade_pouch(int(recipe["pouch"]))
 		progress.add_xp(recipe.get("profession", &""), Constants.CRAFT_XP_BY_TIER[int(recipe["pouch"])])
