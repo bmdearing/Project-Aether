@@ -3,7 +3,8 @@ class_name MaterialCatalog
 ## Every MaterialDef by id, and the stack keys materials are stored under.
 ## A plain material stacks by its id. A Trophy's key also carries its grade
 ## (CraftedRarity index) and source enemy: "teeth#3@orc_grunt", so only
-## matching Trophies stack.
+## matching Trophies stack. A Damascus billet's key carries its folds and two
+## metals (Damascus.key); "damascus" isn't in IDS, so it never drops or rolls.
 
 const DIR := "res://data/materials/%s.tres"
 const IDS: Array[StringName] = [
@@ -26,7 +27,7 @@ static var _defs: Dictionary = {}
 
 static func get_def(id: StringName) -> MaterialDef:
 	if not _defs.has(id):
-		_defs[id] = load(DIR % id) as MaterialDef if IDS.has(id) else null
+		_defs[id] = load(DIR % id) as MaterialDef if IDS.has(id) or id == Damascus.ID else null
 	return _defs[id]
 
 static func all() -> Array[MaterialDef]:
@@ -48,6 +49,8 @@ static func stack_key(id: StringName, grade: int = -1, source: StringName = &"")
 	return StringName("%s#%d@%s" % [id, grade, source])
 
 static func id_of(key) -> StringName:
+	if Damascus.is_billet(key):
+		return Damascus.ID
 	var s := String(key)
 	var cut := s.find("#")
 	return StringName(s if cut < 0 else s.substr(0, cut))
@@ -66,13 +69,25 @@ static func source_of(key) -> StringName:
 	return StringName(s.substr(at + 1)) if at >= 0 else &""
 
 static func is_material(content) -> bool:
-	return content is StringName and IDS.has(id_of(content))
+	return content is StringName and (IDS.has(id_of(content)) or Damascus.is_billet(content))
 
 static func def_of(key) -> MaterialDef:
 	return get_def(id_of(key))
 
-## Rarity value of one unit: a Trophy's comes from its grade.
+## A Master's material, or a billet folded from one.
+static func is_master(key) -> bool:
+	for metal in Damascus.metals_of(key):
+		if is_master(metal):
+			return true
+	var def := def_of(key)
+	return def != null and def.master
+
+## Rarity value of one unit: a Trophy's comes from its grade, a billet's is
+## the mean of its two metals.
 static func value_of(key) -> float:
+	var metals := Damascus.metals_of(key)
+	if metals.size() == 2:
+		return (value_of(metals[0]) + value_of(metals[1])) * 0.5
 	var def := def_of(key)
 	if def == null:
 		return 0.0
@@ -86,6 +101,10 @@ static func tier_of(key) -> int:
 	return RarityScore.tier_for(value_of(key))
 
 static func name_of(key) -> String:
+	var metals := Damascus.metals_of(key)
+	if metals.size() == 2:
+		var folds := Damascus.folds_of(key)
+		return "%s-%s Damascus (%d fold%s)" % [name_of(metals[0]), name_of(metals[1]), folds, "" if folds == 1 else "s"]
 	var name := MaterialText.name_of(id_of(key))
 	var grade := grade_of(key)
 	return name if grade < 0 else "%s %s" % [RarityText.crafted_name(grade), name]
@@ -97,6 +116,8 @@ static func description_of(key) -> String:
 		return ""
 	var text := MaterialText.get_instance()
 	var lines: Array[String] = [MaterialText.category_name(def.category_key())]
+	if Damascus.is_billet(key):
+		lines.append("Folded at the Forge. In a main slot it counts as both metals.")
 	if def.affinity != &"":
 		lines.append(text.steers % MaterialText.family_name(def.affinity))
 	var source := source_of(key)
@@ -105,6 +126,9 @@ static func description_of(key) -> String:
 	return "\n".join(lines)
 
 static func color_of(key) -> Color:
+	var metals := Damascus.metals_of(key)
+	if metals.size() == 2:
+		return color_of(metals[0]).lerp(color_of(metals[1]), 0.5)
 	var grade := grade_of(key)
 	if grade >= 0:
 		return Constants.CRAFTED_RARITY_COLOR.get(grade, Color.WHITE)

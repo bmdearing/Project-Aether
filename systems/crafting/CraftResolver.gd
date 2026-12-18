@@ -14,15 +14,9 @@ static func needed(plan: CraftPlan) -> Dictionary:
 		var key: StringName = plan.picks.get(slot["role"], &"")
 		if key == &"":
 			continue
-		var n := StyleDef.count_for(slot, plan.level)
-		if slot["role"] == MAIN and plan.damascus != &"":
-			var first := maxi(ceili(n / 2.0), 1)
-			_add(result, key, first)
-			_add(result, plan.damascus, maxi(n - first, 1))
-		else:
-			_add(result, key, n)
+		_add(result, key, StyleDef.count_for(slot, plan.level))
 	if plan.fuel != &"":
-		_add(result, plan.fuel, 1 + plan.folds * Constants.DAMASCUS_FOLD_FUEL)
+		_add(result, plan.fuel, 1)
 	for gem in plan.gems:
 		_add(result, gem, 1)
 	return result
@@ -30,8 +24,7 @@ static func needed(plan: CraftPlan) -> Dictionary:
 ## The first Master's material the plan uses, or &"".
 static func master_material(plan: CraftPlan) -> StringName:
 	for key in needed(plan):
-		var def := MaterialCatalog.def_of(key)
-		if def and def.master:
+		if MaterialCatalog.is_master(key):
 			return key
 	return &""
 
@@ -39,7 +32,7 @@ static func _add(d: Dictionary, key: StringName, n: int) -> void:
 	d[key] = int(d.get(key, 0)) + n
 
 ## The materials as weighted layers: {role, key, share, ceiling}. Fuel adds
-## its share to compatible materials; a Damascus main is two layers.
+## its share to compatible materials; a Damascus billet main is two layers.
 static func layers(plan: CraftPlan) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var fuel_def := MaterialCatalog.def_of(plan.fuel) if plan.fuel != &"" else null
@@ -53,10 +46,10 @@ static func layers(plan: CraftPlan) -> Array[Dictionary]:
 		var share: float = slot["share"]
 		var keys: Array[StringName] = [key]
 		var ceiling := 1.0
-		if role == MAIN and plan.damascus != &"":
-			keys.append(plan.damascus)
+		if role == MAIN and Damascus.is_billet(key):
+			keys = Damascus.metals_of(key)
 			share *= Constants.DAMASCUS_LAYER_SHARE
-			ceiling = 1.0 + Constants.DAMASCUS_FOLD_CEILING * plan.folds
+			ceiling = Damascus.ceiling(key)
 		for k in keys:
 			var layer_share := share
 			if fuel_boosts(fuel_def, MaterialCatalog.def_of(k)):
@@ -183,7 +176,7 @@ static func failure_chance(plan: CraftPlan, progress: CraftingProgress) -> float
 	chance *= Constants.STATION_FAILURE_MULT
 	if progress.has_upgrade(plan.style.station):
 		chance *= Constants.MASTER_FAILURE_MULT
-	chance *= 1.0 + Constants.DAMASCUS_FOLD_FAILURE * plan.folds
+	chance *= 1.0 + Constants.DAMASCUS_FOLD_FAILURE * Damascus.folds_of(plan.picks.get(MAIN, &""))
 	chance += maxi(Constants.CRAFT_EXPERTISE_REQUIRED[t] - level, 0) * Constants.EXPERTISE_SOFT_GATE
 	return clampf(chance, 0.0, Constants.CRAFT_FAILURE_CAP)
 
@@ -231,21 +224,12 @@ static func error(plan: CraftPlan, progress: CraftingProgress, source: MaterialS
 			if plan.style.is_optional(role):
 				continue
 			return "Pick a %s material." % StyleText.role_name(role).to_lower()
+		if Damascus.is_billet(key) and role != MAIN:
+			return "Damascus only goes in the main slot."
 		if not plan.style.allows(role, MaterialCatalog.def_of(key)):
 			return "%s can't go in the %s slot." % [MaterialCatalog.name_of(key), StyleText.role_name(role).to_lower()]
-	if plan.damascus != &"":
-		if not plan.style.allows(MAIN, MaterialCatalog.def_of(plan.damascus)):
-			return "%s can't be layered into the main slot." % MaterialCatalog.name_of(plan.damascus)
-		if plan.damascus == plan.picks.get(MAIN, &""):
-			return "Damascus needs two different metals."
-	if plan.folds < 0 or plan.folds > Constants.DAMASCUS_MAX_FOLDS:
-		return "Up to %d folds." % Constants.DAMASCUS_MAX_FOLDS
-	if plan.folds > 0 and plan.damascus == &"":
-		return "Folding needs a Damascus main."
 	if plan.fuel != &"" and not plan.style.allows(&"fuel", MaterialCatalog.def_of(plan.fuel)):
 		return "%s isn't a fuel." % MaterialCatalog.name_of(plan.fuel)
-	if plan.folds > 0 and plan.fuel == &"":
-		return "Folding needs fuel."
 	if plan.gems.size() > socket_count(plan.style, plan.level):
 		return "Too many gems for the sockets."
 	for gem in plan.gems:

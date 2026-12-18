@@ -1,7 +1,7 @@
 extends Control
 class_name ForgeAnvil
 ## The Forge's blueprint area: a drawn anvil with the main slot on its face,
-## the other roles above feeding into it, Damascus left of the main (folds
+## the other roles above feeding into it, a slot left of the main (folds
 ## above it), the fuel slot in a hearth bottom left, sockets on the right. Glows in the
 ## predicted rarity's colour; throws sparks (or cracks) after a strike.
 

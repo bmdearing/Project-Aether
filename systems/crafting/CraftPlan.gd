@@ -1,14 +1,12 @@
 extends RefCounted
 class_name CraftPlan
-## One style craft's inputs: a material stack key per slot role, an optional
-## second Damascus metal and fold count, a fuel, gems for the sockets, and an
-## existing item when the craft consumes one.
+## One style craft's inputs: a material stack key per slot role (a Damascus
+## billet in the main), a fuel, gems for the sockets, and an existing item
+## when the craft consumes one.
 
 var style: StyleDef
 var level: int = 1
 var picks: Dictionary = {}
-var damascus: StringName = &""
-var folds: int = 0
 var fuel: StringName = &""
 var gems: Array[StringName] = []
 ## Guns: the gunmaker (GunParts.MAKERS).
@@ -23,4 +21,4 @@ static func make(p_style: StyleDef, p_level: int, p_picks: Dictionary = {}) -> C
 	return plan
 
 func describe() -> String:
-	return str([style.id if style else &"", level, picks, damascus, folds, fuel, gems, maker])
+	return str([style.id if style else &"", level, picks, fuel, gems, maker])

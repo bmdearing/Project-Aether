@@ -90,27 +90,12 @@ func _blueprint_column() -> Control:
 			_anvil.main = tile
 		else:
 			_anvil.top.append(tile)
-	if _damascus_allowed():
-		_anvil.damascus = _place(_slot_tile(DAMASCUS, "Damascus", plan.damascus, _count_detail(plan.damascus, need, source, 0) if plan.damascus != &"" else "Optional", source, need))
 	if not plan.style.fuel_slot().is_empty():
 		_anvil.fuel = _place(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need))
 		_anvil.fuel_lit = plan.fuel != &""
 	for i in CraftResolver.socket_count(plan.style, plan.level):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
 		_anvil.sockets.append(_place(_slot_tile(StringName("gem%d" % i), "Socket %d" % (i + 1), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need)))
-	if plan.damascus != &"":
-		var folds := HBoxContainer.new()
-		folds.add_theme_constant_override("separation", 6)
-		folds.add_child(_label("Folds", 15, AetherStyle.GOLD))
-		folds.add_child(_step_button("−", plan.folds > 0, func() -> void: _set_folds(plan.folds - 1)))
-		var n := _label(str(plan.folds), 18, AetherStyle.GOLD_BRIGHT)
-		n.add_theme_font_override("font", AetherStyle.numbers())
-		folds.add_child(n)
-		folds.add_child(_step_button("+", plan.folds < Constants.DAMASCUS_MAX_FOLDS, func() -> void: _set_folds(plan.folds + 1)))
-		folds.tooltip_text = "Each fold: stronger main benefits, one more fuel, more failure."
-		_anvil.add_child(folds)
-		folds.size = folds.get_combined_minimum_size()
-		_anvil.folds = folds
 	var score := CraftResolver.score(plan)
 	_anvil.heat = clampf(score / Constants.RARITY_SCORE_MAX, 0.0, 1.0)
 	_anvil.heat_color = Constants.CRAFTED_RARITY_COLOR.get(RarityScore.tier_for(score), EMBER)
@@ -126,6 +111,46 @@ func _place(tile: Control) -> Control:
 
 func craft() -> void:
 	super.craft()
+	_strike()
+
+func do_fold() -> void:
+	super.do_fold()
+	_strike()
+
+func _strike() -> void:
 	if _anvil and last_craft.get("ok", false):
 		_anvil.strike_ms = maxi(Time.get_ticks_msec(), 1)
 		_anvil.strike_ok = not last_craft.get("failed", false)
+
+## ---- Damascus on the anvil ----------------------------------------------------
+## The first metal on the face, the second on the left with the folds above
+## it, fuel in the hearth, pairs over the face.
+
+func _fold_blueprint_column() -> Control:
+	var col := _column(0)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(_heading(_word("%s blueprint") % "Damascus"))
+	_anvil = ForgeAnvil.new()
+	col.add_child(_anvil)
+	var tiles := _fold_tiles()
+	var first := tiles[0] as ForgeSlot
+	first.hot = true
+	first.custom_minimum_size = Vector2(250, 82)
+	_anvil.main = _place(first)
+	_anvil.damascus = _place(tiles[1])
+	_anvil.fuel = _place(tiles[2])
+	_anvil.fuel_lit = fold.fuel != &""
+	var folds := _folds_stepper()
+	_anvil.add_child(folds)
+	folds.size = folds.get_combined_minimum_size()
+	_anvil.folds = folds
+	var pairs := _pairs_stepper()
+	pairs.custom_minimum_size = pairs.get_combined_minimum_size()
+	_anvil.top.append(_place(pairs))
+	if fold.first != &"" and fold.second != &"":
+		var value := MaterialCatalog.value_of(Damascus.output(fold))
+		_anvil.heat = clampf(value / Constants.RARITY_SCORE_MAX, 0.0, 1.0)
+		_anvil.heat_color = Constants.CRAFTED_RARITY_COLOR.get(RarityScore.tier_for(value), EMBER)
+		first.hot_color = _anvil.heat_color.lerp(EMBER, 0.35)
+	col.add_child(_picker())
+	return col

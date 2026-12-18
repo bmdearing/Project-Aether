@@ -2,20 +2,27 @@ extends HBoxContainer
 class_name CraftView
 ## The gear stations' crafting view (overhaul Phase G), in three columns:
 ##   Styles    - known styles at this station, item level, expertise.
-##   Blueprint - one MaterialTile per slot (Damascus, fuel and gem sockets
-##               included); clicking one opens the picker below it.
+##   Blueprint - one MaterialTile per slot (fuel and gem sockets included);
+##               clicking one opens the picker below it.
 ##   Result    - a live preview of the item's card, the rarity ladder, the
 ##               failure chance, what a failure costs, and Craft.
 ## Rules live in CraftResolver; this only shows and edits a CraftPlan.
+## The Forge also lists the Damascus fold recipe above its styles (two
+## metals, fuel, folds and pairs -> billets, see Damascus).
 
 signal status(text: String)
 
-const DAMASCUS := &"damascus"
 const FUEL := &"fuel"
+const FOLD_FIRST := &"fold_first"
+const FOLD_SECOND := &"fold_second"
+const FOLD_FUEL := &"fold_fuel"
 
 var station: StringName = &"forge"
 var plan: CraftPlan
-## The slot the picker is choosing for: a role, DAMASCUS, FUEL or "gem<i>".
+## Showing the Damascus fold recipe instead of a style.
+var folding := false
+var fold := Damascus.Fold.new()
+## The slot the picker is choosing for: a role, FUEL, "gem<i>" or a FOLD_ slot.
 var active_slot: StringName = &""
 
 ## The view for a station: each craft station has its own layout.
@@ -56,8 +63,18 @@ func known_styles() -> Array[StyleDef]:
 	return result
 
 func select_style(def: StyleDef) -> void:
+	folding = false
 	plan = CraftPlan.make(def, maxi(GameState.player_level, def.min_level))
 	active_slot = (def.material_slots()[0]["role"] as StringName) if not def.material_slots().is_empty() else &""
+	rebuild()
+
+## The Forge's Damascus recipe.
+func offers_fold() -> bool:
+	return station == &"forge"
+
+func select_fold() -> void:
+	folding = true
+	active_slot = _next_fold_slot(FOLD_FIRST)
 	rebuild()
 
 func rebuild() -> void:
@@ -67,10 +84,14 @@ func rebuild() -> void:
 	var styles := known_styles()
 	if plan != null and not styles.has(plan.style):
 		plan = null
-	if plan == null and not styles.is_empty():
+	if plan == null and not styles.is_empty() and not folding:
 		select_style(styles[0])
 		return
 	add_child(_styles_column(styles))
+	if folding:
+		add_child(_fold_blueprint_column())
+		add_child(_fold_result_column())
+		return
 	add_child(_blueprint_column())
 	add_child(_result_column())
 
@@ -91,6 +112,16 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 	list.add_theme_constant_override("separation", 4)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
+	if offers_fold():
+		var fold_button := Button.new()
+		fold_button.text = "Fold Damascus\nTwo metals into billets"
+		fold_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		fold_button.toggle_mode = true
+		fold_button.button_pressed = folding
+		fold_button.custom_minimum_size = Vector2(236, 52)
+		fold_button.pressed.connect(select_fold)
+		_dress_style_button(fold_button)
+		list.add_child(fold_button)
 	var groups := group_styles(styles)
 	for category in groups:
 		var members: Array = groups[category]
@@ -113,7 +144,7 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 			button.text = "%s\n%s" % [StyleText.style_name(def.id), base.display_name if base else ""]
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			button.toggle_mode = true
-			button.button_pressed = plan != null and plan.style == def
+			button.button_pressed = plan != null and plan.style == def and not folding
 			button.custom_minimum_size = Vector2(236, 52)
 			button.pressed.connect(func() -> void: select_style(def))
 			var sigil := ProfessionSigil.new(def.profession, 38.0)
@@ -122,7 +153,7 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 			button.add_child(sigil)
 			_dress_style_button(button)
 			list.add_child(button)
-	if plan == null:
+	if plan == null or folding:
 		return col
 	col.add_child(_spacer(10))
 	col.add_child(_heading("Item level"))
@@ -209,24 +240,11 @@ func _blueprint_column() -> Control:
 		var role: StringName = slot["role"]
 		var key: StringName = plan.picks.get(role, &"")
 		grid.add_child(_slot_tile(role, StyleText.role_name(role), key, _role_detail(slot, key, need, source), source, need))
-	if _damascus_allowed():
-		grid.add_child(_slot_tile(DAMASCUS, "Damascus", plan.damascus, _count_detail(plan.damascus, need, source, 0) if plan.damascus != &"" else "Optional", source, need))
 	if not plan.style.fuel_slot().is_empty():
 		grid.add_child(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need))
 	for i in CraftResolver.socket_count(plan.style, plan.level):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
 		grid.add_child(_slot_tile(StringName("gem%d" % i), _socket_name(i), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need))
-	if plan.damascus != &"":
-		var folds := HBoxContainer.new()
-		folds.add_theme_constant_override("separation", 6)
-		folds.add_child(_label("Folds", 15, AetherStyle.GOLD))
-		folds.add_child(_step_button("−", plan.folds > 0, func() -> void: _set_folds(plan.folds - 1)))
-		var n := _label(str(plan.folds), 18, AetherStyle.GOLD_BRIGHT)
-		n.add_theme_font_override("font", AetherStyle.numbers())
-		folds.add_child(n)
-		folds.add_child(_step_button("+", plan.folds < Constants.DAMASCUS_MAX_FOLDS, func() -> void: _set_folds(plan.folds + 1)))
-		folds.add_child(_small("Each fold: stronger main benefits, one more fuel, more failure."))
-		col.add_child(folds)
 	_add_maker_row(col)
 	col.add_child(_spacer(6))
 	col.add_child(_picker())
@@ -284,14 +302,6 @@ func _slot_tile(id: StringName, heading: String, key: StringName, detail: String
 		rebuild())
 	return tile
 
-func _damascus_allowed() -> bool:
-	var main := plan.style.get_slot(&"main")
-	return not main.is_empty() and (main.get("allowed_categories", []) as Array).has(&"metal")
-
-func _set_folds(n: int) -> void:
-	plan.folds = n
-	rebuild()
-
 ## The materials that fit the active slot, from the inventory and stash.
 func _picker() -> Control:
 	var col := VBoxContainer.new()
@@ -326,7 +336,7 @@ func _picker() -> Control:
 		tile.detail = "Have %d  ·  %s %d" % [source.count(key), RarityText.crafted_name(tier), roundi(MaterialCatalog.value_of(key))]
 		tile.detail_color = Constants.CRAFTED_RARITY_COLOR[tier].lerp(AetherStyle.TEXT_DIM, 0.3)
 		tile.selected = key == _current(active_slot)
-		var locked := MaterialCatalog.def_of(key).master and not _progress().has_upgrade(station)
+		var locked := MaterialCatalog.is_master(key) and not _progress().has_upgrade(station)
 		tile.dimmed = source.count(key) < want or locked
 		tile.hint = "A Master's material: needs this station's Master's workbench." if locked else "Click to use it as %s." % _slot_name(active_slot).to_lower()
 		tile.chosen.connect(func() -> void: _pick(key))
@@ -336,20 +346,29 @@ func _picker() -> Control:
 	return col
 
 func _slot_name(id: StringName) -> String:
-	if id == DAMASCUS:
-		return "Damascus metal"
-	if id == FUEL:
+	if id == FOLD_FIRST:
+		return "First metal"
+	if id == FOLD_SECOND:
+		return "Second metal"
+	if id == FUEL or id == FOLD_FUEL:
 		return "Fuel"
 	if String(id).begins_with("gem"):
 		return "Gem"
 	return StyleText.role_name(id)
 
+func _is_fold_slot(id: StringName) -> bool:
+	return id == FOLD_FIRST or id == FOLD_SECOND or id == FOLD_FUEL
+
 func _is_optional(id: StringName) -> bool:
-	return id == DAMASCUS or id == FUEL or String(id).begins_with("gem") or plan.style.is_optional(id)
+	if _is_fold_slot(id):
+		return false
+	return id == FUEL or String(id).begins_with("gem") or plan.style.is_optional(id)
 
 func _fits_active(def: MaterialDef) -> bool:
-	if active_slot == DAMASCUS:
-		return def.category == MaterialDef.Category.METAL
+	if active_slot == FOLD_FIRST or active_slot == FOLD_SECOND:
+		return Damascus.foldable(def)
+	if active_slot == FOLD_FUEL:
+		return Damascus.is_fuel(def)
 	if active_slot == FUEL:
 		return plan.style.allows(FUEL, def)
 	if String(active_slot).begins_with("gem"):
@@ -357,8 +376,12 @@ func _fits_active(def: MaterialDef) -> bool:
 	return plan.style.allows(active_slot, def)
 
 func _current(id: StringName) -> StringName:
-	if id == DAMASCUS:
-		return plan.damascus
+	if id == FOLD_FIRST:
+		return fold.first
+	if id == FOLD_SECOND:
+		return fold.second
+	if id == FOLD_FUEL:
+		return fold.fuel
 	if id == FUEL:
 		return plan.fuel
 	if String(id).begins_with("gem"):
@@ -368,16 +391,18 @@ func _current(id: StringName) -> StringName:
 
 ## Units this slot would take with any material in it (for greying picks).
 func _units_for(id: StringName) -> int:
+	if id == FOLD_FUEL:
+		return fold.folds * Constants.DAMASCUS_FOLD_FUEL * fold.pairs
+	if _is_fold_slot(id):
+		return fold.pairs
 	if _is_optional(id):
 		return 1
 	var slot := plan.style.get_slot(id)
 	return StyleDef.count_for(slot, plan.level) if not slot.is_empty() else 1
 
 func _pick(key: StringName) -> void:
-	if active_slot == DAMASCUS:
-		plan.damascus = key
-		if key == &"":
-			plan.folds = 0
+	if _is_fold_slot(active_slot):
+		_pick_fold(key)
 	elif active_slot == FUEL:
 		plan.fuel = key
 	elif String(active_slot).begins_with("gem"):
@@ -397,6 +422,137 @@ func _next_empty_slot() -> StringName:
 		if plan.picks.get(slot["role"], &"") == &"" and not bool(slot.get("optional", false)):
 			return slot["role"]
 	return active_slot
+
+## ---- Damascus fold recipe (the Forge) --------------------------------------
+
+func _pick_fold(key: StringName) -> void:
+	if active_slot == FOLD_FIRST:
+		fold.first = key
+	elif active_slot == FOLD_SECOND:
+		fold.second = key
+	else:
+		fold.fuel = key
+	active_slot = _next_fold_slot(active_slot)
+	_clamp_pairs()
+	rebuild()
+
+## The first empty fold slot, or keep.
+func _next_fold_slot(keep: StringName) -> StringName:
+	for id in [FOLD_FIRST, FOLD_SECOND, FOLD_FUEL]:
+		if _current(id) == &"":
+			return id
+	return keep
+
+func _clamp_pairs() -> void:
+	fold.pairs = clampi(fold.pairs, 1, maxi(Damascus.max_pairs(fold, MaterialSource.player()), 1))
+
+func _set_fold_count(n: int) -> void:
+	fold.folds = n
+	_clamp_pairs()
+	rebuild()
+
+func _set_pairs(n: int) -> void:
+	fold.pairs = n
+	rebuild()
+
+## The two metal tiles and the fuel tile: [first, second, fuel].
+func _fold_tiles() -> Array[MaterialTile]:
+	var source := MaterialSource.player()
+	var need := Damascus.needed(fold)
+	var result: Array[MaterialTile] = []
+	result.append(_slot_tile(FOLD_FIRST, "First metal", fold.first, _count_detail(fold.first, need, source, fold.pairs), source, need))
+	result.append(_slot_tile(FOLD_SECOND, "Second metal", fold.second, _count_detail(fold.second, need, source, fold.pairs), source, need))
+	result.append(_slot_tile(FOLD_FUEL, "Fuel", fold.fuel, _count_detail(fold.fuel, need, source, _units_for(FOLD_FUEL)), source, need))
+	return result
+
+func _stepper(text: String, value: int, lo: int, hi: int, on_set: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.add_child(_label(text, 15, AetherStyle.GOLD))
+	row.add_child(_step_button("−", value > lo, func() -> void: on_set.call(value - 1)))
+	var n := _label(str(value), 18, AetherStyle.GOLD_BRIGHT)
+	n.add_theme_font_override("font", AetherStyle.numbers())
+	row.add_child(n)
+	row.add_child(_step_button("+", value < hi, func() -> void: on_set.call(value + 1)))
+	return row
+
+func _folds_stepper() -> HBoxContainer:
+	var row := _stepper("Folds", fold.folds, 1, Constants.DAMASCUS_MAX_FOLDS, _set_fold_count)
+	row.tooltip_text = "Each fold: stronger main benefits on the item, %d more fuel per pair, and a higher chance to crack when the billet is used." % Constants.DAMASCUS_FOLD_FUEL
+	return row
+
+func _pairs_stepper() -> HBoxContainer:
+	var row := _stepper("Pairs", fold.pairs, 1, maxi(Damascus.max_pairs(fold, MaterialSource.player()), 1), _set_pairs)
+	row.tooltip_text = "One of each metal per pair; each pair makes %d billets." % Constants.DAMASCUS_BILLETS_PER_PAIR
+	return row
+
+func _fold_blueprint_column() -> Control:
+	var col := _column(0)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(_heading(_word("%s blueprint") % "Damascus"))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	col.add_child(grid)
+	for tile in _fold_tiles():
+		grid.add_child(tile)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	row.add_child(_folds_stepper())
+	row.add_child(_pairs_stepper())
+	col.add_child(row)
+	col.add_child(_spacer(6))
+	col.add_child(_picker())
+	return col
+
+func _fold_result_column() -> Control:
+	var col := _column(350)
+	col.add_child(_heading(_word("Result")))
+	var paired := fold.first != &"" and fold.second != &"" and MaterialCatalog.id_of(fold.first) != MaterialCatalog.id_of(fold.second)
+	if paired:
+		var out := Damascus.output(fold)
+		var bar := _new_score_bar()
+		bar.set_score(MaterialCatalog.value_of(out))
+		col.add_child(bar)
+		var tile := MaterialTile.new()
+		tile.key = out
+		tile.heading = "Makes %d" % Damascus.made(fold)
+		tile.detail = "Have %d" % MaterialSource.player().count(out)
+		col.add_child(tile)
+		col.add_child(_small("Pick it as a style's main material: it counts as both metals, each at %d%% of the slot." % roundi(Constants.DAMASCUS_LAYER_SHARE * 100.0)))
+		col.add_child(_small("%d fold%s: main benefits ×%.2f, chance to crack ×%.2f." % [fold.folds, "" if fold.folds == 1 else "s", Damascus.ceiling(out), 1.0 + Constants.DAMASCUS_FOLD_FAILURE * fold.folds]))
+	else:
+		col.add_child(_small("Fold two different metals or alloys into Damascus billets. Folding never fails; the billets then go in the main slot of any pattern."))
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(gap)
+	var why := Damascus.error(fold, _progress(), MaterialSource.player())
+	if why != "":
+		var err := _label(why, 14, AetherStyle.DANGER)
+		err.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(err)
+	var button := Button.new()
+	button.text = "Fold"
+	button.custom_minimum_size = Vector2(350, 46)
+	button.add_theme_font_size_override("font_size", 20)
+	button.disabled = why != ""
+	_dress_craft_button(button)
+	button.pressed.connect(do_fold)
+	col.add_child(button)
+	return col
+
+func do_fold() -> void:
+	var result := Damascus.fold(fold, _progress(), MaterialSource.player())
+	last_craft = {"ok": result.get("ok", false), "failed": false}
+	if not result.get("ok", false):
+		status.emit(result.get("error", ""))
+		return
+	var made: Dictionary = result["made"]
+	for key in made:
+		status.emit("Folded %d %s." % [made[key], MaterialCatalog.name_of(key)])
+	_clamp_pairs()
+	rebuild()
 
 ## ---- Result column ----------------------------------------------------------
 

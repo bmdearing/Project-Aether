@@ -578,16 +578,21 @@ anywhere in the UI shows a rich PoE-style card (stats, affixes, flavor
 text, rarity-colored border) via `ItemCard.gd` + `ItemSlotButton.gd`
 (wired through Godot's `_make_custom_tooltip()` hook, `0.03s` delay - was
 `0.15s`, dropped further for a near-instant feel per user request).
-**Item/Slate/Ability cards each have a distinct silhouette** now, not
-just a rarity-colored border - a Rare Item and a Rare Slate used to look
-identical at a glance (same rarity-color palette collision, user-caught).
-Each type layers 3 independent cues: a colored type badge ("ITEM"/
-"SLATE"/"SPELL", the first thing drawn), a corner-radius/border-width
-"shape" (Item sharp, Slate rounded + thicker border, Ability roundest of
-the three), and a faint background tint. Ability cards are also now
-colored by the ability's own damage type instead of one flat blue for
-every spell regardless of element - a spell's card is now recognizable
-both as "a spell" AND as "which element" on sight.
+**Card layout (2026-12-18 simplification, user-asked, WoW-like compactness
+in our own style):** left-aligned, 300px wide, no dividers - sections are
+6px gaps (`CardDivider` draws nothing; `ItemText` still copies it as a
+separator). Name first (Cinzel, rarity colour), then a small line with the
+rarity word and flags (`Mythic · Corrupted · Equipped`; plain "Item" is
+omitted), then a two-column row (`LeaderRow`: label left, value right,
+values with digits in the HUD number font) - `Two-Hand | Claymore`.
+Weapons: `174 to 238 Aetheric Damage | Speed 0.59` and
+`(122.2 damage per second) | Crit 4%`; defences are plain lines
+(`127 Ward`); spells pair their stats (`8 Mana | 4.5m range`). Flavour is
+quoted. Aether identity: the name block (ended by `_mark_header()`, or the
+first subtitle) sits on a smooth rarity-colour wash (one vertex-coloured
+quad - stacked strips showed bands) closed by a gold rule that fades at
+both ends, plus gold corner brackets. Slates and spells keep their rounder
+corners and Slate/element border colour; crafted tiers add inner lines.
 
 Holding **Alt** while a card is showing swaps its content to **Alt
 Info** in place (Patch v3.8, `ItemCard.gd`'s own `_input()`) - Honed,
@@ -606,7 +611,7 @@ cast rolls the spell's own base damage range at its level
 (`Weapon`/`Ability.roll_damage()`); stats, motion value, chain bonus and
 crit apply on top. The old single per-drop roll (`rolled_base_damage`)
 is unused.
-Weapon cards show one "X Damage: min to max" per damage type present -
+Weapon cards show one "min to max X Damage" row per damage type present -
 the item's own range, in white, or in blue with the item's local increased
 Weapon Damage applied (`ItemCard._build_attack_power_lines()`). The
 character's Strength is not on the card; the character screen's Main
@@ -1095,11 +1100,11 @@ is refused.
   compatible materials), sockets (-1 = the base's socket rules), station and
   profession. Nine placeholders: Plate, Gambeson, Cloth Robe and one weapon
   per family (blade, hafted, bow, firearm, fist, caster). `CraftPlan` holds
-  the picks; `CraftResolver` gives needed units, layers (Damascus main = two
-  layers at `DAMASCUS_LAYER_SHARE`, folds raise the ceiling, fuel and
-  failure), score/tier, stats (benefits x share x rarity mult) as plain item
+  the picks; `CraftResolver` gives needed units, layers (a Damascus billet
+  main = its two metals at `DAMASCUS_LAYER_SHARE` each, its folds raise the
+  ceiling and the failure), score/tier, stats (benefits x share x rarity mult) as plain item
   lines, steering, failure chance (`CRAFT_FAILURE_BASE` x expertise x
-  station x Master's x folds, + soft gate), loss on failure
+  station x Master's x the main billet's folds, + soft gate), loss on failure
   (`FAILURE_LOSS_SCOPE`) and the craft. Rolls are seeded from the plan and
   `CraftingProgress.nonce`. Celestial/Divine need the station's Master's
   workbench, as do **Master's styles and materials** (`StyleDef.master`,
@@ -1160,7 +1165,7 @@ is refused.
   Recombinator stays where it was.
 - **Crafting screen** (Phase G): gear stations open `CraftView` in a
   1440x860 frame: Styles (known styles, item level, expertise bar), the
-  Blueprint (a `MaterialTile` per slot, Damascus, fuel and sockets; clicking
+  Blueprint (a `MaterialTile` per slot, fuel and sockets; clicking
   one opens a picker of fitting materials from the inventory and stash,
   best value first, greyed when short) and the Result (a `RarityBar` with
   the tier bands, the multiplier, a live `ItemCard` of the item the seeded
@@ -1185,10 +1190,21 @@ is refused.
   `_new_score_bar`, `_picker_height`) or a whole column. The Forge
   (`ui/workshop/forge/`) lays the blueprint on a drawn anvil (`ForgeAnvil`:
   main on the face glowing in the predicted rarity colour, other roles above,
-  Damascus left with folds, fuel in a coal hearth, sockets right),
+  fuel in a coal hearth, sockets right),
   ingot-mould slots (`ForgeSlot`), the rarity as hot metal (`ForgeHeat`),
   iron pattern tags, and Strike (sparks, or a crack on failure, from
   `last_craft`). Words: Patterns / On the anvil / Quench / Chance to crack.
+  **Damascus** is a Forge recipe, not a slot: "Fold Damascus" heads the
+  pattern list (`CraftView.select_fold`, `Damascus.Fold`): two different
+  metals or alloys, a fuel, 1-`DAMASCUS_MAX_FOLDS` folds and a pair count;
+  each pair takes one of each metal and `DAMASCUS_FOLD_FUEL` fuel per fold
+  and makes `DAMASCUS_BILLETS_PER_PAIR` billets. Folding never fails. A
+  billet is a material keyed `damascus~<folds>~<metal>~<metal>` (metals
+  sorted; `Damascus.key`, def `data/materials/damascus.tres`, not in
+  `MaterialCatalog.IDS` so it never drops); its value is its metals' mean,
+  and it only fits a style's main slot. On the anvil the first metal sits on
+  the face, the second left with folds above, pairs on top. `workshop fold`
+  captures it.
   The Loom (`ui/workshop/loom/`) draws a loom (`LoomFrame`) whose cloth
   previews the picks (main = body, secondary = weft stripes, trim =
   selvedges, liner = hem, a sheen in the rarity colour), the main slot on the
@@ -1200,7 +1216,7 @@ is refused.
   Engineering Bench, Laboratory) extend `BenchView` (`ui/workshop/bench/`):
   the blueprint is a drawn `BenchScene` with the slot tiles placed around
   it (main bottom centre, other roles on top with threads to `focus()`,
-  Damascus/fuel left, sockets right), slots extend `StationSlot` (the main
+  fuel left, sockets right), slots extend `StationSlot` (the main
   one pulses in the rarity colour), and `play_set(ok)` plays the
   after-craft effect. The Gem Bench
   (`ui/workshop/gem_bench/`) holds a ring upright in a ring clamp

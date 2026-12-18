@@ -595,6 +595,14 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 			view.active_slot = &"setting"
 		else:
 			view.active_slot = &"secondary"
+		# workshop fold: the Forge's Damascus recipe, steel and silver.
+		if args.has("fold"):
+			view.select_fold()
+			for pick in [&"steel", &"silver", &"coal_coke"]:
+				view._pick(pick)
+			view.fold.folds = 3
+			view.fold.pairs = 4
+			view.active_slot = &"fold_second"
 		view.rebuild()
 		# CAPTURE_STRIKE=1 crafts just before the shot (the Forge's sparks).
 		if OS.get_environment("CAPTURE_STRIKE") != "":

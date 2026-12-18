@@ -115,30 +115,60 @@ func _test_damascus() -> void:
 	MaterialCatalog.get_def(&"iron").broad_lean = MaterialDef.BroadLean.PHYSICAL
 	MaterialCatalog.get_def(&"silver").broad_lean = MaterialDef.BroadLean.ESOTERIC
 	MaterialCatalog.get_def(&"silver").role_benefits = {&"all": [{"stat_key": "flat_ward", "value": 40.0}]}
+	# The fold recipe: one of each metal plus a fuel per fold per pair.
+	var source := _rich_source()
+	var fold := Damascus.Fold.new()
+	fold.first = &"silver"
+	fold.second = &"iron"
+	fold.folds = 3
+	fold.pairs = 4
+	_check(Damascus.error(fold, _progress(), source) == "Folding needs fuel.", "folding needs fuel")
+	fold.fuel = &"coal"
+	var need := Damascus.needed(fold)
+	_check(int(need[&"iron"]) == 4 and int(need[&"silver"]) == 4 and int(need[&"coal"]) == 12, "a pair takes one of each metal and a fuel per fold (%s)" % need)
+	var coal_before := source.count(&"coal")
+	var done := Damascus.fold(fold, _progress(), source)
+	var key := Damascus.key(&"iron", &"silver", 3)
+	_check(done.get("ok", false) and source.count(key) == 8, "four pairs make eight billets")
+	_check(source.count(&"coal") == coal_before - 12, "folding burns the fuel")
+	_check(Damascus.output(fold) == key and MaterialCatalog.is_material(key) and MaterialCatalog.id_of(key) == Damascus.ID, "iron+silver and silver+iron stack as one billet")
+	_check(MaterialCatalog.def_of(key) != null and MaterialCatalog.name_of(key).contains("Damascus"), "a billet has a def and a name (%s)" % MaterialCatalog.name_of(key))
+	var same := Damascus.Fold.new()
+	same.first = &"iron"
+	same.second = &"iron"
+	same.fuel = &"coal"
+	_check(Damascus.error(same, _progress(), source) != "", "one metal can't be folded with itself")
+	var again := Damascus.Fold.new()
+	again.first = key
+	again.second = &"iron"
+	again.fuel = &"coal"
+	_check(Damascus.error(again, _progress(), source) != "", "a billet can't be folded again")
+	# The billet in a style's main slot: both metals as layers.
 	var plan := _plate(50)
-	plan.damascus = &"silver"
+	var plain_stats := CraftResolver.stats(plan)
+	var one_fold := Damascus.key(&"iron", &"silver", 0)
+	plan.picks[&"main"] = one_fold
 	var aff := CraftResolver.affinity(plan)
 	_check(aff.has(&"lean_physical") and aff.has(&"lean_esoteric"), "a Damascus main keeps both leans (%s)" % aff)
-	var need := CraftResolver.needed(plan)
-	_check(int(need[&"iron"]) == 4 and int(need[&"silver"]) == 3, "the two layers share the ingots")
+	_check(int(CraftResolver.needed(plan)[one_fold]) == 7, "the main takes billets like ingots")
 	var mains := CraftResolver.layers(plan).filter(func(l: Dictionary) -> bool: return l["role"] == &"main")
 	_check(mains.size() == 2 and is_equal_approx(float(mains[0]["share"]), 1.0 * Constants.DAMASCUS_LAYER_SHARE), "each layer keeps 0.6 of the share")
+	_check(plain_stats.has("flat_armor"), "sanity: plain iron gives armour")
 	var stats0 := CraftResolver.stats(plan)
 	_set_values(15.0)
 	var fail0 := CraftResolver.failure_chance(plan, _progress())
-	plan.folds = 3
-	plan.fuel = &"coal"
+	plan.picks[&"main"] = key
 	var fail3 := CraftResolver.failure_chance(plan, _progress())
 	_set_values(6.0)
-	plan.fuel = &""
 	var stats3 := CraftResolver.stats(plan)
 	_check(float(stats3["flat_ward"]) > float(stats0["flat_ward"]) and float(stats3["flat_armor"]) > float(stats0["flat_armor"]), "folds raise the ceiling")
 	_check(fail3 > fail0, "folds raise the failure chance (%.3f -> %.3f)" % [fail0, fail3])
 	plan.fuel = &"coal"
-	_check(int(CraftResolver.needed(plan)[&"coal"]) == 1 + 3 * Constants.DAMASCUS_FOLD_FUEL, "folds cost more fuel")
+	_check(int(CraftResolver.needed(plan)[&"coal"]) == 1, "the item craft takes one fuel whatever the folds")
+	_check(CraftResolver.error(plan, _progress(), source) == "", "a plate with a billet main crafts (%s)" % CraftResolver.error(plan, _progress(), source))
 	var bad := _plate(50)
-	bad.folds = 2
-	_check(CraftResolver.error(bad, _progress(), _rich_source()) != "", "folds without Damascus are refused")
+	bad.picks[&"secondary"] = key
+	_check(CraftResolver.error(bad, _progress(), source) != "", "a billet only goes in the main slot")
 
 func _test_failure() -> void:
 	var progress := _progress()
@@ -300,6 +330,15 @@ func _test_screen() -> void:
 	var before := GameState.inventory.get_entries().size()
 	view.craft()
 	_check(screen._status.text.begins_with("Made") and GameState.inventory.get_entries().any(func(e: SlotInventory.Entry) -> bool: return e.content is Item and (e.content as Item).crafted_style == &"plate"), "crafting at the forge makes a Plate (%s)" % screen._status.text)
+	view.select_fold()
+	for pick in [&"iron", &"silver", &"coal"]:
+		view._pick(pick)
+	view.do_fold()
+	var billet := Damascus.key(&"iron", &"silver", 1)
+	_check(MaterialSource.player().count(billet) == Constants.DAMASCUS_BILLETS_PER_PAIR, "folding at the forge makes billets (%s)" % screen._status.text)
+	view.select_style(StyleCatalog.get_def(&"plate"))
+	view.active_slot = &"main"
+	_check(_count(view, func(n: Node) -> bool: return n is MaterialTile and (n as MaterialTile).key == billet) > 0, "the billet is offered for the main slot")
 	screen.close()
 	_check(not get_tree().paused and before >= 0, "closing unpauses")
 	# Wiki pages and cards (Phase G).

@@ -329,10 +329,14 @@ const STYLE_INGOT_LEVEL_STEP := 9.0
 const FUEL_SHARE_BONUS := 0.4
 ## Share of each gem in an enhancement socket (benefits and steering only).
 const GEM_ENHANCEMENT_SHARE := 0.5
-## Damascus main slot: each of the two metals keeps this fraction of the slot's share.
+## Damascus billets (folded at the Forge, see Damascus): in a main slot each
+## of the two metals keeps this fraction of the slot's share.
 const DAMASCUS_LAYER_SHARE := 0.6
 const DAMASCUS_MAX_FOLDS := 5
-## Each fold: main-layer benefits x (1 + this), extra fuel units, failure x (1 + this).
+## One unit of each metal makes this many billets.
+const DAMASCUS_BILLETS_PER_PAIR := 2
+## Each fold: main-layer benefits x (1 + this), fuel units per pair folded,
+## and the failure of crafts using the billet x (1 + this).
 const DAMASCUS_FOLD_CEILING := 0.05
 const DAMASCUS_FOLD_FUEL := 1
 const DAMASCUS_FOLD_FAILURE := 0.1

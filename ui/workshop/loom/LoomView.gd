@@ -92,8 +92,6 @@ func _blueprint_column() -> Control:
 		else:
 			_frame.top.append(tile)
 			_frame.top_roles.append(role)
-	if _damascus_allowed():
-		_frame.extra.append(_place(_slot_tile(DAMASCUS, "Damascus", plan.damascus, _count_detail(plan.damascus, need, source, 0) if plan.damascus != &"" else "Optional", source, need)))
 	if not plan.style.fuel_slot().is_empty():
 		_frame.fuel = _place(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need))
 		(_frame.fuel as LoomSlot).mark = LoomSlot.Mark.PLAIN

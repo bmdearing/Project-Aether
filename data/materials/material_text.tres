@@ -7,6 +7,7 @@ script = ExtResource("1")
 names = {
 "soranite": "Soranite",
 "iron": "Iron",
+"damascus": "Damascus",
 "copper": "Copper",
 "tin": "Tin",
 "silver": "Silver",

@@ -45,8 +45,6 @@ func _blueprint_column() -> Control:
 			scene.main = tile
 		else:
 			scene.top.append(tile)
-	if _damascus_allowed():
-		scene.extra.append(_place(_slot_tile(DAMASCUS, "Damascus", plan.damascus, _count_detail(plan.damascus, need, source, 0) if plan.damascus != &"" else "Optional", source, need)))
 	if not plan.style.fuel_slot().is_empty():
 		scene.colors[&"fuel"] = MaterialCatalog.color_of(plan.fuel) if plan.fuel != &"" else Color(0, 0, 0, 0)
 		scene.extra.append(_place(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need)))
