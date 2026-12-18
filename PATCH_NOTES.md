@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-18 — Spell levels: flat damage per level, better over-cap rate (user)
+
+- **Flat damage per level**: spells no longer compound damage per level (5% rising to 15%). Each spell has its own flat damage per level (`damage_per_level_min/max` in its `.tres`), added at the same rate every level. Level 1 and level 20 damage are unchanged; mid levels hit harder than before (level 10: x3.40 of level 1, was x1.87).
+- **Over level 20**: the 3% more damage per level is gone. Each level past 20 now adds more than one level's worth of flat damage, with diminishing returns: x1.4, x1.67, x1.86, x2.0 ... toward x3. The cooldown, Area, Duration, Projectile Speed and Limit bonuses stay.
+- **This is a big over-cap nerf**: before, levels past 20 kept compounding at 15% plus 3% more, so +5 levels was x2.31 damage. Now +5 is x1.40 and +10 is x1.91.
+- Skills' 3% motion value per level follows the same steps, so they also lose the flat 3% more over the cap and get the rising rate instead.
+- Tooltips: the over-cap block shows how much the next level adds; the Alt view shows damage per level and what the next level adds.
+
+---
+
 ## 2026-12-17 — Crafting overhaul, phase 1 (user brief). **Saves and items are wiped.**
 
 **This update wipes every save and item.** Old characters, stashes and gear don't load into the new systems, and nothing migrates them. Start a new character.

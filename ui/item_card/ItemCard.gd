@@ -572,7 +572,7 @@ func _add_overcap_lines(ability: Ability, stat_sheet: StatSheet) -> void:
 	_add_separator()
 	_add_mod_line("Beyond level %d (+%d):" % [Ability.MAX_LEVEL, over], OVERCAP_COLOR)
 	if ability.deals_damage():
-		_add_mod_line("%d%% more Damage" % roundi(over * Ability.OVERCAP_MORE_DAMAGE * 100.0), OVERCAP_COLOR)
+		_add_mod_line("Next level adds %d%% of a level's Damage" % roundi(Ability.next_level_steps(ability.get_effective_level(stat_sheet)) * 100.0), OVERCAP_COLOR)
 	_add_mod_line("%d%% reduced Cooldown" % roundi(over * Ability.OVERCAP_COOLDOWN_REDUCTION * 100.0), OVERCAP_COLOR)
 	if ability.has_tag(Ability.TAG_AREA):
 		_add_mod_line("%d%% increased Area" % roundi(over * Ability.OVERCAP_AREA * 100.0), OVERCAP_COLOR)
@@ -831,7 +831,11 @@ func _render_alt_info() -> void:
 		var base := _current_ability.get_base_damage_range()
 		_add_stat_line("Level 1 Damage: %.0f to %.0f" % [_current_ability.base_damage_min, _current_ability.base_damage_max])
 		_add_stat_line("Level %d Base Damage: %.0f to %.0f" % [_current_ability.level, base.x, base.y])
-		_add_stat_line("Next level: +%.1f%% damage" % (Ability.growth_step(_current_ability.level + 1) * 100.0))
+		if not _current_ability.is_skill:
+			var per := _current_ability.get_damage_per_level()
+			_add_stat_line("Damage per Level: %.1f to %.1f" % [per.x, per.y])
+			var next := per * Ability.next_level_steps(_current_ability.level)
+			_add_stat_line("Next level: +%.1f to %.1f damage" % [next.x, next.y])
 
 ## Bug fix (2026-09-06, user-reported): returned null whenever no Player
 ## node is in the scene tree at hover time, leaving the blue stat

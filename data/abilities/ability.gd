@@ -59,10 +59,13 @@ enum CastType { INSTANT, CAST_TIME, CHANNELED }
 
 @export var base_crit_chance: float = 0.05
 
-## Base damage per hit at level 1, before any modifier. Grows each level
-## by level_growth().
+## Base damage per hit at level 1, before any modifier.
 @export var base_damage_min: float = 0.0
 @export var base_damage_max: float = 0.0
+## Flat damage each level adds to the base (level_steps() levels' worth).
+## Left at 0 on a damaging spell, it falls back to DEFAULT_PER_LEVEL_SHARE x base.
+@export var damage_per_level_min: float = 0.0
+@export var damage_per_level_max: float = 0.0
 
 ## What this spell is, and so which modifiers apply to it (see TAG_*).
 ## The damage type and "Spell" are implied and not listed here.
@@ -123,24 +126,37 @@ const TAG_NAMES := {
 @export var fixed_level: int = 0
 @export var fixed_mana_cost: float = -1.0
 const MAX_LEVEL := 20
-## Damage growth per level rises as the spell levels: each level-up adds
-## GROWTH_FIRST at level 2, up to GROWTH_LAST at MAX_LEVEL and beyond (x6.1 at 20).
-const GROWTH_FIRST := 0.05
-const GROWTH_LAST := 0.15
+## Fallback per-level damage as a share of the level 1 base (x6.07 at 20).
+const DEFAULT_PER_LEVEL_SHARE := 0.2668
+## Levels past MAX_LEVEL add more than one level's worth each: the n-th adds
+## 1 + OVERCAP_RATE_MAX x n / (n + OVERCAP_RATE_HALF) (x1.4, x1.67, x1.86 ...
+## approaching x3).
+const OVERCAP_RATE_MAX := 2.0
+const OVERCAP_RATE_HALF := 4.0
 
-## The step from level - 1 to level.
-static func growth_step(at_level: int) -> float:
-	return lerpf(GROWTH_FIRST, GROWTH_LAST, clampf(float(at_level - 2) / float(MAX_LEVEL - 2), 0.0, 1.0))
+## Damage of the n-th level past MAX_LEVEL, in levels' worth.
+static func overcap_rate(n: int) -> float:
+	return 1.0 + OVERCAP_RATE_MAX * n / (n + OVERCAP_RATE_HALF)
 
-## Damage multiplier at `at_level` against level 1.
-static func level_growth(at_level: int) -> float:
-	var growth := 1.0
-	for l in range(2, at_level + 1):
-		growth *= 1.0 + growth_step(l)
-	return growth
+## Levels' worth of per-level damage at `at_level` (0 at level 1): one per
+## level up to MAX_LEVEL, then overcap_rate() each.
+static func level_steps(at_level: int) -> float:
+	var steps := float(clampi(at_level, 1, MAX_LEVEL) - 1)
+	for n in range(1, at_level - MAX_LEVEL + 1):
+		steps += overcap_rate(n)
+	return steps
 
-## Per level above MAX_LEVEL.
-const OVERCAP_MORE_DAMAGE := 0.03
+## Levels' worth the level after `at_level` adds.
+static func next_level_steps(at_level: int) -> float:
+	return level_steps(at_level + 1) - level_steps(at_level)
+
+## Flat (min, max) damage one level adds.
+func get_damage_per_level() -> Vector2:
+	if damage_per_level_min > 0.0 or damage_per_level_max > 0.0:
+		return Vector2(damage_per_level_min, damage_per_level_max)
+	return Vector2(base_damage_min, base_damage_max) * DEFAULT_PER_LEVEL_SHARE
+
+## Per level above MAX_LEVEL (damage comes from level_steps()).
 const OVERCAP_AREA := 0.02
 const OVERCAP_DURATION := 0.03
 const OVERCAP_PROJECTILE_SPEED := 0.03
@@ -196,8 +212,7 @@ func get_base_damage_range(stat_sheet: StatSheet = null) -> Vector2:
 	if is_skill:
 		var w := skill_weapon()
 		return (w.get_hit_range(stat_sheet) if stat_sheet else w.get_damage_range()) * skill_motion(w, stat_sheet) if w else Vector2.ZERO
-	var growth := level_growth(get_effective_level(stat_sheet))
-	return Vector2(base_damage_min, base_damage_max) * growth
+	return Vector2(base_damage_min, base_damage_max) + get_damage_per_level() * level_steps(get_effective_level(stat_sheet))
 
 func get_effective_cooldown(stat_sheet: StatSheet = null) -> float:
 	var reduction := get_levels_over_cap(stat_sheet) * OVERCAP_COOLDOWN_REDUCTION + web_value(SkillWeb.COOLDOWN) / 100.0
@@ -301,7 +316,7 @@ func added_damage_effectiveness() -> float:
 
 func _base_hit(base_damage: float, stat_sheet: StatSheet) -> Dictionary:
 	base_damage += stat_sheet.added_damage_from_mana("mana_as_spell_damage") * added_damage_effectiveness()
-	var more: Array[float] = [1.0 + get_levels_over_cap(stat_sheet) * OVERCAP_MORE_DAMAGE, extra_more, stat_sheet.outgoing_more_multiplier(damage_type), 1.0 + web_value(SkillWeb.MORE_DAMAGE) / 100.0, web_twist_more()]
+	var more: Array[float] = [extra_more, stat_sheet.outgoing_more_multiplier(damage_type), 1.0 + web_value(SkillWeb.MORE_DAMAGE) / 100.0, web_twist_more()]
 	var result: DamageCalculator.DamageResult = DamageCalculator.calculate(
 		base_damage, 1.0, _increased_percents(stat_sheet), more, damage_type
 	)
@@ -356,18 +371,18 @@ func roll_damage(stat_sheet: StatSheet) -> Dictionary:
 ## ---- Skill damage: the main-hand weapon's hit (every attack modifier and
 ## its crit), turned into this Skill's damage type, at skill_motion(): the
 ## weapon type's own swing motion value (PlayerMeleeAttack) x
-## skill_motion_value, + SKILL_MOTION_PER_LEVEL per level past 1. Then the
-## web's and level-cap "more" damage. Spell damage modifiers don't apply.
+## skill_motion_value, + SKILL_MOTION_PER_LEVEL per level_steps(). Then the
+## web's "more" damage. Spell damage modifiers don't apply.
 @export var skill_motion_value: float = 1.0
 const SKILL_MOTION_PER_LEVEL := 0.03
 
 func skill_motion(weapon: Weapon, stat_sheet: StatSheet = null) -> float:
-	return PlayerMeleeAttack.WEAPON_TYPE_MOTION_VALUE.get(weapon.weapon_type, 2.0) * skill_motion_value * (1.0 + SKILL_MOTION_PER_LEVEL * (get_effective_level(stat_sheet) - 1))
+	return PlayerMeleeAttack.WEAPON_TYPE_MOTION_VALUE.get(weapon.weapon_type, 2.0) * skill_motion_value * (1.0 + SKILL_MOTION_PER_LEVEL * level_steps(get_effective_level(stat_sheet)))
 
 ## The Skill's "more" damage, times increased Area damage folded into the
 ## weapon's increased pool for an Area Skill.
 func skill_more(stat_sheet: StatSheet) -> float:
-	var more := (1.0 + get_levels_over_cap(stat_sheet) * OVERCAP_MORE_DAMAGE) * extra_more * (1.0 + web_value(SkillWeb.MORE_DAMAGE) / 100.0) * web_twist_more()
+	var more := extra_more * (1.0 + web_value(SkillWeb.MORE_DAMAGE) / 100.0) * web_twist_more()
 	if has_tag(TAG_AREA) and stat_sheet:
 		var w := skill_weapon()
 		if w:

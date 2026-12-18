@@ -16,4 +16,6 @@ radius = 7.0
 base_crit_chance = 0.05
 base_damage_min = 18.0
 base_damage_max = 28.0
+damage_per_level_min = 4.8
+damage_per_level_max = 7.5
 tags = Array[StringName]([&"warcry", &"area"])

@@ -21,5 +21,7 @@ radius = 4.5
 base_crit_chance = 0.04
 base_damage_min = 18.0
 base_damage_max = 27.0
+damage_per_level_min = 4.8
+damage_per_level_max = 7.2
 tags = Array[StringName]([&"projectile"])
 unleashable = true

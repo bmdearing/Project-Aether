@@ -21,5 +21,7 @@ cast_type = 1
 base_cast_time = 1.0
 base_damage_min = 5.0
 base_damage_max = 7.0
+damage_per_level_min = 1.3
+damage_per_level_max = 1.9
 tags = Array[StringName]([&"area", &"duration", &"limit"])
 base_limit = 1

@@ -460,9 +460,14 @@ several with a bespoke cast VFX instead of the generic expanding ring
 Abilities screen (`N`) for Gold plus **Crystallized Aether** (a currency
 that drops on its own 18% roll per kill, 1-3 + rank/tier bonus). Aether
 cost is 2 at level 1 and curves up to 120 for 19 -> 20
-(`Ability.get_upgrade_aether_cost()`). Gear's "+N to level of (Fire/...)
-Spells" adds levels on top and can go past 20; each level over 20 grants
-3% more damage and 1% reduced cooldown, plus 2% Area (Area tag), 3%
+(`Ability.get_upgrade_aether_cost()`). **Level damage (2026-12-18)**: each
+spell has an authored flat `damage_per_level_min/max` (set so level 20 matches
+the old x6.07 curve; 0 falls back to 26.68% of the level 1 base), added at a
+steady one level's worth per level up to 20. Gear's "+N to level of
+(Fire/...) Spells" adds levels on top and can go past 20; there the n-th level
+over 20 adds `1 + 2n/(n+4)` levels' worth (x1.4, x1.67, x1.86 ... toward x3,
+`Ability.level_steps()`; Skills' 3% motion per level uses the same steps).
+Each level over 20 also grants 1% reduced cooldown, plus 2% Area (Area tag), 3%
 Duration (Duration tag), 3% Projectile Speed (Projectile tag) and +1 Limit
 per 4 levels (Limit tag). **Tags** (`Ability.tags`: Area of Effect,
 Projectile, Duration, Limit, Channelling, Movement, Utility, plus Spell and

@@ -15,4 +15,6 @@ radius = 18.0
 base_crit_chance = 0.0
 base_damage_min = 14.0
 base_damage_max = 20.0
+damage_per_level_min = 3.7
+damage_per_level_max = 5.3
 tags = Array[StringName]([&"duration"])

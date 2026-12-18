@@ -56,7 +56,10 @@ func _test_spell_math() -> void:
 	var l1 := comet.get_base_damage_range(sheet)
 	_check(is_equal_approx(l1.x, comet.base_damage_min), "level 1 base damage is the authored minimum")
 	comet.level = 10
-	_check(comet.get_base_damage_range(sheet).x > l1.x * 1.7, "base damage grows with level (7% per level, compounding)")
+	_check(comet.get_base_damage_range(sheet).x > l1.x * 1.7, "base damage grows with level (flat per level)")
+	_check(is_equal_approx(comet.get_base_damage_range(sheet).x - l1.x, comet.damage_per_level_min * 9.0), "each level to 20 adds the same flat damage")
+	var r1 := Ability.overcap_rate(1)
+	_check(r1 > 1.0 and Ability.overcap_rate(2) - r1 < r1 - 1.0 and Ability.overcap_rate(20) < 1.0 + Ability.OVERCAP_RATE_MAX, "levels past 20 add more per level, with diminishing returns")
 	comet.level = 1
 
 	# +levels from gear stack past 20 and unlock over-cap bonuses.

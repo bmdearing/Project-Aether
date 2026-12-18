@@ -18,5 +18,7 @@ status_chance = 0.25
 base_crit_chance = 0.08
 base_damage_min = 90.0
 base_damage_max = 130.0
+damage_per_level_min = 24.0
+damage_per_level_max = 34.7
 tags = Array[StringName]([&"lightning"])
 unleashable = false
