@@ -84,6 +84,8 @@ static func to_dict(item: Item) -> Dictionary:
 		d["cycle_time"] = item.cycle_time
 		d["reload_time"] = item.reload_time
 		d["reload_per_shell"] = item.reload_per_shell
+		d["gun_maker"] = String(item.gun_maker)
+		d["gun_perks"] = item.gun_perks.map(func(p: StringName) -> String: return String(p))
 		d["skill_ids"] = item.skill_ids
 	elif item is Armor:
 		d["armor_value"] = item.armor_value
@@ -197,6 +199,11 @@ static func from_dict(d: Dictionary) -> Item:
 		item.cycle_time = d.get("cycle_time", 0.0)
 		item.reload_time = d.get("reload_time", 1.4)
 		item.reload_per_shell = d.get("reload_per_shell", false)
+		item.gun_maker = StringName(d.get("gun_maker", ""))
+		var gun_perks: Array[StringName] = []
+		for p in d.get("gun_perks", []):
+			gun_perks.append(StringName(str(p)))
+		item.gun_perks = gun_perks
 		var ids: Array[String] = []
 		for s in d.get("skill_ids", []):
 			ids.append(str(s))

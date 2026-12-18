@@ -273,6 +273,7 @@ func _render_item(item: Item) -> void:
 	var mod_color := UNIQUE_MOD_COLOR if item.rarity >= Constants.ItemRarity.UNIQUE else AFFIX_COLOR
 	for line: String in merged:
 		_add_mod_line(line, mod_color)
+	_add_gun_lines(item)
 	_add_perk_lines(item)
 	if item is Weapon:
 		_add_stance_lines(item as Weapon, true)
@@ -342,6 +343,21 @@ func _add_crafted_lines(item: Item) -> void:
 		parts.append("%d %s" % [item.craft_materials[key], MaterialCatalog.name_of(key)])
 	if not parts.is_empty():
 		_add_mod_line("Made from " + ", ".join(parts), STAT_LABEL_COLOR, SMALL_FONT)
+
+## Crafted guns: the gunmaker and its trait, then each part perk.
+const GUN_COLOR := Color(0.9, 0.72, 0.34)
+
+func _add_gun_lines(item: Item) -> void:
+	var w := item as Weapon
+	if w == null or (w.gun_maker == &"" and w.gun_perks.is_empty()):
+		return
+	_add_separator()
+	if GunParts.MAKERS.has(w.gun_maker):
+		_add_mod_line("%s · %s" % [GunParts.maker_name(w.gun_maker), GunParts.MAKERS[w.gun_maker]["trait"]], GUN_COLOR)
+	for id in w.gun_perks:
+		var def := GunParts.perk_def(id)
+		if not def.is_empty():
+			_add_mod_line("%s: %s" % [def["name"], GunParts.perk_text(id)], GUN_COLOR.lightened(0.3), SMALL_FONT)
 
 ## A material stack (overhaul Phase G): rarity value, lean, affinity and
 ## what it gives in each style role.

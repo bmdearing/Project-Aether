@@ -11,6 +11,8 @@ var damascus: StringName = &""
 var folds: int = 0
 var fuel: StringName = &""
 var gems: Array[StringName] = []
+## Guns: the gunmaker (GunParts.MAKERS).
+var maker: StringName = &""
 var input_item: Item = null
 
 static func make(p_style: StyleDef, p_level: int, p_picks: Dictionary = {}) -> CraftPlan:
@@ -21,4 +23,4 @@ static func make(p_style: StyleDef, p_level: int, p_picks: Dictionary = {}) -> C
 	return plan
 
 func describe() -> String:
-	return str([style.id if style else &"", level, picks, damascus, folds, fuel, gems])
+	return str([style.id if style else &"", level, picks, damascus, folds, fuel, gems, maker])

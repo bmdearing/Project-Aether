@@ -182,6 +182,9 @@ const FIST_TYPES: Array[String] = ["Gauntlet", "Pressure Fist", "Spell Gauntlet"
 @export var cycle_time: float = 0.0               # delay between shots for bolt/lever/pump/single-action (per shell when reload_per_shell)
 @export var reload_time: float = 1.4
 @export var reload_per_shell: bool = false        # pump shotgun loads one shell at a time
+## Crafted guns (GunParts): the gunmaker and the part perks it rolled.
+@export var gun_maker: StringName = &""
+@export var gun_perks: Array[StringName] = []
 
 ## Brief v4.2 table, weapon_type -> [ammo, magazine, mode, pellets, spread, fire_rate, cycle, reload, per_shell]
 ## "Bow" is the legacy single worn_bow.tres, not in the brief's table - it

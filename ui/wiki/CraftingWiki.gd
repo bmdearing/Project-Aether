@@ -94,6 +94,15 @@ func _styles(list: Control) -> void:
 			var count := "ingots" if int(slot.get("count_rule", 0)) == StyleDef.CountRule.INGOTS else "1"
 			_row(list, "  %s: %s · share %.1f · %s" % [StyleText.role_name(slot["role"]), ", ".join(cats), float(slot["share"]), count])
 		_row(list, "  Gem sockets: %s" % ("as the base allows" if def.socket_count < 0 else str(def.socket_count)), ModifierWiki.MUTED)
+	_heading(list, "Gunmakers")
+	_row(list, "  Every gun is built for a gunmaker. Its parts also bend the gun's handling by material: metal barrels hit harder, alloy barrels and stocks tighten spread, wooden grips reload faster, gem sights add crit. Better materials bend it further.", ModifierWiki.MUTED)
+	for id in GunParts.MAKER_ORDER:
+		_row(list, "  %s: %s" % [GunParts.maker_name(id), GunParts.maker_text(id)])
+	_heading(list, "Gun part perks")
+	_row(list, "  Rare and better crafts can roll a perk on a part, up to %d per gun." % GunParts.MAX_PERKS, ModifierWiki.MUTED)
+	for part in GunParts.PERKS:
+		for id in GunParts.PERKS[part]:
+			_row(list, "  %s (%s): %s" % [GunParts.PERKS[part][id]["name"], StyleText.role_name(part).to_lower(), GunParts.perk_text(id)])
 
 ## ---- Trophies -------------------------------------------------------------
 

@@ -3,7 +3,8 @@ class_name StyleCatalog
 ## Every StyleDef, the hub stations and the StyleRecipe drop roll.
 
 const DIR := "res://data/styles/%s.tres"
-const IDS: Array[StringName] = [&"plate", &"gambeson", &"cloth_robe", &"blade", &"hafted", &"bow", &"firearm", &"fist", &"caster", &"ring", &"amulet"]
+const IDS: Array[StringName] = [&"plate", &"gambeson", &"cloth_robe", &"blade", &"hafted", &"bow", &"firearm", &"fist", &"caster", &"ring", &"amulet",
+	&"revolver", &"machine_pistol", &"smg", &"machine_gun", &"loaded_shotgun", &"pump_shotgun", &"lever_rifle", &"bolt_rifle", &"battle_rifle", &"crossbow"]
 
 ## Station -> {kind, master}: kind is craft, process, salvage, extract or
 ## recombine; master marks the gear stations that take a Master's upgrade.
@@ -49,7 +50,7 @@ static func roll_recipe(level: int, rng: RandomNumberGenerator = null) -> StyleR
 	for id in IDS:
 		var def := get_def(id)
 		if def and def.min_level <= level:
-			var w := 1.0 / (1.0 + def.min_level / Constants.STYLE_RECIPE_WEIGHT_FALLOFF)
+			var w := def.recipe_weight / (1.0 + def.min_level / Constants.STYLE_RECIPE_WEIGHT_FALLOFF)
 			pool.append(def)
 			weights.append(w)
 			total += w

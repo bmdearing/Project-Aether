@@ -106,7 +106,7 @@ static func parts(plan: CraftPlan) -> Array[Dictionary]:
 		var factors := [["share", float(layer["share"])], ["rarity", mult]]
 		if not is_equal_approx(float(layer["ceiling"]), 1.0):
 			factors.append(["folds", float(layer["ceiling"])])
-		result.append(_part(layer["role"], layer["key"], def.benefits_for(layer["role"]), kind, factors))
+		result.append(_part(layer["role"], layer["key"], def.benefits_for(plan.style.benefit_role(layer["role"], def)), kind, factors))
 	return result
 
 static func _part(role: StringName, key: StringName, benefits: Array, kind: String, factors: Array) -> Dictionary:
@@ -215,6 +215,8 @@ static func error(plan: CraftPlan, progress: CraftingProgress, source: MaterialS
 		return "This style needs level %d." % plan.style.min_level
 	if ItemRoller.base_for_line(plan.style.item_kind, plan.level) == null:
 		return "This style has no base item yet."
+	if GunParts.is_gun(plan.style) and not GunParts.MAKERS.has(plan.maker):
+		return "Pick a gunmaker."
 	var bench := StyleText.station_name(plan.style.station)
 	if not progress.has_upgrade(plan.style.station):
 		if plan.style.master:
@@ -303,6 +305,8 @@ static func build_item(plan: CraftPlan, rng: RandomNumberGenerator = null) -> It
 		weapon.native_damage_type = damage_type as Constants.DamageType
 		weapon.base_damage_min = bounds.x
 		weapon.base_damage_max = bounds.y
+		if GunParts.is_gun(plan.style):
+			GunParts.apply(weapon, plan, rng if rng else RandomNumberGenerator.new())
 	return item
 
 ## Runs the craft. Returns {ok, error, failed, item, lost, consumed_item}:

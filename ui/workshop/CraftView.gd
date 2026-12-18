@@ -227,9 +227,36 @@ func _blueprint_column() -> Control:
 		folds.add_child(_step_button("+", plan.folds < Constants.DAMASCUS_MAX_FOLDS, func() -> void: _set_folds(plan.folds + 1)))
 		folds.add_child(_small("Each fold: stronger main benefits, one more fuel, more failure."))
 		col.add_child(folds)
+	_add_maker_row(col)
 	col.add_child(_spacer(6))
 	col.add_child(_picker())
 	return col
+
+## Gun styles: one button per gunmaker and the chosen maker's lean and trait.
+func _add_maker_row(col: Control) -> void:
+	if plan == null or not GunParts.is_gun(plan.style):
+		return
+	if not GunParts.MAKERS.has(plan.maker):
+		plan.maker = GunParts.MAKER_ORDER[0]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.add_child(_label(_word("Gunmaker"), 15, AetherStyle.GOLD))
+	for id in GunParts.MAKER_ORDER:
+		var b := Button.new()
+		b.text = GunParts.MAKERS[id]["short"]
+		b.toggle_mode = true
+		b.button_pressed = plan.maker == id
+		b.tooltip_text = "%s\n%s" % [GunParts.maker_name(id), GunParts.maker_text(id)]
+		b.add_theme_font_size_override("font_size", 14)
+		_dress_style_button(b)
+		b.pressed.connect(func() -> void:
+			plan.maker = id
+			rebuild())
+		row.add_child(b)
+	col.add_child(row)
+	var about := _small("%s — %s" % [GunParts.maker_name(plan.maker), GunParts.maker_text(plan.maker)])
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(about)
 
 func _role_detail(slot: Dictionary, key: StringName, need: Dictionary, source: MaterialSource) -> String:
 	if key == &"" and bool(slot.get("optional", false)):

@@ -23,6 +23,9 @@ enum CountRule { ONE, INGOTS }
 @export var profession: StringName = &"armorsmith"
 ## Master style: needs its station's Master's workbench.
 @export var master: bool = false
+## Weight in StyleRecipe drops (StyleCatalog.roll_recipe); gun styles share
+## about one style's worth between them.
+@export var recipe_weight: float = 1.0
 
 func material_slots() -> Array[Dictionary]:
 	return slots.filter(func(s: Dictionary) -> bool: return s["role"] != &"fuel")

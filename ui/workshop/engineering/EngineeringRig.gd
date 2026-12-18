@@ -53,6 +53,9 @@ func _draw_backdrop() -> void:
 		draw_circle(p + Vector2(6 if p.x < c.x else -6, 6), 3.0, Color(0.75, 0.2, 0.15))
 
 func _draw_scene() -> void:
+	if colors.has(&"body"):
+		_draw_gun()
+		return
 	var c := _center()
 	var housing := color_or(&"main", Color(0.62, 0.55, 0.42))
 	var drive := color_or(&"secondary", Color(0.78, 0.6, 0.3))
@@ -154,3 +157,57 @@ func _draw_set() -> void:
 		var k := clampf(t / 1.6, 0.0, 1.0)
 		_fx.draw_circle(g1 + Vector2(rng.randf_range(-30, 30), -20.0 - 60.0 * k - i * 10), 10.0 + 18.0 * k, Color(0.15, 0.12, 0.1, 0.4 * (1.0 - k)))
 	_fx.draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(g1 - Vector2(60, 60), Vector2(120, 120)), false, Color(AetherStyle.DANGER, 0.5 * clampf(1.0 - t / 0.5, 0.0, 1.0)))
+
+const GUN_EMPTY := Color(0.42, 0.58, 0.82, 0.22)
+const GUN_LINE := Color(0.62, 0.78, 1.0, 0.75)
+
+## Gun styles: a side-on gun whose parts take their materials' colours; an
+## unfilled part is a blueprint outline. A good Assemble flashes the muzzle,
+## a jam rattles the gun.
+func _draw_gun() -> void:
+	var c := _center() + Vector2(10, -6)
+	var t := set_age()
+	if set_ms != 0 and not set_ok and t < 0.8:
+		c.x += sin(t * 60.0) * 4.0 * (1.0 - t / 0.8)
+	draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(c - Vector2(190, 130), Vector2(380, 260)), false, Color(shine_color, 0.1 + 0.25 * shine))
+	if colors.has(&"stock"):
+		_gun_part(&"stock", PackedVector2Array([c + Vector2(-78, -22), c + Vector2(-78, 12), c + Vector2(-178, 34), c + Vector2(-184, 20), c + Vector2(-184, -6), c + Vector2(-178, -14)]))
+	_gun_part(&"grip", PackedVector2Array([c + Vector2(-52, 18), c + Vector2(-18, 18), c + Vector2(-26, 78), c + Vector2(-64, 78)]))
+	_gun_part(&"barrel", PackedVector2Array([c + Vector2(78, -24), c + Vector2(196, -24), c + Vector2(196, -8), c + Vector2(78, -8)]))
+	var body := PackedVector2Array([c + Vector2(-80, -30), c + Vector2(80, -30), c + Vector2(80, 4), c + Vector2(46, 18), c + Vector2(-80, 18)])
+	_gun_part(&"body", body)
+	var bc := color_of(&"body")
+	var mag := bc.darkened(0.35) if bc.a > 0.0 else GUN_EMPTY
+	draw_rect(Rect2(c + Vector2(10, 18), Vector2(26, 44)), mag)
+	draw_arc(c + Vector2(-6, 26), 14.0, 0.0, PI, 12, bc.darkened(0.2) if bc.a > 0.0 else GUN_LINE, 2.5)
+	if bc.a > 0.0:
+		for x in [-66.0, 30.0, 64.0]:
+			draw_circle(c + Vector2(x, -20), 2.5, bc.lightened(0.35))
+	_gun_part(&"sight", PackedVector2Array([c + Vector2(-14, -44), c + Vector2(26, -44), c + Vector2(26, -30), c + Vector2(-14, -30)]))
+	var sc := color_of(&"sight")
+	if sc.a > 0.0:
+		draw_circle(c + Vector2(22, -37), 4.0, sc.lightened(0.4))
+	var fuel := color_of(&"fuel")
+	if fuel.a > 0.0:
+		var flick := 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.02)
+		draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(c + Vector2(-40, -20), Vector2(70, 34)), false, Color(1.0, 0.55, 0.2, 0.35 * flick))
+	for i in socket_colors.size():
+		var p := c + Vector2(-60 + i * 18, 6)
+		var g := socket_colors[i]
+		draw_circle(p, 5.0, g if g.a > 0.0 else Color(0.05, 0.05, 0.06))
+	if set_ms != 0 and set_ok and t < 0.5:
+		var k := 1.0 - t / 0.5
+		draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(c + Vector2(186, -52), Vector2(70, 70)), false, Color(1.0, 0.8, 0.4, k))
+
+func _gun_part(role: StringName, pts: PackedVector2Array) -> void:
+	var col := color_of(role)
+	if col.a > 0.0:
+		draw_colored_polygon(pts, col.darkened(0.1))
+		var rim := pts.duplicate()
+		rim.append(pts[0])
+		draw_polyline(rim, col.darkened(0.45), 2.0)
+		draw_line(pts[0] + Vector2(3, 3), pts[1] + Vector2(-3, 3), col.lightened(0.3), 2.0)
+	else:
+		draw_colored_polygon(pts, GUN_EMPTY)
+		for i in pts.size():
+			dashed(pts[i], pts[(i + 1) % pts.size()], GUN_LINE)

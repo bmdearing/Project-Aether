@@ -71,6 +71,7 @@ const TEMPLATES := {
 	"unaffected_bleed": "Unaffected by Bleed",
 	"increased_physical_damage": "+%d%% increased Physical damage",
 	"crit_chance_increased": "+%d%% increased Critical Strike Chance",
+	"damage_at_range": "+%d%% increased Damage outside melee range",
 	"crit_damage_increased": "+%d%% increased Critical Strike Bonus",
 	"increased_spell_damage": "+%d%% increased Spell damage",
 	"minion_damage": "+%d%% increased Minion damage",

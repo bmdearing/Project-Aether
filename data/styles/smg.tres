@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StyleDef" format=3]
+
+[ext_resource type="Script" path="res://data/styles/style_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"smg"
+equipment_slot = 4
+item_kind = "submachine_gun_line1"
+slots = Array[Dictionary]([{"role": &"body", "allowed_categories": [&"metal", &"alloy"], "share": 0.85, "count_rule": 1, "as": [&"main"]}, {"role": &"barrel", "allowed_categories": [&"metal", &"alloy"], "share": 0.5, "count_rule": 0, "as": [&"main", &"secondary"]}, {"role": &"grip", "allowed_categories": [&"wood", &"leather", &"fabric", &"trophy", &"stone", &"mineral"], "share": 0.25, "count_rule": 0, "as": [&"trim", &"secondary"]}, {"role": &"stock", "allowed_categories": [&"wood", &"metal", &"alloy", &"leather", &"trophy"], "share": 0.25, "count_rule": 0, "as": [&"secondary", &"trim"]}, {"role": &"sight", "allowed_categories": [&"gem", &"mineral", &"stone", &"metal", &"alloy"], "share": 0.15, "count_rule": 0, "optional": true, "as": [&"trim", &"enhancement", &"secondary"]}, {"role": &"fuel", "allowed_categories": [&"fuel"], "share": 0.4, "count_rule": 0}])
+category = &"automatics"
+station = &"engineering_bench"
+profession = &"engineer"
+recipe_weight = 0.3

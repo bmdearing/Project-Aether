@@ -37,7 +37,7 @@ func _blueprint_column() -> Control:
 		var tile := _slot_tile(role, StyleText.role_name(role), key, _role_detail(slot, key, need, source), source, need)
 		_place(tile)
 		scene.colors[role] = MaterialCatalog.color_of(key) if key != &"" else Color(0, 0, 0, 0)
-		if role == &"main" or role == &"band":
+		if role == &"main" or role == &"band" or role == &"body":
 			if tile is StationSlot:
 				(tile as StationSlot).featured = true
 			tile.custom_minimum_size = _main_size()
@@ -59,6 +59,7 @@ func _blueprint_column() -> Control:
 	scene.shine_color = Constants.CRAFTED_RARITY_COLOR.get(RarityScore.tier_for(score), _accent())
 	if scene.main is StationSlot:
 		(scene.main as StationSlot).glow_color = scene.shine_color
+	_add_maker_row(col)
 	col.add_child(_picker())
 	return col
 
