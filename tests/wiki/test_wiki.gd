@@ -48,22 +48,25 @@ func _test_odds() -> void:
 	var total := 0.0
 	for def in _world_defs():
 		total += UniqueOdds.per_gear_drop(def, 1.0)
-	var expected := UniqueOdds.rarity_chance(Constants.ItemRarity.UNIQUE, 1.0) + UniqueOdds.rarity_chance(Constants.ItemRarity.MYTHIC, 1.0)
-	_check(is_equal_approx(total, expected), "per-drop odds of every world unique add up to the Unique + Mythic rarity chance")
-	var mantle := UniqueCatalog.get_def("hollowed_kings_mantle")
-	_check(UniqueOdds.per_gear_drop(mantle, 3.0) > UniqueOdds.per_gear_drop(mantle, 1.0), "Item Rarity raises a unique's odds")
-	_check(UniqueOdds.per_kill(mantle, Constants.EnemyRank.BOSS, 1.0) > UniqueOdds.per_kill(mantle, Constants.EnemyRank.NORMAL, 1.0), "bosses are likelier to drop it than normal monsters")
+	var expected := 0.0
+	for rarity in [Constants.ItemRarity.UNIQUE, Constants.ItemRarity.MYTHIC]:
+		if not UniqueRoller.droppable(rarity).is_empty():
+			expected += UniqueOdds.rarity_chance(rarity, 1.0)
+	_check(is_equal_approx(total, expected), "per-drop odds of every world unique add up to the chances of the rarities that have one")
+	var band := UniqueCatalog.get_def("band_of_wishes")
+	_check(UniqueOdds.per_gear_drop(band, 3.0) > UniqueOdds.per_gear_drop(band, 1.0), "Item Rarity raises a unique's odds")
+	_check(UniqueOdds.per_kill(band, Constants.EnemyRank.BOSS, 1.0) > UniqueOdds.per_kill(band, Constants.EnemyRank.NORMAL, 1.0), "bosses are likelier to drop it than normal monsters")
 	for def in _world_defs():
 		_check(UniqueOdds.per_pinnacle_reward(def, "lord_of_the_elements") == 0.0, "world uniques have no separate Pinnacle reward chance (%s)" % def["id"])
-	var debt := UniqueCatalog.get_def("debt_of_tharsis")
+	var debt := {"id": "y", "name": "Y", "rarity": Constants.ItemRarity.UNIQUE, "base_type": "any", "weight": 100.0, "corrupted_only": true, "mods": []}
 	_check(UniqueOdds.per_gear_drop(debt, 1.0) == 0.0 and UniqueOdds.source_text(debt).begins_with("Nothing"), "corrupted-only uniques never drop and name their source")
-	_check(UniqueOdds.source_text(mantle) == "World Drop", "ordinary uniques are World Drops")
+	_check(UniqueOdds.source_text(band) == "World Drop", "ordinary uniques are World Drops")
 	var exclusive := {"id": "x", "name": "X", "rarity": Constants.ItemRarity.UNIQUE, "base_type": "ring", "weight": 100.0, "boss": "lord_of_the_elements", "boss_chance": 0.02, "mods": []}
 	_check(UniqueOdds.source_text(exclusive) == "Pinnacle: Lord of the Elements" and UniqueOdds.per_gear_drop(exclusive, 1.0) == 0.0, "boss-only uniques name the boss and aren't world drops")
 	_check(UniqueOdds.per_pinnacle_reward(exclusive, "herald_of_the_maw") == 0.0, "a boss-only unique never comes from the other boss")
 	_check(is_equal_approx(UniqueOdds.per_pinnacle_reward(exclusive, "lord_of_the_elements"), 0.02), "a boss-only unique drops at its own boss_chance")
 	_check(UniqueRoller.droppable(Constants.ItemRarity.UNIQUE).all(func(d): return not d.has("boss")), "the world pool has no boss-only uniques")
-	_check(UniqueRoller.range_text(mantle["mods"][0]) == "(40-50)% more Ward", "modifier ranges read like '(40-50)% more Ward'")
+	_check(UniqueRoller.range_text(["unique_more_ward", 40.0, 50.0, "%d%% more Ward"]) == "(40-50)% more Ward", "modifier ranges read like '(40-50)% more Ward'")
 	_check(UniqueOdds.format_chance(0.0025) == "0.25% (1 in 400)" and UniqueOdds.format_chance(0.0) == "—", "chance text")
 	_finished += 1
 
@@ -87,23 +90,23 @@ func _gear_odds_text(wiki: UniqueWiki, id: String) -> String:
 
 func _test_wiki_panel() -> void:
 	GameState.stash = Stash.create_default()
-	GameState.stash.store_unique(_unique("the_pale_eye"))
+	GameState.stash.store_unique(_unique("band_of_wishes"))
 	var wiki := UniqueWiki.new()
 	add_child(wiki)
 	await _frames(1)
 	_check(wiki.listed_ids().size() == UniqueCatalog.DEFS.size() + UniqueCatalog.SLATE_DEFS.size() + UniqueWiki.unique_lenses().size(), "the wiki lists every Unique, Mythic, Unique Slate and Unique Lens")
 	_check(UniqueCatalog.get_def(wiki.listed_ids()[0])["rarity"] == Constants.ItemRarity.MYTHIC, "Mythics come first")
 	wiki.set_slider_rarity(0.0)
-	var before := _gear_odds_text(wiki, "hollowed_kings_mantle")
+	var before := _gear_odds_text(wiki, "band_of_wishes")
 	wiki.set_slider_rarity(100.0)
 	var mults := wiki.multipliers()
 	_check(is_equal_approx(mults["rarity"], 2.0), "the slider adds Item Rarity")
-	_check(_gear_odds_text(wiki, "hollowed_kings_mantle") != before, "the odds update with the Item Rarity slider")
-	var shown := UniqueOdds.format_chance(UniqueOdds.per_gear_drop(UniqueCatalog.get_def("hollowed_kings_mantle"), 2.0))
-	_check(_gear_odds_text(wiki, "hollowed_kings_mantle").contains(shown), "the shown odds are UniqueOdds' numbers")
+	_check(_gear_odds_text(wiki, "band_of_wishes") != before, "the odds update with the Item Rarity slider")
+	var shown := UniqueOdds.format_chance(UniqueOdds.per_gear_drop(UniqueCatalog.get_def("band_of_wishes"), 2.0))
+	_check(_gear_odds_text(wiki, "band_of_wishes").contains(shown), "the shown odds are UniqueOdds' numbers")
 	var labels := wiki.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
 	_check(labels.any(func(t): return t.contains("In your Unique tab")), "collected uniques are marked")
-	_check(labels.has("World Drop") and labels.any(func(t): return t.begins_with("Nothing")), "sources are shown")
+	_check(labels.has("World Drop"), "sources are shown")
 	wiki.filter = UniqueWiki.Filter.MYTHIC
 	wiki._rebuild_list()
 	_check(not wiki.listed_ids().is_empty() and wiki.listed_ids().all(func(id): return UniqueCatalog.get_def(id)["rarity"] == Constants.ItemRarity.MYTHIC), "the Mythic filter shows only Mythics")
@@ -141,19 +144,19 @@ func _test_stash_screen() -> void:
 	await _frames(1)
 	_check(screen.is_unique_tab_open() and screen._unique_view.visible and not screen._stash_view.visible, "the last tab is the Unique tab")
 	_check(screen._unique_view.get_child_count() == UniqueCatalog.DEFS.size(), "it has a slot per Unique and Mythic")
-	var eye := _unique("the_pale_eye")
+	var eye := _unique("band_of_wishes")
 	GameState.add_to_inventory(eye)
 	var entry: SlotInventory.Entry = GameState.inventory.get_entries().filter(func(e): return e.content == eye)[0]
 	screen._on_entry_right_clicked(screen._carried_view, entry)
-	_check(GameState.stash.uniques.get("the_pale_eye") == eye and not GameState.inventory.has_content(eye), "right-clicking a unique stores it in its slot")
-	var second := _unique("the_pale_eye")
+	_check(GameState.stash.uniques.get("band_of_wishes") == eye and not GameState.inventory.has_content(eye), "right-clicking a unique stores it in its slot")
+	var second := _unique("band_of_wishes")
 	GameState.add_to_inventory(second)
 	var second_entry: SlotInventory.Entry = GameState.inventory.get_entries().filter(func(e): return e.content == second)[0]
 	screen._on_entry_right_clicked(screen._carried_view, second_entry)
 	_check(not GameState.inventory.has_content(second) and GameState.stash.tabs.any(func(t): return t.has_content(second)), "a second copy goes to a general tab")
 	GameState.remove_from_inventory(second)
-	screen._withdraw_unique("the_pale_eye")
-	_check(GameState.inventory.has_content(eye) and not GameState.stash.uniques.has("the_pale_eye"), "clicking a filled slot takes it back")
+	screen._withdraw_unique("band_of_wishes")
+	_check(GameState.inventory.has_content(eye) and not GameState.stash.uniques.has("band_of_wishes"), "clicking a filled slot takes it back")
 	GameState.remove_from_inventory(eye)
 	screen.close()
 	hub.queue_free()

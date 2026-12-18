@@ -430,12 +430,12 @@ func _show_card(player: Player) -> void:
 	layer.add_child(card2)
 	card2.position = Vector2(860, 140)
 
-## Three unique cards and the Mythic, side by side.
+## Every unique card, side by side.
 func _show_uniques() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	get_tree().root.add_child(layer)
-	var ids := ["the_pale_eye", "grevanes_accounting", "unmaking_of_solen_vrath", "hollowed_kings_mantle"]
+	var ids := UniqueCatalog.DEFS.map(func(d): return d["id"])
 	for i in ids.size():
 		var card: ItemCard = load("res://ui/item_card/ItemCard.tscn").instantiate()
 		layer.add_child(card)

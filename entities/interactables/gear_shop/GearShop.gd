@@ -65,9 +65,9 @@ func _ready() -> void:
 ## GameState.initialize_standalone()'s player_level so standalone-shop
 ## items are never above what the player can actually equip.
 const MIN_SHOP_ITEM_LEVEL := 5
-## UniqueCatalog ids kept in stock at TEST_STOCK_COST when Dev.enabled (just Arkanus;
-## the Unique Catalogue has them all).
-const TEST_STOCK := ["arkanus"]
+## UniqueCatalog ids kept in stock at TEST_STOCK_COST when Dev.enabled (none
+## right now; the Unique Catalogue has them all).
+const TEST_STOCK := []
 const TEST_STOCK_COST := 1
 ## Dev: this many Monster Infrequents (random perks) join the stock at TEST_STOCK_COST.
 const TEST_MI_STOCK := 6

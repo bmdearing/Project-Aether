@@ -1269,7 +1269,9 @@ is refused.
   higher-value materials and Trophies (its own, `ENEMY_GEAR_TROPHY_CHANCE`),
   so the gear's crafted tier rises. A gear drop (`Enemy._gear_drop`) is a
   Unique/Mythic when the rarity roll reaches one, else the next carried item
-  (with Item Rarity's quality roll). Trophy grades also take Item Rarity
+  (with Item Rarity's quality roll). Since 2026-12-18 the only catalog unique
+  is the Band of Wishes (Mythic), so Unique rolls always fall through; the
+  `unique_*` mechanics in `UniqueEffects` stay unused for a redesign. Trophy grades also take Item Rarity
   (`TROPHY_RARITY_BIAS`). The Common cull spares perk items and non-Basic
   tiers. Stat keys combat reads are kept; their text lives in
   `data/items/stat_text.gd` (`StatText`).

@@ -160,8 +160,13 @@ static func from_dict(d: Dictionary) -> Stash:
 	if unique_data is Dictionary:
 		for id in unique_data:
 			var item := ItemSerializer.from_dict(unique_data[id])
-			if item:
-				stash.uniques[String(id)] = item
+			if item == null:
+				continue
+			# A unique retired from the catalog has no slot left: move it to a
+			# tab, or keep it here if every tab is full.
+			if UniqueCatalog.get_def(String(id)).is_empty() and stash._store_in_tab(item):
+				continue
+			stash.uniques[String(id)] = item
 	var saved_affinities = d.get("affinities")
 	if saved_affinities is Dictionary:
 		for category in saved_affinities:
@@ -174,6 +179,10 @@ static func from_dict(d: Dictionary) -> Stash:
 
 ## Puts content in the first tab that takes it.
 func store_anywhere(content) -> void:
+	_store_in_tab(content)
+
+func _store_in_tab(content) -> bool:
 	for tab in tabs:
 		if tab.add(content) == 0:
-			return
+			return true
+	return false

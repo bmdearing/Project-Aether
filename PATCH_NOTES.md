@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-12-18 — Uniques retired except the Band of Wishes (user)
+
+- **Every Unique and Mythic but the Band of Wishes is gone** from `UniqueCatalog.DEFS` (18 items, including Arkanus, Sands of Time and Blade of Runes) while unique power grades and their purpose are rethought.
+- A Unique rarity roll now has nothing to pick, so it falls back to the enemy's carried item / a Rare as it already did for empty pools. The Mythic pool holds only the Band. The Pinnacle-exclusive drops (Arkanus from Aurelia, Sands of Time from Ataras) are gone with them.
+- The mechanics stay in the code, unused: the `unique_*` keys in `UniqueEffects`, the Arkanus spell bar and Time Stop conduit stances. A new unique can reuse them.
+- Unique Slates and Unique Lenses are unchanged.
+- Old items of a retired unique keep working. One stored in the stash's Unique tab moves to an ordinary tab on load, since its slot no longer exists.
+- Tests: `test_uniques` now covers the catalog, drop fallback, saving, the retired-unique stash move and the Band; tests for the retired items' mechanics were removed with them.
+
+---
+
 ## 2026-12-18 — Spell levels: flat damage per level, better over-cap rate (user)
 
 - **Flat damage per level**: spells no longer compound damage per level (5% rising to 15%). Each spell has its own flat damage per level (`damage_per_level_min/max` in its `.tres`), added at the same rate every level. Level 1 and level 20 damage are unchanged; mid levels hit harder than before (level 10: x3.40 of level 1, was x1.87).

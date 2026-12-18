@@ -137,11 +137,6 @@ func _count_blade_crawlers() -> int:
 	return get_tree().root.find_children("*", "SparkCrawler", true, false).filter(func(c): return c.straight).size()
 
 func _test_jewels_and_butterfly() -> void:
-	var butterfly: Dictionary = {}
-	for d in UniqueCatalog.DEFS:
-		if d["id"] == "butterfly":
-			butterfly = d
-	_check(butterfly.get("base_type", "") == "crossbow", "Butterfly is a crossbow unique")
 	var sheet := StatSheet.new()
 	var effects := UniqueEffects.new()
 	effects.effects = {UniqueEffects.DAMAGE_FROM_MOVE_SPEED: 60.0}

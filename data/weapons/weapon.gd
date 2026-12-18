@@ -264,7 +264,7 @@ func get_current_magazine() -> int:
 @export var is_conduit: bool = false
 @export var conduit_stance_type: String = ""
 ## The stance this conduit really has: a unique can replace its base's
-## (UniqueCatalog "conduit_stance_type", e.g. Sands of Time's Time Stop).
+## (UniqueCatalog "conduit_stance_type", e.g. "time_stop").
 func get_conduit_stance_type() -> String:
 	if unique_id != "":
 		var def := UniqueCatalog.get_def(unique_id)
