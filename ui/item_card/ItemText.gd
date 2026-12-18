@@ -40,7 +40,7 @@ static func _collect(node: Node, lines: Array[String]) -> void:
 		elif child is ItemCard.AffixRow:
 			lines.append(child.plain_text())
 		elif child is ItemCard.LeaderRow:
-			lines.append("%s: %s" % [child.label, child.value])
+			lines.append(child.label if child.value == "" else "%s: %s" % [child.label, child.value])
 		elif child is ItemCard.CardDivider or child is HSeparator:
 			if not lines.is_empty() and lines[-1] != SEPARATOR:
 				lines.append(SEPARATOR)

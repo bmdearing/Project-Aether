@@ -35,11 +35,11 @@ const AMMO_INFO_COLOR := SUBTITLE_COLOR  # Magazine/Reload lines on ranged weapo
 const SUBTITLE_COLOR := Color(0.65, 0.65, 0.65)
 const FLAVOR_COLOR := Color(0.75, 0.65, 0.45)
 const MODIFIED_VALUE_COLOR := Color(0.4, 0.6, 1.0)  # a card value changed by a mod on the item itself (v4.10)
-const CARD_WIDTH := 330.0
+const CARD_WIDTH := 300.0
 var _width := CARD_WIDTH
-const MOD_FONT := 16
-const SMALL_FONT := 14
-const TITLE_FONT := 20
+const MOD_FONT := 15
+const SMALL_FONT := 13
+const TITLE_FONT := 18
 ## Pulls wrapped lines together; the serif is tall for its size.
 const LINE_SPACING := -3
 const STAT_LABEL_COLOR := Color(0.66, 0.62, 0.55)
@@ -219,26 +219,34 @@ func _render_item(item: Item) -> void:
 		frame = Constants.CRAFTED_RARITY_FRAME.get(item.crafted_rarity, frame)
 	_set_card_style(rarity_color, ITEM_BG, ITEM_CORNER_RADIUS, frame.x, AetherStyle.GOLD if requirements_met else REQUIREMENT_UNMET_COLOR)
 	_frame_lines = frame.y
-	var badge_row := _add_type_badge(_item_badge(item), rarity_color)
+	_add_title(item.display_name, rarity_color)
+	# Rarity and flags on one small line under the name; plain "Item" says nothing.
+	var flags: Array = []
+	if _item_badge(item) != "ITEM":
+		flags.append([_item_badge(item), rarity_color])
 	if MonsterInfrequent.is_fused(item):
-		badge_row.add_child(_make_badge("FUSED", Constants.MONSTER_INFREQUENT_COLOR.lightened(0.3)))
+		flags.append(["FUSED", Constants.MONSTER_INFREQUENT_COLOR.lightened(0.3)])
 	if item.is_corrupted:
-		badge_row.add_child(_make_badge("CORRUPTED", CORRUPTED_BADGE_COLOR))
+		flags.append(["CORRUPTED", CORRUPTED_BADGE_COLOR.lightened(0.25)])
 	elif not item.is_craftable and not item is StyleRecipe and not item is MasterPlans:
-		badge_row.add_child(_make_badge("UNCRAFTABLE", CORRUPTED_BADGE_COLOR))
+		flags.append(["UNCRAFTABLE", CORRUPTED_BADGE_COLOR.lightened(0.25)])
 	var equipment := GameState.player_equipment as EquipmentComponent
 	if equipment and equipment.get_all_equipped_items().has(item):
-		badge_row.add_child(_make_badge("EQUIPPED", AetherStyle.GOLD))
-	_add_title(item.display_name, rarity_color)
-	_add_subtitle(_item_type_line(item))
+		flags.append(["EQUIPPED", AetherStyle.GOLD])
+	if not flags.is_empty():
+		var flag_row := _add_type_badge(flags[0][0], flags[0][1])
+		for flag in flags.slice(1):
+			flag_row.add_child(_make_badge(flag[0], flag[1]))
+	var type_pair := _item_type_pair(item)
+	_add_leader_row(type_pair[0], STAT_COLOR, type_pair[1], STAT_COLOR)
+	_mark_header()
 	_add_separator()
 	if item is Weapon:
 		if item.quality > 0 or item.quality_cap_bonus > 0:
 			var q := "+%d%%" % item.quality + (" (max %d%%)" % item.get_quality_cap() if item.quality_cap_bonus > 0 else "")
 			_add_value_line("Quality", STAT_COLOR, q, q)
 		if (item as Weapon).can_attack():
-			for line in _build_attack_power_lines(item as Weapon):
-				_add_attack_power_line(line)
+			_add_weapon_damage_rows(item as Weapon)
 		_add_weapon_value_lines(item as Weapon)
 		for line in _ranged_info_lines(item as Weapon):
 			_add_ammo_info_line(line)
@@ -251,6 +259,8 @@ func _render_item(item: Item) -> void:
 	# either group is empty, and never shown before implicits.
 	var implicits := item.affixes.filter(func(a: ItemAffix): return a.is_implicit)
 	var explicits := item.affixes.filter(func(a: ItemAffix): return not a.is_implicit)
+	if not item.affixes.is_empty() or item is Lens:
+		_add_separator()
 	for affix in implicits:
 		_add_mod_line(StatKeys.implicit_text(affix), IMPLICIT_COLOR)
 	if implicits.size() > 0 and explicits.size() > 0:
@@ -494,30 +504,40 @@ func _render_ability(ability: Ability, stat_sheet: StatSheet) -> void:
 	ability = PlayerAbilityCast.web_variant(ability)
 	var element_color: Color = Constants.DAMAGE_TYPE_COLOR.get(ability.damage_type, AFFIX_COLOR)
 	_set_card_style(element_color, ABILITY_BG, ABILITY_CORNER_RADIUS, ABILITY_BORDER_WIDTH)
-	_add_type_badge("SKILL" if ability.is_skill else "SPELL", element_color)
 	_add_title(ability.display_name, element_color)
 	var sheet := stat_sheet if stat_sheet else _stat_sheet_for_card()
-	_add_subtitle(_spell_level_text(ability, sheet))
-	_add_mod_line(", ".join(ability.get_tag_names()), TAG_COLOR)
-	_add_separator()
+	# Tags beside the level when they fit, else on their own line under it.
+	var tags := ", ".join(ability.get_tag_names())
+	var level := _spell_level_text(ability, sheet)
+	var font := AetherStyle.serif_text()
+	if AetherStyle.text_width(font, tags, MOD_FONT) + AetherStyle.text_width(font, level, MOD_FONT) + 16.0 <= _width:
+		_add_leader_row(tags, TAG_COLOR, level, STAT_COLOR)
+	else:
+		_add_leader_row("Skill" if ability.is_skill else "Spell", TAG_COLOR, level, STAT_COLOR)
+		_add_mod_line(tags, TAG_COLOR, SMALL_FONT)
 	if ability.is_skill:
-		_add_stat_line("Requires: %s" % ("any melee weapon" if ability.skill_weapon_types.is_empty() else ", ".join(ability.skill_weapon_types)))
+		_add_mod_line("Requires %s" % ("any melee weapon" if ability.skill_weapon_types.is_empty() else ", ".join(ability.skill_weapon_types)), STAT_LABEL_COLOR, SMALL_FONT)
+	_mark_header()
+	_add_separator()
 	_add_spell_damage_line(ability, sheet)
-	_add_stat_line("Cast Type: %s" % _get_cast_type_label(ability))
-	if ability.cooldown_seconds > 0.0:
-		_add_stat_line("Cooldown: %.1fs" % ability.get_effective_cooldown(sheet))
-	_add_stat_line("Mana Cost: %.0f" % ability.get_mana_cost(sheet))
+	# Two per row, WoW-style: "8 Mana ... 4.5m range".
+	var cells: Array[String] = ["%.0f Mana" % ability.get_mana_cost(sheet)]
 	if ability.get_radius(sheet) > 0.0:
-		_add_stat_line("Range: %.1fm" % ability.get_radius(sheet))
+		cells.append("%.1fm range" % ability.get_radius(sheet))
+	cells.append(_get_cast_type_label(ability))
+	if ability.cooldown_seconds > 0.0:
+		cells.append("%.1fs cooldown" % ability.get_effective_cooldown(sheet))
 	if ability.has_tag(Ability.TAG_LIMIT):
-		_add_stat_line("Limit: %d" % ability.get_limit(sheet))
-	_add_stat_line("Crit Chance: %.0f%%" % (ability.base_crit_chance * 100.0))
+		cells.append("Limit %d" % ability.get_limit(sheet))
+	cells.append("%.0f%% crit" % (ability.base_crit_chance * 100.0))
+	for i in range(0, cells.size(), 2):
+		_add_leader_row(cells[i], STAT_COLOR, cells[i + 1] if i + 1 < cells.size() else "", STAT_COLOR)
 	_add_overcap_lines(ability, sheet)
 	if ability.applies_status_effects.size() > 0:
 		var effect_names := ability.applies_status_effects.map(
 			func(id): return Constants.STATUS_EFFECT_NAME.get(id, id)
 		)
-		_add_stat_line("%.0f%% chance to apply: %s" % [ability.status_chance * 100.0, ", ".join(effect_names)])
+		_add_mod_line("%.0f%% chance to apply %s" % [ability.status_chance * 100.0, ", ".join(effect_names)], STAT_COLOR)
 	var tree := get_tree() if is_inside_tree() else null
 	var player: Player = (tree.get_first_node_in_group("player") as Player) if tree else null
 	var effects := SpellEffectText.lines(ability, sheet, player)
@@ -563,7 +583,8 @@ func _add_spell_damage_line(ability: Ability, stat_sheet: StatSheet) -> void:
 		if not boosted.is_equal_approx(base):
 			line["boosted_lo"] = boosted.x
 			line["boosted_hi"] = boosted.y
-	_add_attack_power_line(line)
+	var text := "%s to %s" % [damage_text(line.get("boosted_lo", base.x)), damage_text(line.get("boosted_hi", base.y))]
+	_add_mod_line("%s %s" % [text, label], MODIFIED_VALUE_COLOR if line.has("boosted_lo") else color)
 
 func _add_overcap_lines(ability: Ability, stat_sheet: StatSheet) -> void:
 	var over := ability.get_levels_over_cap(stat_sheet)
@@ -589,7 +610,7 @@ func _get_cast_type_label(ability: Ability) -> String:
 			return "Instant"
 		Ability.CastType.CAST_TIME:
 			# With the character's Cast Speed and the spell's own web.
-			return "%.2fs Cast" % ability.get_cast_time(_stat_sheet_for_card())
+			return "%.2fs cast" % ability.get_cast_time(_stat_sheet_for_card())
 		Ability.CastType.CHANNELED:
 			return "Channeled"
 	return "Instant"
@@ -677,7 +698,6 @@ func _add_stance_lines(w: Weapon, compact: bool = false) -> void:
 func _add_flavor_line(text: String) -> void:
 	var label := Label.new()
 	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(_width, 0)
 	label.add_theme_font_size_override("font_size", 13)
@@ -783,7 +803,6 @@ func _merged_explicit_lines(item: Item) -> Array[String]:
 func _add_section_heading(text: String) -> void:
 	var label := Label.new()
 	label.text = AetherStyle.spaced(text.to_upper())
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_override("font", AetherStyle.title())
 	label.add_theme_font_size_override("font_size", 10)
 	label.add_theme_color_override("font_color", STAT_LABEL_COLOR)
@@ -955,14 +974,6 @@ func _build_attack_power_lines(weapon: Weapon) -> Array:
 static func damage_text(value: float) -> String:
 	return "%.1f" % value if value < 10.0 and not is_equal_approx(value, roundf(value)) else "%.0f" % value
 
-func _add_attack_power_line(line: Dictionary) -> void:
-	var suffix := " x%d" % line["pellets"] if line.has("pellets") else ""
-	var base_text := "%s to %s%s" % [damage_text(line["lo"]), damage_text(line["hi"]), suffix]
-	var modified_text := ""
-	if line.has("boosted_lo"):
-		modified_text = "%s to %s%s" % [damage_text(line["boosted_lo"]), damage_text(line["boosted_hi"]), suffix]
-	_add_value_line(line["label"], line["color"], base_text, modified_text)
-
 ## "Label: value" - one value only. When modified_text is non-empty and
 ## differs from base_text (a mod on this item changes it), the modified
 ## value replaces the base one and is shown in blue; otherwise the base
@@ -979,28 +990,45 @@ func _add_weapon_value_lines(w: Weapon) -> void:
 	if w.is_conduit and w.get_conduit_spell_damage_bonus() > 0.0:
 		_add_value_line("Spell Damage", STAT_COLOR, "+%.0f%%" % w.get_conduit_spell_damage_bonus())
 	var cast_speed := w.get_local_multiplier("local_increased_cast_speed")
-	if not w.can_attack():
-		if cast_speed > 1.0:
-			_add_value_line("Cast Speed", STAT_COLOR, "1.00", "%.2f" % cast_speed)
-		return
-	_add_value_line("Crit Chance", STAT_COLOR, "%s%%" % _format_num(snapped(w.get_base_crit_chance() * 100.0, 0.1)),
-		"%s%%" % _format_num(snapped(w.get_local_crit_chance() * 100.0, 0.1)))
-	# Every weapon that attacks shows its rate; blue when a local mod changes it.
-	_add_value_line("Attack Speed", STAT_COLOR, "%.2f/s" % WeaponSpeed.attacks_per_second(w, false), "%.2f/s" % WeaponSpeed.attacks_per_second(w))
 	if cast_speed > 1.0:
 		_add_value_line("Cast Speed", STAT_COLOR, "1.00", "%.2f" % cast_speed)
 
-## Armour/Evasion/Ward and a shield's Block Chance, in blue with this
-## item's own flat and increased modifiers applied.
+## "155 to 233 Fire Damage ... Speed 1.20", then "(53.9 damage per second)
+## ... Crit 5%". Values in blue when a mod on the item changes them.
+func _add_weapon_damage_rows(w: Weapon) -> void:
+	var base_speed := WeaponSpeed.attacks_per_second(w, false)
+	var speed := WeaponSpeed.attacks_per_second(w)
+	var per_hit := 0.0
+	var lines := _build_attack_power_lines(w)
+	for i in lines.size():
+		var line: Dictionary = lines[i]
+		var suffix := " x%d" % line["pellets"] if line.has("pellets") else ""
+		var base_text := "%s to %s%s" % [damage_text(line["lo"]), damage_text(line["hi"]), suffix]
+		var text := base_text
+		if line.has("boosted_lo"):
+			text = "%s to %s%s" % [damage_text(line["boosted_lo"]), damage_text(line["boosted_hi"]), suffix]
+			per_hit += (float(line["boosted_lo"]) + float(line["boosted_hi"])) / 2.0 * int(line.get("pellets", 1))
+		else:
+			per_hit += (float(line["lo"]) + float(line["hi"])) / 2.0 * int(line.get("pellets", 1))
+		var color: Color = MODIFIED_VALUE_COLOR if text != base_text else line["color"]
+		var right := "Speed %.2f" % speed if i == 0 else ""
+		_add_leader_row("%s %s" % [text, line["label"]], color, right, MODIFIED_VALUE_COLOR if not is_equal_approx(speed, base_speed) else STAT_COLOR)
+	var base_crit := _format_num(snapped(w.get_base_crit_chance() * 100.0, 0.1))
+	var crit := _format_num(snapped(w.get_local_crit_chance() * 100.0, 0.1))
+	_add_leader_row("(%.1f damage per second)" % (per_hit * speed), STAT_LABEL_COLOR, "Crit %s%%" % crit, MODIFIED_VALUE_COLOR if crit != base_crit else STAT_COLOR)
+
+## "120 Armour", "25% Block Chance": in blue with this item's own flat and
+## increased modifiers applied.
 func _add_defence_value_lines(item: Item) -> void:
 	for pair in [["armor", "Armour"], ["evasion", "Evasion"], ["ward", "Ward"]]:
 		var base := float(item.get(pair[0] + "_value"))
 		var local := item.get_local_defence(pair[0])
 		if base > 0.0 or local > 0.0:
-			_add_value_line(pair[1], STAT_COLOR, "%.0f" % base, "%.0f" % local)
+			_add_mod_line("%.0f %s" % [local, pair[1]], MODIFIED_VALUE_COLOR if roundi(local) != roundi(base) else STAT_COLOR)
 	if item is Shield:
 		var s := item as Shield
-		_add_value_line("Block Chance", STAT_COLOR, "%.0f%%" % (s.block_chance * 100.0), "%.0f%%" % (s.get_local_block_chance() * 100.0))
+		var block := "%.0f" % (s.get_local_block_chance() * 100.0)
+		_add_mod_line("%s%% Block Chance" % block, MODIFIED_VALUE_COLOR if block != "%.0f" % (s.block_chance * 100.0) else STAT_COLOR)
 
 ## Magazine ("current / reserve") and Reload lines for firearms; bows get a
 ## single Draw line instead (v4.7), since they have no magazine and
@@ -1037,6 +1065,23 @@ func _item_badge(item: Item) -> String:
 	if item.uses_crafted_rarity():
 		return RarityText.crafted_name(item.crafted_rarity).to_upper()
 	return "ITEM"
+
+## [left, right] under the name: hands or slot, then the base type
+## ("Two-Hand", "Claymore"); other items keep their type line on the left.
+func _item_type_pair(item: Item) -> Array[String]:
+	if item is Lens or item is FigmentItem:
+		return [_item_type_line(item), ""]
+	if item is Weapon:
+		var w := item as Weapon
+		if w.is_offhand and not w.is_main_hand:
+			return ["Off Hand", w.weapon_type]
+		return ["Two-Hand" if w.is_two_handed else "One-Hand", w.weapon_type]
+	if item is Shield:
+		return ["Off Hand", "Shield"]
+	if item is Armor or item.is_equipment():
+		var slot := String(Constants.EquipmentSlot.find_key(item.equip_slot)).capitalize()
+		return [slot, ""]
+	return [_item_type_line(item), ""]
 
 func _item_type_line(item: Item) -> String:
 	if item is Lens:
@@ -1107,104 +1152,116 @@ func _item_stat_lines(item: Item) -> Array[String]:
 ## frame's size, which made the card jump when its content changed.
 func _clear() -> void:
 	_width = CARD_WIDTH
+	_header_node = null
 	for child in _content().get_children():
 		_content().remove_child(child)
 		child.queue_free()
 
-## Every card is an engraved plate: dark glass, a frame (gold for items, the
-## Slate/element colour otherwise), a faint inner line, corner diamonds and
-## a gem at the top in the accent colour (rarity, Slate violet, element).
+## A plain dark plate with a thin frame (gold for items, red when the player
+## can't use it, the Slate/element colour otherwise). Higher crafted tiers
+## add inner lines in the accent colour.
 func _set_card_style(accent: Color, bg_color: Color, corner_radius: int, border_width: int, frame: Color = Color(0, 0, 0, 0)) -> void:
 	_accent = accent
 	_frame = frame if frame.a > 0.0 else accent
 	_frame_lines = 1
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(bg_color.r * 0.6, bg_color.g * 0.6, bg_color.b * 0.6, 0.9)
-	box.border_color = _frame
-	box.set_border_width_all(maxi(border_width - 1, 1) if corner_radius <= ITEM_CORNER_RADIUS else border_width)
-	box.set_corner_radius_all(corner_radius)
-	box.shadow_color = Color(0, 0, 0, 0.5)
-	box.shadow_size = 10
+	box.bg_color = Color(bg_color.r * 0.6, bg_color.g * 0.6, bg_color.b * 0.6, 0.94)
+	box.border_color = Color(_frame, 0.8)
+	box.set_border_width_all(1 if corner_radius <= ITEM_CORNER_RADIUS else maxi(border_width - 1, 1))
+	box.set_corner_radius_all(mini(corner_radius, 8))
+	box.shadow_color = Color(0, 0, 0, 0.45)
+	box.shadow_size = 6
 	add_theme_stylebox_override("panel", box)
 	queue_redraw()
 
 var _accent: Color = AetherStyle.GOLD
 var _frame: Color = AetherStyle.GOLD
-## Inner frame lines; higher crafted tiers draw more.
+## Frame lines; higher crafted tiers draw more (the first is the border).
 var _frame_lines := 1
 
+## The name block ends at this node: the rarity wash and gold rule stop here.
+var _header_node: Control = null
+
+func _mark_header() -> void:
+	_header_node = _content().get_child(-1) as Control
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SORT_CHILDREN:
+		queue_redraw()
+
+## The name block on a wash of the accent colour, closed by a gold rule that
+## fades at both ends; gold corner brackets; crafted tiers add inner lines.
 func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
-	for i in _frame_lines:
-		var line_color := Color(_frame, 0.3) if i == 0 else Color(_accent, 0.35 + 0.15 * i)
-		draw_rect(rect.grow(-5.0 - 3.0 * i), line_color, false, 1.0)
-	for p in [rect.position, Vector2(rect.end.x, 0), rect.end, Vector2(0, rect.end.y)]:
-		AetherStyle.diamond(self, p, 5.0, AetherStyle.GLASS_SOLID, _frame)
-	var gem := Vector2(size.x / 2.0, 0)
-	draw_circle(gem, 14.0, Color(_accent, 0.18))
-	AetherStyle.diamond(self, gem, 10.0, _accent.darkened(0.15), _frame)
-	AetherStyle.diamond(self, gem, 4.5, _accent.lightened(0.45), Color(0, 0, 0, 0))
+	if is_instance_valid(_header_node) and _header_node.is_inside_tree():
+		var bottom := _header_node.global_position.y - global_position.y + _header_node.size.y + 4.0
+		# One quad with per-corner colours: a smooth fade, no banding.
+		var top := Color(_accent, 0.34)
+		var low := Color(_accent, 0.06)
+		draw_polygon(PackedVector2Array([Vector2(1, 1), Vector2(size.x - 1, 1), Vector2(size.x - 1, bottom), Vector2(1, bottom)]), PackedColorArray([top, top, low, low]))
+		var clear := Color(AetherStyle.GOLD, 0.0)
+		draw_polyline_colors(PackedVector2Array([Vector2(0, bottom), Vector2(size.x / 2.0, bottom), Vector2(size.x, bottom)]), PackedColorArray([clear, Color(AetherStyle.GOLD, 0.7), clear]), 1.0)
+	AetherStyle.corner_frame(self, rect, AetherStyle.GOLD, 0.05, 1.5)
+	for i in range(1, _frame_lines):
+		draw_rect(rect.grow(-3.0 * i), Color(_accent, 0.3 + 0.15 * i), false, 1.0)
 
-## A small type tag (ITEM / SLATE / SPELL / BRAND...) above the title, so a
-## card's kind reads before its name. Returns the row, so a second tag
-## (CORRUPTED) can sit beside it.
+## A small line under the title naming the card's kind (Unique, Slate,
+## Spell...); returns the row so flags (Corrupted) can follow it.
 func _add_type_badge(text: String, color: Color) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 6)
-	row.add_child(_make_badge(text, color))
+	row.set_meta(&"badges", true)
+	row.add_theme_constant_override("separation", 0)
+	row.add_child(_make_badge(text, color, true))
 	_content().add_child(row)
 	return row
 
-func _make_badge(text: String, color: Color) -> Label:
+func _make_badge(text: String, color: Color, first: bool = false) -> Label:
 	var badge := Label.new()
-	badge.text = AetherStyle.spaced(text)
-	badge.add_theme_font_override("font", AetherStyle.title())
-	badge.add_theme_font_size_override("font_size", 10)
-	badge.add_theme_stylebox_override("normal", AetherStyle.glass_box(Color(color, 0.7), Color(color, 0.12), 1, 6.0))
-	badge.add_theme_color_override("font_color", color.lerp(Color.WHITE, 0.3))
-	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	badge.text = ("" if first else "  ·  ") + text.capitalize()
+	badge.add_theme_font_override("font", AetherStyle.serif_text())
+	badge.add_theme_font_size_override("font_size", SMALL_FONT)
+	badge.add_theme_color_override("font_color", color)
 	return badge
 
+## The name always comes first, even when the kind line was added before it.
 func _add_title(text: String, color: Color) -> void:
 	var label := Label.new()
 	label.add_theme_font_override("font", AetherStyle.title())
 	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(_width, 0)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_font_size_override("font_size", TITLE_FONT)
 	label.add_theme_constant_override("line_spacing", LINE_SPACING)
 	_content().add_child(label)
+	var first := _content().get_child(0)
+	if first != label and first.has_meta(&"badges"):
+		_content().move_child(label, 0)
 
 func _add_subtitle(text: String) -> void:
 	var label := Label.new()
 	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", AetherStyle.serif_italic())
-	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_font_override("font", AetherStyle.serif_text())
+	label.add_theme_font_size_override("font_size", SMALL_FONT)
 	label.add_theme_color_override("font_color", SUBTITLE_COLOR)
 	_content().add_child(label)
+	if _header_node == null:
+		_header_node = label
 
+## A small gap between sections (ItemText still copies it as a separator).
 func _add_separator() -> void:
 	var divider := CardDivider.new()
-	divider.custom_minimum_size = Vector2(_width, 11)
+	divider.custom_minimum_size = Vector2(_width, 6)
 	_content().add_child(divider)
 
-## "Label: value" lines become a dotted-leader row (label left, value
-## right); anything else is a centred line.
+## "Label: value" lines become a two-column row (label left, value right);
+## anything else is a plain line.
 func _add_stat_line(text: String) -> void:
 	var split := text.find(": ")
 	if split > 0:
 		_add_leader_row(text.left(split), STAT_LABEL_COLOR, text.substr(split + 2), STAT_COLOR)
 		return
-	var label := Label.new()
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 15)
-	label.add_theme_color_override("font_color", STAT_COLOR)
-	_content().add_child(label)
+	_add_mod_line(text, STAT_COLOR)
 
 func _add_leader_row(label: String, label_color: Color, value: String, value_color: Color) -> void:
 	var row := LeaderRow.new()
@@ -1212,17 +1269,16 @@ func _add_leader_row(label: String, label_color: Color, value: String, value_col
 	row.label_color = label_color
 	row.value = value
 	row.value_color = value_color
-	row.custom_minimum_size = Vector2(_width, 19)
+	row.custom_minimum_size = Vector2(_width, 18)
 	_content().add_child(row)
 
 func _add_mod_line(text: String, color: Color, font_size: int = MOD_FONT) -> void:
 	_content().add_child(_make_text_label(text, color, font_size))
 
-## A centred, wrapping body line in the card's text weight.
+## A left-aligned, wrapping body line in the card's text weight.
 func _make_text_label(text: String, color: Color, font_size: int = MOD_FONT) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(_width, 0)
@@ -1235,41 +1291,45 @@ func _make_text_label(text: String, color: Color, font_size: int = MOD_FONT) -> 
 
 func _add_flavor(text: String) -> void:
 	var label := Label.new()
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.text = "\"%s\"" % text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(_width, 0)
 	label.add_theme_font_override("font", AetherStyle.serif_italic())
-	label.add_theme_font_size_override("font_size", 15)
+	label.add_theme_font_size_override("font_size", MOD_FONT)
 	label.add_theme_constant_override("line_spacing", LINE_SPACING)
 	label.add_theme_color_override("font_color", FLAVOR_COLOR)
 	_content().add_child(label)
 
+## A gap between sections; draws nothing.
 class CardDivider extends Control:
-	func _draw() -> void:
-		AetherStyle.divider(self, 0.0, size.y / 2.0, size.x, 0.0)
+	pass
 
-## Label on the left, value on the right, faint gold dots between.
+## Label on the left, value on the right.
 class LeaderRow extends Control:
 	var label: String
 	var label_color: Color
 	var value: String
 	var value_color: Color
 
+	static func _has_digit(s: String) -> bool:
+		for c in s:
+			if c >= "0" and c <= "9":
+				return true
+		return false
+
 	func _draw() -> void:
-		var serif := AetherStyle.serif()
-		var numbers := AetherStyle.numbers()
-		var y := size.y - 5.0
-		AetherStyle.text(self, serif, Vector2(0, y), label, 14, label_color)
-		AetherStyle.text(self, numbers, Vector2(0, y), value, 15, value_color, HORIZONTAL_ALIGNMENT_RIGHT, size.x)
-		if value == "":
-			return
-		var from := AetherStyle.text_width(serif, label, 14) + 8.0
-		var to := size.x - AetherStyle.text_width(numbers, value, 15) - 8.0
-		var x := from
-		while x < to:
-			draw_circle(Vector2(x, y - 4.0), 0.8, AetherStyle.GOLD_FAINT)
-			x += 6.0
+		var font := AetherStyle.serif_text()
+		var y := size.y - 4.0
+		var shadow := Color(0, 0, 0, 0.85)
+		AetherStyle.text(self, font, Vector2(1, y + 1), label, ItemCard.MOD_FONT, shadow)
+		AetherStyle.text(self, font, Vector2(0, y), label, ItemCard.MOD_FONT, label_color)
+		if value != "":
+			# Values with a number use the HUD number face; words stay in the serif.
+			var numeric := _has_digit(value)
+			var face := AetherStyle.numbers() if numeric else font
+			var px := ItemCard.MOD_FONT + (1 if numeric else 0)
+			AetherStyle.text(self, face, Vector2(1, y + 1), value, px, shadow, HORIZONTAL_ALIGNMENT_RIGHT, size.x)
+			AetherStyle.text(self, face, Vector2(0, y), value, px, value_color, HORIZONTAL_ALIGNMENT_RIGHT, size.x)
 
 ## "From the Unchartered Cutthroat" for a monster type; bosses are named
 ## ("From Aurelia"), and a name already starting with "The" isn't doubled

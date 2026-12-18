@@ -89,7 +89,7 @@ func _test_card() -> void:
 	_check(text.contains("Fire Damage") and not text.contains("Piercing Damage"), "an infused weapon's card shows its infused type")
 	_check(text.contains("20 to 38"), "the damage line includes flat added damage")
 	var expected_crit := "%s%%" % card._format_num(snapped(crossbow.get_local_crit_chance() * 100.0, 0.1))
-	_check(text.contains("Crit Chance: " + expected_crit), "the crit line includes flat crit (%s)" % expected_crit)
+	_check(text.contains("Crit " + expected_crit), "the crit line includes flat crit (%s)" % expected_crit)
 	_check(crossbow.get_damage_type() == Constants.DamageType.FIRE, "infused weapons deal their infused type")
 	card.queue_free()
 	_finished += 1
@@ -382,7 +382,7 @@ func _test_requirements() -> void:
 	var card: ItemCard = load("res://ui/item_card/ItemCard.tscn").instantiate()
 	card.display_item(barrier)
 	var text := _card_text(card)
-	_check(text.contains("Ward: "), "the shield card shows its Ward")
+	_check(text.contains(" Ward"), "the shield card shows its Ward")
 	var kite := load("res://data/shields/instances/gen_kite_shield_crude_kite_shield.tres") as Item
 	if kite:
 		var kite_req := ItemRequirements.of(kite)

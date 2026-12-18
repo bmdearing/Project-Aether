@@ -102,5 +102,5 @@ func _test_item() -> void:
 	card.display_item(helm)
 	_check(card._frame_lines == Constants.CRAFTED_RARITY_FRAME[Constants.CraftedRarity.CELESTIAL].y, "the card draws the tier's frame")
 	var labels := card.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
-	_check(labels.any(func(t): return String(t).contains(AetherStyle.spaced("CELESTIAL"))), "the card badge names the tier")
+	_check(labels.any(func(t): return String(t).contains("Celestial")), "the card badge names the tier")
 	card.queue_free()
