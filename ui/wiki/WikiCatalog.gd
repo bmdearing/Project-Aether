@@ -340,16 +340,10 @@ static func base_stat_parts(base: Item) -> Array[String]:
 		parts.append("%.0f%% Block" % ((base as Shield).block_chance * 100.0))
 	return parts
 
-## "Lv 44, 28 Strength" style requirement text ("" when none).
+## "Lv 44" style requirement text ("" when none).
 static func base_requirement_text(base: Item) -> String:
 	var req := ItemRequirements.of(base)
-	var parts: Array[String] = []
-	if req["level"] > 1:
-		parts.append("Lv %d" % req["level"])
-	for stat in ["strength", "agility", "intellect"]:
-		if req[stat] > 0:
-			parts.append("%d %s" % [req[stat], stat.capitalize()])
-	return ", ".join(parts)
+	return "Lv %d" % req["level"] if req["level"] > 1 else ""
 
 static func base_implicit_text(base: Item) -> String:
 	var texts: Array[String] = []

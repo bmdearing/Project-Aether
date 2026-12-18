@@ -7,12 +7,21 @@ class_name AreaLevel
 ## Fragmented Reality levels through Depths 1-23 (Area Level 1-67, 3 per
 ## Depth) before the endgame; the Campaign (when it exists) replaces that
 ## stage. Both then share the endgame: Tier N is Area Level 68 + N (T1 = 69,
-## T21 = 89), and Pinnacle bosses are 90.
+## T21 = 89), and Pinnacle bosses are 90 unless Pinnacle.area_level says
+## otherwise.
 
 const DEPTHS := 23
 const LEVELS_PER_DEPTH := 3
 const ENDGAME_BASE := 68
 const PINNACLE := 90
+
+## Content past 100 (harder Figments, empowered Pinnacles) plugs in through
+## FigmentItem.area_level_bonus() and Pinnacle.area_level; the monster, XP
+## and Gold curves keep compounding. This is only a sanity ceiling.
+const MAX_AREA_LEVEL := 200
+## Drops roll at most this item level, so 100+ areas don't outscale gear until
+## their own rewards are designed. Raise it (or special-case) to reward them.
+const ITEM_LEVEL_CAP := 100
 
 ## Monster stats compound per level above 1. Fitted 2026-11-06 to real saves
 ## (a level 29 and a level 53 character): their hits grow about 5% a level
@@ -40,9 +49,10 @@ const XP_ABOVE_BONUS := 0.2
 static func of_figment(figment: FigmentItem) -> int:
 	if figment == null:
 		return 0
+	var level := ENDGAME_BASE + clampi(figment.tier, 1, FigmentMods.MAX_TIER)
 	if figment.depth > 0:
-		return clampi(figment.depth, 1, DEPTHS) * LEVELS_PER_DEPTH - (LEVELS_PER_DEPTH - 1)
-	return ENDGAME_BASE + clampi(figment.tier, 1, FigmentMods.MAX_TIER)
+		level = clampi(figment.depth, 1, DEPTHS) * LEVELS_PER_DEPTH - (LEVELS_PER_DEPTH - 1)
+	return clampi(level + figment.area_level_bonus(), 1, MAX_AREA_LEVEL)
 
 ## The current area's level: the active Figment, a Pinnacle arena, or 0
 ## (Hub, test scenes: monsters keep their definition's own level).
@@ -50,8 +60,12 @@ static func current() -> int:
 	if GameState.active_map:
 		return of_figment(GameState.active_map)
 	if GameState.in_pinnacle:
-		return PINNACLE
+		return clampi(Pinnacle.area_level, 1, MAX_AREA_LEVEL)
 	return 0
+
+## Item level a drop at `level` rolls at (capped at ITEM_LEVEL_CAP).
+static func drop_level(level: int) -> int:
+	return mini(level, ITEM_LEVEL_CAP)
 
 ## The active Figment's Tier, or 0 (a Depth, a Pinnacle, the Hub).
 static func current_tier() -> int:

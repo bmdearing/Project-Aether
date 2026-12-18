@@ -30,6 +30,17 @@ class_name FigmentItem
 ## richer drops (Constants.HELLSCAPE_*).
 @export var is_hellscape: bool = false
 
+## Figment mod id that raises the Area Level by its value (none roll it yet).
+const AREA_LEVEL_MOD := "area_level"
+
+## Extra Area Levels from AREA_LEVEL_MOD mods, for 100+ content.
+func area_level_bonus() -> int:
+	var bonus := 0.0
+	for affix in affixes:
+		if affix.stat_key == AREA_LEVEL_MOD:
+			bonus += affix.value
+	return roundi(bonus)
+
 ## Monster multipliers the Map applies: the legacy/Watcher fields times the
 ## Hellscape's.
 func monster_life_mult() -> float:

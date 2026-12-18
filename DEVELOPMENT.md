@@ -509,7 +509,7 @@ node system exists outside gear/Slates/Stats).
 
 **Ailment Threshold, visuals and corpses** (2026-11-27): non-damaging ailments build up hit damage against the owner's threshold (`StatusEffectComponent.ailment_threshold()`, enemies 25% of Life scaled by rarity/boss, player 50% of Life plus gear) before a successful roll lands them; damaging ailments and zero-damage applications skip it. `AilmentVisuals` (one per Enemy) draws ailments with `shaders/ailment_overlay.gdshader` plus embers/arcs/shake and an `IceSpike` for Freeze, and dresses the corpse by `Enemy.last_damage_type`. Dead enemies with a death clip lie as corpses (`systems/combat/Corpses.gd`, 20s, 30 max) for corpse spells (Corpse Explosion, Dredge, Reanimate, Restless Dead). Enemy AoE warnings are `BossTelegraph` (`shaders/aoe_marker.gdshader`, wave front reaches the edge on impact). Map mob count is `GeneratedMap.MAP_MOB_TARGET` for every layout.
 
-**Undead allies and mob plates** (2026-11-27): `entities/minions/UndeadAlly.gd` is a raised monster (Reanimate, Restless Dead) wearing its definition's model; it lives in `GameState.undead_allies` and is re-raised round the player on each area load (`UndeadAlly.restore_all()` from `Player._ready()`). Enemies pick an ally as `move_target` when it's closer than the player (`Enemy._pick_ally_target()`), and `EnemyMeleeAttack`/`EnemyRangedAttack` resolve hits on `Enemy.ally_target()`. Allies have no collision layer, so player shots pass through them. Dredge spawns roster units with `Enemy.spawn_as_corpse` / `level_override`. `EnemyHealthBar` is the compact plate PlayerHUD draws over every creature in view (allies green); `BossHealthBar` has three dresses (`Style.ASCENDANT`/`FIGMENT`/`PINNACLE`, picked in `PlayerHUD._update_boss_bar()`). Crafting: `GearModifierPool.AFFIX_SIDES` sets each line's prefix/suffix side by hand, `is_defensive()` keeps damage-type families offensive, `CraftingResolver.FOCUS_ONLY_STAT_PREFIXES` keeps conversion/gain lines out of unfocused crafts, and Ascend (`&"ascend"`, choice = explicit index) raises a line one tier for boss residue.
+**Undead allies and mob plates** (2026-11-27): `entities/minions/UndeadAlly.gd` is a raised monster (Reanimate, Restless Dead) wearing its definition's model; it lives in `GameState.undead_allies` and is re-raised round the player on each area load (`UndeadAlly.restore_all()` from `Player._ready()`). Enemies pick an ally as `move_target` when it's closer than the player (`Enemy._pick_ally_target()`), and `EnemyMeleeAttack`/`EnemyRangedAttack` resolve hits on `Enemy.ally_target()`. Allies have no collision layer, so player shots pass through them. Dredge spawns roster units with `Enemy.spawn_as_corpse` / `level_override`. `EnemyHealthBar` is the compact plate PlayerHUD draws over every creature in view (allies green); its level number is gold, green 3+ levels below the player, orange 3+ above, red 6+ above (`EnemyHealthBar.level_color()`); `BossHealthBar` has three dresses (`Style.ASCENDANT`/`FIGMENT`/`PINNACLE`, picked in `PlayerHUD._update_boss_bar()`). Crafting: `GearModifierPool.AFFIX_SIDES` sets each line's prefix/suffix side by hand, `is_defensive()` keeps damage-type families offensive, `CraftingResolver.FOCUS_ONLY_STAT_PREFIXES` keeps conversion/gain lines out of unfocused crafts, and Ascend (`&"ascend"`, choice = explicit index) raises a line one tier for boss residue.
 
 **Status Effects** (`entities/components/StatusEffectComponent.gd`,
 Section 09): bidirectional — a copy lives on both Player and Enemy, so any
@@ -635,10 +635,14 @@ first subtitle) sits on a smooth rarity-colour wash (one vertex-coloured
 quad - stacked strips showed bands) closed by a gold rule that fades at
 both ends, plus gold corner brackets. Slates and spells keep their rounder
 corners and Slate/element border colour; crafted tiers add inner lines.
+Celestial, Divine and Mythic items also get `shaders/item_card_rarity.gdshader`
+over the wash (`ItemCard._set_rarity_fx()`): motes born at the top border
+drift down and fade before the wash ends - cold twinkling stars, golden
+embers under light shafts, and turning rose petals with a sheen.
 
 Holding **Alt** while a card is showing swaps its content to **Alt
 Info** in place (Patch v3.8, `ItemCard.gd`'s own `_input()`) - Honed,
-Item Level, and stat requirement for a weapon. Release Alt and it
+Item Level, and level requirement. Release Alt and it
 swaps back to the normal card, same native tooltip window the whole time
 - no second popup, no click-to-pin, no clickable glossary links or full
 tier ranges anymore. Replaces the previous `AdvancedTooltip.gd` autoload
@@ -875,7 +879,12 @@ the effects.
 the one number a Figment's monsters, drops and XP follow; player level
 never feeds monster stats (it gates equipping and the XP gap). Depths 1-23
 (Fragmented Reality's levelling stage) are Area Level 1-67, Tier N is
-68 + N (69-89), Pinnacles are 90. Monster level = Area Level for every unit
+68 + N (69-89), Pinnacles are 90. Past-100 hooks (2026-12-18): a Figment
+mod `area_level` (`FigmentItem.AREA_LEVEL_MOD`, none roll yet) adds its value
+to the Area Level, `Pinnacle.BOSSES[id]["level"]` and `Pinnacle.enter(..,
+level_bonus)` set a fight's level (`Pinnacle.area_level`), capped at
+`MAX_AREA_LEVEL` 200; drops roll at most item level `ITEM_LEVEL_CAP` 100
+(`AreaLevel.drop_level()`) until 100+ rewards are designed. Monster level = Area Level for every unit
 (flattened); health and damage compound per level (`HEALTH_GROWTH` 1.085,
 `DAMAGE_GROWTH` 1.047, fitted to real saves 2026-11-06), and
 per Figment Tier on top (`TIER_HEALTH_GROWTH` 1.1, `TIER_DAMAGE_GROWTH`
@@ -2069,9 +2078,9 @@ call. How each one got here is in PATCH_NOTES.md.
     weapon type's damage type, two-handedness and range are a consistent
     guess (`tools/generate_base_types.gd`'s `WEAPON_TYPE_META`).
 10. **Equip requirements are invented**: `ItemRequirements` maps item
-    level to character level and a stat by weapon or defence type. The
-    older `Item.stat_requirement`/`stat_requirement_value` fields are still
-    on `Item` but aren't what blocks equipping.
+    level to character level. Gear has no stat requirements (removed
+    2026-12-18); the old `Item.*_requirement` fields are kept only so
+    stored resources load.
 11. **Crafting numbers are placeholders**: Monster Infrequent drop chances
     and perk values, the Recombinator keep chance, the Stone of Vharos
     50/50 odds, the slot inventory/stash sizes. Quality doesn't raise modifier

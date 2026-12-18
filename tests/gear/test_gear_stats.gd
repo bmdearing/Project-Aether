@@ -373,27 +373,17 @@ func _test_card_lines() -> void:
 	card.free()
 	_finished += 1
 
-## Requirements follow the defence (Armour Str, Evasion Agi, Ward Int); one
-## rule for the card and the equip check.
+## Gear needs only character level; no stat requirements.
 func _test_requirements() -> void:
 	var barrier := load("res://data/shields/instances/gen_warded_barrier_iron_warded_barrier.tres") as Item
+	barrier.item_level = 60
 	var req := ItemRequirements.of(barrier)
-	_check(req["intellect"] > 0 and req["strength"] == 0, "a Ward shield needs Intellect: %s" % req)
+	_check(req.keys() == ["level"] and req["level"] > 1, "only a level requirement: %s" % req)
 	var card: ItemCard = load("res://ui/item_card/ItemCard.tscn").instantiate()
 	card.display_item(barrier)
 	var text := _card_text(card)
 	_check(text.contains(" Ward"), "the shield card shows its Ward")
-	var kite := load("res://data/shields/instances/gen_kite_shield_crude_kite_shield.tres") as Item
-	if kite:
-		var kite_req := ItemRequirements.of(kite)
-		kite.item_level = 40
-		kite_req = ItemRequirements.of(kite)
-		_check(kite_req["strength"] > 0 or kite_req["agility"] > 0, "Kite Shields need their defences' stats: %s" % kite_req)
-	var vest := load("res://data/armor/instances/gen_body_armour_shadow_vest.tres") as Item
-	_check(ItemRequirements.of(vest)["agility"] > 0, "evasion armour needs Agility")
-	var ring := load("res://data/items/instances/ember_ring.tres") as Item
-	var ring_req := ItemRequirements.of(ring)
-	_check(ring_req["strength"] + ring_req["agility"] + ring_req["intellect"] == 0, "jewellery needs no stats")
+	_check(not text.contains("Intellect"), "no stat requirement on the card")
 	var saber := load("res://data/weapons/instances/gen_saber_hussars_blade.tres") as Item
 	if saber:
 		card.display_item(saber)

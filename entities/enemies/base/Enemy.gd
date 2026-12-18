@@ -1845,7 +1845,7 @@ func item_level_offset() -> int:
 
 ## Area Level for drops; the monster's own level outside an area.
 func drop_area_level() -> int:
-	return AreaLevel.current() if AreaLevel.current() > 0 else level
+	return AreaLevel.drop_level(AreaLevel.current() if AreaLevel.current() > 0 else level)
 
 ## Never moves, falls or gets pushed: it hovers where it was placed.
 var immovable: bool = false

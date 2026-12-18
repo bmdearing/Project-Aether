@@ -88,29 +88,11 @@ enum Mark { NONE, TRASH, FAVORED }
 func requirement_level() -> int:
 	return base_level if base_level > 0 else item_level
 
-## Equip gate (user request 2026-08-30, invented - no doc-sourced
-## requirement system exists). item_level doubles as the level
-## requirement (the same field ItemRoller's drop-tier selection already
-## reads) rather than a separate field - one number, one meaning.
-## stat_requirement is -1 for "none" (every pre-Section-25 hand-authored
-## item, and every generated throwable - no single governing stat to
-## require). See EquipmentComponent._requirement_block_reason().
-##
-## STILL the real, ENFORCED equip gate - unchanged by the 4 fields below.
+## Retired: nothing reads these. Gear has no stat requirements and the level
+## requirement comes from ItemRequirements (item level tiers). Kept only so
+## the many .tres bases and old saves that store them still load cleanly.
 @export var stat_requirement: Constants.Stat = -1
 @export var stat_requirement_value: float = 0.0
-
-## Patch v3.8d, DISPLAY ONLY for now (explicitly not wired into
-## EquipmentComponent._requirement_block_reason() this pass - "enforcement
-## is a separate pass" per the brief). A second, more lenient level gate
-## plus up to two simultaneous stat gates (item_level/stat_requirement
-## above can only express ONE stat) - tools/repair_item_requirements.gd
-## populates these from item_level via the brief's own tier tables.
-## level_requirement intentionally reads LOWER than item_level for every
-## bracket except the last (item_level 91 -> level_requirement 92, per the
-## brief's own table) - the two numbers are independent and will keep
-## disagreeing with whatever EquipmentComponent actually enforces until a
-## future pass repoints enforcement at these fields (flagged to the user).
 @export var level_requirement: int = 1
 @export var strength_requirement: int = 0
 @export var agility_requirement: int = 0

@@ -25,6 +25,20 @@ const FRAME := Color(0.78, 0.76, 0.72, 0.85)
 const FILL := Color(0.7, 0.11, 0.09)
 const ALLY_FILL := Color(0.2, 0.58, 0.24)
 const LEVEL_COLOR := Color(0.95, 0.78, 0.36)
+## Level number by gap to the player: 3+ below green, 3+ above orange, 6+ above red.
+const LEVEL_LOW_COLOR := Color(0.4, 0.85, 0.35)
+const LEVEL_HIGH_COLOR := Color(1.0, 0.55, 0.15)
+const LEVEL_DANGER_COLOR := Color(0.95, 0.2, 0.15)
+
+static func level_color(level: int, player_level: int) -> Color:
+	var gap := level - player_level
+	if gap >= 6:
+		return LEVEL_DANGER_COLOR
+	if gap >= 3:
+		return LEVEL_HIGH_COLOR
+	if gap <= -3:
+		return LEVEL_LOW_COLOR
+	return LEVEL_COLOR
 const VALUE_SIZE := 11
 const LEVEL_SIZE := 12
 const NAME_SIZE := 15
@@ -203,4 +217,4 @@ func _draw() -> void:
 	if _level > 0 and NameplateOptions.flag("show_level"):
 		var level_text := str(_level)
 		var lw := font.get_string_size(level_text, HORIZONTAL_ALIGNMENT_LEFT, -1, LEVEL_SIZE).x
-		AetherStyle.text_outlined(self, font, Vector2(WIDTH - lw, BAR_TOP - 3.0), level_text, LEVEL_SIZE, LEVEL_COLOR, 3)
+		AetherStyle.text_outlined(self, font, Vector2(WIDTH - lw, BAR_TOP - 3.0), level_text, LEVEL_SIZE, level_color(_level, GameState.player_level), 3)

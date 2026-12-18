@@ -385,10 +385,10 @@ func get_all_equipped_items() -> Array[Item]:
 func _ref_for(item: Item):
 	return item.resource_path if item.resource_path != "" else ItemSerializer.to_dict(item)
 
-## Empty string = OK to equip (ItemRequirements: level and stats from the
-## item itself). Shown by InventoryScreen's "Can't equip" line.
+## Empty string = OK to equip (ItemRequirements: level from the item itself).
+## Shown by InventoryScreen's "Can't equip" line.
 func _requirement_block_reason(item: Item) -> String:
-	return ItemRequirements.block_reason(item, GameState.player_level, _player.stat_sheet if _player else null)
+	return ItemRequirements.block_reason(item, GameState.player_level)
 
 ## Set before equip(): the ring slot a ring goes into (a drag onto Ring 2); -1 = first free.
 var preferred_ring := -1

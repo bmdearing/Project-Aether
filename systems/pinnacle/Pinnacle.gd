@@ -10,6 +10,7 @@ const FRAGMENT_IDS: Array[StringName] = [&"maw_fragment_ash", &"maw_fragment_tid
 ## Pinnacle bosses the Reality Engine offers. "Herald of the Maw" is a
 ## placeholder name (the model/ids are still Xalatath's; to be replaced).
 ## "music": the fight's track, looped by PinnacleArena (optional).
+## "level": its Area Level (default AreaLevel.PINNACLE).
 ## "hidden": kept working (tests, a direct GameState.pending_pinnacle) but
 ## not offered by the Reality Engine. Aurelia is the final boss; until the
 ## story reaches her she is a Pinnacle choice too.
@@ -23,6 +24,11 @@ const BOSSES := {
 	# A model test (classic MDX + BLP); the model is a fan Bleach model, placeholder only.
 	"almighty": {"name": "The Sealed King", "scene": "res://entities/enemies/almighty/Almighty.tscn"},
 }
+
+## Area Level of the Pinnacle fight being entered or fought (AreaLevel.current()).
+## A boss entry may set its own "level"; enter() can add level_bonus on top
+## for empowered versions past 100.
+static var area_level := AreaLevel.PINNACLE
 
 ## True for one of the BOSSES above (by its scene), for the Pinnacle boss bar.
 static func is_boss(node: Node) -> bool:
@@ -98,10 +104,12 @@ static func consume_set(inventory: SlotInventory) -> bool:
 ## spending (or holding) Maw Fragments. Set false to restore the cost.
 static var free_entry := Dev.enabled
 
-## Spends a set (unless free_entry) and loads the arena with boss_id.
-static func enter(tree: SceneTree, boss_id: String) -> bool:
+## Spends a set (unless free_entry) and loads the arena with boss_id, at its
+## Area Level plus level_bonus.
+static func enter(tree: SceneTree, boss_id: String, level_bonus := 0) -> bool:
 	if not BOSSES.has(boss_id) or not (free_entry or consume_set(GameState.inventory)):
 		return false
+	area_level = int(BOSSES[boss_id].get("level", AreaLevel.PINNACLE)) + level_bonus
 	GameState.pending_pinnacle = boss_id
 	GameState.active_map = null
 	SaveManager.save_game()

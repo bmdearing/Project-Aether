@@ -222,6 +222,7 @@ func _render_item(item: Item) -> void:
 		frame = Constants.CRAFTED_RARITY_FRAME.get(item.crafted_rarity, frame)
 	_set_card_style(rarity_color, ITEM_BG, ITEM_CORNER_RADIUS, frame.x, AetherStyle.GOLD if requirements_met else REQUIREMENT_UNMET_COLOR)
 	_frame_lines = frame.y
+	_set_rarity_fx(_rarity_fx_mode(item), rarity_color)
 	_add_title(item.display_name, rarity_color)
 	# Rarity and flags on one small line under the name; plain "Item" says nothing.
 	var flags: Array = []
@@ -894,34 +895,18 @@ func _render_alt_info() -> void:
 ## contribution number blank/zero. GameState.player_stat_sheet is the same
 ## StatSheet instance Player.gd assigns itself to at boot (autoloads/
 ## GameState.gd:31) - a reliable fallback for exactly this gap.
-## Patch v3.8d, display-only - deliberately separate from EquipmentComponent.
-## _requirement_block_reason()'s real equip gate (item_level/stat_
-## requirement, unchanged this pass - see Item.gd's own comment). Sourced
-## from GameState the same way _stat_sheet_for_card() is (GameState.
-## player_level, kept live-synced by Player._on_leveled_up()) rather than
-## a live Player reference, so shop/menu contexts get a real answer
-## instead of unconditionally "met."
+## Display-only twin of EquipmentComponent._requirement_block_reason(), from
+## GameState.player_level so shop/menu contexts get a real answer.
 func _check_requirements_met(item: Item) -> bool:
-	var stat_sheet := _stat_sheet_for_card()
-	if stat_sheet == null:
-		return true
-	return ItemRequirements.block_reason(item, GameState.player_level, stat_sheet) == ""
+	return ItemRequirements.block_reason(item, GameState.player_level) == ""
 
 ## Shared between the Alt Info panel (always shown) and the main card
-## (shown only when unmet, in red - see _render_item()) - "Requires Level
-## N" first, then a single combined "Requires X / Y / Z" line for
-## whichever of Strength/Agility/Intellect are actually non-zero.
+## (shown only when unmet, in red - see _render_item()).
 func _requirement_lines(item: Item) -> Array[String]:
 	var lines: Array[String] = []
 	var req := ItemRequirements.of(item)
 	if req["level"] > 1:
 		lines.append("Requires Level %d" % req["level"])
-	var stat_parts: Array[String] = []
-	for stat in ["strength", "agility", "intellect"]:
-		if req[stat] > 0:
-			stat_parts.append("%d %s" % [req[stat], stat.capitalize()])
-	if stat_parts.size() > 0:
-		lines.append("Requires %s" % " / ".join(stat_parts))
 	return lines
 
 ## Bug fix (2026-09-06, user-reported): returned null whenever no Player
@@ -1194,6 +1179,7 @@ func _clear() -> void:
 ## can't use it, the Slate/element colour otherwise). Higher crafted tiers
 ## add inner lines in the accent colour.
 func _set_card_style(accent: Color, bg_color: Color, corner_radius: int, border_width: int, frame: Color = Color(0, 0, 0, 0)) -> void:
+	_set_rarity_fx(-1, accent)
 	_accent = accent
 	_frame = frame if frame.a > 0.0 else accent
 	_frame_lines = 1
@@ -1211,6 +1197,42 @@ var _accent: Color = AetherStyle.GOLD
 var _frame: Color = AetherStyle.GOLD
 ## Frame lines; higher crafted tiers draw more (the first is the border).
 var _frame_lines := 1
+
+const RARITY_FX_SHADER := preload("res://shaders/item_card_rarity.gdshader")
+## Falling motes over the name block for Celestial, Divine and Mythic items.
+var _rarity_fx: ColorRect = null
+
+## 0 Celestial, 1 Divine, 2 Mythic, -1 none.
+func _rarity_fx_mode(item: Item) -> int:
+	if item.rarity == Constants.ItemRarity.MYTHIC:
+		return 2
+	if item.uses_crafted_rarity():
+		if item.crafted_rarity == Constants.CraftedRarity.DIVINE:
+			return 1
+		if item.crafted_rarity == Constants.CraftedRarity.CELESTIAL:
+			return 0
+	return -1
+
+## The overlay fills the card (the PanelContainer sizes it); the shader only
+## draws above header_end, which _draw keeps in step with the wash.
+func _set_rarity_fx(mode: int, color: Color) -> void:
+	if mode < 0:
+		if _rarity_fx:
+			_rarity_fx.visible = false
+		return
+	if _rarity_fx == null:
+		_rarity_fx = ColorRect.new()
+		_rarity_fx.name = "RarityFx"
+		_rarity_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_rarity_fx.material = ShaderMaterial.new()
+		(_rarity_fx.material as ShaderMaterial).shader = RARITY_FX_SHADER
+		add_child(_rarity_fx)
+		move_child(_rarity_fx, 0)
+	_rarity_fx.visible = true
+	var fx_mat := _rarity_fx.material as ShaderMaterial
+	fx_mat.set_shader_parameter("mode", mode)
+	fx_mat.set_shader_parameter("tint", color)
+	queue_redraw()
 
 ## The name block ends at this node: the rarity wash and gold rule stop here.
 var _header_node: Control = null
@@ -1232,6 +1254,10 @@ func _draw() -> void:
 		var top := Color(_accent, 0.34)
 		var low := Color(_accent, 0.06)
 		draw_polygon(PackedVector2Array([Vector2(1, 1), Vector2(size.x - 1, 1), Vector2(size.x - 1, bottom), Vector2(1, bottom)]), PackedColorArray([top, top, low, low]))
+		if _rarity_fx and _rarity_fx.visible:
+			var fx_mat := _rarity_fx.material as ShaderMaterial
+			fx_mat.set_shader_parameter("rect_size", _rarity_fx.size)
+			fx_mat.set_shader_parameter("header_end", bottom - _rarity_fx.position.y)
 		var clear := Color(AetherStyle.GOLD, 0.0)
 		draw_polyline_colors(PackedVector2Array([Vector2(0, bottom), Vector2(size.x / 2.0, bottom), Vector2(size.x, bottom)]), PackedColorArray([clear, Color(AetherStyle.GOLD, 0.7), clear]), 1.0)
 	AetherStyle.corner_frame(self, rect, AetherStyle.GOLD, 0.05, 1.5)
