@@ -1266,11 +1266,21 @@ is refused.
   Bench lapidary wheel and crystal caustics, Engineering pegboard/gears/
   pendulum, Laboratory alembic and flasks, Salvage scrap heap and grinder
   sparks, Extractor rune wall and crystal arc.
-- **Enemy gear and drops** (Phase E): each enemy carries one item, with no
-  cap on more: each extra rolls at `ENEMY_GEAR_SECOND_CHANCE` x Item Rarity,
-  then x`ENEMY_GEAR_EXTRA_DECAY` per further item (bosses always get a second)
-  (`EnemyLoadout`, generated at first ask, usually death) crafted from random
-  styles and materials carried at its level (`MATERIAL_LEVEL_PER_VALUE`).
+- **Enemy gear and drops** (Phase E, kits 2026-12-18): an enemy carries the
+  gear it uses, its `MonsterArmoury` kit (definition file name -> pieces:
+  weapon type or exact armour/shield line, style, chance, drop weight). Each
+  piece is crafted through `CraftResolver` with the kit line swapped in for
+  the style's base (`EnemyLoadout.kit_style`), materials at its level
+  (`MATERIAL_LEVEL_PER_VALUE`) kept to the faction palette
+  (`FACTION_MATERIALS`, `stray` chance to leave it). Helmets, gloves, boots
+  and shields take `PIECE_SHARE` of the material lines (a "piece" factor in
+  the Alt breakdown). Optional pieces rise with quality and Item Rarity
+  (`OPTIONAL_LIFT`); spares from the kit roll at `ENEMY_GEAR_SECOND_CHANCE` x
+  `SPARE_SCALE` x Item Rarity, then x`ENEMY_GEAR_EXTRA_DECAY` (no cap). No kit
+  = no crafted gear carried or dropped (beasts, constructs, most Hollowed and
+  bosses). Drop order is weighted by slot (weapon first most often).
+  `MonsterArmoury.validate()` (run by test_drops) checks the table; add a kit
+  when a new humanoid gets a model. Generated at first ask, usually death.
   Enemy rarity/Boss quality steps and Item Rarity lean picks toward
   higher-value materials and Trophies (its own, `ENEMY_GEAR_TROPHY_CHANCE`),
   so the gear's crafted tier rises. A gear drop (`Enemy._gear_drop`) is a
