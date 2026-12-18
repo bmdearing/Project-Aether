@@ -286,8 +286,8 @@ const LOOT_TIER_PER_LEVEL := 0.9
 ## setting's benefits by BASE + PER_TIER x the band's tier; a bare band gives
 ## its own benefits at BARE_BAND_SHARE (multiplied too). Chain and enhancement
 ## gems add theirs unmultiplied.
-const JEWEL_BAND_MULT_BASE := 1.5
-const JEWEL_BAND_MULT_PER_TIER := 0.15
+const JEWEL_BAND_MULT_BASE := 1.2
+const JEWEL_BAND_MULT_PER_TIER := 0.05
 const JEWEL_SETTING_SHARE := 1.0
 const JEWEL_BARE_BAND_SHARE := 0.6
 const JEWEL_CHAIN_SHARE := 0.5
@@ -328,7 +328,7 @@ const STYLE_INGOT_LEVEL_STEP := 9.0
 ## Share a fuel adds to every slot whose material it's compatible with.
 const FUEL_SHARE_BONUS := 0.4
 ## Share of each gem in an enhancement socket (benefits and steering only).
-const GEM_ENHANCEMENT_SHARE := 0.2
+const GEM_ENHANCEMENT_SHARE := 0.5
 ## Damascus main slot: each of the two metals keeps this fraction of the slot's share.
 const DAMASCUS_LAYER_SHARE := 0.6
 const DAMASCUS_MAX_FOLDS := 5

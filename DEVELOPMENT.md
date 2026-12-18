@@ -1122,8 +1122,14 @@ is refused.
   `EnemyLoadout` all follow it; `all` = any part; no benefits = any part).
   A benefit line with `on: weapon|armour` only applies to that item kind
   (`StyleDef.is_weapon`). Values come from `tools/crafting/material_parts.py`
-  (category templates x 1 + 0.1 per tier, extra main line at Epic+,
-  elemental resist lines); see `documents/reports/Material_Part_Rules.md`.
+  (category templates x per-tier growth by stat class: flat pools and
+  defences x1.30, attributes x1.15, percentages x1.08, resistances and Move
+  Speed x1.0; extra main line at Epic+, elemental resist lines). **Material
+  tier is what drives item power** (user, 2026-12-18): item level only picks
+  the base. Part shares are main 1.0 / secondary 0.6 / liner and trim 0.4.
+  `tests/balance/probe_crafted_kit` prints an on-level kit every 10 Area
+  Levels; see `documents/reports/Material_Part_Rules.md` and
+  `documents/reports/Item_Rescale.md`.
   **Monster loot** (`systems/loot/MonsterLoot.gd`): faction junk stacked as
   `loot_<id>#<tier>` (Materials tab), dropped by `Enemy._maybe_drop_monster_loot`
   (`LOOT_DROP_CHANCE`, bosses `LOOT_BOSS_COUNT`), tier centred on Area Level

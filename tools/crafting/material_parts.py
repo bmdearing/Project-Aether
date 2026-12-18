@@ -1,5 +1,8 @@
 # Writes MaterialDef.role_benefits from the category templates below.
 # Run from the project root: py -3 tools/crafting/material_parts.py <material ids>
+# (no ids = every material). Material tier drives item power: each tier
+# multiplies a line by its stat class's growth (GROWTH), and the item's rarity
+# (1-3x, from the same materials) applies on top in game.
 import re,json,sys
 B=[0,12,25,38,50,62,74,87]
 def tier(v): return max(i for i,b in enumerate(B) if v>=b)
@@ -9,16 +12,16 @@ def L(k,v,on=None):
     if on: d["on"]=on
     return d
 T={
- "metal":{"main":[L("flat_armor",30,"armour"),L("local_increased_weapon_damage",12,"weapon")],
+ "metal":{"main":[L("flat_armor",30,"armour"),L("local_increased_weapon_damage",18,"weapon")],
           "secondary":[L("flat_armor",12,"armour"),L("local_increased_crit_chance",8,"weapon")],
           "trim":[L("flat_strength",10)]},
- "alloy":{"main":[L("flat_armor",36,"armour"),L("local_increased_weapon_damage",15,"weapon")],
+ "alloy":{"main":[L("flat_armor",36,"armour"),L("local_increased_weapon_damage",22,"weapon")],
           "secondary":[L("flat_resilience",8,"armour"),L("local_increased_weapon_damage",6,"weapon")]},
- "wood":{"main":[L("local_increased_weapon_damage",10,"weapon"),L("local_increased_spell_damage",10,"weapon")],
+ "wood":{"main":[L("local_increased_weapon_damage",15,"weapon"),L("local_increased_spell_damage",15,"weapon")],
          "secondary":[L("flat_evasion",12,"armour"),L("local_increased_attack_speed",4,"weapon")],
          "trim":[L("flat_agility",10)]},
  "leather":{"all":[L("flat_evasion",20,"armour"),L("local_increased_attack_speed",3,"weapon")]},
- "fabric":{"main":[L("flat_ward",30,"armour"),L("local_increased_spell_damage",8,"weapon")],
+ "fabric":{"main":[L("flat_ward",30,"armour"),L("local_increased_spell_damage",12,"weapon")],
            "secondary":[L("flat_ward",10,"armour"),L("local_increased_cast_speed",3,"weapon")],
            "liner":[L("flat_life",30)],
            "trim":[L("flat_intellect",10)]},
@@ -53,26 +56,41 @@ def fmt(v):
         if "on" in d: parts.append('"on": "%s"'%d["on"])
         return "{"+", ".join(parts)+"}"
     return "{"+", ".join('&"%s": [%s]'%(r,", ".join(item(x) for x in lst)) for r,lst in v.items())+"}"
-ids=sys.argv[1:]
+# Per-tier growth by stat class. Flat pools and defences grow like the old item
+# level tables (~8x Basic to Mythic on level); percentages ~3x; attributes in
+# between; capped stats (resistances, move speed) only through rarity.
+GROWTH={"flat":1.30,"attr":1.15,"pct":1.08,"capped":1.0}
+FLAT={"flat_armor","flat_evasion","flat_ward","flat_life","flat_mana","flat_resilience","life_regen_flat"}
+ATTR={"flat_strength","flat_agility","flat_intellect"}
+CAPPED={"fire_resistance","cold_resistance","lightning_resistance","esoteric_resistance","move_speed"}
+def growth(k):
+    if k in FLAT: return GROWTH["flat"]
+    if k in ATTR: return GROWTH["attr"]
+    if k in CAPPED: return GROWTH["capped"]
+    return GROWTH["pct"]
+import glob,os
+ids=sys.argv[1:] or sorted(os.path.basename(f)[:-5] for f in glob.glob('data/materials/*.tres'))
 summary={}
 for mid in ids:
     p='data/materials/%s.tres'%mid
     s=open(p,encoding='utf-8',newline='').read()
     m=re.search(r'^category = (\d+)',s,re.M); cat=CAT[int(m.group(1)) if m else 0]
-    val=float(re.search(r'rarity_value = ([0-9.]+)',s).group(1)); t=tier(val)
-    f=1+0.1*t
+    rv=re.search(r'rarity_value = ([0-9.]+)',s)
+    if rv is None: continue
+    val=float(rv.group(1)); t=tier(val)
     rb=None
     if cat in T:
         rb={r:[dict(x) for x in lst] for r,lst in T[cat].items()}
         main_key="all" if "all" in rb else "main"
         if t>=4 and cat in HIGH: rb[main_key]+= [dict(x) for x in HIGH[cat]]
         if mid in ELEM:
-            rb[main_key].append(L(RES[ELEM[mid]],8,"armour"))
+            rb[main_key].append(L(RES[ELEM[mid]],10,"armour"))
     elif cat=="mineral": rb={"trim":[dict(x) for x in MINERAL[mid]]}
     elif cat=="gem": rb={"enhancement":[dict(x) for x in GEM[mid]]}
     if rb is None: continue
     for r in rb:
         for x in rb[r]:
+            f=growth(x["stat_key"])**t
             x["value"]=round(x["value"]*f,1) if x["stat_key"] not in ("life_regen_flat",) else round(x["value"]*f,2)
     nl=nl_of(s)
     line='role_benefits = '+fmt(rb)

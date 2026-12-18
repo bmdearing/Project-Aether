@@ -66,13 +66,13 @@ func _test_counts_and_fuel() -> void:
 			main_share = layer["share"]
 		if layer["role"] == &"liner":
 			liner_share = layer["share"]
-	_check(is_equal_approx(main_share, 1.2), "Coal raises the main share to 1.2 (%.2f)" % main_share)
-	_check(is_equal_approx(liner_share, 0.2), "Coal leaves the fabric liner at 0.2")
+	_check(is_equal_approx(main_share, 1.4), "Coal raises the main share to 1.4 (%.2f)" % main_share)
+	_check(is_equal_approx(liner_share, 0.4), "Coal leaves the fabric liner at 0.4")
 	_check(int(CraftResolver.needed(plan)[&"coal"]) == 1, "one fuel")
 
 ## Iron main 100 Armour, copper secondary 50 Armour, linen liner 30 Life;
 ## every value 50 -> score 50, mult 1 + 2 x 0.5^1.6.
-## Armour = (100 x 0.8 + 50 x 0.4) x mult = 100 x mult; Life = 30 x 0.2 x mult.
+## Armour = (100 x 1.0 + 50 x 0.6) x mult = 130 x mult; Life = 30 x 0.4 x mult.
 func _test_stats() -> void:
 	_set_values(50.0)
 	MaterialCatalog.get_def(&"iron").role_benefits = {&"all": [{"stat_key": "flat_armor", "value": 100.0}]}
@@ -84,13 +84,13 @@ func _test_stats() -> void:
 	var mult := 1.0 + 2.0 * pow(0.5, 1.6)
 	_check(is_equal_approx(RarityScore.multiplier(CraftResolver.score(plan)), mult), "score 50 gives the hand-worked multiplier")
 	var stats := CraftResolver.stats(plan)
-	_check(is_equal_approx(float(stats.get("flat_armor", 0.0)), 100.0 * mult), "Armour matches the hand-worked %.2f (%s)" % [100.0 * mult, stats])
-	_check(is_equal_approx(float(stats.get("flat_life", 0.0)), 6.0 * mult), "Life matches the hand-worked %.2f" % (6.0 * mult))
+	_check(is_equal_approx(float(stats.get("flat_armor", 0.0)), 130.0 * mult), "Armour matches the hand-worked %.2f (%s)" % [130.0 * mult, stats])
+	_check(is_equal_approx(float(stats.get("flat_life", 0.0)), 12.0 * mult), "Life matches the hand-worked %.2f" % (12.0 * mult))
 	var item := CraftResolver.build_item(plan)
 	_check(item != null and item.base_line_id == "body_armour_line1" and item.crafted_style == &"plate", "Plate makes its base line")
 	_check(item.crafted_rarity == Constants.CraftedRarity.EPIC, "score 50 makes an Epic item")
 	var line := item.affixes.filter(func(a: ItemAffix) -> bool: return a.stat_key == "flat_armor")
-	_check(line.size() == 1 and is_equal_approx(line[0].value, 100.0 * mult), "the stats become item lines")
+	_check(line.size() == 1 and is_equal_approx(line[0].value, 130.0 * mult), "the stats become item lines")
 	MaterialCatalog.get_def(&"granite").role_benefits = granite_benefits
 	# Part rules: a material only goes in its parts; "on" lines follow the item kind.
 	var plate := StyleCatalog.get_def(&"plate")
@@ -122,7 +122,7 @@ func _test_damascus() -> void:
 	var need := CraftResolver.needed(plan)
 	_check(int(need[&"iron"]) == 4 and int(need[&"silver"]) == 3, "the two layers share the ingots")
 	var mains := CraftResolver.layers(plan).filter(func(l: Dictionary) -> bool: return l["role"] == &"main")
-	_check(mains.size() == 2 and is_equal_approx(float(mains[0]["share"]), 0.8 * Constants.DAMASCUS_LAYER_SHARE), "each layer keeps 0.6 of the share")
+	_check(mains.size() == 2 and is_equal_approx(float(mains[0]["share"]), 1.0 * Constants.DAMASCUS_LAYER_SHARE), "each layer keeps 0.6 of the share")
 	var stats0 := CraftResolver.stats(plan)
 	_set_values(15.0)
 	var fail0 := CraftResolver.failure_chance(plan, _progress())
@@ -355,7 +355,7 @@ func _test_jewellery() -> void:
 	var mult := RarityScore.multiplier(CraftResolver.score(CraftPlan.make(ring, 20, {&"band": &"palladium", &"setting": &"ruby"})))
 	var set_plan := CraftPlan.make(ring, 20, {&"band": &"palladium", &"setting": &"ruby"})
 	var fire := float(CraftResolver.stats(set_plan).get("fire_resistance", 0.0))
-	var want := 13.0 * Constants.JEWEL_SETTING_SHARE * CraftResolver.band_multiplier(&"palladium") * mult
+	var want := float(MaterialCatalog.def_of(&"ruby").benefits_for(&"enhancement")[0]["value"]) * Constants.JEWEL_SETTING_SHARE * CraftResolver.band_multiplier(&"palladium") * mult
 	_check(is_equal_approx(fire, want), "the band multiplies the setting (%.1f, want %.1f)" % [fire, want])
 	_check(not CraftResolver.stats(set_plan).has("flat_strength"), "a set band gives nothing of its own")
 	var bare := CraftResolver.stats(CraftPlan.make(ring, 20, {&"band": &"palladium"}))
