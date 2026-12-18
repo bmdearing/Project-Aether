@@ -237,3 +237,50 @@ static func gauge(ci: CanvasItem, r: Rect2, fraction: float, color: Color = AMBE
 	for i in cells:
 		var cell := Rect2(r.position.x + i * w + 1.0, r.position.y, w - 2.0, r.size.y)
 		ci.draw_rect(cell, color if i < lit else Color(STEEL_EDGE, 0.35))
+
+# --- moving a gilded-iron page over ------------------------------------------
+
+## A page's counterpart of AetherStyle.style_screen: the terminal theme on
+## every top-level Control, the veil on "DimBackground", titles restyled.
+## Runs again once the page has built the rest of itself.
+static func style_screen(root: Node) -> void:
+	_apply(root)
+	_apply.bind(root).call_deferred()
+
+static func _apply(root: Node) -> void:
+	if not is_instance_valid(root):
+		return
+	for child in root.get_children():
+		if child is Control:
+			(child as Control).theme = theme()
+	for node in root.find_children("*", "Label", true, false):
+		var n := String(node.name)
+		if n == "TitleLabel" or n.ends_with("Title"):
+			title_label(node, 26 if n == "TitleLabel" else 20)
+	for node in root.find_children("DimBackground", "ColorRect", true, false):
+		(node as ColorRect).color = VEIL
+
+## Brass condensed capitals for a page or panel title.
+static func title_label(label: Label, size_px := 22) -> void:
+	label.add_theme_font_override("font", font())
+	label.add_theme_font_size_override("font_size", size_px)
+	label.add_theme_color_override("font_color", BRASS)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	label.uppercase = true
+
+## The terminal take on AetherStyle.glass_box: a steel box, edged in amber
+## when the original asked for gold, plain steel otherwise.
+static func glass_box(border: Color = STEEL_EDGE, _bg: Color = STEEL, width := 1, margin := 8.0) -> StyleBoxFlat:
+	var lit := border.is_equal_approx(BRASS) or border.is_equal_approx(AMBER) or border.is_equal_approx(AetherStyle.GOLD)
+	return box(STEEL, AMBER_DIM if lit else STEEL_EDGE, width, width, margin)
+
+## A row of key hints in terminal badges ([["Q", "Previous page"], ...]).
+static func key_hints(pairs: Array) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 18)
+	flow.add_theme_constant_override("v_separation", 6)
+	for pair in pairs:
+		flow.add_child(key_hint(str(pair[0]), str(pair[1])))
+	return flow

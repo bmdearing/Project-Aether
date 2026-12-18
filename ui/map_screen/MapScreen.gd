@@ -28,17 +28,17 @@ var explored: Dictionary = {}
 
 func _ready() -> void:
 	layer = AetherStyle.SCREEN_LAYER  # above the HUD
-	AetherStyle.style_screen(self)
+	TerminalStyle.style_screen(self)
 	AetherStyle.menu_margins($CenterContainer)
 	var hint := $CenterContainer/VBox/Footer/HintLabel as Label
-	var hints := AetherStyle.key_hints([["Wheel", "Zoom"], ["LMB", "Drag to pan"], ["Space", "Centre on you"], ["Esc", "Close"]])
+	var hints := TerminalStyle.key_hints([["Wheel", "Zoom"], ["LMB", "Drag to pan"], ["Space", "Centre on you"], ["Esc", "Close"]])
 	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint.add_sibling(hints)
 	hint.visible = false
 	no_data_label.add_theme_font_size_override("font_size", 22)
-	no_data_label.add_theme_color_override("font_color", AetherStyle.TEXT_DIM)
+	no_data_label.add_theme_color_override("font_color", TerminalStyle.TEXT_DIM)
 	no_data_label.text = "No map here.\nThe map charts a Figment's area once you're inside one."
-	AetherStyle.wrap_in_plate($CenterContainer/VBox, 24)
+	TerminalStyle.wrap($CenterContainer/VBox, 24)
 	var frame := MapFrame.new()
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -117,9 +117,9 @@ func _refresh() -> void:
 func _build_info(map: GeneratedMap) -> void:
 	var figment := GameState.active_map
 	title_label.text = map.tileset.display_name if map.tileset and map.tileset.display_name != "" else "Map"
-	info.add_child(AetherStyle.section_header("Area"))
+	info.add_child(TerminalStyle.header("Area"))
 	if figment:
-		_line("%s  -  Area Level %d" % ["Depth %d" % figment.depth if figment.is_levelling() else "Tier %d" % figment.tier, figment.area_level()], AetherStyle.GOLD)
+		_line("%s  -  Area Level %d" % ["Depth %d" % figment.depth if figment.is_levelling() else "Tier %d" % figment.tier, figment.area_level()], TerminalStyle.BRASS)
 	var living := map.get_living_enemy_count()
 	_line("Monsters left: %d of %d" % [living, map.get_total_enemy_count()])
 	var chests := get_tree().get_nodes_in_group("treasure_chest")
@@ -127,11 +127,11 @@ func _build_info(map: GeneratedMap) -> void:
 	_line("Chests unopened: %d of %d" % [unopened, chests.size()])
 	_line("Explored: %d of %d areas" % [explored.size(), map.graph.rooms.size()])
 	if figment and not figment.affixes.is_empty():
-		info.add_child(AetherStyle.section_header("Modifiers"))
+		info.add_child(TerminalStyle.header("Modifiers"))
 		for affix in figment.affixes:
 			var text: String = affix.description if affix.description != "" else FigmentMods.describe(affix.stat_key, affix.value, affix.damage_type)
 			_line(text, AetherStyle.MOD_BLUE)
-	info.add_child(AetherStyle.section_header("Legend"))
+	info.add_child(TerminalStyle.header("Legend"))
 	for entry in LEGEND:
 		var row := HBoxContainer.new()
 		var swatch := ColorRect.new()
@@ -144,7 +144,7 @@ func _build_info(map: GeneratedMap) -> void:
 		row.add_child(label)
 		info.add_child(row)
 
-func _line(text: String, color: Color = AetherStyle.TEXT) -> void:
+func _line(text: String, color: Color = TerminalStyle.TEXT) -> void:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -156,7 +156,7 @@ func _line(text: String, color: Color = AetherStyle.TEXT) -> void:
 class MapFrame extends Control:
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
-		draw_rect(rect.grow(-1), AetherStyle.GOLD_DIM, false, 1.0)
-		draw_rect(rect.grow(-5), AetherStyle.GOLD_FAINT, false, 1.0)
+		draw_rect(rect.grow(-1), TerminalStyle.BRASS_DIM, false, 1.0)
+		draw_rect(rect.grow(-5), TerminalStyle.STEEL_EDGE, false, 1.0)
 		for p in [Vector2(8, 8), Vector2(size.x - 8, 8), Vector2(size.x - 8, size.y - 8), Vector2(8, size.y - 8)]:
-			AetherStyle.diamond(self, p, 4.0, AetherStyle.GLASS_SOLID, AetherStyle.GOLD)
+			AetherStyle.diamond(self, p, 4.0, TerminalStyle.STEEL, TerminalStyle.BRASS)

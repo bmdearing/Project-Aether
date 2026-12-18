@@ -25,7 +25,7 @@ func _ready() -> void:
 	add_to_group("figment_tree_screen")
 	add_to_group("blocking_menu")
 	_build()
-	AetherStyle.style_screen(self)
+	TerminalStyle.style_screen(self)
 
 func is_open() -> bool:
 	return _is_open
@@ -58,7 +58,7 @@ func _build() -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 24)
-	margin.add_theme_constant_override("margin_top", 44)  # under the tab strip
+	margin.add_theme_constant_override("margin_top", AetherStyle.MENU_TOP + 8)  # under the tab strip
 	add_child(margin)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
@@ -68,6 +68,7 @@ func _build() -> void:
 	left.custom_minimum_size.x = LEFT_WIDTH
 	left.add_theme_constant_override("separation", 8)
 	row.add_child(left)
+	TerminalStyle.wrap(left, 18)
 	var title := Label.new()
 	title.name = "TitleLabel"
 	title.text = "Figment Tree"
@@ -78,7 +79,7 @@ func _build() -> void:
 	left.add_child(_points_label)
 	_summary_label = Label.new()
 	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary_label.add_theme_color_override("font_color", AetherStyle.TEXT_DIM)
+	_summary_label.add_theme_color_override("font_color", TerminalStyle.TEXT_DIM)
 	left.add_child(_summary_label)
 
 	var grid_title := Label.new()
@@ -117,7 +118,7 @@ func _build() -> void:
 	row.add_child(right)
 	var panel := PanelContainer.new()
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(AetherStyle.GOLD_DIM, AetherStyle.GLASS_SOLID, 1, 2.0))
+	panel.add_theme_stylebox_override("panel", TerminalStyle.glass_box(TerminalStyle.BRASS_DIM, TerminalStyle.STEEL, 1, 2.0))
 	right.add_child(panel)
 	_view = FigmentTreeView.new()
 	_view.clip_contents = true
@@ -129,7 +130,7 @@ func _build() -> void:
 	right.add_child(bottom)
 	_status_label = Label.new()
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status_label.add_theme_color_override("font_color", AetherStyle.TEXT_DIM)
+	_status_label.add_theme_color_override("font_color", TerminalStyle.TEXT_DIM)
 	_status_label.text = "Click: allocate   Right-click: refund   Drag: pan   Wheel: zoom"
 	bottom.add_child(_status_label)
 	var reset := Button.new()
@@ -173,7 +174,7 @@ func _refresh_milestones() -> void:
 		label.custom_minimum_size.x = LEFT_WIDTH - 20.0
 		var need := "Clear Depth %d" % AreaLevel.DEPTHS if m.has("depth") else (("Complete a Tier %d Figment" % int(m["tier"])) if m.has("tier") else ("Earn %d points" % (FigmentProgress.total_possible() if int(m["total"]) < 0 else int(m["total"]))))
 		label.text = "%s\n%s" % [m["title"], m["text"]] if reached else "???\n%s" % need
-		label.add_theme_color_override("font_color", AetherStyle.TEXT if reached else AetherStyle.TEXT_DIM)
+		label.add_theme_color_override("font_color", TerminalStyle.TEXT if reached else TerminalStyle.TEXT_DIM)
 		_milestones.add_child(label)
 
 func _refresh_effects() -> void:
@@ -204,19 +205,19 @@ class ProgressGrid extends Control:
 		var font := AetherStyle.numbers()
 		for b in 3:
 			var r := FigmentMods.band_range(b)
-			AetherStyle.text(self, font, Vector2(LABEL_W + b * BAND_W, CELL - 2.0), "%s  T%d-%d" % [FigmentMods.BAND_NAMES[b], r.x, r.y], 10, AetherStyle.TEXT_DIM)
+			AetherStyle.text(self, font, Vector2(LABEL_W + b * BAND_W, CELL - 2.0), "%s  T%d-%d" % [FigmentMods.BAND_NAMES[b], r.x, r.y], 10, TerminalStyle.TEXT_DIM)
 		var ids := _ordered_ids()
 		for row in ids.size():
 			var y := (row + 1) * CELL + 2.0
 			var style_name := MapTileset.display_name_of(ids[row])
-			AetherStyle.text(self, AetherStyle.serif(), Vector2(0, y + CELL - 3.0), style_name if style_name != "" else ids[row], 11, AetherStyle.TEXT_DIM)
+			AetherStyle.text(self, AetherStyle.serif(), Vector2(0, y + CELL - 3.0), style_name if style_name != "" else ids[row], 11, TerminalStyle.TEXT_DIM)
 			for b in 3:
 				var band_color: Color = FigmentMods.BAND_COLORS[b]
 				var rect := Rect2(LABEL_W + b * BAND_W, y, BAND_W - 4.0, CELL - 2.0)
 				var best := FigmentProgress.highest_in_band(ids[row], b)
 				if best > 0:
 					draw_rect(rect, band_color)
-					AetherStyle.text(self, font, rect.position + Vector2(0, CELL - 3.0), "T%d" % best, 10, AetherStyle.GLASS_SOLID, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+					AetherStyle.text(self, font, rect.position + Vector2(0, CELL - 3.0), "T%d" % best, 10, TerminalStyle.STEEL, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
 				else:
 					draw_rect(rect, Color(band_color, 0.12))
 					draw_rect(rect, Color(band_color, 0.35), false, 1.0)

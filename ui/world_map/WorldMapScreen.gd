@@ -32,7 +32,8 @@ func _ready() -> void:
 	add_to_group("map_screen")
 	add_to_group("blocking_menu")
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.025, 0.04, 0.92)
+	dim.name = "DimBackground"
+	dim.color = TerminalStyle.VEIL
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	_view = WorldMapView.new()
@@ -94,11 +95,12 @@ func _ready() -> void:
 	add_child(_edit_btn)
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 16)
-	_status.add_theme_color_override("font_color", AetherStyle.TEXT_DIM)
+	_status.add_theme_color_override("font_color", TerminalStyle.TEXT_DIM)
 	_status.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_status.offset_top = -36
 	_status.offset_left = 28
 	add_child(_status)
+	TerminalStyle.style_screen(self)
 
 func is_open() -> bool:
 	return _is_open
@@ -300,7 +302,7 @@ class _Overlay extends Control:
 			screen.set_status("%s   ·   %d m   ·   %s      %s" % [
 				place, 0 if wet and g > 0.0 else roundi(g),
 				"" if screen.editing() else ("can't warp here" if wet else "click to warp here"), hint])
-		AetherStyle.corner_frame(self, Rect2(Vector2.ZERO, size), AetherStyle.GOLD_DIM, 0.08, 2.0)
+		AetherStyle.corner_frame(self, Rect2(Vector2.ZERO, size), TerminalStyle.BRASS_DIM, 0.08, 2.0)
 
 	func _arrow(at: Vector2, fwd: Vector2) -> void:
 		var side := Vector2(-fwd.y, fwd.x)

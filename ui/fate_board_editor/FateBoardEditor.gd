@@ -39,13 +39,14 @@ var _closed_msec: int = -1
 
 func _ready() -> void:
 	layer = AetherStyle.SCREEN_LAYER  # above the HUD
-	AetherStyle.style_screen(self)
+	TerminalStyle.style_screen(self)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	add_to_group("fate_board_editor")
 	add_to_group("blocking_menu")
 	grid.cell_clicked.connect(_on_cell_clicked)
 	grid.drop_requested.connect(_on_drop_requested)
+	TerminalStyle.wrap($HBox/SidePanel, 18)
 	close_button.pressed.connect(close)
 	designate_option.item_selected.connect(_on_designate_option_selected)
 	chain_label.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -410,7 +411,7 @@ func _star_summary() -> String:
 func _build_key_hints() -> void:
 	for child in _keys_hint.get_children():
 		child.queue_free()
-	_keys_hint.add_child(AetherStyle.key_hints([
+	_keys_hint.add_child(TerminalStyle.key_hints([
 		["LMB", "Place / drag to pan"],
 		["RMB", "Take a Lens out / a Slate back"],
 		[GameSettings.key_name("fate_board_rotate"), "Rotate"],

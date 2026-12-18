@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-18 — Every Tab page in the Dispatch Terminal look (user)
+
+- Abilities, Fate Board, Map, World Map, Figment Tree and Damage now use the terminal steel plates, brass titles, chevron headings and key badges. The Fate Board side panel, Figment Tree info column and Damage table sit on steel plates; the Figment Tree no longer runs under the tab band.
+- The Equipment header is a stepped steel portrait badge with a level plate, the name in spaced brass capitals and a segmented amber XP gauge.
+- Item slots, spell icons and grid cells keep their rarity and element colours on purpose.
+
+---
+
 ## 2026-12-18 — Tab menu as Dispatch Terminal pages, combat lock (user)
 
 - **One menu, full-screen pages.** Equipment and Inventory are separate pages now, no longer two panels side by side. The tab strip has three groups: Character (Equipment, Inventory, Abilities, Fate Board), World (Map, Story, Figment Tree) and Records (Achievements, Damage). The open group's pages are spelled out beside it.
@@ -14,7 +22,7 @@ there. Most recent first.
 - **Story and Achievements** pages exist as empty shells for now.
 - **Combat lock.** The menu still pauses in a fight. If enemies were on you when it opened, equipping, crafting, Lenses, styles, plans, Figments, bags and potions from the menu are locked, and a red "IN COMBAT // GEAR LOCKED" banner shows. Sorting and reading stay free.
 - **Dispatch Terminal look** (`TerminalStyle`): blackened-steel plates with stepped art-deco corners, brass brackets and rivets, amber readouts, Rajdhani capitals, a darker veil, and a band with a brass notch for the tab strip. Bigger inventory cells (54 px) now that the inventory has the page to itself.
-- Judgment calls (unconfirmed): the page grouping and order; Tab closing instead of cycling; the lock is decided when the menu opens; drinking with the potion hotkeys in play stays allowed. Not yet moved over to the new look: Abilities, Fate Board, Map, Figment Tree, Damage, and the character header's portrait ring and name.
+- Judgment calls (unconfirmed): the page grouping and order; Tab closing instead of cycling; the lock is decided when the menu opens; drinking with the potion hotkeys in play stays allowed. The other pages were moved over in the next entry.
 
 ---
 

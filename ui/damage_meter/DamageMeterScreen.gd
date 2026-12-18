@@ -29,7 +29,7 @@ func _ready() -> void:
 	add_to_group("damage_meter_screen")
 	add_to_group("blocking_menu")
 	_build()
-	AetherStyle.style_screen(self)
+	TerminalStyle.style_screen(self)
 
 func is_open() -> bool:
 	return _is_open
@@ -66,6 +66,7 @@ func _build() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	margin.add_child(scroll)
+	TerminalStyle.wrap(scroll, 22)
 	var page := VBoxContainer.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_theme_constant_override("separation", 10)
@@ -88,7 +89,7 @@ func _build() -> void:
 func _section_heading(text: String) -> Label:
 	var head := Label.new()
 	head.text = AetherStyle.spaced(text)
-	head.add_theme_font_override("font", AetherStyle.title())
+	head.add_theme_font_override("font", TerminalStyle.font())
 	head.add_theme_font_size_override("font_size", 13)
 	head.add_theme_color_override("font_color", HEAD_COLOR)
 	return head
@@ -134,7 +135,7 @@ func _stat_block(caption: String, value: String, note: String) -> VBoxContainer:
 	box.add_theme_constant_override("separation", 0)
 	var cap := Label.new()
 	cap.text = caption.to_upper()
-	cap.add_theme_font_override("font", AetherStyle.title())
+	cap.add_theme_font_override("font", TerminalStyle.font())
 	cap.add_theme_font_size_override("font_size", 12)
 	cap.add_theme_color_override("font_color", HEAD_COLOR)
 	box.add_child(cap)
@@ -148,7 +149,7 @@ func _stat_block(caption: String, value: String, note: String) -> VBoxContainer:
 		var n := Label.new()
 		n.text = note
 		n.add_theme_font_size_override("font_size", 14)
-		n.add_theme_color_override("font_color", AetherStyle.TEXT_DIM)
+		n.add_theme_color_override("font_color", TerminalStyle.TEXT_DIM)
 		box.add_child(n)
 	return box
 

@@ -222,6 +222,8 @@ func _run() -> void:
 				inv._combat_at_open = true
 				inv._refresh_lock_banners()
 				inv.status_label.text = "Equipping is locked in combat."
+		"damage":
+			_screen("damage_meter_screen").open()
 		"story":
 			await get_tree().process_frame
 			_screen("story_screen").open()

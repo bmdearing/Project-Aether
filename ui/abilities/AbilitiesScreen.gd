@@ -55,7 +55,7 @@ var _assigning: Ability
 
 func _ready() -> void:
 	layer = AetherStyle.SCREEN_LAYER  # above the HUD
-	AetherStyle.style_screen(self)
+	TerminalStyle.style_screen(self)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	add_to_group("abilities_screen")
@@ -112,11 +112,11 @@ func _build() -> void:
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 12)
 	frame.add_child(root)
-	AetherStyle.wrap_in_plate(root, 24)
+	TerminalStyle.wrap(root, 24)
 
 	var title := Label.new()
 	title.text = "Abilities"
-	AetherStyle.title_label(title, 30)
+	TerminalStyle.title_label(title, 30)
 	root.add_child(title)
 
 	# Left: the spell library, or one spell's page. Right: the loadout.
@@ -148,11 +148,11 @@ func _build() -> void:
 	lists.add_theme_constant_override("separation", 10)
 	scroll.add_child(lists)
 	# Skills swing your melee weapon; Spells are cast.
-	_skill_header = AetherStyle.section_header("Known Skills")
+	_skill_header = TerminalStyle.header("Known Skills")
 	lists.add_child(_skill_header)
 	_skill_grid = _new_grid()
 	lists.add_child(_skill_grid)
-	_spell_header = AetherStyle.section_header("Known Spells")
+	_spell_header = TerminalStyle.header("Known Spells")
 	lists.add_child(_spell_header)
 	_grid = _new_grid()
 	lists.add_child(_grid)
@@ -161,10 +161,10 @@ func _build() -> void:
 
 	_build_web_page(main)
 
-	side.add_child(AetherStyle.section_header("Spell Page"))
+	side.add_child(TerminalStyle.header("Spell Page"))
 	side.add_child(_dim_label("Cast with keys 1-4."))
 	side.add_child(_slot_row(0))
-	side.add_child(AetherStyle.section_header("Stance Page"))
+	side.add_child(TerminalStyle.header("Stance Page"))
 	side.add_child(_dim_label("Cast while holding RMB with a Spell Library conduit."))
 	side.add_child(_slot_row(AbilityLoadoutComponent.SLOT_COUNT))
 	_slot_hint = _dim_label("")
@@ -172,26 +172,26 @@ func _build() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(spacer)
-	side.add_child(AetherStyle.section_header("Purse"))
+	side.add_child(TerminalStyle.header("Purse"))
 	_coin_label = CoinLabel.new()
 	_coin_label.font = AetherStyle.numbers()
 	_coin_label.font_size = 20
-	_coin_label.color = AetherStyle.GOLD_BRIGHT
+	_coin_label.color = TerminalStyle.AMBER
 	side.add_child(_coin_label)
 	_currency_label = Label.new()
 	_currency_label.add_theme_font_override("font", AetherStyle.numbers())
 	_currency_label.add_theme_font_size_override("font_size", 20)
-	_currency_label.add_theme_color_override("font_color", AetherStyle.GOLD_BRIGHT)
+	_currency_label.add_theme_color_override("font_color", TerminalStyle.AMBER)
 	side.add_child(_currency_label)
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.add_theme_color_override("font_color", AetherStyle.GOLD)
+	_status.add_theme_color_override("font_color", TerminalStyle.BRASS)
 	side.add_child(_status)
 
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 16)
 	root.add_child(footer)
-	var hints := AetherStyle.key_hints([["LMB", "Open a spell's page"], ["RMB", "Choose its slot"], ["LMB", "Drag onto a slot"], ["Esc", "Back / close"]])
+	var hints := TerminalStyle.key_hints([["LMB", "Open a spell's page"], ["RMB", "Choose its slot"], ["LMB", "Drag onto a slot"], ["Esc", "Back / close"]])
 	hints.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(hints)
 	var close_button := Button.new()
@@ -206,13 +206,13 @@ func _dim_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_color_override("font_color", AetherStyle.TEXT_DIM)
+	label.add_theme_color_override("font_color", TerminalStyle.TEXT_DIM)
 	return label
 
 func _section_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_color_override("font_color", AetherStyle.GOLD)
+	label.add_theme_color_override("font_color", TerminalStyle.BRASS)
 	return label
 
 func _slot_row(first: int) -> HBoxContainer:
@@ -236,7 +236,7 @@ func _make_slot_button(side: float, caption: String) -> ItemSlotButton:
 	key.text = caption
 	key.add_theme_font_override("font", AetherStyle.numbers())
 	key.add_theme_font_size_override("font_size", 14)
-	key.add_theme_color_override("font_color", AetherStyle.GOLD_BRIGHT)
+	key.add_theme_color_override("font_color", TerminalStyle.AMBER)
 	key.position = Vector2(4, 1)
 	key.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(key)
@@ -375,7 +375,7 @@ func _style_slot(button: ItemSlotButton, ability: Ability) -> void:
 	button.ability = ability
 	button.text = ""
 	button.tooltip_text = ability.display_name if ability else ""
-	AetherStyle.style_slot_button(button, SpellArt.colour_of(ability) if ability else AetherStyle.GOLD_FAINT)
+	AetherStyle.style_slot_button(button, SpellArt.colour_of(ability) if ability else TerminalStyle.STEEL_EDGE)
 
 ## Library: empties the slot. On a web page: puts that spell there (or
 ## takes it back out if it's already there).
@@ -428,7 +428,7 @@ func _build_web_page(root: VBoxContainer) -> void:
 	_web_icon.tooltip_text = "Drag onto a slot below, or click a slot"
 	header.add_child(_web_icon)
 	_web_title = Label.new()
-	AetherStyle.title_label(_web_title, 22)
+	TerminalStyle.title_label(_web_title, 22)
 	header.add_child(_web_title)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -541,7 +541,7 @@ func _build_assign_popup() -> void:
 			_close_assign())
 	add_child(_assign_layer)
 	_assign_panel = PanelContainer.new()
-	_assign_panel.add_theme_stylebox_override("panel", AetherStyle.glass_box(AetherStyle.GOLD, AetherStyle.GLASS_SOLID, 1, 10.0))
+	_assign_panel.add_theme_stylebox_override("panel", TerminalStyle.glass_box(TerminalStyle.BRASS, TerminalStyle.STEEL, 1, 10.0))
 	_assign_layer.add_child(_assign_panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
@@ -648,7 +648,7 @@ class SpellIcon extends ItemSlotButton:
 		var on_bar := slots.slice(0, AbilityLoadoutComponent.SLOT_COUNT).has(ability)
 		var on_stance := slots.slice(AbilityLoadoutComponent.SLOT_COUNT).has(ability)
 		if on_bar:
-			_marks.draw_circle(Vector2(size.x - 9, 9), 4.5, AetherStyle.GOLD_BRIGHT)
+			_marks.draw_circle(Vector2(size.x - 9, 9), 4.5, TerminalStyle.AMBER)
 		if on_stance:
 			_marks.draw_circle(Vector2(size.x - 9, 21), 4.5, AetherStyle.AETHER)
 

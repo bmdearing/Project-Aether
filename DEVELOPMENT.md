@@ -586,9 +586,12 @@ text box has focus. Story and Achievements are `MenuShellPage` placeholders
 that PauseMenu adds. The look is `ui/theme/TerminalStyle.gd`: blackened steel
 plates (`wrap()`, stepped deco corners, brass brackets, rivets), amber
 readouts, Rajdhani capitals, `header()` chevron headings, the tab `band()`,
-key badges and a segmented `gauge()`. So far the strip, Equipment, Inventory,
-Story and Achievements use it; the other pages and CharacterHeader are still
-gilded iron (`AetherStyle`). Every
+key badges and a segmented `gauge()`. Every Tab page uses it. A page built on
+`AetherStyle` moves over with `TerminalStyle.style_screen(self)` (theme, veil,
+brass titles; runs again deferred for built-later nodes) plus `wrap()` on its
+main panel; `TerminalStyle.glass_box`, `header`, `title_label` and `key_hints`
+stand in for the AetherStyle calls of the same name. Item slot buttons, spell
+icons and grid cells keep their AetherStyle rarity/element colours. Every
 Item, Slate and currency id draws as a code-drawn vector icon
 (`ui/icons/IconArt.gd`, shown by the `ItemIcon` Control in the grid,
 `ItemSlotButton`, and the HUD weapon plate), fitted at `IconArt.ART_ASPECT`.
