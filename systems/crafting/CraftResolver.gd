@@ -79,26 +79,47 @@ static func score(plan: CraftPlan) -> float:
 static func tier(plan: CraftPlan) -> int:
 	return RarityScore.tier_for(score(plan))
 
-## stat_key -> value: role benefits x share x rarity multiplier (x fold ceiling).
+## stat_key -> value: the sum of every part's results.
 static func stats(plan: CraftPlan) -> Dictionary:
+	return sum_parts(parts(plan))
+
+static func sum_parts(item_parts: Array) -> Dictionary:
+	var totals := {}
+	for part: Dictionary in item_parts:
+		for b: Dictionary in part["benefits"]:
+			totals[b["stat_key"]] = float(totals.get(b["stat_key"], 0.0)) + float(b["value"])
+	return totals
+
+## What each part gives: {role, key, factors: [[label, x]], benefits:
+## [{stat_key, base, value}]}, value = base x every factor. Weapons and armour:
+## share x rarity (x folds on a Damascus main).
+static func parts(plan: CraftPlan) -> Array[Dictionary]:
 	if plan.style.is_jewellery():
-		return jewellery_stats(plan)
+		return jewellery_parts(plan)
 	var mult := RarityScore.multiplier(score(plan))
 	var kind := "weapon" if plan.style.is_weapon() else "armour"
-	var totals := {}
+	var result: Array[Dictionary] = []
 	for layer in layers(plan):
 		var def := MaterialCatalog.def_of(layer["key"])
 		if def == null:
 			continue
-		_add_benefits(totals, def.benefits_for(layer["role"]), kind, float(layer["share"]) * mult * float(layer["ceiling"]))
-	return totals
+		var factors := [["share", float(layer["share"])], ["rarity", mult]]
+		if not is_equal_approx(float(layer["ceiling"]), 1.0):
+			factors.append(["folds", float(layer["ceiling"])])
+		result.append(_part(layer["role"], layer["key"], def.benefits_for(layer["role"]), kind, factors))
+	return result
 
-static func _add_benefits(totals: Dictionary, benefits: Array, kind: String, scale: float) -> void:
+static func _part(role: StringName, key: StringName, benefits: Array, kind: String, factors: Array) -> Dictionary:
+	var scale := 1.0
+	for f in factors:
+		scale *= float(f[1])
+	var lines: Array[Dictionary] = []
 	for benefit in benefits:
 		if String(benefit.get("on", kind)) != kind:
 			continue
-		var k := String(benefit["stat_key"])
-		totals[k] = float(totals.get(k, 0.0)) + float(benefit["value"]) * scale
+		var base := float(benefit["value"])
+		lines.append({"stat_key": String(benefit["stat_key"]), "base": base, "value": base * scale})
+	return {"role": role, "key": key, "factors": factors, "benefits": lines}
 
 ## The band metal's multiplier: JEWEL_BAND_MULT_BASE + per tier.
 static func band_multiplier(band: StringName) -> float:
@@ -107,27 +128,30 @@ static func band_multiplier(band: StringName) -> float:
 ## Jewellery: the band multiplies the setting's benefits; with no setting the
 ## band gives its own small benefit, multiplied too. A chain and enhancement
 ## gems add their own benefits on top.
-static func jewellery_stats(plan: CraftPlan) -> Dictionary:
+static func jewellery_parts(plan: CraftPlan) -> Array[Dictionary]:
 	var mult := RarityScore.multiplier(score(plan))
-	var totals := {}
+	var result: Array[Dictionary] = []
 	var band: StringName = plan.picks.get(&"band", &"")
 	var setting: StringName = plan.picks.get(&"setting", &"")
-	var band_mult := band_multiplier(band) if band != &"" else 1.0
 	var main_key := setting if setting != &"" else band
 	var main_def := MaterialCatalog.def_of(main_key) if main_key != &"" else null
 	if main_def:
 		var role := &"setting" if setting != &"" else &"band"
 		var share: float = Constants.JEWEL_SETTING_SHARE if setting != &"" else Constants.JEWEL_BARE_BAND_SHARE
-		_add_benefits(totals, main_def.benefits_for(plan.style.benefit_role(role, main_def)), "jewellery", share * band_mult * mult)
+		var factors := [["share", share]]
+		if band != &"":
+			factors.append(["band", band_multiplier(band)])
+		factors.append(["rarity", mult])
+		result.append(_part(role, main_key, main_def.benefits_for(plan.style.benefit_role(role, main_def)), "jewellery", factors))
 	var chain: StringName = plan.picks.get(&"chain", &"")
 	var chain_def := MaterialCatalog.def_of(chain) if chain != &"" else null
 	if chain_def:
-		_add_benefits(totals, chain_def.benefits_for(plan.style.benefit_role(&"chain", chain_def)), "jewellery", Constants.JEWEL_CHAIN_SHARE * mult)
+		result.append(_part(&"chain", chain, chain_def.benefits_for(plan.style.benefit_role(&"chain", chain_def)), "jewellery", [["share", Constants.JEWEL_CHAIN_SHARE], ["rarity", mult]]))
 	for gem in plan.gems:
 		var gem_def := MaterialCatalog.def_of(gem)
 		if gem_def:
-			_add_benefits(totals, gem_def.benefits_for(ENHANCEMENT), "jewellery", Constants.JEWEL_ENHANCEMENT_SHARE * mult)
-	return totals
+			result.append(_part(ENHANCEMENT, gem, gem_def.benefits_for(ENHANCEMENT), "jewellery", [["share", Constants.JEWEL_ENHANCEMENT_SHARE], ["rarity", mult]]))
+	return result
 
 static func affinity(plan: CraftPlan) -> Dictionary:
 	var slots: Array = []
@@ -253,7 +277,9 @@ static func build_item(plan: CraftPlan, rng: RandomNumberGenerator = null) -> It
 	item.quality = 0
 	item.rarity = Constants.ItemRarity.COMMON
 	var affixes: Array[ItemAffix] = item.affixes.filter(func(a: ItemAffix) -> bool: return a.is_implicit)
-	var totals := stats(plan)
+	var item_parts := parts(plan)
+	var totals := sum_parts(item_parts)
+	item.craft_parts = item_parts
 	var keys := totals.keys()
 	keys.sort()
 	for key in keys:

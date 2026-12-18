@@ -20,6 +20,8 @@ class_name Item
 ## units, fuel left out) for Salvage.
 @export var crafted_style: StringName = &""
 @export var craft_materials: Dictionary = {}
+## Crafted gear: what each part gave (CraftResolver.parts), for the Alt card.
+@export var craft_parts: Array = []
 @export var equip_slot: Constants.EquipmentSlot
 ## Socket count and its cap (Constants.MAX_SOCKETS_BY_CATEGORY). Nothing goes
 ## in a socket yet: they become gem enhancement slots with crafting.

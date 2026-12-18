@@ -282,7 +282,7 @@ const LOOT_TIER_SELL_MULT: Array[float] = [1.0, 3.0, 8.0, 18.0, 35.0, 60.0, 100.
 const LOOT_SALVAGE_CHANCE := 0.35
 ## Loot tier centre = the band of Area Level x this; Item Rarity lifts the roll.
 const LOOT_TIER_PER_LEVEL := 0.9
-## Jewellery (CraftResolver.jewellery_stats): the band multiplies the
+## Jewellery (CraftResolver.jewellery_parts): the band multiplies the
 ## setting's benefits by BASE + PER_TIER x the band's tier; a bare band gives
 ## its own benefits at BARE_BAND_SHARE (multiplied too). Chain and enhancement
 ## gems add theirs unmultiplied.

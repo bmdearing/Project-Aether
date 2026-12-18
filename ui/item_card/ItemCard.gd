@@ -264,7 +264,6 @@ func _render_item(item: Item) -> void:
 	for line: String in merged:
 		_add_mod_line(line, mod_color)
 	_add_perk_lines(item)
-	_add_crafted_lines(item)
 	if item is Weapon:
 		_add_stance_lines(item as Weapon, true)
 	if item is Lens:
@@ -302,12 +301,30 @@ func _render_item(item: Item) -> void:
 		else:
 			_add_mod_line("Favored: kept off the shop's sell list.", AetherStyle.GOLD)
 
-## Crafted gear (overhaul Phase G): its style, rarity score and materials.
+const PART_FACTOR_NAMES := {"share": "part", "rarity": "rarity", "folds": "folds", "band": "band"}
+
+## Alt view of crafted gear: style and rarity, then each part with what it
+## gives, its multipliers and the result.
 func _add_crafted_lines(item: Item) -> void:
 	if item.crafted_style == &"":
 		return
 	_add_separator()
-	_add_mod_line("%s · rarity score %.1f" % [StyleText.style_name(item.crafted_style), item.rarity_score], STAT_LABEL_COLOR, SMALL_FONT)
+	_add_mod_line("%s · rarity score %.1f · ×%.2f from rarity" % [StyleText.style_name(item.crafted_style), item.rarity_score, RarityScore.multiplier(item.rarity_score)], STAT_LABEL_COLOR, SMALL_FONT)
+	if not item.craft_parts.is_empty():
+		_add_section_heading("Parts")
+		for part: Dictionary in item.craft_parts:
+			var key: StringName = part["key"]
+			var tier := MaterialCatalog.tier_of(key)
+			_add_mod_line("%s: %s" % [StyleText.role_name(part["role"]), MaterialCatalog.name_of(key)], Constants.CRAFTED_RARITY_COLOR.get(tier, STAT_COLOR))
+			var factors := ""
+			for f in part["factors"]:
+				factors += " ×%.2f %s" % [float(f[1]), PART_FACTOR_NAMES.get(String(f[0]), String(f[0]))]
+			if (part["benefits"] as Array).is_empty():
+				_add_mod_line("Gives nothing here.", STAT_LABEL_COLOR, SMALL_FONT)
+			for b: Dictionary in part["benefits"]:
+				var stat := String(b["stat_key"])
+				_add_mod_line("%s%s = %s" % [StatText.describe(stat, float(b["base"])), factors, StatText.describe(stat, float(b["value"]))], AFFIX_COLOR, SMALL_FONT)
+		return
 	var keys := item.craft_materials.keys()
 	keys.sort_custom(func(a, b) -> bool: return int(item.craft_materials[a]) > int(item.craft_materials[b]))
 	var parts: Array[String] = []
@@ -806,6 +823,8 @@ func _render_alt_info() -> void:
 		for line in _requirement_lines(_current_item):
 			_add_stat_line(line)
 		_add_alt_affix_tiers(_current_item)
+	if _current_item != null:
+		_add_crafted_lines(_current_item)
 	elif _current_slate != null:
 		_render_slate(_current_slate)  # Slates have no extra detail yet
 	elif _current_ability != null:

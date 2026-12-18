@@ -26,6 +26,7 @@ static func to_dict(item: Item) -> Dictionary:
 		"rarity_score": item.rarity_score,
 		"crafted_style": String(item.crafted_style),
 		"craft_materials": item.craft_materials.duplicate(),
+		"craft_parts": _parts_to_data(item.craft_parts),
 		"equip_slot": item.equip_slot,
 		"max_sockets": item.max_sockets,
 		"flavor_text": item.flavor_text,
@@ -133,6 +134,7 @@ static func from_dict(d: Dictionary) -> Item:
 		for key in raw_used:
 			used[StringName(key)] = int(raw_used[key])
 	item.craft_materials = used
+	item.craft_parts = _parts_from_data(d.get("craft_parts", []))
 	item.equip_slot = d.get("equip_slot", 0)
 	item.max_sockets = d.get("max_sockets", 0)
 	item.flavor_text = d.get("flavor_text", "")
@@ -285,3 +287,32 @@ static func affix_from_dict(a: Dictionary) -> ItemAffix:
 	affix.value_high_min = float(a.get("value_high_min", 0.0))
 	affix.value_high_max = float(a.get("value_high_max", 0.0))
 	return affix
+
+## craft_parts as plain strings and numbers, so they survive JSON.
+static func _parts_to_data(parts: Array) -> Array:
+	var out := []
+	for p: Dictionary in parts:
+		var factors := []
+		for f in p["factors"]:
+			factors.append([String(f[0]), float(f[1])])
+		var benefits := []
+		for b: Dictionary in p["benefits"]:
+			benefits.append({"stat_key": String(b["stat_key"]), "base": float(b["base"]), "value": float(b["value"])})
+		out.append({"role": String(p["role"]), "key": String(p["key"]), "factors": factors, "benefits": benefits})
+	return out
+
+static func _parts_from_data(raw: Variant) -> Array:
+	var out := []
+	if not raw is Array:
+		return out
+	for p in raw:
+		if not p is Dictionary:
+			continue
+		var factors := []
+		for f in p.get("factors", []):
+			factors.append([String(f[0]), float(f[1])])
+		var benefits: Array[Dictionary] = []
+		for b in p.get("benefits", []):
+			benefits.append({"stat_key": String(b.get("stat_key", "")), "base": float(b.get("base", 0.0)), "value": float(b.get("value", 0.0))})
+		out.append({"role": StringName(p.get("role", "")), "key": StringName(p.get("key", "")), "factors": factors, "benefits": benefits})
+	return out

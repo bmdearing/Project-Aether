@@ -1157,7 +1157,10 @@ is refused.
   Processing, Salvage and the Extractor keep compact lists. Material cards
   (`ItemCard._add_material_lines`) show grade and source (Trophies), rarity
   value, lean, affinity, damage type, fuel targets and benefits by role;
-  crafted items show their style, score and "Made from". Wiki tabs
+  crafted items keep that to the Alt card: style, score and rarity multiplier,
+  then each part (`Item.craft_parts`, saved; built by `CraftResolver.parts`,
+  which `stats` sums) with its benefit, multipliers (part share, band,
+  rarity, folds) and result. Wiki tabs
   Materials, Styles, Trophies, Stations (`CraftingWiki`). Captures:
   `capture_ui` modes `workshop`, `workshop_card`, `workshop_hub`, `sigils`.
   Styles sit under collapsible categories (`StyleDef.category`, names in

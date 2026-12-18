@@ -315,7 +315,24 @@ func _test_screen() -> void:
 	_check(text.contains("Rarity value") and text.contains("Taken from") and text.contains("Affinity"), "a Trophy card shows its value, source and affinity")
 	var plate := CraftResolver.build_item(_plate(20))
 	card.display_item(plate)
-	_check(_texts(card).contains("Made from"), "a crafted item's card lists its materials")
+	_check(not _texts(card).contains("rarity score"), "the main card leaves the parts to Alt")
+	card._render_alt_info()
+	var alt := _texts(card)
+	var iron_part: Dictionary = plate.craft_parts.filter(func(p: Dictionary) -> bool: return p["key"] == &"iron")[0]
+	_check(alt.contains("rarity score") and alt.contains("Iron") and alt.contains("×%.2f from rarity" % RarityScore.multiplier(plate.rarity_score)), "Alt lists the parts and the rarity multiplier")
+	_check(alt.contains("×%.2f part ×%.2f rarity = " % [float(iron_part["factors"][0][1]), float(iron_part["factors"][1][1])]), "each part line shows its multipliers and result")
+	var totals := CraftResolver.sum_parts(plate.craft_parts)
+	var lines_match := true
+	for affix: ItemAffix in plate.affixes:
+		if not affix.is_implicit and not is_equal_approx(affix.value, float(totals.get(affix.stat_key, -1.0))):
+			lines_match = false
+	_check(lines_match, "the parts add up to the item's lines")
+	var copy := ItemSerializer.from_dict(JSON.parse_string(JSON.stringify(ItemSerializer.to_dict(plate))))
+	var copy_totals := CraftResolver.sum_parts(copy.craft_parts)
+	var same := copy.craft_parts.size() == plate.craft_parts.size() and copy_totals.size() == totals.size()
+	for k in totals:
+		same = same and absf(float(copy_totals.get(k, 0.0)) - float(totals[k])) < 0.01
+	_check(same and copy.craft_parts[0]["key"] is StringName, "the parts survive a JSON save")
 	card.queue_free()
 
 func _texts(node: Node) -> String:
