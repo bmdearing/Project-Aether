@@ -1,48 +1,58 @@
 extends CanvasLayer
 class_name InventoryScreen
-## Slot inventory (GameState.inventory, see SlotInventory) + paper-doll
-## equipment diagram + a stats column shown with C (StatSummaryBuilder, shared
-## with CharacterScreen). Right-clicking an item equips it; clicking a
-## paper-doll slot unequips into the inventory if there's room. Right-click
-## Tempering or the Stone of Vharos to pick it up, then click the item to use
-## it on. Equipped items live on EquipmentComponent, not in the inventory.
+## The character screen and the bag in one. The character panel has the
+## header (portrait, level, XP), the paper doll in the middle with Offense
+## and Record on its left, Defense on its right and Misc under the doll. The
+## bag (the slot grid, GameState.inventory, and the materials pouch) is a
+## compact panel beside it. B opens both; C opens the character panel alone.
+## Right-clicking an item equips it; clicking a paper-doll slot unequips into
+## the bag if there's room. Right-click Tempering or the Stone of Vharos to
+## pick it up, then click the item to use it on. Equipped items live on
+## EquipmentComponent, not in the inventory.
 
 const EMPTY_SLOT_COLOR := Color(0.55, 0.45, 0.28, 0.5)
 const EMPTY_GRID_COLOR := Color(0.55, 0.45, 0.28, 0.3)
-## Pixels between paper doll slots. Each doll row's "cells" places its slot
-## in inventory cells (x, y, wide, tall): weapons flank the body column.
+## Paper doll slots are laid out in cells of DOLL_CELL pixels with DOLL_GAP
+## between them. Each doll row's "cells" is (x, y, wide, tall): weapons flank
+## the body column.
+const DOLL_CELL := 50
 const DOLL_GAP := 4
+const BAG_CELL := 44
+const POUCH_CELL := 36
 
-@onready var offense_list: VBoxContainer = $HBox/StatsPanel/StatsScroll/StatsList/OffenseList
-@onready var defense_list: VBoxContainer = $HBox/StatsPanel/StatsScroll/StatsList/DefenseList
-@onready var misc_list: VBoxContainer = $HBox/StatsPanel/StatsScroll/StatsList/MiscList
-@onready var inventory_grid: InventoryGridView = $HBox/SidePanel/InventoryPanel/InventoryScroll/InventoryGrid
-@onready var inventory_panel: VBoxContainer = $HBox/SidePanel/InventoryPanel
-@onready var status_label: Label = $HBox/SidePanel/StatusLabel
-@onready var stats_panel: VBoxContainer = $HBox/StatsPanel
-@onready var hint_label: Label = $HBox/SidePanel/HintLabel
+const BODY := "Root/CharacterPanel/Body/"
+@onready var offense_list: VBoxContainer = get_node(BODY + "OffenseScroll/OffenseBox/OffenseList")
+@onready var defense_list: VBoxContainer = get_node(BODY + "DefenseScroll/DefenseBox/DefenseList")
+@onready var misc_list: VBoxContainer = get_node(BODY + "DollColumn/MiscScroll/MiscBox/MiscList")
+@onready var inventory_grid: InventoryGridView = $Root/BagPanel/InventoryScroll/InventoryGrid
+@onready var inventory_panel: VBoxContainer = $Root/BagPanel
+@onready var status_label: Label = $Root/BagPanel/StatusLabel
+@onready var character_panel: VBoxContainer = $Root/CharacterPanel
+@onready var hint_label: Label = $Root/BagPanel/HintLabel
 
-@onready var slot_primary_weapon: ItemSlotButton = $HBox/SidePanel/PaperDoll/PrimaryWeapon
-@onready var slot_ring_left: ItemSlotButton = $HBox/SidePanel/PaperDoll/RingLeft
-@onready var slot_helmet: ItemSlotButton = $HBox/SidePanel/PaperDoll/Helmet
-@onready var slot_amulet: ItemSlotButton = $HBox/SidePanel/PaperDoll/Amulet
-@onready var slot_body_armour: ItemSlotButton = $HBox/SidePanel/PaperDoll/BodyArmour
-@onready var slot_belt: ItemSlotButton = $HBox/SidePanel/PaperDoll/Belt
-@onready var slot_gloves: ItemSlotButton = $HBox/SidePanel/PaperDoll/Gloves
-@onready var slot_boots: ItemSlotButton = $HBox/SidePanel/PaperDoll/Boots
-@onready var slot_offhand: ItemSlotButton = $HBox/SidePanel/PaperDoll/Offhand
-@onready var slot_ring_right: ItemSlotButton = $HBox/SidePanel/PaperDoll/RingRight
+@onready var _body: HBoxContainer = get_node(BODY)
+@onready var paper_doll: Control = get_node(BODY + "DollColumn/PaperDoll")
+@onready var doll_column: VBoxContainer = get_node(BODY + "DollColumn")
+@onready var slot_primary_weapon: ItemSlotButton = paper_doll.get_node("PrimaryWeapon")
+@onready var slot_ring_left: ItemSlotButton = paper_doll.get_node("RingLeft")
+@onready var slot_helmet: ItemSlotButton = paper_doll.get_node("Helmet")
+@onready var slot_amulet: ItemSlotButton = paper_doll.get_node("Amulet")
+@onready var slot_body_armour: ItemSlotButton = paper_doll.get_node("BodyArmour")
+@onready var slot_belt: ItemSlotButton = paper_doll.get_node("Belt")
+@onready var slot_gloves: ItemSlotButton = paper_doll.get_node("Gloves")
+@onready var slot_boots: ItemSlotButton = paper_doll.get_node("Boots")
+@onready var slot_offhand: ItemSlotButton = paper_doll.get_node("Offhand")
+@onready var slot_ring_right: ItemSlotButton = paper_doll.get_node("RingRight")
 
-@onready var side_panel: VBoxContainer = $HBox/SidePanel
-@onready var paper_doll: Control = $HBox/SidePanel/PaperDoll
 var _weapon_set_label: Label
 var _weapon_set_button: Button
-## Equipment / Stances tabs at the top left of the paper doll. Stances
-## swaps the doll for per-weapon settings: which stance RMB uses, and
-## whether RMB raises an equipped shield instead.
+## Equipment / Stances tabs above the paper doll. Stances swaps the doll for
+## per-weapon settings: which stance RMB uses, and whether RMB raises an
+## equipped shield instead.
 var _equipment_tab: Button
 var _behaviors_tab: Button
 var _behaviors_panel: VBoxContainer
+var _weapon_set_row: HBoxContainer
 
 var _is_open: bool = false
 var _equipment: EquipmentComponent
@@ -62,8 +72,7 @@ const ARMED_BORDER := Color(1.0, 0.82, 0.3)
 const CURSOR_ICON_SIZE := 46.0
 var _cursor_icon: ItemIcon
 const STATUS_LINES := 2
-const POUCH_CELL := 42
-const HINT := "Right-click or drag an item onto its slot to equip it; click an equipped slot, or drag it back to the grid, to unequip. Right-click a potion, oil or elixir to use it. Right-click Tempering or the Stone of Vharos to pick it up, then click an item to use it. Right-click a Lens to pick it up, then click a Slate to set it. C shows the character sheet. Hold Alt over an item for details."
+const HINT := "Right-click or drag an item onto its slot to equip it; click an equipped slot, or drag it back to the grid, to unequip. Right-click a potion, oil or elixir to use it. Right-click Tempering or the Stone of Vharos to pick it up, then click an item to use it. Right-click a Lens to pick it up, then click a Slate to set it. C hides the bag. Hold Alt over an item for details."
 
 func _ready() -> void:
 	layer = AetherStyle.SCREEN_LAYER  # above the HUD
@@ -94,7 +103,7 @@ func _ready() -> void:
 		_wire_doll_drag(row)
 	inventory_grid.accepts_external = func(data) -> bool: return data is Dictionary and data.has("doll_row")
 	inventory_grid.external_drop = _unequip_to_cell
-	inventory_grid.cell_size = 52
+	inventory_grid.cell_size = BAG_CELL
 	_layout_doll()
 	_build_weapon_set_indicator()
 	_build_behaviors_panel()
@@ -109,62 +118,58 @@ func _ready() -> void:
 	inventory_grid.highlight = _highlight_for
 	inventory_grid.currency_hint = _hint_for
 	hint_label.text = HINT + " Hover an item and press %s to mark it Trash (sold automatically at the Gear Shop) or %s to mark it Favored (never sold), or %s to drop it on the ground." % [GameSettings.key_name("mark_trash"), GameSettings.key_name("mark_favored"), GameSettings.key_name("drop_item")]
-	# Fixed height: craft messages come and go, and the doll and grid below
-	# mustn't move with them.
+	# Fixed height: craft messages come and go, and the grid above mustn't move.
 	status_label.max_lines_visible = STATUS_LINES
 	status_label.custom_minimum_size.y = status_label.get_line_height() * STATUS_LINES
-	stats_panel.visible = false
 	_build_record_section()
 	inventory_grid.drop_failed.connect(func(): status_label.text = "That doesn't fit there.")
 	_build_pouch_panel()
-	# Messages and the hint sit under the grid, so the doll and grid never move.
-	side_panel.move_child(status_label, -1)
-	side_panel.move_child(hint_label, -1)
+	# Messages and the hints sit at the foot of the bag.
+	inventory_panel.move_child(status_label, -1)
+	inventory_panel.move_child(hint_label, -1)
 	hint_label.add_theme_color_override("font_color", AetherStyle.TEXT_DIM)
 	# The long hint stays as the tooltip of a compact row of key hints.
 	hint_label.visible = false
 	var hints := AetherStyle.key_hints([
-		["RMB", "Equip, or pick up currency"],
-		["LMB", "Use it on an item"],
+		["RMB", "Equip / use"],
 		["LMB", "Unequip"],
 		["Alt", "Details"],
 		[GameSettings.key_name("mark_trash"), "Trash"],
 		[GameSettings.key_name("mark_favored"), "Favored"],
 		[GameSettings.key_name("drop_item"), "Drop"],
-		[GameSettings.key_name("open_character"), "Sheet"],
 	])
 	hints.mouse_filter = Control.MOUSE_FILTER_PASS
 	hints.tooltip_text = hint_label.text
-	side_panel.add_child(hints)
+	inventory_panel.add_child(hints)
 	_dress_panels()
 
 var _record_list: VBoxContainer
 var _record_title: Label
 var _header: CharacterHeader
-var _stats_plate: PanelContainer
-var _side_plate: PanelContainer
-var _stats_title: Label
+var _character_plate: PanelContainer
+var _bag_plate: PanelContainer
 
-## Deaths, kills and Pinnacle clears, below the stat columns.
+## Deaths, kills and Pinnacle clears, under Offense.
 func _build_record_section() -> void:
-	_stats_title = $HBox/StatsPanel/StatsTitle
-	var list: VBoxContainer = $HBox/StatsPanel/StatsScroll/StatsList
+	var box: VBoxContainer = get_node(BODY + "OffenseScroll/OffenseBox")
 	_record_title = Label.new()
 	_record_title.text = "Record"
 	_record_title.add_theme_font_size_override("font_size", 16)
-	list.add_child(_record_title)
+	box.add_child(_record_title)
 	_record_list = VBoxContainer.new()
-	list.add_child(_record_list)
+	_record_list.add_theme_constant_override("separation", 4)
+	box.add_child(_record_list)
 
-## The character header, gold section headings and a framed plate around
-## each half. The plates follow their panel's visibility (_sync_plates()).
+## The header row (portrait, name, XP, and the Basic/Advanced toggle), gold
+## section headings and a framed plate around the character panel and the bag.
 func _dress_panels() -> void:
-	_stats_title.visible = false
-	($HBox/StatsPanel/StatsScroll/StatsList as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
 	_header = CharacterHeader.new()
-	stats_panel.add_child(_header)
-	stats_panel.move_child(_header, 0)
+	_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_header)
 	var views := HBoxContainer.new()
+	views.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var group := ButtonGroup.new()
 	_basic_tab = _make_toggle("Basic", group, true)
 	_basic_tab.tooltip_text = "Your main offence, defence and other totals."
@@ -174,20 +179,22 @@ func _dress_panels() -> void:
 	_advanced_tab.pressed.connect(_show_stat_view.bind(true))
 	views.add_child(_basic_tab)
 	views.add_child(_advanced_tab)
-	stats_panel.add_child(views)
-	stats_panel.move_child(views, 1)
-	_stats_scroll = $HBox/StatsPanel/StatsScroll
+	top.add_child(views)
+	character_panel.add_child(top)
+	character_panel.move_child(top, 0)
+	_stats_scroll = get_node(BODY + "OffenseScroll")
 	_stat_details = StatDetailsPanel.new()
 	_stat_details.visible = false
-	stats_panel.add_child(_stat_details)
-	var list := "HBox/StatsPanel/StatsScroll/StatsList/"
-	for label in [get_node(list + "OffenseTitle"), get_node(list + "DefenseTitle"), get_node(list + "MiscTitle"), _record_title,
-			$HBox/SidePanel/TitleLabel, $HBox/SidePanel/InventoryPanel/InventoryTitle]:
-		_ornate(label)
-	_build_stat_columns()
-	_stats_plate = AetherStyle.wrap_in_plate(stats_panel)
-	_side_plate = AetherStyle.wrap_in_plate(side_panel)
-	_sync_plates()
+	_stat_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stat_details.custom_minimum_size.x = 620.0
+	_body.add_child(_stat_details)
+	for path in ["OffenseScroll/OffenseBox/OffenseTitle", "DefenseScroll/DefenseBox/DefenseTitle", "DollColumn/MiscScroll/MiscBox/MiscTitle"]:
+		_ornate(get_node(BODY + path))
+	_ornate(_record_title)
+	_ornate($Root/BagPanel/InventoryTitle)
+	_character_plate = AetherStyle.wrap_in_plate(character_panel)
+	_bag_plate = AetherStyle.wrap_in_plate(inventory_panel)
+	_bag_plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 func _ornate(label: Label) -> void:
 	var header := AetherStyle.section_header(label.text)
@@ -195,17 +202,10 @@ func _ornate(label: Label) -> void:
 	label.get_parent().move_child(header, label.get_index())
 	label.visible = false
 
-func _sync_plates() -> void:
-	if _stats_plate:
-		_stats_plate.visible = stats_panel.visible
-	if _side_plate:
-		_side_plate.visible = side_panel.visible
-	if _stats_plate and _side_plate:
-		_apply_sheet_width()
-
-## Sizes the doll slots from inventory cells so equipped icons match the grid.
+## Sizes the doll slots from DOLL_CELL so the doll keeps its shape whatever
+## size the bag's cells are.
 func _layout_doll() -> void:
-	var pitch := inventory_grid.cell_size + DOLL_GAP
+	var pitch := DOLL_CELL + DOLL_GAP
 	var extent := Vector2i.ZERO
 	for row in _doll_rows:
 		var cells: Rect2i = row["cells"]
@@ -222,27 +222,32 @@ func _layout_doll() -> void:
 	extent = extent.max(LANTERN_CELLS.end)
 	paper_doll.custom_minimum_size = Vector2(extent * pitch - Vector2i(DOLL_GAP, DOLL_GAP))
 
-## Label and toggle showing which weapon set is active.
+## Equipment / Stances tabs above the doll; the weapon set and its swap
+## button under it.
 func _build_weapon_set_indicator() -> void:
-	var row := HBoxContainer.new()
+	var tabs_row := HBoxContainer.new()
+	tabs_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var tabs := ButtonGroup.new()
 	_equipment_tab = _make_toggle("Equipment", tabs, true)
 	_equipment_tab.pressed.connect(_show_tab.bind(false))
 	_behaviors_tab = _make_toggle("Stances", tabs, false)
 	_behaviors_tab.pressed.connect(_show_tab.bind(true))
-	row.add_child(_equipment_tab)
-	row.add_child(_behaviors_tab)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
+	tabs_row.add_child(_equipment_tab)
+	tabs_row.add_child(_behaviors_tab)
+	doll_column.add_child(tabs_row)
+	doll_column.move_child(tabs_row, 0)
+	_weapon_set_row = HBoxContainer.new()
+	_weapon_set_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_weapon_set_row.add_theme_constant_override("separation", 12)
 	_weapon_set_label = Label.new()
+	_weapon_set_label.add_theme_color_override("font_color", AetherStyle.TEXT_DIM)
 	_weapon_set_button = Button.new()
-	_weapon_set_button.text = "Swap Weapon Set (X)"
+	_weapon_set_button.text = "Swap Weapons (%s)" % GameSettings.key_name("weapon_swap")
 	_weapon_set_button.pressed.connect(_on_weapon_set_toggle_pressed)
-	row.add_child(_weapon_set_label)
-	row.add_child(_weapon_set_button)
-	side_panel.add_child(row)
-	side_panel.move_child(row, paper_doll.get_index())
+	_weapon_set_row.add_child(_weapon_set_label)
+	_weapon_set_row.add_child(_weapon_set_button)
+	doll_column.add_child(_weapon_set_row)
+	doll_column.move_child(_weapon_set_row, paper_doll.get_index() + 1)
 
 func _make_toggle(text: String, group: ButtonGroup, pressed: bool) -> Button:
 	var button := Button.new()
@@ -256,9 +261,10 @@ func _build_behaviors_panel() -> void:
 	_behaviors_panel = VBoxContainer.new()
 	_behaviors_panel.custom_minimum_size = paper_doll.custom_minimum_size
 	_behaviors_panel.add_theme_constant_override("separation", 8)
+	_behaviors_panel.custom_minimum_size.x = paper_doll.custom_minimum_size.x
 	_behaviors_panel.visible = false
-	side_panel.add_child(_behaviors_panel)
-	side_panel.move_child(_behaviors_panel, paper_doll.get_index() + 1)
+	doll_column.add_child(_behaviors_panel)
+	doll_column.move_child(_behaviors_panel, paper_doll.get_index() + 1)
 
 func _show_tab(behaviors: bool) -> void:
 	paper_doll.visible = not behaviors
@@ -379,9 +385,10 @@ func _on_weapon_set_toggle_pressed() -> void:
 func is_open() -> bool:
 	return _is_open
 
-## The screen has two halves: the character sheet on the left (C) and the
-## paper doll and grid on the right (B); either or both can show. The game
-## pauses while it's open.
+## Two views of one screen: with the bag (B, the Inventory tab) or the
+## character panel alone (C, the Character tab). The game pauses while it's
+## open. show_stats only matters when show_items is false: the character
+## panel always shows.
 func open(show_stats: bool = false, show_items: bool = true) -> void:
 	_is_open = true
 	visible = true
@@ -392,10 +399,8 @@ func open(show_stats: bool = false, show_items: bool = true) -> void:
 		_equipment.equip_failed.connect(_on_equip_failed)
 	_held = null
 	_armed = &""
-	stats_panel.visible = show_stats
-	side_panel.visible = show_items
 	status_label.text = ""
-	_sync_plates()
+	_show_bag(show_items or not show_stats)
 	_build_inventory_grid()
 	_refresh_doll()
 	_refresh_stats()
@@ -408,14 +413,18 @@ func close() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-## C: shows or hides the character sheet; closes the screen when neither
-## half is left.
-func toggle_stats() -> void:
-	set_panels(not stats_panel.visible, side_panel.visible)
+func _show_bag(shown: bool) -> void:
+	inventory_panel.visible = shown
+	if _bag_plate:
+		_bag_plate.visible = shown
 
-## B: shows or hides the paper doll and grid, likewise.
+## C: switches to the character panel alone, or closes it if that's showing.
+func toggle_stats() -> void:
+	set_panels(not is_showing_stats(), false)
+
+## B: switches to the view with the bag, or closes it if that's showing.
 func toggle_items() -> void:
-	set_panels(stats_panel.visible, not side_panel.visible)
+	set_panels(false, not is_showing_items())
 
 func set_panels(show_stats: bool, show_items: bool) -> void:
 	if not show_stats and not show_items:
@@ -424,16 +433,16 @@ func set_panels(show_stats: bool, show_items: bool) -> void:
 	if not _is_open:
 		open(show_stats, show_items)
 		return
-	stats_panel.visible = show_stats
-	side_panel.visible = show_items
-	_sync_plates()
+	_show_bag(show_items)
 	_refresh_stats()
 
+## The character panel alone (the Character tab).
 func is_showing_stats() -> bool:
-	return _is_open and stats_panel.visible
+	return _is_open and not inventory_panel.visible
 
+## The character panel with the bag (the Inventory tab).
 func is_showing_items() -> bool:
-	return _is_open and side_panel.visible
+	return _is_open and inventory_panel.visible
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_open:
@@ -608,6 +617,7 @@ func _use_consumable(id: StringName) -> void:
 		return
 	status_label.text = player.consumables.use_from_inventory(id)
 	inventory_grid.refresh()
+
 func _drop_held() -> void:
 	if _armed != &"":
 		_disarm()
@@ -801,6 +811,7 @@ func _unequip_to_cell(data, cell: Vector2i) -> void:
 	_equipment.unequip(row["slot"], ring_index)
 	status_label.text = ""
 	_after_equipment_change()
+
 func _on_doll_slot_input(event: InputEvent, row: Dictionary) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT):
 		return
@@ -866,9 +877,11 @@ var _basic_tab: Button
 var _advanced_tab: Button
 var _stats_scroll: Control
 
-## Basic: the stat columns. Advanced: every changed stat with its sources.
+## Basic: Offense, Defense and Misc around the doll. Advanced: every changed
+## stat with its sources, beside the doll in their place.
 func _show_stat_view(advanced: bool) -> void:
-	_stats_scroll.visible = not advanced
+	for path in ["OffenseScroll", "DefenseScroll", "DollColumn/MiscScroll"]:
+		(_body.get_node(path) as Control).visible = not advanced
 	_stat_details.visible = advanced
 	_advanced_tab.set_pressed_no_signal(advanced)
 	_basic_tab.set_pressed_no_signal(not advanced)
@@ -886,7 +899,6 @@ func _refresh_stats() -> void:
 		_header.refresh(player)
 	if is_showing_advanced_stats():
 		_stat_details.refresh(player)
-	_stats_title.text = GameState.player_name if GameState.player_name != "" else "Character"
 
 func _style_slot_button(button: ItemSlotButton, item: Item) -> void:
 	button.text = ""
@@ -925,59 +937,3 @@ func _process(_delta: float) -> void:
 	# Held just above-left of the pointer, so the cursor tip stays on the target.
 	_cursor_icon.position = get_viewport().get_mouse_position() - Vector2(CURSOR_ICON_SIZE * 0.75, CURSOR_ICON_SIZE * 0.75)
 	_cursor_icon.move_to_front()
-
-## The stat sections in columns: one column beside the inventory, three
-## across the screen when the sheet shows alone.
-var _stat_grid: GridContainer
-var _stat_cols: Array[VBoxContainer] = []
-var _stat_sections := {}
-const STAT_SECTIONS := ["Offense", "Defense", "Misc", "Record"]
-
-func _build_stat_columns() -> void:
-	var list: VBoxContainer = $HBox/StatsPanel/StatsScroll/StatsList
-	_stat_grid = GridContainer.new()
-	_stat_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_stat_grid.add_theme_constant_override("h_separation", 48)
-	for i in 3:
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 10)
-		_stat_grid.add_child(col)
-		_stat_cols.append(col)
-	var titles := [list.get_node("OffenseTitle"), list.get_node("DefenseTitle"), list.get_node("MiscTitle"), _record_title]
-	for i in STAT_SECTIONS.size():
-		var section := VBoxContainer.new()
-		section.add_theme_constant_override("separation", 4)
-		_stat_sections[STAT_SECTIONS[i]] = section
-		# Each title's ornate header sits just before it, its rows just after.
-		var title: Label = titles[i]
-		var nodes := [list.get_child(title.get_index() - 1), title, list.get_child(title.get_index() + 1)]
-		for node in nodes:
-			node.reparent(section, false)
-	list.add_child(_stat_grid)
-	_layout_stat_columns(false)
-
-func _layout_stat_columns(wide: bool) -> void:
-	var column := {"Offense": 0, "Defense": 1 if wide else 0, "Misc": 2 if wide else 0, "Record": 0}
-	for key in STAT_SECTIONS:
-		var section: VBoxContainer = _stat_sections[key]
-		var col: VBoxContainer = _stat_cols[column[key]]
-		if section.get_parent() == null:
-			col.add_child(section)
-		elif section.get_parent() != col:
-			section.reparent(col, false)
-		col.move_child(section, -1)
-	_stat_grid.columns = 3 if wide else 1
-	_stat_cols[1].visible = wide
-	_stat_cols[2].visible = wide
-
-## The sheet alone fills the screen; beside the inventory it's one column.
-func _apply_sheet_width() -> void:
-	var wide := stats_panel.visible and not side_panel.visible
-	_layout_stat_columns(wide)
-	_stats_plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL if wide else Control.SIZE_FILL
-	($HBox/Spacer as Control).visible = not wide
-	_header.custom_minimum_size.x = 640.0 if wide else 0.0
-	_header.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if wide else Control.SIZE_FILL
-	_stat_details.custom_minimum_size.x = 1000.0 if wide else 0.0
-	_stat_details.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if wide else Control.SIZE_FILL

@@ -1,8 +1,7 @@
 extends Node
 class_name CharacterScreen
-## The character sheet (C) is the left half of InventoryScreen; this stands in
-## for it so the Tab menu and C key have a screen to open. Open alone, the
-## sheet shows by itself; with the inventory (B) up, both halves show.
+## The character view (C) is InventoryScreen with its bag hidden; this stands
+## in for it so the Tab menu and C key have a screen to open.
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -18,7 +17,7 @@ func is_open() -> bool:
 func open() -> void:
 	var inv := _inventory()
 	if inv:
-		inv.set_panels(true, inv.is_showing_items())
+		inv.set_panels(true, false)
 
 func close() -> void:
 	var inv := _inventory()

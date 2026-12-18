@@ -553,10 +553,18 @@ Sidearm/Conduit/Secondary as their own slots - any weapon now routes into
 Primary or Offhand via `Weapon.is_main_hand`/`is_offhand` instead
 (`EquipmentComponent.equip()`), and rings dropped from 4 to 2. Throwables
 are no longer equipment at all - see the Throwable Stack entry below.
-`ui/inventory/InventoryScreen.gd` (`B`) is a 3-column layout: a live
-stats column (left), a slot-grid inventory (center, excluding anything
-currently equipped), and a paper-doll equipment diagram laid out like
-Path of Exile's (`InventoryScreen._layout_doll()`). Every
+`ui/inventory/InventoryScreen.gd` is the character screen and the bag in
+one (2026-12-18). The character panel has `CharacterHeader` and the
+Basic/Advanced toggle across the top, then the paper doll in the middle
+(laid out in `DOLL_CELL` cells by `_layout_doll()`, independent of the bag's
+cell size) with Offense and Record on its left, Defense on its right and Misc
+under it; Advanced puts `StatDetailsPanel` where the stat columns were. The
+bag is a compact plate beside it: the slot grid at `BAG_CELL` (44 px), the
+materials pouch at `POUCH_CELL`, status line and key hints. `B` (Inventory
+tab) shows the panel and the bag; `C` (Character tab, `CharacterScreen`
+proxy) hides the bag. `is_showing_items()` means the bag is up,
+`is_showing_stats()` that the screen is open without it. The plates wrap
+`CharacterPanel`, so reach the body through `_body`, not a node path. Every
 Item, Slate and currency id draws as a code-drawn vector icon
 (`ui/icons/IconArt.gd`, shown by the `ItemIcon` Control in the grid,
 `ItemSlotButton`, and the HUD weapon plate), fitted at `IconArt.ART_ASPECT`.

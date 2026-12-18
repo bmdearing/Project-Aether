@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-18 — Character screen and bag combined (user)
+
+- **One screen.** The paper doll now sits in the middle of the character panel. Offense and Record are on its left, Defense on its right, Misc under the doll, and the header (portrait, level, XP) with Basic/Advanced runs across the top. Advanced keeps the doll on screen and shows the details list where the stat columns were.
+- **Smaller bag.** The inventory grid and materials pouch are a compact panel to the right (44 px cells, down from 52; pouch 36 px), with the status line and key hints under them.
+- **B and C**: B (Inventory tab) shows the character panel and the bag; C (Character tab) shows the character panel alone, centred. Each key closes its own view, and Tab switches between them. Before, the sheet and the doll/grid were separate halves that could show apart or together.
+- Judgment calls (unconfirmed): cell sizes, Record moved under Offense, Misc under the doll, C hides the bag rather than opening a separate sheet.
+- Tests: `test_stat_details`, `test_inventory_game`, `test_lens` and `test_v460` pass unchanged.
+
+---
+
 ## 2026-12-18 — Smaller inventory and stash, materials pouch (user)
 
 - **Inventory** 14x5 -> 10x4. **Stash tabs** (general, Slate, Figment) no longer grow: a fixed 12x8 each. The Currency and Materials tabs stay unlimited.

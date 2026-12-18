@@ -146,8 +146,7 @@ func _switch_to_tab(index: int) -> void:
 	if screen == null:
 		return
 	_last_tab = index
-	# Inventory and Character are the two halves of one screen: the tabs
-	# switch between them (B and C still show both together).
+	# Inventory and Character are one screen with and without the bag.
 	if screen is InventoryScreen or screen is CharacterScreen:
 		var inv := _inventory_screen
 		if inv:
@@ -170,7 +169,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_screen(_fate_board_editor)
 		get_viewport().set_input_as_handled()
 		return
-	# B and C toggle the two halves of the same screen, so both can show.
+	# B and C switch the one screen between the bag view and the character view.
 	if event.is_action_pressed("open_inventory"):
 		_toggle_half(false)
 		get_viewport().set_input_as_handled()

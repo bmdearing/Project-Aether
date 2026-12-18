@@ -12,118 +12,131 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0, 0, 0, 0.75)
 
-[node name="HBox" type="HBoxContainer" parent="."]
+[node name="Root" type="HBoxContainer" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 28.0
 offset_top = 62.0
 offset_right = -28.0
 offset_bottom = -24.0
+mouse_filter = 2
+alignment = 1
 theme_override_constants/separation = 24
 
-[node name="StatsPanel" type="VBoxContainer" parent="HBox"]
-custom_minimum_size = Vector2(430, 0)
+[node name="CharacterPanel" type="VBoxContainer" parent="Root"]
 theme_override_constants/separation = 8
 
-[node name="StatsTitle" type="Label" parent="HBox/StatsPanel"]
-text = "Stats"
-
-[node name="StatsScroll" type="ScrollContainer" parent="HBox/StatsPanel"]
+[node name="Body" type="HBoxContainer" parent="Root/CharacterPanel"]
 size_flags_vertical = 3
+theme_override_constants/separation = 22
 
-[node name="StatsList" type="VBoxContainer" parent="HBox/StatsPanel/StatsScroll"]
-theme_override_constants/separation = 10
+[node name="OffenseScroll" type="ScrollContainer" parent="Root/CharacterPanel/Body"]
+custom_minimum_size = Vector2(300, 0)
+horizontal_scroll_mode = 0
 
-[node name="OffenseTitle" type="Label" parent="HBox/StatsPanel/StatsScroll/StatsList"]
+[node name="OffenseBox" type="VBoxContainer" parent="Root/CharacterPanel/Body/OffenseScroll"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="OffenseTitle" type="Label" parent="Root/CharacterPanel/Body/OffenseScroll/OffenseBox"]
 theme_override_font_sizes/font_size = 16
 text = "Offense"
 
-[node name="OffenseList" type="VBoxContainer" parent="HBox/StatsPanel/StatsScroll/StatsList"]
+[node name="OffenseList" type="VBoxContainer" parent="Root/CharacterPanel/Body/OffenseScroll/OffenseBox"]
 theme_override_constants/separation = 4
 
-[node name="DefenseTitle" type="Label" parent="HBox/StatsPanel/StatsScroll/StatsList"]
-theme_override_font_sizes/font_size = 16
-text = "Defense"
+[node name="DollColumn" type="VBoxContainer" parent="Root/CharacterPanel/Body"]
+theme_override_constants/separation = 8
 
-[node name="DefenseList" type="VBoxContainer" parent="HBox/StatsPanel/StatsScroll/StatsList"]
+[node name="PaperDoll" type="Control" parent="Root/CharacterPanel/Body/DollColumn"]
+size_flags_horizontal = 4
+
+[node name="PrimaryWeapon" type="Button" parent="Root/CharacterPanel/Body/DollColumn/PaperDoll"]
+clip_text = true
+script = ExtResource("2")
+
+[node name="RingLeft" type="Button" parent="Root/CharacterPanel/Body/DollColumn/PaperDoll"]
+clip_text = true
+script = ExtResource("2")
+
+[node name="Gloves" type="Button" parent="Root/CharacterPanel/Body/DollColumn/PaperDoll"]
+clip_text = true
+script = ExtResource("2")
+
+[node name="Helmet" type="Button" parent="Root/CharacterPanel/Body/DollColumn/PaperDoll"]
+clip_text = true
+script = ExtResource("2")
+
+[node name="BodyArmour" type="Button" parent="Root/CharacterPanel/Body/DollColumn/PaperDoll"]
+clip_text = true
+script = ExtResource("2")
+
+[node name="Belt" type="Button" parent="Root/CharacterPanel/Body/DollColumn/PaperDoll"]
+clip_text = true
+script = ExtResource("2")
+
+[node name="Amulet" type="Button" parent="Root/CharacterPanel/Body/DollColumn/PaperDoll"]
+clip_text = true
+script = ExtResource("2")
+
+[node name="RingRight" type="Button" parent="Root/CharacterPanel/Body/DollColumn/PaperDoll"]
+clip_text = true
+script = ExtResource("2")
+
+[node name="Boots" type="Button" parent="Root/CharacterPanel/Body/DollColumn/PaperDoll"]
+clip_text = true
+script = ExtResource("2")
+
+[node name="Offhand" type="Button" parent="Root/CharacterPanel/Body/DollColumn/PaperDoll"]
+clip_text = true
+script = ExtResource("2")
+
+[node name="MiscScroll" type="ScrollContainer" parent="Root/CharacterPanel/Body/DollColumn"]
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="MiscBox" type="VBoxContainer" parent="Root/CharacterPanel/Body/DollColumn/MiscScroll"]
+size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="MiscTitle" type="Label" parent="HBox/StatsPanel/StatsScroll/StatsList"]
+[node name="MiscTitle" type="Label" parent="Root/CharacterPanel/Body/DollColumn/MiscScroll/MiscBox"]
 theme_override_font_sizes/font_size = 16
 text = "Misc"
 
-[node name="MiscList" type="VBoxContainer" parent="HBox/StatsPanel/StatsScroll/StatsList"]
+[node name="MiscList" type="VBoxContainer" parent="Root/CharacterPanel/Body/DollColumn/MiscScroll/MiscBox"]
 theme_override_constants/separation = 4
 
-[node name="Spacer" type="Control" parent="HBox"]
+[node name="DefenseScroll" type="ScrollContainer" parent="Root/CharacterPanel/Body"]
+custom_minimum_size = Vector2(300, 0)
+horizontal_scroll_mode = 0
+
+[node name="DefenseBox" type="VBoxContainer" parent="Root/CharacterPanel/Body/DefenseScroll"]
 size_flags_horizontal = 3
+theme_override_constants/separation = 4
 
-[node name="SidePanel" type="VBoxContainer" parent="HBox"]
-custom_minimum_size = Vector2(740, 0)
-theme_override_constants/separation = 8
+[node name="DefenseTitle" type="Label" parent="Root/CharacterPanel/Body/DefenseScroll/DefenseBox"]
+theme_override_font_sizes/font_size = 16
+text = "Defense"
 
-[node name="TitleLabel" type="Label" parent="HBox/SidePanel"]
-text = "Equipment"
+[node name="DefenseList" type="VBoxContainer" parent="Root/CharacterPanel/Body/DefenseScroll/DefenseBox"]
+theme_override_constants/separation = 4
 
-[node name="StatusLabel" type="Label" parent="HBox/SidePanel"]
+[node name="BagPanel" type="VBoxContainer" parent="Root"]
+size_flags_vertical = 0
+theme_override_constants/separation = 6
+
+[node name="InventoryTitle" type="Label" parent="Root/BagPanel"]
+text = "Bag"
+
+[node name="InventoryScroll" type="ScrollContainer" parent="Root/BagPanel"]
+
+[node name="InventoryGrid" type="Control" parent="Root/BagPanel/InventoryScroll"]
+script = ExtResource("3")
+
+[node name="StatusLabel" type="Label" parent="Root/BagPanel"]
 autowrap_mode = 3
 text = ""
 
-[node name="HintLabel" type="Label" parent="HBox/SidePanel"]
+[node name="HintLabel" type="Label" parent="Root/BagPanel"]
 autowrap_mode = 3
-text = "Click an item to equip it, click an equipped slot to unequip it. Hover for its stat card (hold Alt for more)."
-
-[node name="PaperDoll" type="Control" parent="HBox/SidePanel"]
-size_flags_horizontal = 4
-
-[node name="PrimaryWeapon" type="Button" parent="HBox/SidePanel/PaperDoll"]
-clip_text = true
-script = ExtResource("2")
-
-[node name="RingLeft" type="Button" parent="HBox/SidePanel/PaperDoll"]
-clip_text = true
-script = ExtResource("2")
-
-[node name="Gloves" type="Button" parent="HBox/SidePanel/PaperDoll"]
-clip_text = true
-script = ExtResource("2")
-
-[node name="Helmet" type="Button" parent="HBox/SidePanel/PaperDoll"]
-clip_text = true
-script = ExtResource("2")
-
-[node name="BodyArmour" type="Button" parent="HBox/SidePanel/PaperDoll"]
-clip_text = true
-script = ExtResource("2")
-
-[node name="Belt" type="Button" parent="HBox/SidePanel/PaperDoll"]
-clip_text = true
-script = ExtResource("2")
-
-[node name="Amulet" type="Button" parent="HBox/SidePanel/PaperDoll"]
-clip_text = true
-script = ExtResource("2")
-
-[node name="RingRight" type="Button" parent="HBox/SidePanel/PaperDoll"]
-clip_text = true
-script = ExtResource("2")
-
-[node name="Boots" type="Button" parent="HBox/SidePanel/PaperDoll"]
-clip_text = true
-script = ExtResource("2")
-
-[node name="Offhand" type="Button" parent="HBox/SidePanel/PaperDoll"]
-clip_text = true
-script = ExtResource("2")
-
-[node name="InventoryPanel" type="VBoxContainer" parent="HBox/SidePanel"]
-size_flags_vertical = 3
-theme_override_constants/separation = 6
-
-[node name="InventoryTitle" type="Label" parent="HBox/SidePanel/InventoryPanel"]
-text = "Inventory"
-
-[node name="InventoryScroll" type="ScrollContainer" parent="HBox/SidePanel/InventoryPanel"]
-
-[node name="InventoryGrid" type="Control" parent="HBox/SidePanel/InventoryPanel/InventoryScroll"]
-script = ExtResource("3")
+text = ""
