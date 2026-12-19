@@ -21,6 +21,14 @@ const LOOPS := {
 	"cave_drip": -2.0,
 	"lake": -3.0,
 }
+## Layers full of distinct events (drips, groans, clanks, lapping) that grow
+## tiresome heard nonstop. AudioManager fades these in for a short window,
+## then leaves a longer silent gap, so they sound SPARSE_DUTY of the time.
+const SPARSE := ["cave_drip", "eerie_tunnel", "lake", "boiler_room", "factory_hall"]
+const SPARSE_DUTY := 0.3
+const SPARSE_ON_SEC := Vector2(6.0, 14.0)
+const SPARSE_FADE_SEC := 2.5
+
 const THUNDER := ["thunder_01", "thunder_02", "thunder_03", "thunder_04", "thunder_05"]
 
 static func load_loop(id: String) -> AudioStream:
