@@ -327,7 +327,7 @@ func _test_hub_screens() -> void:
 	pause._input(next)
 	await _frames(1)
 	var inv := get_tree().get_first_node_in_group("inventory_screen") as InventoryScreen
-	_check(MenuTabStrip.open_index(get_tree()) == 1 and inv.is_showing_items() and not inv.character_panel.visible, "E steps to the Inventory page, which shows alone")
+	_check(MenuTabStrip.open_index(get_tree()) == 1 and inv.is_showing_items() and inv.character_panel.visible and not inv._gear_list.visible, "E steps to the Inventory page: the bag beside the Hero panel, no gear list")
 	pause._switch_to_tab(0)
 	await _frames(1)
 	_check(inv.is_showing_stats() and not inv.inventory_panel.visible, "and back to the Equipment page")
@@ -348,7 +348,7 @@ func _test_hub_screens() -> void:
 	GameState.remove_from_inventory(gear)
 	inv.close()
 	pause._input(tab)
-	await _frames(1)
+	await _frames(2)
 	var strip := hub.find_children("*", "MenuTabStrip", true, false)
 	_check(not strip.is_empty() and (strip[0] as CanvasLayer).visible, "tab strip shows over the screen")
 	for menu in get_tree().get_nodes_in_group("blocking_menu"):

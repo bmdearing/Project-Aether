@@ -17,9 +17,9 @@ const EMPTY_GRID_COLOR := Color(0.55, 0.45, 0.28, 0.3)
 ## the body column.
 const DOLL_CELL := 50
 const DOLL_GAP := 4
-const BAG_CELL := 54
+const BAG_CELL := 62
 const GEAR_CELL := 46
-const POUCH_CELL := 44
+const POUCH_CELL := 51
 
 const BODY := "Root/CharacterPanel/Body/"
 @onready var offense_list: VBoxContainer = get_node(BODY + "OffenseScroll/OffenseBox/OffenseList")
@@ -199,6 +199,12 @@ func _dress_panels() -> void:
 	_ornate($Root/BagPanel/InventoryTitle)
 	_character_plate = TerminalStyle.wrap(character_panel)
 	_bag_plate = TerminalStyle.wrap(inventory_panel)
+	_centre_gap = Control.new()
+	_centre_gap.name = "CentreGap"
+	_centre_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_centre_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Root.add_child(_centre_gap)
+	$Root.move_child(_centre_gap, _bag_plate.get_index())
 	$Root.theme = TerminalStyle.theme()
 	$DimBackground.color = TerminalStyle.VEIL
 	_build_lock_banners(top)
@@ -449,15 +455,27 @@ func close() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-## The Equipment page (the Hero panel) and the Inventory page (the bags) are
-## separate pages of the Tab menu: one shows at a time.
+## The Equipment page is the Hero panel alone, centred. The Inventory page
+## puts the Hero panel (without the gear list, which the bag replaces) on the
+## left and the bag down the right, with a gap between them and a lighter veil
+## so the fight behind stays in view.
 func _show_bag(shown: bool) -> void:
 	inventory_panel.visible = shown
 	if _bag_plate:
 		_bag_plate.visible = shown
-	character_panel.visible = not shown
+		_bag_plate.size_flags_horizontal = Control.SIZE_SHRINK_END
+		_bag_plate.size_flags_vertical = Control.SIZE_FILL
+		inventory_panel.size_flags_vertical = Control.SIZE_FILL
+	character_panel.visible = true
 	if _character_plate:
-		_character_plate.visible = not shown
+		_character_plate.visible = true
+		_character_plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if _gear_list:
+		_gear_list.visible = not shown
+	($Root as BoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN if shown else BoxContainer.ALIGNMENT_CENTER
+	if _centre_gap:
+		_centre_gap.visible = shown
+	$DimBackground.color = INVENTORY_VEIL if shown else TerminalStyle.VEIL
 	_refresh_gear_list()
 	_refresh_lock_banners()
 
@@ -509,7 +527,7 @@ func _build_inventory_grid() -> void:
 	(inventory_grid.get_parent() as Control).custom_minimum_size = inventory_grid.custom_minimum_size
 	var scroll := inventory_grid.get_parent() as ScrollContainer
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(inventory_grid.custom_minimum_size.x + 10.0, minf(inventory_grid.custom_minimum_size.y, BAG_VIEW_HEIGHT))
+	scroll.custom_minimum_size = Vector2(inventory_grid.custom_minimum_size.x + 10.0, minf(inventory_grid.custom_minimum_size.y, BAG_VIEW_MIN_HEIGHT))
 	if pouch_grid:
 		pouch_grid.set_inventory(GameState.pouch)
 		_refresh_pouch_title()
@@ -652,7 +670,9 @@ func _refresh_gear_list() -> void:
 ## ---- Inventory window (GW2 style) ---------------------------------------------
 
 ## How tall the bags show before scrolling.
-const BAG_VIEW_HEIGHT := 650.0
+const BAG_VIEW_MIN_HEIGHT := 650.0
+const INVENTORY_VEIL := Color(0.02, 0.02, 0.025, 0.45)
+var _centre_gap: Control
 var _bag_row: VBoxContainer
 var _bag_search: LineEdit
 var _deposit_button: Button
@@ -756,7 +776,7 @@ class BagSlot extends Button:
 
 	func _ready() -> void:
 		focus_mode = Control.FOCUS_NONE
-		custom_minimum_size = Vector2(52, 52)
+		custom_minimum_size = Vector2(60, 60)
 		AetherStyle.style_slot_button(self, AetherStyle.GOLD_DIM)
 		pressed.connect(func() -> void:
 			if index > 0:

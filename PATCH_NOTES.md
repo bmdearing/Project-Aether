@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-18 — Inventory page: Hero panel left, bag right, a window in the middle (user)
+
+- The Inventory page shows the Hero panel on the left (without the gear list, since the bag shows your gear) and the bag down the right edge. A small gap between them uses a lighter veil so the game behind stays in view.
+- Inventory slots are 15% bigger (62 px), the pouch (51 px) and bag slots (60 px) to match.
+- The Equipment page is unchanged: the Hero panel alone, centred.
+
+---
+
 ## 2026-12-18 — Every Tab page in the Dispatch Terminal look (user)
 
 - Abilities, Fate Board, Map, World Map, Figment Tree and Damage now use the terminal steel plates, brass titles, chevron headings and key badges. The Fate Board side panel, Figment Tree info column and Damage table sit on steel plates; the Figment Tree no longer runs under the tab band.

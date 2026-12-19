@@ -572,9 +572,11 @@ column left of a turning 3D figure (`HeroPortrait`, a SubViewport;
 right and trinkets under it (`DOLL_CELL` cells, `_layout_doll()`); then one
 stats column (Offense, Defense, Misc, Record, `_merge_stat_columns()`;
 Advanced puts `StatDetailsPanel` there). **Inventory** (`B`,
-`is_showing_items()`) is the bags alone: slots-used count, search, Compact
+`is_showing_items()`) keeps the Hero panel on the left (no gear list) and
+puts the bag plate down the right edge, with a `CentreGap` between them and
+the lighter `INVENTORY_VEIL` so the game shows through. The bag: slots-used count, search, Compact
 and Deposit Materials on top, the bag slots (`BagSlot`) down the left of the
-grid (`BAG_CELL` 54 px), the pouch at `POUCH_CELL`, coin, status line and
+grid (`BAG_CELL` 62 px), the pouch at `POUCH_CELL` (51), coin, status line and
 key hints. **Combat lock**: the screen notes the player's combat state
 (`ConsumableEffects.is_in_combat()`) when it opens; while it was in combat,
 equipping, crafting, Lenses, style/plan/Figment use, bags and menu potions
