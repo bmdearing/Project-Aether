@@ -10,7 +10,9 @@ instanced Figment maps), plus an early open-world Campaign (see
 
 **Setting.** A fast-paced FPS in a dieselpunk world with Aether magic:
 engines, riveted steel, brass and amber gauges, early-20th-century guns and
-machines alongside spells. This was the original plan (user, 2026-12-18) and
+machines alongside spells. Magic is the old order and diesel industry the
+upstart, but magic is still immensely present. The cosmology will matter
+later (not designed yet). This was the original plan (user, 2026-12-18) and
 replaces the 2026-11-07 "high fantasy, steampunk pulled back" note. Current
 models and maps are placeholders; new names, text, UI and assets should fit
 the setting.
