@@ -8,6 +8,13 @@ instanced Figment maps), plus an early open-world Campaign (see
 **Campaign world** below). The player-facing overview is
 `README.md`.
 
+**Setting.** A fast-paced FPS in a dieselpunk world with Aether magic:
+engines, riveted steel, brass and amber gauges, early-20th-century guns and
+machines alongside spells. This was the original plan (user, 2026-12-18) and
+replaces the 2026-11-07 "high fantasy, steampunk pulled back" note. Current
+models and maps are placeholders; new names, text, UI and assets should fit
+the setting.
+
 See **`PATCH_NOTES.md`** for the history of how the project got here — bugs
 found and fixed, judgment calls made, reasoning behind non-obvious choices.
 This file describes the project as it stands today.
