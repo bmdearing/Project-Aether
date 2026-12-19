@@ -48,5 +48,31 @@ func _run() -> void:
 		if child is AudioStreamPlayer3D and child.playing:
 			playing += 1
 	_check(playing == 1, "the same sound twice in one frame plays once (%d)" % playing)
+	await _check_buses()
 	print("audio tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
+
+## Volume buses, routing and the menu music muffle.
+func _check_buses() -> void:
+	for entry in AudioManager.VOLUME_BUSES:
+		_check(AudioServer.get_bus_index(entry[0]) >= 0, "bus %s exists" % entry[0])
+	var stray := AudioStreamPlayer.new()
+	add_child(stray)
+	_check(stray.bus == AudioManager.BUS_EFFECTS, "a player left on Master moves to Effects (%s)" % stray.bus)
+	stray.queue_free()
+	AudioManager.play_ambience("wind_gusts")
+	_check(AudioManager._ambience.all(func(p: AudioStreamPlayer): return p.bus == AudioManager.BUS_AMBIENCE), "ambience plays on the Ambience bus")
+	AudioManager.play_ambience("")
+	GameState.bus_volumes["Music"] = 0.5
+	GameSettings.apply()
+	_check(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")) - linear_to_db(0.5)) < 0.01, "the Music slider sets the bus")
+	GameState.bus_volumes["Music"] = 1.0
+	GameSettings.apply()
+	var menu := Control.new()
+	menu.add_to_group("full_screen_menu")
+	add_child(menu)
+	await get_tree().create_timer(0.7).timeout
+	_check(AudioManager._muffle_amp.volume_db < -6.0 and AudioManager._muffle_filter.cutoff_hz < 1000.0, "an open menu muffles the music")
+	menu.queue_free()
+	await get_tree().create_timer(0.7).timeout
+	_check(AudioManager._muffle == 0.0, "closing it brings the music back")

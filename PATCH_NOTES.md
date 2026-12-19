@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-18 — Playtester feedback: volume sliders, music muffle, fraying Hub edge
+
+- **Volume sliders.** A new Audio tab in Settings has Master, Music, Effects, Ambience (rain, wind, thunder) and Interface sliders. Every sound now goes through one of these buses. The menu's thunder was already its own sound files; it now sits on Ambience, so you can turn it down without touching the music.
+- **Muffled music behind menus.** While a menu or NPC screen is open, anywhere, the music dips and loses its highs, as if heard from the next room, then comes back when you close it.
+- **Fraying Hub edge.** The flake band past the Hub's platforms now keeps coming apart: shards tremble, peel up, drift off into the void and burn away into glowing specks, in the same style as the floor's edge.
+- **Backstab** was already in: any melee attack into a regular enemy's back, close and on the crosshair, becomes a visceral. Unchanged.
+
+---
+
 ## 2026-12-18 — Inventory page: Hero panel left, bag right, a window in the middle (user)
 
 - The Inventory page shows the Hero panel on the left (without the gear list, since the bag shows your gear) and the bag down the right edge. A small gap between them uses a lighter veil so the game behind stays in view.

@@ -306,7 +306,7 @@ func strike() -> void:
 	_flash = 1.0
 	get_tree().create_timer(0.12, false).timeout.connect(func() -> void: _flash = maxf(_flash, 0.6))
 	get_tree().create_timer(_rng.randf_range(0.3, 1.8), false).timeout.connect(func() -> void:
-		AudioManager.play_2d(Ambience.random_thunder(), -4.0))
+		AudioManager.play_2d(Ambience.random_thunder(), -4.0, AudioManager.BUS_AMBIENCE))
 
 ## ---- Precipitation --------------------------------------------------------
 

@@ -314,6 +314,7 @@ func _build_audio() -> void:
 	AudioManager.play_ambience("rain")
 	_thunder = AudioStreamPlayer.new()
 	_thunder.volume_db = THUNDER_DB
+	_thunder.bus = AudioManager.BUS_AMBIENCE
 	add_child(_thunder)
 	_queue_thunder(randf_range(3.0, 6.0))
 

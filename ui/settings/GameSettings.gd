@@ -53,6 +53,8 @@ static func load_and_apply() -> void:
 	if cfg.load(PATH) == OK:
 		GameState.mouse_sensitivity = float(cfg.get_value(SECTION, "mouse_sensitivity", GameState.mouse_sensitivity))
 		GameState.master_volume = float(cfg.get_value(SECTION, "master_volume", GameState.master_volume))
+		for bus in GameState.bus_volumes.keys():
+			GameState.bus_volumes[bus] = float(cfg.get_value(SECTION, "volume_" + String(bus).to_lower(), GameState.bus_volumes[bus]))
 		GameState.fullscreen = bool(cfg.get_value(SECTION, "fullscreen", GameState.fullscreen))
 		GameState.field_of_view = float(cfg.get_value(SECTION, "field_of_view", GameState.field_of_view))
 		GameState.vsync = bool(cfg.get_value(SECTION, "vsync", GameState.vsync))
@@ -74,6 +76,8 @@ static func save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value(SECTION, "mouse_sensitivity", GameState.mouse_sensitivity)
 	cfg.set_value(SECTION, "master_volume", GameState.master_volume)
+	for bus in GameState.bus_volumes.keys():
+		cfg.set_value(SECTION, "volume_" + String(bus).to_lower(), GameState.bus_volumes[bus])
 	cfg.set_value(SECTION, "fullscreen", GameState.fullscreen)
 	cfg.set_value(SECTION, "field_of_view", GameState.field_of_view)
 	cfg.set_value(SECTION, "vsync", GameState.vsync)
@@ -94,7 +98,9 @@ static func save() -> void:
 	cfg.save(PATH)
 
 static func apply() -> void:
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Master"), linear_to_db(maxf(GameState.master_volume, 0.0001)))
+	AudioManager.set_bus_volume(&"Master", GameState.master_volume)
+	for bus in GameState.bus_volumes.keys():
+		AudioManager.set_bus_volume(StringName(bus), GameState.bus_volumes[bus])
 	# Deferred: a set made this early in boot can be lost before the renderer is ready.
 	RenderingServer.global_shader_parameter_set.call_deferred(&"pale_pit_strength", 0.25 if GameState.reduce_hole_patterns else 1.0)
 	if DisplayServer.get_name() != "headless":

@@ -11,6 +11,9 @@ const WIDTH := 460.0
 const CONTROLS_HEIGHT := 440.0
 
 var _general: VBoxContainer
+var _audio: VBoxContainer
+## Where _add_slider and _add_toggle put their rows.
+var _target: VBoxContainer
 var _bind_buttons: Dictionary = {}  # action -> Button
 ## The action waiting for a new key, or "".
 var _capturing: String = ""
@@ -33,15 +36,27 @@ func _ready() -> void:
 	_general.name = "General"
 	_general.add_theme_constant_override("separation", 10)
 	tabs.add_child(_general)
+	_audio = VBoxContainer.new()
+	_audio.name = "Audio"
+	_audio.add_theme_constant_override("separation", 10)
+	tabs.add_child(_audio)
 	tabs.add_child(_build_controls_tab())
 	tabs.add_child(_build_nameplates_tab())
 
+	var percent := func(v: float) -> String: return "%d%%" % int(round(v * 100.0))
+	_target = _audio
+	_add_slider("Master Volume", 0.0, 1.0, 0.01, GameState.master_volume,
+		func(v: float): GameState.master_volume = v, percent)
+	for entry in AudioManager.VOLUME_BUSES:
+		var bus := String(entry[0])
+		_add_slider(String(entry[1]), 0.0, 1.0, 0.01, float(GameState.bus_volumes.get(bus, 1.0)),
+			func(v: float): GameState.bus_volumes[bus] = v, percent)
+
+	_target = _general
 	_add_slider("Mouse Sensitivity", 0.001, 0.01, 0.0005, GameState.mouse_sensitivity,
 		func(v: float): GameState.mouse_sensitivity = v, func(v: float): return "%.1f" % (v * 1000.0))
 	_add_slider("Field of View", 60.0, 110.0, 1.0, GameState.field_of_view,
 		func(v: float): GameState.field_of_view = v, func(v: float): return "%d" % int(v))
-	_add_slider("Master Volume", 0.0, 1.0, 0.01, GameState.master_volume,
-		func(v: float): GameState.master_volume = v, func(v: float): return "%d%%" % int(round(v * 100.0)))
 	_add_toggle("Fullscreen", GameState.fullscreen, func(on: bool): GameState.fullscreen = on)
 	_add_toggle("V-Sync", GameState.vsync, func(on: bool): GameState.vsync = on)
 	_add_toggle("Always Show Item Sockets", GameState.always_show_sockets, func(on: bool): GameState.always_show_sockets = on)
@@ -224,7 +239,7 @@ func _add_slider(label_text: String, min_v: float, max_v: float, step: float, va
 	var readout := Label.new()
 	readout.text = fmt.call(value)
 	row.add_child(readout)
-	_general.add_child(row)
+	_target.add_child(row)
 	var slider := HSlider.new()
 	slider.min_value = min_v
 	slider.max_value = max_v
@@ -234,7 +249,7 @@ func _add_slider(label_text: String, min_v: float, max_v: float, step: float, va
 		setter.call(v)
 		readout.text = fmt.call(v)
 		_commit())
-	_general.add_child(slider)
+	_target.add_child(slider)
 
 func _add_toggle(label_text: String, value: bool, setter: Callable) -> void:
 	var box := CheckBox.new()
@@ -243,7 +258,7 @@ func _add_toggle(label_text: String, value: bool, setter: Callable) -> void:
 	box.toggled.connect(func(on: bool):
 		setter.call(on)
 		_commit())
-	_general.add_child(box)
+	_target.add_child(box)
 
 func _commit() -> void:
 	GameSettings.apply()

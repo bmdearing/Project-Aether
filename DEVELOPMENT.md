@@ -847,7 +847,11 @@ portal opens. The void has glowing-crack platform undersides
 shafts, rising motes and flakes peeling off the edges, over a faint
 far-below web (`nexus_void_sea.gdshader`). Falling off just returns you
 to the last solid ground (no penalty in the Hub). Props are the "nexus"
-kit in `tools/mdx_pipeline/doodads.json`.
+kit in `tools/mdx_pipeline/doodads.json`. **Fraying edge** (2026-12-18):
+every 0.35-1 s a shard in the flake band (`MemoryNexus` "Crumbling edge",
+`nexus_shard.gdshader`, drawn like the floor's fringe flakes) trembles,
+peels up, drifts slowly outward and upward and burns away into glowing
+specks. Pooled (18), no collision.
 
 **Hub, Figments, and the Reality Engine** (`levels/hub/`,
 `entities/interactables/reality_engine/`, `data/figments/`): `MainMenu.tscn`
@@ -1783,6 +1787,15 @@ silhouette material's own albedo directly) plus a quick second flicker
 for realism. Menu music (`MainMenu.gd`) loops `assets/music/lament.mp3` -
 the one real audio asset in the project, everything else here is
 generated.
+
+**Audio buses** (2026-12-18, `default_bus_layout.tres`): Master plus
+Music, Effects, Ambience (rain, wind, thunder) and Interface (clicks,
+crafting), each with a slider on the Settings Audio tab
+(`GameState.bus_volumes`, saved in settings.cfg). `AudioManager` moves any
+player still on Master to Effects as it enters the tree; music players set
+`bus = Music`, ambience and thunder use Ambience. While any menu or NPC
+screen is open (`AetherStyle.menu_open`) the Music bus dips 7 dB and
+low-passes to 900 Hz, as if heard from the next room.
 
 **Menus & HUD**: `MainMenu` (Continue/New Game/Settings/About/Quit),
 `PauseMenu` (`Esc` — Resume/Return to Hub/Quit; Inventory/Fate

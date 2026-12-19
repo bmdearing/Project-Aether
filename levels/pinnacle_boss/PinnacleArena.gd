@@ -176,6 +176,7 @@ func _play_music(path: String) -> void:
 		(stream as AudioStreamMP3).loop = true
 	var player := AudioStreamPlayer.new()
 	player.name = "MusicPlayer"
+	player.bus = AudioManager.BUS_MUSIC
 	player.stream = stream
 	player.volume_db = -5.0
 	add_child(player)

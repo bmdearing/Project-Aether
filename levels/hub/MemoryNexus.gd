@@ -61,6 +61,7 @@ func _process(delta: float) -> void:
 			continue
 		node.position = f[1] + Vector3(0, sin(_time * f[3] + f[4]) * f[2], 0)
 		node.rotation.y += f[5] * delta
+	_update_crumbling(delta)
 
 ## ---- Environment -------------------------------------------------------------
 
@@ -420,6 +421,7 @@ func _build_void() -> void:
 
 	_motes()
 	_edge_flakes()
+	_build_crumbling()
 
 func _island(pos: Vector3, radius: float) -> void:
 	var root := Node3D.new()
@@ -662,3 +664,187 @@ func _dress(target: Node3D, model: String, height: float) -> Node3D:
 	node.look_at(Vector3(0, node.global_position.y, 0), Vector3.UP)
 	node.rotate_y(PI / 2.0)
 	return target
+
+## ---- Crumbling edge ---------------------------------------------------------
+## The flake band keeps fraying: every so often a shard on a platform's rim
+## (dark marble, glowing border, as nexus_floor draws its fringe flakes)
+## trembles, peels up and drifts slowly outward and upward, turning over,
+## then dissolves into glow (nexus_shard.gdshader). Pooled, no collision.
+
+const CRUMBLE_INTERVAL := Vector2(0.35, 1.0)
+const CRUMBLE_POOL := 18
+const CRUMBLE_SHAKE_SEC := 0.9
+const CRUMBLE_DRIFT_SEC := Vector2(5.0, 8.0)
+## Upward pull while drifting, like the edge flake particles' rise.
+const CRUMBLE_LIFT := 0.07
+## Where fading starts, as a share of the drift.
+const CRUMBLE_FADE_FROM := 0.35
+## Flake band distances (past the shape's edge) where shards start.
+const CRUMBLE_BAND := Vector2(0.3, 4.0)
+const CRUMBLE_VARIANTS := 8
+
+enum CrumbleStage { IDLE, SHAKE, DRIFT }
+
+var _crumble_spots: Array[Vector4] = []   # x, z, outward x, outward z
+var _crumble_meshes: Array[ArrayMesh] = []
+var _crumbles: Array[Dictionary] = []
+var _crumble_bursts: Array[CPUParticles3D] = []
+var _crumble_burst_index := 0
+var _crumble_wait := 1.0
+
+func _build_crumbling() -> void:
+	var step := 0.5
+	for xi in range(-80, 81):
+		for zi in range(-80, 81):
+			var p := Vector2(xi * step, zi * step - 3.0)
+			var d := _sd(p)
+			if d < CRUMBLE_BAND.x or d > CRUMBLE_BAND.y:
+				continue
+			# Nearer the edge is likelier: the outer band is mostly gone already.
+			if randf() > 1.0 - (d - CRUMBLE_BAND.x) / (CRUMBLE_BAND.y - CRUMBLE_BAND.x) * 0.8:
+				continue
+			var out := Vector2(_sd(p + Vector2(0.05, 0)) - d, _sd(p + Vector2(0, 0.05)) - d).normalized()
+			_crumble_spots.append(Vector4(p.x, p.y, out.x, out.y))
+	if _crumble_spots.is_empty():
+		return
+
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/nexus_shard.gdshader")
+	mat.set_shader_parameter("albedo_tex", load(GROUND + "dalaran_whitemarble_diffuse.dds"))
+	mat.set_shader_parameter("glow_color", GLOW)
+	for i in CRUMBLE_VARIANTS:
+		_crumble_meshes.append(_shard_mesh(mat))
+
+	for i in CRUMBLE_POOL:
+		var mi := MeshInstance3D.new()
+		mi.visible = false
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_crumbles.append({"node": mi, "stage": CrumbleStage.IDLE, "t": 0.0, "life": 1.0, "origin": Vector3.ZERO,
+			"vel": Vector3.ZERO, "axis": Vector3.UP, "spin": 0.0, "scale": 1.0})
+
+	# The last glow as a shard comes apart.
+	for i in 4:
+		var burst := CPUParticles3D.new()
+		burst.emitting = false
+		burst.one_shot = true
+		burst.explosiveness = 0.7
+		burst.amount = 8
+		burst.lifetime = 2.0
+		burst.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		burst.emission_sphere_radius = 0.2
+		burst.direction = Vector3.UP
+		burst.spread = 60.0
+		burst.gravity = Vector3(0, 0.12, 0)
+		burst.initial_velocity_min = 0.1
+		burst.initial_velocity_max = 0.4
+		burst.scale_amount_min = 0.025
+		burst.scale_amount_max = 0.06
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color(0.5, 0.85, 1.0, 0.8))
+		ramp.set_color(1, Color(0.15, 0.35, 1.0, 0.0))
+		burst.color_ramp = ramp
+		var quad := QuadMesh.new()
+		quad.material = _glow_particle_material(Color(0.5, 0.8, 1.0) * 0.6)
+		burst.mesh = quad
+		burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(burst)
+		_crumble_bursts.append(burst)
+
+## A thin Voronoi-like shard: a jittered 5-7 sided polygon, extruded. UV.x
+## is 0 at the centre and 1 on the rim and sides (the shader's border).
+func _shard_mesh(mat: Material) -> ArrayMesh:
+	var sides := randi_range(5, 7)
+	var radius := randf_range(0.22, 0.5)
+	var half := randf_range(0.02, 0.035)
+	var rim: Array[Vector2] = []
+	for i in sides:
+		var a := TAU * (i + randf_range(-0.3, 0.3)) / sides
+		rim.append(Vector2(cos(a), sin(a)) * radius * randf_range(0.7, 1.15) * Vector2(1.0, randf_range(0.7, 1.0)))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in sides:
+		var a := rim[i]
+		var b := rim[(i + 1) % sides]
+		for y in [half, -half]:
+			st.set_normal(Vector3(0, signf(y), 0))
+			st.set_uv(Vector2(0, 0))
+			st.add_vertex(Vector3(0, y, 0))
+			st.set_uv(Vector2(1, 0))
+			st.add_vertex(Vector3(a.x, y, a.y))
+			st.add_vertex(Vector3(b.x, y, b.y))
+		var n := Vector3(b.y - a.y, 0, a.x - b.x).normalized()
+		if n.dot(Vector3(a.x, 0, a.y)) < 0.0:
+			n = -n
+		st.set_normal(n)
+		st.set_uv(Vector2(1, 0))
+		for v in [Vector3(a.x, half, a.y), Vector3(b.x, half, b.y), Vector3(b.x, -half, b.y),
+				Vector3(a.x, half, a.y), Vector3(b.x, -half, b.y), Vector3(a.x, -half, a.y)]:
+			st.add_vertex(v)
+	st.set_material(mat)
+	return st.commit()
+
+func _update_crumbling(delta: float) -> void:
+	if _crumbles.is_empty():
+		return
+	_crumble_wait -= delta
+	if _crumble_wait <= 0.0:
+		_crumble_wait = randf_range(CRUMBLE_INTERVAL.x, CRUMBLE_INTERVAL.y)
+		_start_crumble()
+	for c in _crumbles:
+		var stage: CrumbleStage = c.stage
+		if stage == CrumbleStage.IDLE:
+			continue
+		var node: MeshInstance3D = c.node
+		c.t += delta
+		if stage == CrumbleStage.SHAKE:
+			# Trembles and starts to lift at one side before it comes loose.
+			var k: float = c.t / CRUMBLE_SHAKE_SEC
+			var amp := 0.012 * k
+			node.position = (c.origin as Vector3) + Vector3(randf_range(-amp, amp), k * 0.03, randf_range(-amp, amp))
+			if c.t >= CRUMBLE_SHAKE_SEC:
+				c.stage = CrumbleStage.DRIFT
+				c.t = 0.0
+		else:
+			c.vel += Vector3(0, CRUMBLE_LIFT, 0) * delta
+			node.position += (c.vel as Vector3) * delta
+			node.rotate(c.axis, (c.spin as float) * delta)
+			var life: float = c.t / (c.life as float)
+			var fade := clampf((life - CRUMBLE_FADE_FROM) / (1.0 - CRUMBLE_FADE_FROM), 0.0, 1.0)
+			node.set_instance_shader_parameter(&"fade", fade)
+			node.scale = Vector3.ONE * (c.scale as float) * lerpf(1.0, 0.55, fade)
+			if life >= 1.0:
+				c.stage = CrumbleStage.IDLE
+				node.visible = false
+				_crumble_burst(node.position)
+
+func _start_crumble() -> void:
+	for c in _crumbles:
+		if c.stage != CrumbleStage.IDLE:
+			continue
+		var spot: Vector4 = _crumble_spots.pick_random()
+		var node: MeshInstance3D = c.node
+		node.mesh = _crumble_meshes.pick_random()
+		var s := randf_range(0.8, 1.3)
+		c.scale = s
+		node.scale = Vector3.ONE * s
+		node.rotation = Vector3(0, randf() * TAU, 0)
+		c.origin = Vector3(spot.x, 0.01 - node.mesh.get_aabb().end.y * s, spot.y)
+		node.position = c.origin
+		node.set_instance_shader_parameter(&"fade", 0.0)
+		node.set_instance_shader_parameter(&"seed", randf())
+		var out := Vector3(spot.z, 0, spot.w)
+		c.vel = out * randf_range(0.12, 0.35) + Vector3(0, randf_range(0.1, 0.25), 0)
+		c.axis = out.cross(Vector3.UP).normalized().rotated(Vector3.UP, randf_range(-0.8, 0.8))
+		c.spin = randf_range(0.25, 0.9) * (1.0 if randf() < 0.75 else -1.0)
+		c.life = randf_range(CRUMBLE_DRIFT_SEC.x, CRUMBLE_DRIFT_SEC.y)
+		c.t = 0.0
+		c.stage = CrumbleStage.SHAKE
+		node.visible = true
+		return
+
+func _crumble_burst(at: Vector3) -> void:
+	var burst := _crumble_bursts[_crumble_burst_index]
+	_crumble_burst_index = (_crumble_burst_index + 1) % _crumble_bursts.size()
+	burst.position = at
+	burst.restart()

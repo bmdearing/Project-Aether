@@ -31,6 +31,8 @@ var game_started: bool = false
 
 var mouse_sensitivity: float = 0.0035
 var master_volume: float = 1.0
+## Per-bus volume, 0-1 linear, by AudioManager.VOLUME_BUSES name.
+var bus_volumes: Dictionary = {"Music": 1.0, "Effects": 1.0, "Ambience": 1.0, "Interface": 1.0}
 var fullscreen: bool = false
 var field_of_view: float = 80.0
 var vsync: bool = true
