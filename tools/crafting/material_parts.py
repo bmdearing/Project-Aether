@@ -27,6 +27,17 @@ T={
            "trim":[L("flat_intellect",10)]},
  "stone":{"all":[L("flat_armor",10,"armour"),L("local_increased_crit_chance",5,"weapon")]},
 }
+# Gem "trim" lines: a gun's sight reads trim before enhancement, so these are
+# what a typed gem gives in a sight (jewellery settings read enhancement first).
+# Trophies and fuels aren't generated: their role_benefits are set in their files.
+GEM_TRIM={"ruby":[L("increased_ailment_duration_ignite",50,"weapon"),L("mana_on_ignite",15,"weapon")],
+     "sapphire":[L("chill_effect",40,"weapon"),L("ward_on_chill",20,"weapon")],
+     "topaz":[L("shock_effect",40,"weapon"),L("increased_ailment_duration_shock",50,"weapon")],
+     "amphyere":[L("increased_ailment_damage_aetherburn",50,"weapon"),L("increased_ailment_duration_aetherburn",50,"weapon")],
+     "onyx":[L("increased_ailment_duration_unraveling",50,"weapon"),L("unraveled_damage_reduction",25,"weapon")],
+     "opal":[L("ward_on_pallid",20,"weapon"),L("pallid_damage_taken",25,"weapon")],
+     "zircon":[L("local_increased_weapon_damage",5,"weapon"),L("mana_on_electrocute",15,"weapon")],
+     "bloodstone":[L("local_increased_crit_chance",8,"weapon"),L("increased_ailment_damage_bleed",40,"weapon")]}
 MINERAL={"salt":[L("flat_life",25)],"sulfur":[L("ailment_chance_ignite",10)],"orichalcum":[L("item_rarity",20)]}
 GEM={"ruby":[L("fire_resistance",10)],"sapphire":[L("cold_resistance",10)],"topaz":[L("lightning_resistance",10)],
      "onyx":[L("esoteric_resistance",8)],"opal":[L("esoteric_resistance",8)],"amphyere":[L("esoteric_resistance",8),L("esoteric_dmg_increased",6)],
@@ -86,7 +97,9 @@ for mid in ids:
         if mid in ELEM:
             rb[main_key].append(L(RES[ELEM[mid]],10,"armour"))
     elif cat=="mineral": rb={"trim":[dict(x) for x in MINERAL[mid]]}
-    elif cat=="gem": rb={"enhancement":[dict(x) for x in GEM[mid]]}
+    elif cat=="gem":
+        rb={"enhancement":[dict(x) for x in GEM[mid]]}
+        if mid in GEM_TRIM: rb["trim"]=[dict(x) for x in GEM_TRIM[mid]]
     if rb is None: continue
     for r in rb:
         for x in rb[r]:

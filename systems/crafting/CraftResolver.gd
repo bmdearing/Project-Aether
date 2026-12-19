@@ -100,7 +100,19 @@ static func parts(plan: CraftPlan) -> Array[Dictionary]:
 		if not is_equal_approx(float(layer["ceiling"]), 1.0):
 			factors.append(["folds", float(layer["ceiling"])])
 		result.append(_part(layer["role"], layer["key"], def.benefits_for(plan.style.benefit_role(layer["role"], def)), kind, factors))
+	var fuel_part := _fuel_part(plan, kind, mult)
+	if not fuel_part.is_empty():
+		result.append(fuel_part)
 	return result
+
+## A fuel's own "fuel" lines (conversion and gain as extra), at the fuel
+## slot's share x rarity. {} when the fuel has none.
+static func _fuel_part(plan: CraftPlan, kind: String, mult: float) -> Dictionary:
+	var def := MaterialCatalog.def_of(plan.fuel) if plan.fuel != &"" else null
+	if def == null or not def.role_benefits.has(&"fuel"):
+		return {}
+	var share: float = float(plan.style.fuel_slot().get("share", Constants.FUEL_SHARE_BONUS))
+	return _part(&"fuel", plan.fuel, def.role_benefits[&"fuel"], kind, [["share", share], ["rarity", mult]])
 
 static func _part(role: StringName, key: StringName, benefits: Array, kind: String, factors: Array) -> Dictionary:
 	var scale := 1.0

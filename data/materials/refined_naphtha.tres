@@ -9,6 +9,7 @@ category = 3
 group = 3
 line = 4
 rarity_value = 31.5
+role_benefits = {&"fuel": [{"stat_key": "phys_as_lightning", "value": 10.0, "on": "weapon"}, {"stat_key": "gain_as_extra_fire", "value": 6.0, "on": "weapon"}]}
 broad_lean = 5
 affinity = &""
 fuel_compatible = Array[StringName]([&"alloy"])

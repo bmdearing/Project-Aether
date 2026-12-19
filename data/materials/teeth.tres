@@ -9,6 +9,7 @@ category = 11
 group = 3
 line = 4
 rarity_value = 0.0
+role_benefits = {&"secondary": [{"stat_key": "ward_drain_on_hit", "value": 3.0, "on": "weapon"}, {"stat_key": "retaliate_on_block", "value": 15.0, "on": "armour"}], &"trim": [{"stat_key": "ward_drain_on_hit", "value": 3.0, "on": "weapon"}, {"stat_key": "retaliate_on_block", "value": 15.0, "on": "armour"}]}
 broad_lean = 4
 affinity = &"speed"
 icon_color = Color(0.925, 0.894, 0.816, 1)

@@ -9,6 +9,7 @@ category = 11
 group = 3
 line = 4
 rarity_value = 0.0
+role_benefits = {&"secondary": [{"stat_key": "esoteric_penetration", "value": 8.0, "on": "weapon"}, {"stat_key": "curse_effect", "value": 20.0, "on": "armour"}], &"trim": [{"stat_key": "esoteric_penetration", "value": 8.0, "on": "weapon"}, {"stat_key": "curse_effect", "value": 20.0, "on": "armour"}]}
 broad_lean = 4
 affinity = &"spell"
 icon_color = Color(0.816, 0.627, 0.627, 1)

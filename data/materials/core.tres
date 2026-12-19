@@ -9,6 +9,7 @@ category = 11
 group = 3
 line = 4
 rarity_value = 0.0
+role_benefits = {&"secondary": [{"stat_key": "ward_on_hit", "value": 5.0, "on": "weapon"}, {"stat_key": "ward_delay_reduction", "value": 0.5, "on": "armour"}], &"trim": [{"stat_key": "ward_on_hit", "value": 5.0, "on": "weapon"}, {"stat_key": "ward_delay_reduction", "value": 0.5, "on": "armour"}]}
 broad_lean = 3
 affinity = &"ward"
 icon_color = Color(0.416, 0.816, 0.878, 1)

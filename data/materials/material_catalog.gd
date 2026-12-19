@@ -20,7 +20,8 @@ const IDS: Array[StringName] = [
 	&"wraithskin", &"krakenskin", &"linen", &"silk", &"aetherweave", &"demonhair", &"pale_cloth", &"wool", &"fyrweave", &"temporal_silk",
 	&"glaciersilk", &"canvas", &"hemp", &"jute", &"burlap", &"velvet", &"brocade", &"muslin", &"firecloth", &"voided_silk",
 	&"stormlinen", &"spidersilk", &"blood", &"hair", &"bone", &"wingspan", &"organ", &"teeth", &"claws", &"brain",
-	&"core", &"ichor", &"scales", &"horn", &"hide",
+	&"core", &"ichor", &"scales", &"horn", &"hide", &"voltaic_slurry", &"aether_distillate", &"grave_pitch", &"pallid_ether",
+	&"frost_cordite",
 ]
 
 static var _defs: Dictionary = {}

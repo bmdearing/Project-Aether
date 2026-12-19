@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MaterialDef" format=3]
+
+[ext_resource type="Script" path="res://data/materials/material_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grave_pitch"
+category = 3
+group = 3
+line = 4
+rarity_value = 50.0
+role_benefits = {&"fuel": [{"stat_key": "convert_elemental_to_entropic", "value": 20.0, "on": "weapon"}, {"stat_key": "gain_as_extra_entropic", "value": 6.0, "on": "weapon"}]}
+broad_lean = 5
+affinity = &""
+fuel_compatible = Array[StringName]([&"magical"])
+icon_color = Color(0.200, 0.240, 0.180, 1)

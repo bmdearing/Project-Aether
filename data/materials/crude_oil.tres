@@ -9,6 +9,7 @@ category = 3
 group = 3
 line = 4
 rarity_value = 9.0
+role_benefits = {&"fuel": [{"stat_key": "gain_as_extra_explosive", "value": 6.0, "on": "weapon"}]}
 broad_lean = 5
 affinity = &""
 icon_color = Color(0.165, 0.141, 0.125, 1)

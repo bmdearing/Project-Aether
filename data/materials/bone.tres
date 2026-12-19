@@ -9,6 +9,7 @@ category = 11
 group = 3
 line = 4
 rarity_value = 0.0
+role_benefits = {&"secondary": [{"stat_key": "minion_attack_speed", "value": 20.0, "on": "weapon"}, {"stat_key": "minion_duration", "value": 25.0, "on": "armour"}], &"trim": [{"stat_key": "minion_attack_speed", "value": 20.0, "on": "weapon"}, {"stat_key": "minion_duration", "value": 25.0, "on": "armour"}]}
 broad_lean = 4
 affinity = &"minion"
 icon_color = Color(0.878, 0.847, 0.753, 1)

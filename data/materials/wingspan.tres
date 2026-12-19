@@ -9,6 +9,7 @@ category = 11
 group = 3
 line = 4
 rarity_value = 0.0
+role_benefits = {&"secondary": [{"stat_key": "ward_percent_on_kill", "value": 3.0, "on": "weapon"}, {"stat_key": "reduced_esoteric_taken", "value": 4.0, "on": "armour"}], &"trim": [{"stat_key": "ward_percent_on_kill", "value": 3.0, "on": "weapon"}, {"stat_key": "reduced_esoteric_taken", "value": 4.0, "on": "armour"}]}
 broad_lean = 3
 affinity = &"evasion"
 icon_color = Color(0.541, 0.478, 0.416, 1)

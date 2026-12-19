@@ -69,6 +69,14 @@ func _test_counts_and_fuel() -> void:
 	_check(is_equal_approx(main_share, 1.4), "Coal raises the main share to 1.4 (%.2f)" % main_share)
 	_check(is_equal_approx(liner_share, 0.4), "Coal leaves the fabric liner at 0.4")
 	_check(int(CraftResolver.needed(plan)[&"coal"]) == 1, "one fuel")
+	# A fuel's own lines go on weapons only; a Trophy trim gives its weapon line.
+	var blade := CraftPlan.make(StyleCatalog.get_def(&"blade"), 20, {&"main": &"iron", &"trim": MaterialCatalog.stack_key(&"horn", 2, &"dire_wolf")})
+	blade.fuel = &"rime_tar"
+	var blade_stats := CraftResolver.stats(blade)
+	_check(blade_stats.has("phys_as_cold") and blade_stats.has("convert_phys_to_cold"), "Rime Tar gives a blade its conversion lines (%s)" % blade_stats)
+	_check(blade_stats.has("riposte_crit_chance"), "a Horn trim gives a blade Riposte crit chance")
+	plan.fuel = &"rime_tar"
+	_check(not CraftResolver.stats(plan).has("phys_as_cold"), "fuel lines skip armour")
 
 ## Iron main 100 Armour, copper secondary 50 Armour, linen liner 30 Life;
 ## every value 50 -> score 50, mult 1 + 2 x 0.5^1.6.

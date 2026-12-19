@@ -1163,7 +1163,7 @@ is refused.
   (`CRAFTED_RARITY_FRAME`) per tier; `Item.uses_crafted_rarity()` picks it.
   Uniques/Mythics, Lenses and Monster Infrequent green are unchanged.
   Enemy gear (Phase E) takes its tier from its materials.
-- **Materials** (Phase C): 125 `MaterialDef`s in `data/materials/<id>.tres`
+- **Materials** (Phase C): 130 `MaterialDef`s in `data/materials/<id>.tres`
   (generated; ids listed in `MaterialCatalog.IDS`, names in
   `material_text.tres`). Group, line, rarity value (flat 6.0) and
   `role_benefits` are placeholders. Materials are inventory stacks keyed by
@@ -1213,7 +1213,16 @@ is refused.
   (`fits_part`, enforced by `StyleDef.allows`, so picker, craft check and
   `EnemyLoadout` all follow it; `all` = any part; no benefits = any part).
   A benefit line with `on: weapon|armour` only applies to that item kind
-  (`StyleDef.is_weapon`). Values come from `tools/crafting/material_parts.py`
+  (`StyleDef.is_weapon`). **Orphaned stats on materials** (2026-12-19,
+  `documents/reports/material_expansion.md`): each Trophy gives one weapon
+  and one armour line in secondary/trim (grip and stock read those too), e.g.
+  Horn Riposte crit / Ward on Parry; typed gems have a `trim` list, which a gun
+  sight reads before `enhancement` (per-element ailment lines); fuels have a
+  `fuel` list that `CraftResolver._fuel_part` applies at the fuel slot share x
+  rarity, weapons only (conversion and gain as extra). Five new fuels carry the
+  rest: Voltaic Slurry, Aether Distillate, Grave Pitch, Pallid Ether, Frost
+  Cordite (130 materials). Trophy and fuel lines are set in their files; gem
+  trim lines are in the generator (`GEM_TRIM`). Values come from `tools/crafting/material_parts.py`
   (category templates x per-tier growth by stat class: flat pools and
   defences x1.30, attributes x1.15, percentages x1.08, resistances and Move
   Speed x1.0; extra main line at Epic+, elemental resist lines). **Material
