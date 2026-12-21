@@ -282,7 +282,12 @@ func _test_monster_loot() -> void:
 	for i in 200:
 		low += MonsterLoot.roll_tier(5, 1.0, rng)
 		high += MonsterLoot.roll_tier(95, 1.0, rng)
-	_check(low / 200.0 < 0.6 and high / 200.0 > 5.5, "loot tier follows Area Level (%.1f at 5, %.1f at 95)" % [low / 200.0, high / 200.0])
+	_check(low / 200.0 < 0.6 and high / 200.0 > 4.0, "loot tier follows Area Level (%.1f at 5, %.1f at 95)" % [low / 200.0, high / 200.0])
+	var kept := 0
+	for i in 400:
+		if MonsterLoot.scarcity_step(Constants.CraftedRarity.DIVINE, 1.0, rng) == Constants.CraftedRarity.DIVINE:
+			kept += 1
+	_check(kept > 60 and kept < 140, "Divine loot keeps its tier about a quarter of the time (%d/400)" % kept)
 	var ok := true
 	for id in MonsterLoot.DEFS:
 		for t in 8:

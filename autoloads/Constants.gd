@@ -278,6 +278,9 @@ const TROPHY_DROP_CHANCE := 0.08
 ## copper multiplier per tier, and the per-unit salvage return (worse than gear).
 const LOOT_DROP_CHANCE := 0.3
 const LOOT_BOSS_COUNT := 3
+## Chance loot keeps its rolled tier (MonsterLoot.scarcity_step); a miss drops
+## it a tier and checks again, so top tiers stay rare in their own zones.
+const LOOT_TIER_KEEP: Array[float] = [1.0, 1.0, 1.0, 0.7, 0.55, 0.45, 0.35, 0.25]
 const LOOT_TIER_SELL_MULT: Array[float] = [1.0, 3.0, 8.0, 18.0, 35.0, 60.0, 100.0, 160.0]
 const LOOT_SALVAGE_CHANCE := 0.35
 ## Loot tier centre = the band of Area Level x this; Item Rarity lifts the roll.
@@ -340,6 +343,9 @@ const DAMASCUS_BILLETS_PER_PAIR := 2
 const DAMASCUS_FOLD_CEILING := 0.05
 const DAMASCUS_FOLD_FUEL := 1
 const DAMASCUS_FOLD_FAILURE := 0.1
+## Material units a craft takes, x this by its result tier (rounded up).
+## Fuel and gems stay at one.
+const CRAFT_TIER_UNIT_MULT: Array[float] = [1.0, 1.0, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0]
 ## Base failure chance by the result's CraftedRarity.
 const CRAFT_FAILURE_BASE: Array[float] = [0.0, 0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 0.75]
 const CRAFT_FAILURE_CAP := 0.95

@@ -279,7 +279,7 @@ func _add_maker_row(col: Control) -> void:
 func _role_detail(slot: Dictionary, key: StringName, need: Dictionary, source: MaterialSource) -> String:
 	if key == &"" and bool(slot.get("optional", false)):
 		return "Optional"
-	return _count_detail(key, need, source, StyleDef.count_for(slot, plan.level))
+	return _count_detail(key, need, source, CraftResolver.slot_count(plan, slot))
 
 ## Jewellery calls its gem socket the Enhancement.
 func _socket_name(i: int) -> String:
@@ -398,7 +398,7 @@ func _units_for(id: StringName) -> int:
 	if _is_optional(id):
 		return 1
 	var slot := plan.style.get_slot(id)
-	return StyleDef.count_for(slot, plan.level) if not slot.is_empty() else 1
+	return CraftResolver.slot_count(plan, slot) if not slot.is_empty() else 1
 
 func _pick(key: StringName) -> void:
 	if _is_fold_slot(active_slot):

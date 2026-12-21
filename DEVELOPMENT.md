@@ -1235,7 +1235,9 @@ is refused.
   compatible materials), sockets (-1 = the base's socket rules), station and
   profession. Nine placeholders: Plate, Gambeson, Cloth Robe and one weapon
   per family (blade, hafted, bow, firearm, fist, caster). `CraftPlan` holds
-  the picks; `CraftResolver` gives needed units, layers (a Damascus billet
+  the picks; `CraftResolver` gives needed units (`slot_count`: the style count
+  x `CRAFT_TIER_UNIT_MULT` by result tier, x1.25 Heroic up to x3 Divine; fuel
+  and gems stay 1), layers (a Damascus billet
   main = its two metals at `DAMASCUS_LAYER_SHARE` each, its folds raise the
   ceiling and the failure), score/tier, stats (benefits x share x rarity mult) as plain item
   lines, steering, failure chance (`CRAFT_FAILURE_BASE` x expertise x
@@ -1282,7 +1284,10 @@ is refused.
   **Monster loot** (`systems/loot/MonsterLoot.gd`): faction junk stacked as
   `loot_<id>#<tier>` (Materials tab), dropped by `Enemy._maybe_drop_monster_loot`
   (`LOOT_DROP_CHANCE`, bosses `LOOT_BOSS_COUNT`), tier centred on Area Level
-  (`LOOT_TIER_PER_LEVEL`). Sells to the Gear Shop by the stack
+  (`LOOT_TIER_PER_LEVEL`), then thinned by `MonsterLoot.scarcity_step`
+  (`LOOT_TIER_KEEP`: Heroic and up keep their tier 70% down to 25% at Divine,
+  else step down a tier and check again; Item Rarity shrinks the misses), so
+  top tiers stay rare in their own zones. Sells to the Gear Shop by the stack
   (`LOOT_TIER_SELL_MULT`; `VendorScreen._sell_stack`) or breaks down whole at
   the Salvage Station (`LOOT_SALVAGE_CHANCE`, worse than gear); yields pick a
   material of the category at the loot's tier. `CAPTURE_LOOT=1` with the

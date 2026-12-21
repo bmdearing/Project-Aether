@@ -14,12 +14,17 @@ static func needed(plan: CraftPlan) -> Dictionary:
 		var key: StringName = plan.picks.get(slot["role"], &"")
 		if key == &"":
 			continue
-		_add(result, key, StyleDef.count_for(slot, plan.level))
+		_add(result, key, slot_count(plan, slot))
 	if plan.fuel != &"":
 		_add(result, plan.fuel, 1)
 	for gem in plan.gems:
 		_add(result, gem, 1)
 	return result
+
+## Units one slot takes: the style's count x the result tier's multiplier.
+static func slot_count(plan: CraftPlan, slot: Dictionary) -> int:
+	var mult: float = Constants.CRAFT_TIER_UNIT_MULT[tier(plan)]
+	return ceili(StyleDef.count_for(slot, plan.level) * mult - 0.001)
 
 ## The first Master's material the plan uses, or &"".
 static func master_material(plan: CraftPlan) -> StringName:

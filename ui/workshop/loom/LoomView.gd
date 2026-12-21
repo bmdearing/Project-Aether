@@ -80,7 +80,7 @@ func _blueprint_column() -> Control:
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]
 		var key: StringName = plan.picks.get(role, &"")
-		var tile := _slot_tile(role, StyleText.role_name(role), key, _count_detail(key, need, source, StyleDef.count_for(slot, plan.level)), source, need)
+		var tile := _slot_tile(role, StyleText.role_name(role), key, _count_detail(key, need, source, CraftResolver.slot_count(plan, slot)), source, need)
 		_place(tile)
 		_frame.colors[role] = MaterialCatalog.color_of(key) if key != &"" else Color(0, 0, 0, 0)
 		if role == &"main":

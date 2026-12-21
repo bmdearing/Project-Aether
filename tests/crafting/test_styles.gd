@@ -112,7 +112,7 @@ func _test_stats() -> void:
 	var on_blade := CraftResolver.stats(CraftPlan.make(blade, 10, {&"main": &"tin", &"secondary": &"granite", &"trim": &"granite"}))
 	_check(on_blade.has("local_increased_weapon_damage") and not on_blade.has("flat_armor"), "a weapon takes only the weapon lines")
 	tin.role_benefits = saved
-	_check(int(item.craft_materials.get(&"iron", 0)) == 3 and not item.craft_materials.has(&"coal"), "the item records its materials")
+	_check(int(item.craft_materials.get(&"iron", 0)) == 5 and not item.craft_materials.has(&"coal"), "the item records its materials")
 	var gem_plan := _plate(10)
 	gem_plan.gems = [&"ruby"]
 	_check(is_equal_approx(CraftResolver.score(gem_plan), CraftResolver.score(plan)), "gems don't move the score")
@@ -221,7 +221,7 @@ func _test_loss() -> void:
 	_check(int(lost[&"iron"]) == 4 and int(lost[&"linen"]) == 1, "a Rare failure loses half, rounded up (%s)" % lost)
 	_set_values(44.0)
 	lost = CraftResolver.failure_loss(plan)
-	_check(int(lost[&"iron"]) == 7, "a Heroic failure loses everything")
+	_check(int(lost[&"iron"]) == 9, "a Heroic failure loses everything (7 ingots x1.25, rounded up)")
 	var progress := _progress()
 	var source := _rich_source()
 	var before := source.count(&"iron")

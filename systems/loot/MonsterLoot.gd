@@ -91,7 +91,17 @@ static func roll_tier(level: int, rarity_mult: float, rng: RandomNumberGenerator
 		shift = 1
 	elif r > 0.75:
 		shift = -1
-	return clampi(centre + shift, 0, Constants.CraftedRarity.DIVINE)
+	return scarcity_step(clampi(centre + shift, 0, Constants.CraftedRarity.DIVINE), rarity_mult, rng)
+
+## High tiers stay scarce even in their own zones: each LOOT_TIER_KEEP check a
+## tier fails drops the loot one tier; Item Rarity shrinks the misses.
+static func scarcity_step(tier: int, rarity_mult: float, rng: RandomNumberGenerator = null) -> int:
+	while tier > 0:
+		var keep := 1.0 - (1.0 - Constants.LOOT_TIER_KEEP[tier]) / maxf(rarity_mult, 1.0)
+		if (rng.randf() if rng else randf()) < keep:
+			break
+		tier -= 1
+	return tier
 
 ## What one unit breaks down into at most: material id -> units.
 static func yields(k) -> Dictionary:
