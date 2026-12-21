@@ -1,6 +1,6 @@
 # Overhaul Draft: Melee Movesets ("2D to 3D" melee)
 
-Status: **draft for review** (2026-12-20). Built so far: B1 steps 1 (viewmodel FOV)
+Status: **draft for review** (2026-12-20). **2026-12-21: pivoted to Vermintide 2 / Darktide-style melee, see section P first; the directional parts below are superseded.** Built so far: B1 steps 1 (viewmodel FOV)
 and 2 (moveset framework: D1, D2, D3, D4, D5 basics, G3 on R), flow F1-F2, named
 movesets chosen by style (R1) and the twirl moveset (9a). See DEVELOPMENT.md.
 `DEVELOPMENT.md` is the source of truth for what exists today. The motion
@@ -9,6 +9,89 @@ reference is `reports/FPS_Melee_Reference_01.md`.
 Each proposal has an ID (D1, G3...), so you can rule in short form, for
 example "D2 yes, G4 change to...". Everything marked **[proposal]** is
 Claude's suggestion and stays unconfirmed until you rule on it.
+
+---
+
+## P. Pivot: Vermintide 2 / Darktide melee (user, 2026-12-21)
+
+**Ruling (firm):** melee should feel like **Vermintide 2 and Warhammer
+40,000: Darktide**, keeping stances and movesets but **dropping the
+directional combat** (mouse direction picking the swing). This replaces
+sections 2 (direction from the mouse), 3 (height), the direction part of
+6 (flow) and the directional enemy guards in 7 (E1, E4). Sections 1, 8, 9 and
+9a carry over with the changes below.
+
+**What carries over:** every clip authored so far (overhead, rising, both
+side cuts, stab, halo cut, pirouettes, smears), the wrist/smoothness work and
+its regression test, named movesets chosen by crafting style (R1), the
+ability-stance cull (A1/A2), materials tuning moves (R2).
+**What goes:** `AttackDirection` and the crosshair arrows, direction-change
+flow stacks, "five directions" (D1), directional enemy guards.
+
+### How it plays (Claude's defaults, all **provisional** until you play them)
+
+- **V1 Light chain.** Tap LMB: the weapon's light attacks play in a fixed
+  order (e.g. Greatsword: cut from the right, cut from the left, overhead,
+  back to the start). Each weapon/moveset has its own 2-4 step chain, so
+  learning a weapon means learning its rhythm. Lights are fast, cleave a
+  little, stagger little.
+- **V2 Heavy chain.** Hold LMB about 0.35 s: a charged heavy attack, released
+  when you let go (or automatically at full charge). Heavies have their own
+  2-step chain (e.g. Greatsword: wide sweep, then overhead slam). They hit
+  harder, cleave more and stagger more.
+- **V3 Chain hopping.** A light right after a heavy continues the light chain
+  at a set step (usually step 2), so "heavy, light, heavy" is a different
+  rotation from "light, light, light". This is where Vermintide's depth comes
+  from, and each moveset can wire it differently.
+- **V4 Block on RMB.** Hold RMB: block in front (about 120°). Blocked hits
+  cost **Composure** (reusing the existing bar as the stamina pool; hit size
+  decides the cost). Empty Composure breaks your guard: you are staggered.
+  This takes RMB away from stances (see V7).
+- **V5 Push and push-attack.** LMB while blocking: a shove that staggers
+  everything in front and costs Composure. Holding LMB through the shove
+  turns it into a **push-attack**, the moveset's quick follow-up stab or cut.
+- **V6 Parry** stays: block just as a hit lands (the existing timing window)
+  costs no Composure and opens a riposte.
+- **V7 Stances.** Each moveset has a **special action** on **R** (melee
+  weapons have no reload), Darktide style. Tap R and the weapon does its
+  thing: the Katana sheathes (next attack is the Hidden Strike draw-cut),
+  the Mace raises into the 3-stage slam, the Rapier steps into its flurry,
+  the twirl greatsword starts a pirouette. Ability-like stances (A1) become
+  these specials. The old stance-page swap (hold X) is removed.
+- **V8 Movement attacks.** Sprint attack (a lunge), a dodge into an attack
+  (a fast quick cut out of the dodge), and the slide/plunge attacks from S1
+  stay as proposed.
+- **V9 Cleave and stagger.** Every attack has a **cleave budget** (how many
+  bodies it passes through, heavier enemies use up more) and a **stagger
+  power**. Lights: low cleave, low stagger; sweeping heavies: high cleave;
+  overheads/stabs: little cleave, high single-target damage and stagger.
+  This replaces the per-direction shape rules (D5) with per-attack ones.
+- **V10 Weak spots.** Head hits deal extra damage (Vermintide's headshots).
+  We already have the real hit point for blood, so this is cheap to add.
+- **V11 Enemies.** Rank-and-file come in hordes that cleaving heavies are
+  for; elites have armour that stabs/overheads beat; elites and bosses can
+  block, and a push or heavy breaks their block. No directional guards.
+
+### Costs and build order
+
+- Cheap: the chain is a list of the existing `MeleeMove` rows instead of a
+  direction lookup; the old 3-hit combo already queues and chains.
+- Medium: block/push on RMB (ShieldBlock and Composure already do most of
+  it), special action on R, per-attack cleave/stagger.
+- New: horde-weight enemy waves and head weak spots.
+- Order: (1) light/heavy chains + block/push on the sword and greatsword,
+  directional code removed; (2) cleave, stagger and weak spots; (3) the R
+  specials for Katana, Mace, Rapier, twirl; (4) remaining weapons; (5) enemy
+  blocks and horde tuning.
+
+### Open calls (default in brackets)
+
+- **Q1 Stances on R?** [yes, R = the special] Alternatives: a stance you pick
+  in crafting only (no in-fight switch), or hold-RMB+LMB.
+- **Q2 Stamina:** Composure doubles as stamina [yes] or a separate shield-pip
+  bar like Vermintide.
+- **Q3 Dodge:** we have a dash. Keep it as the dodge [yes], with a dodge
+  attack and a short window where the dash avoids hits.
 
 ---
 
