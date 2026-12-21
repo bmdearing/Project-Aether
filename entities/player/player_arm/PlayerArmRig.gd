@@ -232,6 +232,21 @@ const PUNCH := [
 	["s", 1.0, Vector3(-0.1, 0.07, -0.24), Vector3(-0.15, 0.3, -1), null, 0.35],
 	["r", 0.2, Vector3(-0.1, 0.07, -0.22), Vector3(-0.15, 0.3, -1), null, 0.5],
 ]
+## Moveset side cuts, coiled over the shoulder. The flat turns so the edge
+## leads the whole way: a forehand from the right (palm up), and a true
+## backhand from the left (palm rolled down), not a mirrored forehand.
+const SIDE_CUT := [
+	["w", 1.0, Vector3(0.18, 0.1, 0.06), Vector3(1, 0.2, 0.15), Vector3(-0.2, 1, 0), 0.45],
+	["s", 0.5, Vector3(0.0, 0.05, -0.22), Vector3(-0.55, 0.1, -0.85), Vector3(0.05, 1, 0.08), 2.2],
+	["s", 1.0, Vector3(-0.32, -0.02, -0.1), Vector3(-1, -0.05, 0.1), Vector3(0, 1, 0), 0.55],
+	["r", 0.25, Vector3(-0.33, -0.04, -0.08), Vector3(-0.95, -0.1, 0.05), Vector3(0, 1, 0), 0.5],
+]
+const SIDE_CUT_BACK := [
+	["w", 1.0, Vector3(-0.22, 0.1, 0.04), Vector3(-1, 0.2, 0.15), Vector3(-0.2, -1, 0), 0.45],
+	["s", 0.5, Vector3(0.02, 0.05, -0.22), Vector3(0.55, 0.1, -0.85), Vector3(0.05, -1, -0.08), 2.2],
+	["s", 1.0, Vector3(0.22, -0.04, -0.12), Vector3(1, -0.05, 0.05), Vector3(0, -1, 0), 0.55],
+	["r", 0.25, Vector3(0.23, -0.06, -0.1), Vector3(0.95, -0.1, 0.05), Vector3(0, -1, 0), 0.5],
+]
 ## Rising cut: low on the right, up and across to high on the left.
 const RISING := [
 	["w", 1.0, Vector3(0.16, 0.06, 0.02), Vector3(0.8, -0.25, -0.55), Vector3(0, 1, 0.4), 0.45],
@@ -592,10 +607,14 @@ func play_attack(kind: Attack, windup: float, strike: float, recovery: float, ba
 
 ## Clips a MeleeMove can name (MeleeMove.clip).
 const MOVE_CLIPS := {
-	&"DIAGONAL": DIAGONAL, &"RISING": RISING, &"HORIZONTAL": HORIZONTAL, &"OVERHEAD": OVERHEAD, &"BACKHAND": BACKHAND,
+	&"DIAGONAL": DIAGONAL, &"RISING": RISING, &"SIDE_CUT": SIDE_CUT, &"SIDE_CUT_BACK": SIDE_CUT_BACK, &"HORIZONTAL": HORIZONTAL, &"OVERHEAD": OVERHEAD, &"BACKHAND": BACKHAND,
 	&"STAB": STAB, &"LUNGE": LUNGE, &"POLE_JAB": POLE_JAB, &"SPEAR_JAB": SPEAR_JAB, &"SPEAR_DRIVE": SPEAR_DRIVE,
 	&"WHIP_CRACK": WHIP_CRACK, &"PUNCH": PUNCH, &"HOOK": HOOK, &"UPPERCUT": UPPERCUT,
 }
+
+## Families whose rest sits away from the blade rest get their move clips
+## shifted onto the blade's line, so a swing crosses the same part of the view.
+const MOVE_RECENTRE := {&"heavy": Vector3(-0.15, 0.16, 0.0)}
 
 ## A moveset row's swing (directional attacks). A row without a clip plays
 ## the family's own clip for `kind`.
@@ -604,6 +623,9 @@ func play_move(move: MeleeMove, kind: Attack, windup: float, strike: float, reco
 	if clip.is_empty():
 		play_attack(kind, windup, strike, recovery)
 		return
+	var shift: Vector3 = MOVE_RECENTRE.get(_family, Vector3.ZERO)
+	if shift != Vector3.ZERO:
+		clip = clip.map(func(k: Array) -> Array: return [k[0], k[1], (k[2] as Vector3) + shift, k[3], k[4], k[5]])
 	if move.mirror:
 		clip = _mirror(clip)
 	_start(_main_track, clip, windup, strike, recovery, _main_rest())

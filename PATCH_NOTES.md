@@ -15,6 +15,7 @@ Step 2 of the melee overhaul (`documents/Melee_Moveset_Overhaul.md`, B1).
 - **Each direction plays differently.** Thrusts reach furthest in a narrow line and go through one enemy. Overheads are narrow but break Composure 30% faster. Rising cuts pop light enemies up. Side cuts are wide, catch an extra enemy and carry them the way the blade moved, but bounce off a wall on the side they start from.
 - **Reading it.** A chevron by the crosshair shows the direction your next swing will take, and brightens once a swing commits. Looking around slows to half speed while you wind up, so choosing a direction doesn't throw your aim off.
 - **Guards.** RMB stances now come from the weapon's moveset (no change in play yet). With a melee weapon, R swaps between your two guards (X still works).
+- **Side cuts lead with the edge.** Cuts from the right are a forehand cocked out to the right; cuts from the left are a true backhand with the palm rolled down (they used to be a mirrored forehand that came through with the flat). The blade lies flat across the view through the cut. Two-handers (greatsword, greataxe, maul) swing across the middle of the view instead of the bottom corner.
 - Placeholder clips: every row uses the existing swing animations, plus a new rising cut. Proper animations per weapon come in step 3.
 - Judgment calls: the direction window (0.12 s before the click, 0.08 s after), the 14 px threshold and all the per-direction numbers are first guesses. Charged, stance, off-hand and dual-wield attacks don't use directions yet.
 

@@ -92,7 +92,7 @@ hand, jabs and thrusts swing in the direction the mouse moved
 left = cut from the right, still = the neutral move (a thrust; blunt
 weapons swing). Each weapon type has a `MeleeMoveset` built by
 `MovesetCatalog` from its viewmodel family: `MeleeMove` rows name a
-`PlayerArmRig.MOVE_CLIPS` clip and adjust the swing shape and effects
+`PlayerArmRig.MOVE_CLIPS` clip (side cuts: SIDE_CUT forehand, SIDE_CUT_BACK backhand; heavy-family move clips are shifted by MOVE_RECENTRE onto the blade line) and adjust the swing shape and effects
 (thrust +0.5 m reach, 15° wide, pierces one; overhead 22°, x1.3 Stance
 damage; rising lifts rank-and-file enemies; side cuts 60°+ wide, +1 target,
 push the target the way the blade moved, and glance off scenery on the side

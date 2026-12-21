@@ -29,18 +29,18 @@ static func _rows(family: StringName) -> Array[MeleeMove]:
 			rows.append(_thrust("Thrust", &"STAB"))
 			rows.append(_overhead("Overhead cut", &"OVERHEAD"))
 			rows.append(_rising("Rising cut", &"RISING"))
-			rows.append_array(_sides("Cut", &"HORIZONTAL"))
+			rows.append_array(_sides("Cut", &"SIDE_CUT", &"SIDE_CUT_BACK"))
 		&"blunt":
 			# A head-weighted weapon has no thrust: neutral is its plain swing.
 			rows.append(_row("Swing", AttackDirection.Dir.NEUTRAL, &"DIAGONAL"))
 			rows.append(_overhead("Overhead smash", &"OVERHEAD"))
 			rows.append(_rising("Upswing", &"RISING"))
-			rows.append_array(_sides("Sweep", &"HORIZONTAL"))
+			rows.append_array(_sides("Sweep", &"SIDE_CUT", &"SIDE_CUT_BACK"))
 		&"halberd", &"staff":
 			rows.append(_thrust("Jab", &"POLE_JAB"))
 			rows.append(_overhead("Overhead chop", &"OVERHEAD"))
 			rows.append(_rising("Rising sweep", &"RISING"))
-			rows.append_array(_sides("Sweep", &"HORIZONTAL"))
+			rows.append_array(_sides("Sweep", &"SIDE_CUT", &"SIDE_CUT_BACK"))
 		&"spear":
 			# Both hands on the shaft: thrusts only; up drives down onto the target.
 			rows.append(_thrust("Thrust", &"SPEAR_JAB"))
@@ -48,7 +48,7 @@ static func _rows(family: StringName) -> Array[MeleeMove]:
 		&"fist":
 			rows.append(_row("Punch", AttackDirection.Dir.NEUTRAL, &"PUNCH"))
 			rows.append(_rising("Uppercut", &"UPPERCUT"))
-			var hooks := _sides("Hook", &"HOOK")
+			var hooks := _sides("Hook", &"HOOK", &"HOOK")
 			for h in hooks:
 				h.glances = false
 			rows.append_array(hooks)
@@ -88,12 +88,13 @@ static func _rising(move_name: String, clip: StringName) -> MeleeMove:
 	m.lift = 4.5
 	return m
 
-## D5 horizontal: a wide arc, one more target, glances off walls. The clip
-## sweeps right to left; mirrored it sweeps left to right.
-static func _sides(move_name: String, clip: StringName) -> Array[MeleeMove]:
+## D5 horizontal: a wide arc, one more target, glances off walls. `clip`
+## sweeps right to left; `back_clip` left to right (the same clip mirrored
+## when they match).
+static func _sides(move_name: String, clip: StringName, back_clip: StringName) -> Array[MeleeMove]:
 	var from_right := _row(move_name + " from the right", AttackDirection.Dir.FROM_RIGHT, clip)
-	var from_left := _row(move_name + " from the left", AttackDirection.Dir.FROM_LEFT, clip)
-	from_left.mirror = true
+	var from_left := _row(move_name + " from the left", AttackDirection.Dir.FROM_LEFT, back_clip)
+	from_left.mirror = back_clip == clip
 	for m in [from_right, from_left]:
 		m.half_angle_min = 60.0
 		m.extra_targets = 1
