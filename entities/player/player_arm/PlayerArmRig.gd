@@ -471,12 +471,18 @@ var _release_w := 0.0
 var _release := {"on": false, "elbow": 0.0, "t": 0.0, "w": 0.0, "s": 0.0, "r": 0.0}
 var release_override := -1.0
 var _hook_w := 0.0
+var _hook_k := 0.0
+var _hook_dt := 0.0
 var elbow_override := -1.0
 ## Elbow pole and floor at full hook (right arm; mirrored for the left).
 const HOOK_POLE := Vector3(0.8, 0.6, 0.2)
 const HOOK_ELBOW_DOWN := -0.7
 ## How fast (per second) the release and hook weights may change.
-const RELEASE_SPEED := 5.0
+const RELEASE_SPEED := 12.0
+## ELBOW_FOLLOW at full hook: the pole places the elbow.
+const HOOK_FOLLOW := 0.25
+## How fast (per second) the hook's applied weight may change.
+const HOOK_K_SPEED := 6.0
 var _weapon_model: Node3D
 var _off_model: Node3D
 var _muzzle_flash: Node3D
@@ -1290,17 +1296,19 @@ func _spring(delta: float) -> void:
 
 ## Poses the IK arms on the hand nodes. Bows and spears: the left arm holds the
 ## weapon (main); the right draws the string or comes up behind on the spear.
-## Release curve: 0 until mid-windup, rising to 1 at the strike, held through
-## it, falling back over the last 60% of the recovery.
-func _release_curve() -> float:
+## 0 until `from`, rising to 1 at `to` (seconds into the move), held, falling
+## back over the last 60% of the recovery. The left hand lets go from
+## mid-windup to the strike; the elbow swings out over the first half of the
+## strike (the cocked arm keeps it low and back).
+func _release_curve(from: float, to: float) -> float:
 	var t: float = _release["t"]
 	var w: float = _release["w"]
 	var s: float = _release["s"]
 	var r: float = _release["r"]
-	if t < w * 0.5:
+	if t < from:
 		return 0.0
-	if t < w:
-		return _smooth((t - w * 0.5) / maxf(w * 0.5, 0.001))
+	if t < to:
+		return _smooth((t - from) / maxf(to - from, 0.001))
 	if t < w + s + r * 0.4:
 		return 1.0
 	return 1.0 - _smooth(clampf((t - w - s - r * 0.4) / maxf(r * 0.6, 0.001), 0.0, 1.0))
@@ -1310,9 +1318,10 @@ func _update_arms(delta: float) -> void:
 	var hook := 0.0
 	if _release["on"]:
 		_release["t"] = float(_release["t"]) + delta
-		var k := _release_curve()
-		let_go = k if _release.get("one_hand", false) else 0.0
-		hook = k * float(_release["elbow"])
+		var w: float = _release["w"]
+		var s: float = _release["s"]
+		let_go = _release_curve(w * 0.5, w) if _release.get("one_hand", false) else 0.0
+		hook = _release_curve(w, w + s * 0.5) * float(_release["elbow"])
 		if float(_release["t"]) > float(_release["w"]) + float(_release["s"]) + float(_release["r"]):
 			_release["on"] = false
 	if release_override >= 0.0:
@@ -1322,6 +1331,7 @@ func _update_arms(delta: float) -> void:
 	# eased, so a move that starts mid-release (a queued chain attack) or a
 	# cancel never snaps the elbow or the left hand
 	_release_w = move_toward(_release_w, let_go, delta * RELEASE_SPEED) if release_override < 0.0 else let_go
+	_hook_dt = delta if elbow_override < 0.0 else 1.0
 	_hook_w = move_toward(_hook_w, hook, delta * RELEASE_SPEED) if elbow_override < 0.0 else hook
 	var casting := _hand_cast_t > 0.0
 	var bow := _family == &"bow"
@@ -1334,7 +1344,6 @@ func _update_arms(delta: float) -> void:
 	if _off_mode == OffMode.TWO_HAND:
 		_off_drop = maxf(_off_drop, _release_w)
 	var main_side := "l" if left_main else "r"
-	_arms.elbow_down[main_side] = lerpf(ViewmodelArms.ELBOW_DOWN, HOOK_ELBOW_DOWN, _hook_w)
 	var main_fingers := &"grip"
 	if casting:
 		main_fingers = &"cast"
@@ -1400,7 +1409,18 @@ func _solve_arm(side: String, hand: Node3D, drop: float, hold: StringName, finge
 	var pole := RIGHT_POLE if right else Vector3(-RIGHT_POLE.x, RIGHT_POLE.y, RIGHT_POLE.z)
 	if _hook_w > 0.0 and hand == _main:
 		var hp := HOOK_POLE if right else Vector3(-HOOK_POLE.x, HOOK_POLE.y, HOOK_POLE.z)
-		pole = pole.lerp(hp, _hook_w)
+		# fade the hook where its pole runs along the arm (hand drawn back
+		# beside the head): there it gives the elbow no side to go to
+		var along := absf((target.origin - shoulder).normalized().dot(hp.normalized()))
+		_hook_k = move_toward(_hook_k, _hook_w * clampf((0.9 - along) / 0.3, 0.0, 1.0), _hook_dt * HOOK_K_SPEED)
+		var k := _hook_k
+		pole = pole.lerp(hp, k)
+		_arms.elbow_down[side] = lerpf(ViewmodelArms.ELBOW_DOWN, HOOK_ELBOW_DOWN, k)
+		_arms.elbow_follow[side] = lerpf(ViewmodelArms.ELBOW_FOLLOW, HOOK_FOLLOW, k)
+	elif hand == _main:
+		_hook_k = 0.0
+		_arms.elbow_down[side] = ViewmodelArms.ELBOW_DOWN
+		_arms.elbow_follow[side] = ViewmodelArms.ELBOW_FOLLOW
 	_arms.solve(side, target, shoulder, pole, hold, fingers, delta, hide_hand)
 
 func _build_bow_parts() -> void:

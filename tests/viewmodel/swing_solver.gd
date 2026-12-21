@@ -44,6 +44,9 @@ func _run() -> void:
 		await _setup(spec)
 		solved[name] = await _solve(name, spec)
 	_write(solved)
+	if _rig:
+		_rig.release_override = -1.0
+		_rig.elbow_override = -1.0
 	print("SOLVER_DONE")
 	get_tree().quit()
 
@@ -71,7 +74,11 @@ func _setup(spec: Dictionary) -> void:
 	_shift = PlayerArmRig.MOVE_RECENTRE.get(_rig.get_family(), Vector3.ZERO)
 
 ## Holds one pose and measures it.
+var _key: Dictionary = {}
+
 func _eval(pos: Vector3, tip: Vector3, face: Vector3) -> Dictionary:
+	_rig.release_override = 1.0 if _key.get("one_hand", false) else 0.0
+	_rig.elbow_override = float(_key.get("elbow_out", 0.0))
 	_rig._start(_rig._main_track, [["s", 1.0, pos + _shift, tip, face, 1.0]], 0.0, 0.01, 30.0, _rig._main_rest())
 	for i in FRAMES:
 		await get_tree().process_frame
@@ -84,7 +91,7 @@ func _eval(pos: Vector3, tip: Vector3, face: Vector3) -> Dictionary:
 		"twist_r": rad_to_deg(_arms.wrist_twist["r"]), "twist_l": rad_to_deg(_arms.wrist_twist["l"]),
 		"roll_r": _arms.hand_roll["r"], "roll_l": _arms.hand_roll["l"],
 		"main": main, "off": off, "end": main + tip_dir * _blade, "mid": main + tip_dir * _blade * 0.5,
-		"arm_near": minf(_arm_near("r", inv), _arm_near("l", inv)),
+		"arm_near": _arm_near("r", inv) if _key.get("one_hand", false) else minf(_arm_near("r", inv), _arm_near("l", inv)),
 	}
 
 ## Nearest depth (metres) of any part of one arm (shoulder to wrist) over the
@@ -134,7 +141,8 @@ func _score(m: Dictionary, key: Dictionary, spec: Dictionary, tip: Vector3, face
 	var notes: Array[String] = []
 	var s := 0.0
 	var lead_dot := 0.0
-	for side in ["r", "l"]:
+	var one_hand: bool = key.get("one_hand", false)
+	for side in (["r"] if one_hand else ["r", "l"]):
 		var b: float = m["bend_" + side]
 		if b > WRIST_HARD:
 			s += 1000.0 + b
@@ -154,10 +162,10 @@ func _score(m: Dictionary, key: Dictionary, spec: Dictionary, tip: Vector3, face
 	var ray := ((main + off) * 0.5).normalized()
 	var cross := rad_to_deg(acos(clampf(absf(handle.dot(ray)), 0.0, 1.0)))
 	var sep := _screen(main).distance_to(_screen(off))
-	if cross < HANDLE_ANGLE:
+	if cross < HANDLE_ANGLE and not one_hand:
 		s += (HANDLE_ANGLE - cross) * 3.0
 		notes.append("handle %d deg" % cross)
-	if sep < HANDLE_SEP:
+	if sep < HANDLE_SEP and not one_hand:
 		s += (HANDLE_SEP - sep) * 400.0
 		notes.append("grips %.2f apart" % sep)
 	if key.get("lead", false):
@@ -187,7 +195,7 @@ func _score(m: Dictionary, key: Dictionary, spec: Dictionary, tip: Vector3, face
 				s += 60.0
 				notes.append("blade out of view")
 	if key.has("hint"):
-		s += rad_to_deg(tip.angle_to(key["hint"])) * 0.8
+		s += rad_to_deg(tip.angle_to(key["hint"])) * float(key.get("hint_weight", 1.5))
 	if not prev.is_empty():
 		var w := 2.0 if key.get("hold", false) else 0.2
 		s += rad_to_deg(tip.angle_to(prev[0])) * w + rad_to_deg(face.angle_to(prev[1])) * 0.1
@@ -201,6 +209,7 @@ func _solve(name: StringName, spec: Dictionary) -> Array:
 	var prev_pos := Vector3.ZERO
 	var clip: Array = []
 	for key: Dictionary in spec["keys"]:
+		_key = key
 		var pos: Vector3 = key["pos"]
 		var cands: Array = []
 		for el in range(-60, 81, 10):

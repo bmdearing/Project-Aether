@@ -72,6 +72,13 @@ var wrist_twist := {"r": 0.0, "l": 0.0}
 ## about the handle) to point its wrist at the elbow; the swing solver tunes
 ## faces until this is near zero.
 var hand_roll := {"r": 0.0, "l": 0.0}
+## Per-side floor for how far below the arm line the elbow hangs (dot with
+## down); the rig lowers it for hooks, where the elbow lifts out to the side.
+var elbow_down := {"r": ELBOW_DOWN, "l": ELBOW_DOWN}
+## Per-side ELBOW_FOLLOW; the rig lowers it when the pole alone places the
+## elbow (a hook), since a pole and wrist pulling opposite ways cancel and flip.
+var elbow_follow := {"r": ELBOW_FOLLOW, "l": ELBOW_FOLLOW}
+var _side := "r"
 ## limit_wrist's uncorrected bend last frame (radians), for checks.
 var raw_bend := {"r": 0.0, "l": 0.0}
 ## How far each hand has slid into the diagonal sword grip (0 = straight across
@@ -173,6 +180,7 @@ func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, 
 	var a: Arm = _arms[side]
 	var to_skel := _skeleton.global_transform.affine_inverse() * global_transform
 	var grip := to_skel * Transform3D(target.basis.orthonormalized() * _hold_basis(side, hold), target.origin)
+	_side = side
 	var s := to_skel * shoulder
 	var pole_dir := to_skel.basis * pole
 	var ik := _reach(a, grip, s, pole_dir, hold, to_skel)
@@ -290,12 +298,13 @@ func _reach(a: Arm, grip: Transform3D, s: Vector3, pole_dir: Vector3, hold: Stri
 		# into the wrist instead of meeting it at an angle.
 		var reach := w + grip.basis.z.normalized() * a.len_lower - s
 		var follow := _flatten(reach, dir, bend)
-		bend = (bend * (1.0 - ELBOW_FOLLOW) + follow * ELBOW_FOLLOW)
+		var fw: float = elbow_follow[_side]
+		bend = (bend * (1.0 - fw) + follow * fw)
 		bend = bend.normalized() if bend.length() > 0.001 else Vector3.DOWN
 		# The elbow always hangs below the arm line, never out to the side or up.
 		var down := _flatten(to_skel.basis * Vector3.DOWN, dir, bend)
 		for i in 6:
-			if bend.dot(down) >= ELBOW_DOWN:
+			if bend.dot(down) >= float(elbow_down[_side]):
 				break
 			bend = (bend + down * 0.5).normalized()
 		elbow = s + dir * x + bend * h

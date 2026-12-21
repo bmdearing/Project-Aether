@@ -21,20 +21,29 @@ class_name SwingSpecs
 ##     cocked pose, as in Kingdom Come 2); otherwise they must stay clear.
 ##   hands: "in" (default) keeps the main hand in frame; "out" allows it to leave.
 ##   slack: how far (metres) the solver may move the hands (default 0.12).
+##   one_hand: the left hand has let go (left wrist and grip checks skipped).
+##   elbow_out: 0-1 right elbow lifted out to the side (match MeleeMove.elbow_out). The rig swings it
+##     out over the first half of the strike, so set it on strike and recovery
+##     keys only.
 
 const SPECS := {
 	&"POMMEL": {
-		# Hammer from above (user ruling 2026-12-21): out of the guard the hands
-		# cock high by the left side with the blade hidden behind the left
-		# shoulder, then drop to just above eye level, pommel first along the drop.
+		# Kingdom Come 2 pommel smash (user's clip, 5.4-6.4 s; user confirmed):
+		# from the guard the right arm whips the sword out to the right (out of
+		# view) as the left hand lets go, then hooks back in level at head
+		# height, fist first, the handle level along the forearm, pommel
+		# leading left into the face, blade out to the right; a short press, the
+		# blade tipping up.
+		# Camera-space hand = (0.27, -0.28, -0.42) + pos.
 		"weapon": "Greatsword",
 		"blade": 1.1,
 		"lead": "pommel",
 		"keys": [
-			{"phase": "w", "at": 0.55, "pos": Vector3(-0.2, 0.4, 0.05), "ease": 0.5, "arms": "cross"},
-			{"phase": "w", "at": 1.0, "pos": Vector3(-0.47, 0.53, 0.17), "ease": 0.6, "blade": "hidden", "arms": "cross", "hint": Vector3(-0.3, 0.2, 0.93)},
-			{"phase": "s", "at": 1.0, "pos": Vector3(-0.3, 0.3, -0.2), "ease": 3.0, "lead": "motion", "slack": 0.06, "hint": Vector3(-0.4, 0.6, 0.7)},
-			{"phase": "r", "at": 0.3, "pos": Vector3(-0.31, 0.32, -0.15), "ease": 0.5, "hold": true},
+			{"phase": "w", "at": 0.4, "pos": Vector3(-0.05, 0.23, -0.03), "ease": 0.5, "hint": Vector3(0.1, 0.98, 0.1)},
+			{"phase": "w", "at": 1.0, "pos": Vector3(0.33, 0.28, 0.37), "ease": 0.6, "one_hand": true, "hands": "out", "hint": Vector3(0.45, 0.35, 0.82)},
+			{"phase": "s", "at": 0.5, "pos": Vector3(0.12, 0.31, 0.12), "ease": 2.0, "one_hand": true, "elbow_out": 1.0, "lead": "motion", "slack": 0.08, "hint": Vector3(0.75, 0.2, 0.6), "hint_weight": 2.0},
+			{"phase": "s", "at": 1.0, "pos": Vector3(-0.21, 0.3, -0.08), "ease": 3.0, "one_hand": true, "elbow_out": 1.0, "lead": "motion", "arms": "cross", "slack": 0.06, "hint": Vector3(0.95, 0.1, 0.3), "hint_weight": 2.5},
+			{"phase": "r", "at": 0.3, "pos": Vector3(-0.2, 0.33, -0.06), "ease": 0.5, "one_hand": true, "elbow_out": 1.0, "arms": "cross", "slack": 0.04, "hint": Vector3(0.8, 0.45, 0.4), "hint_weight": 4.0},
 		],
 	},
 }

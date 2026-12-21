@@ -21,6 +21,11 @@ class_name MeleeMove
 @export var trail: bool = false
 ## Hit pause and camera jolt on contact, times the swing's own.
 @export var impact: float = 1.0
+## Two-handers: the left hand lets go for this move (from mid-windup until
+## late in the recovery), so the right arm strikes alone.
+@export var one_hand: bool = false
+## 0-1: how far the right elbow lifts out to the side (a hook) over the same span.
+@export var elbow_out: float = 0.0
 
 @export_group("Shape")
 @export var reach_add: float = 0.0
