@@ -442,6 +442,9 @@ var _arms: ViewmodelArms
 var _main_drop: float = 0.0
 ## Keep wrists within ViewmodelArms.WRIST_MAX (off only for checks).
 var wrist_limit := true
+## How fast (per second) a hand slides into or out of the diagonal swing grip.
+const GRIP_TILT_SPEED := 6.0
+const SWING_GRIP_FAMILIES: Array[StringName] = [&"blade", &"heavy", &"thrust", &"blunt", &"halberd", &"staff", &"spear", &"whip"]
 var _off_drop: float = 1.0
 var _weapon_model: Node3D
 var _off_model: Node3D
@@ -1048,6 +1051,10 @@ func _process(delta: float) -> void:
 	_main_pose = _main_track.sample(_main_rest())
 	_apply(_main, _main_pose)
 	var left_main := _family == &"bow" or _family == &"spear"
+	var main_side := "l" if left_main else "r"
+	var off_side := "r" if left_main else "l"
+	_arms.grip_tilt[main_side] = move_toward(_arms.grip_tilt[main_side], 1.0 if _main_track.active() and SWING_GRIP_FAMILIES.has(_family) else 0.0, delta * GRIP_TILT_SPEED)
+	_arms.grip_tilt[off_side] = _arms.grip_tilt[main_side] if _off_mode == OffMode.TWO_HAND else move_toward(_arms.grip_tilt[off_side], 1.0 if _off_track.active() and SWING_GRIP_FAMILIES.has(_off_family) else 0.0, delta * GRIP_TILT_SPEED)
 	if wrist_limit and _main_drop < 1.0:
 		_limit_wrist("l" if left_main else "r", _main, _main_drop, _hold(_family))
 

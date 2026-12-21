@@ -32,6 +32,10 @@ const WRIST_MAX := 0.96
 ## Most forearm twist (radians) before limit_wrist rolls the item about its
 ## handle; the wrist takes 1 - FOREARM_TWIST of it.
 const TWIST_MAX := 1.4
+## Swings sit the handle this far (radians) diagonally across the palm, index
+## knuckle to heel, like a real sword grip, so a thrust can follow the forearm.
+## At rest it runs straight across, which reads better as a held grip.
+const GRIP_DIAGONAL := 0.7
 const SIDES := ["r", "l"]
 
 ## How the hand sits in a held item's grip space, per hold. "grip": the handle
@@ -40,7 +44,7 @@ const SIDES := ["r", "l"]
 ## gun's fore-end, palm up, the barrel across the palm toward the thumb and the
 ## forearm coming in from the left and below. "fist": the punch goes along +Y.
 static var _HOLDS := {
-	&"grip": Basis(Vector3.RIGHT, 0.7),
+	&"grip": Basis.IDENTITY,
 	&"gun": _basis_from(Vector3(0, 0.3, 1), Vector3(0, -1, -0.15)),
 	&"fore": _basis_from(Vector3(-0.6, 1, 0), Vector3(-1, -0.6, -0.5)),
 	&"fist": _basis_from(Vector3(0, 0, 1), Vector3(0, -1, 0)),
@@ -72,6 +76,9 @@ var _arms: Dictionary = {}
 var wrist_bend := {"r": 0.0, "l": 0.0}
 var wrist_twist := {"r": 0.0, "l": 0.0}
 var _keep_roll := {"r": false, "l": false}
+## How far each hand has slid into the diagonal sword grip (0 = straight across
+## the palm, as at rest; 1 = GRIP_DIAGONAL). PlayerArmRig sets it while swinging.
+var grip_tilt := {"r": 0.0, "l": 0.0}
 ## pose name -> {bone index: Quaternion}
 var _poses: Dictionary = {}
 ## Body forward at rest (glTF +Z): the way a straight arm's elbow bends.
@@ -167,7 +174,7 @@ func palm_anchor(side: String) -> Node3D:
 func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, hold: StringName, finger_pose: StringName, delta: float, hide_hand := false) -> void:
 	var a: Arm = _arms[side]
 	var to_skel := _skeleton.global_transform.affine_inverse() * global_transform
-	var grip := to_skel * Transform3D(target.basis.orthonormalized() * _HOLDS.get(hold, Basis.IDENTITY), target.origin)
+	var grip := to_skel * Transform3D(target.basis.orthonormalized() * _hold_basis(side, hold), target.origin)
 	var s := to_skel * shoulder
 	var pole_dir := to_skel.basis * pole
 	var ik := _reach(a, grip, s, pole_dir, hold, to_skel, not _keep_roll[side])
@@ -221,7 +228,7 @@ func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, 
 func limit_wrist(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, hold: StringName) -> Basis:
 	var a: Arm = _arms[side]
 	var to_skel := _skeleton.global_transform.affine_inverse() * global_transform
-	var hold_b: Basis = _HOLDS.get(hold, Basis.IDENTITY)
+	var hold_b: Basis = _hold_basis(side, hold)
 	var grip := to_skel * Transform3D(target.basis.orthonormalized() * hold_b, target.origin)
 	var s := to_skel * shoulder
 	var pole_dir := to_skel.basis * pole
@@ -254,6 +261,13 @@ func limit_wrist(side: String, target: Transform3D, shoulder: Vector3, pole: Vec
 		grip.basis = Basis(handle, clampf(-(t - signf(t) * TWIST_MAX) / slope, -1.0, 1.0)) * grip.basis
 	_keep_roll[side] = true
 	return to_skel.basis.inverse() * grip.basis * hold_b.inverse()
+
+## The hand's placement in a grip frame for `hold` (_HOLDS, plus the swing
+## diagonal on round handles).
+func _hold_basis(side: String, hold: StringName) -> Basis:
+	if hold == &"grip":
+		return Basis(Vector3.RIGHT, GRIP_DIAGONAL * float(grip_tilt[side]))
+	return _HOLDS.get(hold, Basis.IDENTITY)
 
 ## How far (radians) the hand bends off the forearm line.
 func _wrist_angle(a: Arm, hand_basis: Basis, d_lo: Vector3) -> float:

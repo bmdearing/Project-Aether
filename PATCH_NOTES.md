@@ -10,6 +10,7 @@ there. Most recent first.
 ## 2026-12-21 — Wrists that bend like wrists
 
 - **Hands no longer twist and fold during swings** (user: the sword stab showed a hard bent, twisted wrist). A probe over every swing clip on nine weapons found the wrist bending 75-134° off the forearm (rest poses: 30-55°) and twisting up to 179°, so the skin wrung like a wrapper. Three fixes in the arm solver: the handle now sits **diagonally in the palm** (like a real sword grip, so a stab can point along the arm); the **elbow swings out** to take up forearm twist, as a real upper arm turns; and a **wrist limit** turns the weapon about the fist when a clip still asks for more than 55° of bend, or rolls it about its handle for too much twist. Every clip now stays within 55°.
+- **Grip at rest restored** (user: the hand was not quite holding the mace). The diagonal grip made the hand turn so the handle seemed to vanish behind the fingers. It now only slides in while a melee swing plays and eases back to the straight wrapped grip at rest.
 - **Rising cut windup re-authored:** the blade swings out round the right side and down instead of forward, so a two-hander's second hand no longer fills the bottom of the screen.
 
 ---

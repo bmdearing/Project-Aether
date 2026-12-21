@@ -85,9 +85,12 @@ closer than 0.85 m lowers and tucks the weapon (not while swinging or
 aiming).
 
 **Wrists** (`ViewmodelArms.gd`, 2026-12-21): clips aim the weapon freely;
-the solver keeps the wrist one a person has. `grip` holds sit the handle
-diagonally across the palm (40°, index knuckle to heel, as a real sword
-grip), so a thrust can point along the forearm. The elbow swings out (an
+the solver keeps the wrist one a person has. while a melee swing plays, `grip` holds slide
+the handle diagonally across the palm (`GRIP_DIAGONAL` 40°, index knuckle to
+heel, as a real sword grip; `grip_tilt` per hand, set by the rig) so a
+thrust can point along the forearm; at rest it runs straight across, which
+reads as a held grip (user, 2026-12-21: the diagonal at rest looked like
+the hand was not holding the mace). The elbow swings out (an
 upper-arm turn, `ELBOW_SWING_*`) to take up forearm twist. Then
 `limit_wrist` (called by `PlayerArmRig._limit_wrist` before the off hand
 copies the main hand) turns the item about the fist to keep the bend
