@@ -1,7 +1,8 @@
 # Overhaul Draft: Melee Movesets ("2D to 3D" melee)
 
 Status: **draft for review** (2026-12-20). Built so far: B1 steps 1 (viewmodel FOV)
-and 2 (moveset framework: D1, D2, D3, D4, D5 basics, G3 on R; see DEVELOPMENT.md).
+and 2 (moveset framework: D1, D2, D3, D4, D5 basics, G3 on R), flow F1-F2, named
+movesets chosen by style (R1) and the twirl moveset (9a). See DEVELOPMENT.md.
 `DEVELOPMENT.md` is the source of truth for what exists today. The motion
 reference is `reports/FPS_Melee_Reference_01.md`.
 
@@ -35,6 +36,19 @@ Second round (user, 2026-12-20):
   moveset. See R1 below.
 - **G3:** you didn't remember what the cut-off "perhaps one of the rapier's"
   meant, so the question is dropped and G1/G3 stand as proposed.
+
+Third round (user, 2026-12-20):
+
+- **R1 ruled again (replaces the above):** **Movesets are their own named
+  type, and each crafting style says which moveset its weapon uses.** A weapon
+  with no style moveset (uncrafted, or a style that names none) keeps its
+  weapon type's default moveset. Built: `StyleDef.moveset`,
+  `MovesetCatalog.NAMED`.
+- **A twirl moveset** of pirouettes, twirls and slashes for a two-handed
+  sword (reference: Dark Souls 3's Milady). Built as the `twirl` moveset on
+  the new **Whirling Greatsword** style (see section 9a).
+- Side cuts must turn the blade so the edge leads (built: forehand from the
+  right, a true backhand from the left).
 
 ---
 
@@ -229,6 +243,25 @@ the base line and the material slots.
 - **R5 [proposal]** Enemy-carried gear (Phase E) uses the same styles, so an
   elite's guards come from the moveset its weapon was made with. Their
   movesets and yours share one table.
+
+## 9a. The twirl moveset (built, numbers unconfirmed)
+
+Pirouettes, twirls and slashes for a two-handed sword, given by the
+**Whirling Greatsword** style (`moveset = twirl`, makes the greatsword line).
+It keeps the Greatsword's guards.
+
+- **T1 Twirl cut** (still): the blade wheels once round the hands, then a
+  diagonal cut. Windup x1.15, MV x1.1, at least 40° wide.
+- **T2 Pirouette** (left or right): a full 360° body turn through the
+  windup and strike, the way the cut sweeps. You come back round to the same
+  facing as the blade lands, and it hits all round you: +2 targets, MV
+  x0.85, windup x1.3, never glances.
+- **T3** Overhead and rising rows are the standard ones.
+- **T4 Longer flow:** up to 5 flow stacks (others 3), so alternating
+  pirouettes and twirls keeps speeding up.
+- **T5 [proposal]** Open: whether the full camera spin is comfortable in
+  play, or should be shortened (a half turn with the blade wrapping the
+  screen edge). Your call after testing.
 
 ## 10. Animation and build order
 

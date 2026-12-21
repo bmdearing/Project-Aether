@@ -102,7 +102,18 @@ swing locks it), and mouse look runs at half speed during a directional
 windup. Guards (the RMB stances) come from the moveset (`guards[0]` page A,
 `[1]` page B); for melee, R swaps guards as well as X. Charged, stance,
 off-hand and dual-wield swings don't use movesets yet. Movement-state rows
-(sprint, air, slide) and styles choosing guards (R1) come later.
+(sprint, air, slide) come later. **Named movesets** (R1, user 2026-12-20):
+a crafting style can name one (`StyleDef.moveset`, from
+`MovesetCatalog.NAMED`); a weapon crafted from it swings with that moveset
+in place of its type's rows, keeping the type's guards
+(`WeaponStance.moveset_id_for()`). `twirl`: the Whirling Greatsword style
+(greatsword line): a wheeling Twirl cut on neutral, a 360° Pirouette on
+the sides (`MeleeMove.spin_deg`: the body turns through windup and strike
+and comes back to the same facing; hits all round), flow up to 5. **Flow**
+(F1-F2): a chained swing in a new direction skips to `MIN_WINDUP`, cuts the
+last 40% of the recovery, and adds a stack (+8% speed, +5% damage each, up
+to `MeleeMoveset.flow_max`, default 3); repeating a direction or a lapsed
+combo drops them. `MeleeMove.motion_mult` and `windup_mult` scale each row.
 `tests/combat/test_movesets.tscn`; `capture_viewmodel` takes
 `swing:<up|down|left|right|none>`.
 

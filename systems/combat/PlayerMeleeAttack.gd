@@ -142,6 +142,18 @@ const GLANCE_PROBE_DEG := 55.0
 const GLANCE_RECOVERY_SHARE := 0.6
 ## Sideways share of the knockback from a horizontal cut (the way the blade moved).
 const SIDE_PUSH_SHARE := 0.8
+## Flow (moveset F1-F2): a chained swing in a new direction skips to the
+## shortest windup, may cut the last FLOW_CANCEL_SHARE of the recovery, and
+## adds a stack (up to the moveset's flow_max): faster and harder per stack.
+## Repeating a direction or letting the combo lapse drops the stacks.
+const FLOW_CANCEL_SHARE := 0.4
+const FLOW_SPEED_PER_STACK := 0.08
+const FLOW_DAMAGE_PER_STACK := 0.05
+var _flow: int = 0
+var _flow_chain := false
+var _last_dir: int = -1
+var _recovery_total: float = 0.0
+var _spin_tween: Tween
 
 ## Swing hit volume per weapon family: reach (m from the camera), half-angle
 ## of the horizontal arc, damage share for every target after the first, and
@@ -223,12 +235,26 @@ func _try_combo_attack(type: AttackType) -> void:
 	_strike_hands = DUAL_COMBO_HANDS[_combo_step] if _player.dual_wield_kind() == "melee" else Strike.MAIN
 	_ensure_hitbox_connected()
 	_attack_type = type
+	var chained := _combo_idle <= COMBO_WINDOW
 	_move = null
+	_flow_chain = false
 	if uses_moveset():
 		var moveset := _moveset()
 		if moveset:
 			_move = moveset.move_for(direction.resolve())
+		if _move and chained and _last_dir >= 0 and int(_move.direction) != _last_dir:
+			_flow = mini(_flow + 1, moveset.flow_max)
+			_flow_chain = true
+		else:
+			_flow = 0
+	_last_dir = int(_move.direction) if _move else -1
+	if _move == null:
+		_flow = 0
 	_enter_windup()
+
+## Current flow stacks, for the HUD.
+func flow_stacks() -> int:
+	return _flow if _move or _state == State.IDLE else 0
 
 func _combo_hits() -> int:
 	return DUAL_COMBO_HITS if _player.dual_wield_kind() == "melee" else COMBO_HITS
@@ -296,6 +322,9 @@ func _physics_process(delta: float) -> void:
 				_end_strike()
 		State.RECOVERY:
 			_timer -= delta
+			if _queued_attack >= 0 and _move and _timer > 0.0 and _timer <= _recovery_total * FLOW_CANCEL_SHARE \
+					and int(direction.resolve()) != int(_move.direction):
+				_timer = 0.0  # flow: a new direction cuts the follow-through short
 			if _timer <= 0.0:
 				_state = State.IDLE
 				_player.attack_hand = Player.Hand.MAIN
@@ -370,6 +399,8 @@ func _effective_duration(base: float, minimum: float = 0.0) -> float:
 			swing_mult *= SPECIAL_DURATION_MULTIPLIER
 		AttackType.THRUST:
 			pass  # x1.0 - identical timing to the old, only attack type this project had before this brief
+	if _move:
+		swing_mult /= 1.0 + FLOW_SPEED_PER_STACK * _flow
 	return maxf(base * swing_mult / _player.get_attack_speed_multiplier(), minimum)
 
 ## Felt heaviness of the current swing: drives hitstop, knockback, lunge, kick.
@@ -388,6 +419,8 @@ func _swing_weight() -> float:
 func _windup_time() -> float:
 	if _stance_release.has("windup"):
 		return _stance_release["windup"]
+	if _move:
+		return MIN_WINDUP if _flow_chain else _effective_duration(windup_duration * _move.windup_mult, MIN_WINDUP)
 	return _effective_duration(windup_duration, MIN_WINDUP) * (COMBO_FINISHER_WINDUP if is_combo_finisher() else 1.0)
 
 func _strike_time() -> float:
@@ -407,6 +440,8 @@ func _enter_windup() -> void:
 	_timer = _windup_time()
 	_play_swing()
 	_play_swing_sound()
+	if _move and _move.spin_deg != 0.0:
+		_spin_body(_move.spin_deg * (-1.0 if _move.direction == AttackDirection.Dir.FROM_LEFT else 1.0), _timer + _strike_time())
 
 ## Weapon types by swing sound family. Anything unlisted (staves, casting
 ## foci) stays silent rather than borrowing a mismatched sound.
@@ -511,6 +546,7 @@ func _end_strike() -> void:
 func _enter_recovery() -> void:
 	_state = State.RECOVERY
 	_timer = _recovery_time()
+	_recovery_total = _timer
 
 ## The viewmodel picks the clip for the weapon's family; these timings keep
 ## its strike pose landing exactly when the hit sweep turns on.
@@ -646,6 +682,8 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 	var damage_type := weapon.get_damage_type()
 	damage_type = _stance_release.get("damage_type", damage_type)
 	var motion_value := _effective_motion_value(weapon) * _attack_type_motion_multiplier()
+	if _move:
+		motion_value *= _move.motion_mult * (1.0 + FLOW_DAMAGE_PER_STACK * _flow)
 
 	# A visceral (Riposte or Backstab) replaces the hit: big bonus damage and
 	# a moment of invulnerability (ParryRiposteHandler). It needs the target
@@ -855,3 +893,14 @@ func _end_hitstop() -> void:
 	if _active_hitstops <= 0:
 		_active_hitstops = 0
 		Engine.time_scale = 1.0
+
+## Pirouette: turns the body `degrees` over `duration` on top of mouse look
+## (each step adds its share, so looking around mid-spin still works).
+func _spin_body(degrees: float, duration: float) -> void:
+	if _spin_tween and _spin_tween.is_valid():
+		_spin_tween.kill()
+	var turned := [0.0]
+	_spin_tween = create_tween()
+	_spin_tween.tween_method(func(v: float) -> void:
+		_player.rotate_y(deg_to_rad(v - turned[0]))
+		turned[0] = v, 0.0, degrees, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

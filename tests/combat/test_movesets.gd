@@ -37,6 +37,8 @@ func _run() -> void:
 	_test_classify()
 	await _test_rows()
 	await _test_glance()
+	await _test_flow()
+	await _test_pirouette()
 	_test_guards()
 	print("moveset tests: %d checks, %d failures" % [_checks, _failures])
 	print("MOVESET_TEST_DONE")
@@ -144,3 +146,79 @@ func _test_guards() -> void:
 		_player.weapon_stance.set_stance_page(WeaponStance.StancePage.B)
 		_check(_player.weapon_stance.get_ready_behavior() == set.guard(1), "page B = second guard")
 	_player.weapon_stance.set_stance_page(WeaponStance.StancePage.A)
+
+## Queues the next swing in `motion`'s direction during the current one's recovery.
+func _chain(motion: Vector2) -> void:
+	var melee := _player.melee_attack
+	var frames := 0
+	while melee.current_move() != null and frames < 240 and melee._state != PlayerMeleeAttack.State.RECOVERY:
+		await get_tree().physics_frame
+		frames += 1
+	melee.direction.add_motion(motion)
+	melee.direction.note_press()
+	melee.try_light_jab()
+
+func _wait_idle() -> void:
+	var frames := 0
+	while not _player.melee_attack.is_idle() and frames < 400:
+		await get_tree().physics_frame
+		frames += 1
+
+func _test_flow() -> void:
+	_equip("Shortsword")
+	await _frames(40)
+	var melee := _player.melee_attack
+	melee.direction.add_motion(Vector2(60, 0))
+	melee.direction.note_press()
+	melee.try_light_jab()
+	_check(melee.flow_stacks() == 0, "first swing has no flow")
+	await _chain(Vector2(-120, 0))
+	await _frames(30)
+	_check(melee.flow_stacks() == 1, "new direction chained adds flow (got %d)" % melee.flow_stacks())
+	await _chain(Vector2(0, -120))
+	await _frames(30)
+	_check(melee.flow_stacks() == 2, "second change adds another (got %d)" % melee.flow_stacks())
+	await _chain(Vector2.ZERO)
+	await _wait_idle()
+	await _frames(int(PlayerMeleeAttack.COMBO_WINDOW * 60.0) + 4)
+	melee.direction.add_motion(Vector2(0, -120))
+	melee.direction.note_press()
+	melee.try_light_jab()
+	_check(melee.flow_stacks() == 0, "lapsed combo drops flow")
+	await _wait_idle()
+	await _frames(40)
+
+func _test_pirouette() -> void:
+	_equip("Greatsword")
+	var plain := _player.weapon_stance.moveset_for(_player.equipment.primary_weapon)
+	_check(plain.moveset_id == &"", "an uncrafted Greatsword keeps its own moveset")
+	var w := _player.equipment.primary_weapon
+	w.crafted_style = &"whirling_greatsword"
+	_player.equipment.primary_weapon = null
+	_player.equipment.primary_weapon = w
+	await _frames(40)
+	var set := _player.weapon_stance.moveset_for(_player.equipment.primary_weapon)
+	_check(set.moveset_id == MovesetCatalog.TWIRL and set.flow_max == MovesetCatalog.TWIRL_FLOW_MAX, "the Whirling Greatsword style gives the twirl moveset")
+	_player.global_position = Vector3.ZERO
+	var facing := _player.rotation.y
+	var behind := EnemyRoster.create_unit("unchartered_brigand")
+	_arena.add_child(behind)
+	behind.global_position = _player.global_position + _player.global_transform.basis.z * 1.6
+	behind.move_speed = 0.0
+	behind.evasion_value = 0.0
+	behind.health.max_health = 1.0e6
+	behind.health.current_health = 1.0e6
+	var em := behind.get_node_or_null("MeleeAttack")
+	if em:
+		em.set_physics_process(false)
+	await _frames(3)
+	var melee := _player.melee_attack
+	melee.direction.add_motion(Vector2(-90, 0))
+	melee.direction.note_press()
+	melee.try_light_jab()
+	_check(melee.current_move() != null and melee.current_move().spin_deg == 360.0, "side swing is a pirouette")
+	await _wait_idle()
+	await _frames(10)
+	_check(absf(wrapf(_player.rotation.y - facing, -PI, PI)) < 0.05, "pirouette comes back round to the same facing")
+	_check(behind.health.current_health < 1.0e6, "pirouette hits an enemy behind")
+	behind.queue_free()

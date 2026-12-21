@@ -8,18 +8,33 @@ class_name MovesetCatalog
 
 static var _cache: Dictionary = {}
 
-## behaviors: weapon_type (or "<type>_b") -> StanceBehavior, as WeaponStance scans them.
-static func get_moveset(weapon_type: String, behaviors: Dictionary) -> MeleeMoveset:
-	if _cache.has(weapon_type):
-		return _cache[weapon_type]
+## Named movesets a crafting style can give its weapon (StyleDef.moveset),
+## in place of the weapon type's default rows. The type keeps its guards.
+const TWIRL := &"twirl"
+const NAMED: Array[StringName] = [TWIRL]
+const TWIRL_FLOW_MAX := 5
+
+## behaviors: weapon_type (or "<type>_b") -> StanceBehavior, as WeaponStance
+## scans them. moveset_id: a NAMED moveset, or empty for the type's default.
+static func get_moveset(weapon_type: String, behaviors: Dictionary, moveset_id: StringName = &"") -> MeleeMoveset:
+	if not NAMED.has(moveset_id):
+		moveset_id = &""
+	var key := weapon_type + "|" + String(moveset_id)
+	if _cache.has(key):
+		return _cache[key]
 	var moveset := MeleeMoveset.new()
 	moveset.weapon_type = weapon_type
-	for key in [weapon_type, weapon_type + "_b"]:
-		var b := behaviors.get(key) as MeleeStanceBehavior
+	for guard_key in [weapon_type, weapon_type + "_b"]:
+		var b := behaviors.get(guard_key) as MeleeStanceBehavior
 		if b:
 			moveset.guards.append(b)
-	moveset.moves = _rows(WeaponModelLibrary.get_family(weapon_type))
-	_cache[weapon_type] = moveset
+	moveset.moveset_id = moveset_id
+	if moveset_id == TWIRL:
+		moveset.moves = _twirl_rows()
+		moveset.flow_max = TWIRL_FLOW_MAX
+	else:
+		moveset.moves = _rows(WeaponModelLibrary.get_family(weapon_type))
+	_cache[key] = moveset
 	return moveset
 
 static func _rows(family: StringName) -> Array[MeleeMove]:
@@ -100,3 +115,24 @@ static func _sides(move_name: String, clip: StringName, back_clip: StringName) -
 		m.extra_targets = 1
 		m.glances = true
 	return [from_right, from_left]
+
+## Twirl moveset: a wheeling cut on neutral, a full pirouette on either side
+## (hits all round, comes back to the same facing), and longer flow chains.
+static func _twirl_rows() -> Array[MeleeMove]:
+	var rows: Array[MeleeMove] = []
+	var twirl := _row("Twirl cut", AttackDirection.Dir.NEUTRAL, &"TWIRL_CUT")
+	twirl.windup_mult = 1.15
+	twirl.motion_mult = 1.1
+	twirl.half_angle_min = 40.0
+	rows.append(twirl)
+	rows.append(_overhead("Overhead cut", &"OVERHEAD"))
+	rows.append(_rising("Rising cut", &"RISING"))
+	for m in _sides("Pirouette", &"SIDE_CUT", &"SIDE_CUT_BACK"):
+		m.spin_deg = 360.0
+		m.windup_mult = 1.3
+		m.half_angle_min = 180.0
+		m.extra_targets = 2
+		m.motion_mult = 0.85
+		m.glances = false
+		rows.append(m)
+	return rows

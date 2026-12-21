@@ -5,8 +5,12 @@ class_name MeleeMoveset
 ## same direction standing, then to the neutral row (M3).
 
 @export var weapon_type: String = ""
+## The named moveset (MovesetCatalog.NAMED), empty for the type's default.
+@export var moveset_id: StringName = &""
 @export var guards: Array[MeleeStanceBehavior] = []
 @export var moves: Array[MeleeMove] = []
+## Most flow stacks (F2): chained swings that change direction.
+@export var flow_max: int = 3
 
 func move_for(direction: AttackDirection.Dir, state: StringName = &"stand") -> MeleeMove:
 	var standing: MeleeMove = null

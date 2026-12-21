@@ -106,7 +106,14 @@ func _resolve_behavior(weapon: Weapon) -> StanceBehavior:
 func moveset_for(weapon: Weapon) -> MeleeMoveset:
 	if _behavior_by_weapon_type.is_empty():
 		_scan_behaviors()
-	return MovesetCatalog.get_moveset(weapon.weapon_type, _behavior_by_weapon_type)
+	return MovesetCatalog.get_moveset(weapon.weapon_type, _behavior_by_weapon_type, moveset_id_for(weapon))
+
+## The named moveset a weapon swings with: its crafting style's, else none.
+static func moveset_id_for(weapon: Weapon) -> StringName:
+	if weapon == null or weapon.crafted_style == &"":
+		return &""
+	var style := StyleCatalog.get_def(weapon.crafted_style)
+	return style.moveset if style else &""
 
 ## True when the weapon has a page-B behavior, i.e. toggling pages changes something.
 func has_page_b(weapon: Weapon) -> bool:

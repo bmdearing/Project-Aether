@@ -26,6 +26,9 @@ enum CountRule { ONE, INGOTS }
 ## Weight in StyleRecipe drops (StyleCatalog.roll_recipe); gun styles share
 ## about one style's worth between them.
 @export var recipe_weight: float = 1.0
+## Melee weapons: the named moveset (MovesetCatalog.NAMED) the crafted weapon
+## swings with; empty keeps the weapon type's own.
+@export var moveset: StringName = &""
 
 func material_slots() -> Array[Dictionary]:
 	return slots.filter(func(s: Dictionary) -> bool: return s["role"] != &"fuel")

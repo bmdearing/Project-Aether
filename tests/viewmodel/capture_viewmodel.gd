@@ -46,7 +46,10 @@ func _run() -> void:
 	for row in types.size():
 		var weapon := Weapon.new()
 		var parts: PackedStringArray = String(types[row]).split("|")
-		weapon.weapon_type = parts[0]
+		# Type@style: a weapon crafted from that style (its moveset).
+		weapon.weapon_type = parts[0].get_slice("@", 0)
+		if parts[0].contains("@"):
+			weapon.crafted_style = StringName(parts[0].get_slice("@", 1))
 		weapon.base_damage_min = 1.0
 		weapon.base_damage_max = 1.0
 		weapon.is_ranged = ["Bow", "Longbow", "Shortbow", "Crossbow", "Service Pistol", "Revolver", "Machine Pistol", "Submachine Gun", "Battle Rifle", "Bolt Action Rifle", "Lever Action Rifle", "Machine Gun", "Pump Action Shotgun", "Loaded Shotgun"].has(weapon.weapon_type)

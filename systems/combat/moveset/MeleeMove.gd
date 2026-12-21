@@ -15,6 +15,12 @@ class_name MeleeMove
 @export var clip: StringName = &""
 @export var mirror: bool = false
 
+## Windup length multiplier (a twirl or a pirouette takes a beat longer).
+@export var windup_mult: float = 1.0
+## Body turn through the windup and strike (degrees, 360 = a full pirouette
+## that comes back round to the same facing). Turns the way the cut sweeps.
+@export var spin_deg: float = 0.0
+
 @export_group("Shape")
 @export var reach_add: float = 0.0
 @export var half_angle_max: float = -1.0
