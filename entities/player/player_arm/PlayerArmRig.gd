@@ -303,14 +303,15 @@ const RISING := [
 	["s", 1.0, Vector3(-0.18, 0.15, -0.14), Vector3(-0.5, 0.75, -0.45), Vector3(0.3, 0.9, 0.3), 0.55],
 	["r", 0.25, Vector3(-0.19, 0.16, -0.12), Vector3(-0.48, 0.8, -0.4), Vector3(0.3, 0.9, 0.3), 0.5],
 ]
-## Pommel smack (two-handers): out of the guard the blade lays back over the
-## left shoulder, hands by the chin, then the hands drive forward above eye
-## level and the blade flattens behind, so the pommel leads into the face at
-## the crosshair; a small rebound.
+## Pommel smack (two-handers): out of the guard the hands rise to the left
+## and the blade lays flat back behind the left shoulder (out of view), then
+## the hands shoot forward above eye level, pommel first, into the face at the
+## crosshair; a small rebound.
 const POMMEL := [
-	["w", 1.0, Vector3(0.02, 0.22, 0.04), Vector3(-0.41, 0.57, 0.71), Vector3(0.89, 0.41, 0.18), 0.5],
-	["s", 1.0, Vector3(-0.04, 0.3, -0.32), Vector3(-0.47, 0.34, 0.81), Vector3(0.84, 0.47, 0.28), 2.6],
-	["r", 0.3, Vector3(-0.03, 0.28, -0.26), Vector3(-0.45, 0.4, 0.8), Vector3(0.84, 0.47, 0.28), 0.5],
+	["w", 0.55, Vector3(-0.1, 0.2, 0.04), Vector3(-0.47, 0.34, 0.81), Vector3(0.84, 0.47, 0.28), 0.5],
+	["w", 1.0, Vector3(-0.42, 0.18, 0.18), Vector3(-0.25, 0.17, 0.95), Vector3(0.86, 0.49, 0.14), 0.6],
+	["s", 1.0, Vector3(-0.04, 0.3, -0.34), Vector3(-0.47, 0.34, 0.81), Vector3(0.84, 0.47, 0.28), 3.0],
+	["r", 0.3, Vector3(-0.03, 0.28, -0.27), Vector3(-0.45, 0.4, 0.8), Vector3(0.84, 0.47, 0.28), 0.5],
 ]
 const HOOK := [
 	["w", 1.0, Vector3(0.1, -0.02, 0.06), Vector3(0.3, 0.1, -1), Vector3(0, 1, 0), 0.45],

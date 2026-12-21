@@ -31,6 +31,9 @@ func _run() -> void:
 	if args.size() > 4 and args[4] == "left":
 		els = [-15, 0, 15, 30]
 		yaws = [60, 75, 90, 105]
+	if args.size() > 4 and args[4] == "behind":
+		els = [0, 10, 20]
+		yaws = [135, 150, 165]
 	if args.size() > 4 and args[4] == "backright":
 		els = [25, 40, 55]
 		yaws = [195, 210, 225, 240]

@@ -133,7 +133,7 @@ shield at `WEAPON_BLOCK_COST` 1.5x the Composure (no Retaliation). A
 parries any hit from the front (`READY_PARRY_COST` 10 Composure each). Both
 drain Composure while held, drop while swinging, and break on empty Composure
 (guard break, stance exits); the Composure bar shows. **LMB in stance** plays
-the stance's own chain (High Guard: pommel smack `POMMEL` (out of the guard the blade lays back over the left shoulder, hands by the chin, then the hands drive forward above eye level and the blade flattens behind so the pommel leads; strike x0.6 length, `MeleeMove.impact` 2 = double hit pause and camera jolt) x3 Stance damage,
+the stance's own chain (High Guard: pommel smack `POMMEL` (out of the guard the hands cock back by the left cheek and the blade disappears behind the left shoulder, then the hands shoot forward above eye level, pommel first; windup x0.8, strike x0.4 length, `MeleeMove.impact` 2 = double hit pause and camera jolt) x3 Stance damage,
 rising slash bottom-left to top-right, finishing slam; Readied Parry: riposte
 thrust, cut, overhead), restarting each time RMB is held. Any successful
 parry makes the next swing within 1.2 s a follow-up (x1.4,
