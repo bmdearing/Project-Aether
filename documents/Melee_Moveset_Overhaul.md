@@ -1,0 +1,246 @@
+# Overhaul Draft: Melee Movesets ("2D to 3D" melee)
+
+Status: **draft for review** (2026-12-20). Nothing here is built.
+`DEVELOPMENT.md` is the source of truth for what exists today. The motion
+reference is `reports/FPS_Melee_Reference_01.md`.
+
+Each proposal has an ID (D1, G3...), so you can rule in short form, for
+example "D2 yes, G4 change to...". Everything marked **[proposal]** is
+Claude's suggestion and stays unconfirmed until you rule on it.
+
+---
+
+## 0. Rulings so far (user, 2026-12-20)
+
+- **Goal:** melee goes from "2D" to "3D". Where a swing comes from, what height
+  it lands at, how you were moving and what the enemy is doing all matter.
+  Melee should be interesting to engage in.
+- **Stances change how the weapon moves**, not which ability fires. Motion
+  values match how hard each move hits.
+- **Swing direction comes from mouse movement.**
+- **Readable directional guards: elites and bosses.** Normal enemies may use
+  parts of it wherever that plays well.
+- **RMB engages the stance.**
+- **Ability-like stances are cut down.** A few stay, mostly on uniques.
+- **The crafting style/recipe shapes the moveset.** Different recipes give
+  different moves.
+
+---
+
+## 1. The moveset table (replaces the stance special cases)
+
+Today `StanceAttack.gd` has 25 hand-coded stance types. Every charged one
+plays the same `CHARGED` viewmodel clip, and `stance_animation` is empty on
+every stance resource.
+
+- **M1 [proposal]** One data-driven **Moveset** resource per weapon moveset.
+  Rows are keyed by **guard x movement state x direction**, and each row is a
+  **Move**:
+  - the clip (hold, windup, strike, recovery)
+  - the motion value (or a min/max with charge stages)
+  - the hit shape (arc / line / point / ring) and reach
+  - the number of hits and the interval between them
+  - the Stance damage multiplier
+  - properties: pierce, knockback direction, glance, lift, root, stick-and-rip
+- **M2 [proposal]** One generic executor runs any Move. The existing charge
+  logic, Composure, parry, aimed critical spots, lunge movement and hitstop are
+  reused as they are. Most of the 25 stance types become rows; the few that
+  are true abilities move to uniques (Part 8).
+- **M3 [proposal]** A missing row falls back to the guard's default Move, so a
+  weapon can start with a handful of rows and grow.
+
+## 2. Direction from the mouse
+
+- **D1 [proposal]** Five directions:
+  - **overhead:** mouse moved up
+  - **rising:** moved down
+  - **cut from the left:** moved right
+  - **cut from the right:** moved left
+  - **thrust:** no clear movement
+- **D2 [proposal]** The direction is read from the mouse movement over the
+  **last ~0.12 s before LMB is pressed**, plus the first ~0.08 s of the
+  windup. A movement only counts as a direction above a small threshold;
+  anything below it is a thrust (or the guard's default).
+- **D3 [proposal]** A small direction arrow by the crosshair shows what you
+  are about to throw, and it locks at the windup.
+- **D4 [proposal]** During the windup the camera turns at ~50% sensitivity, so
+  picking a direction doesn't throw off your aim. It returns to full on the
+  strike.
+- **D5 [proposal]** The direction changes the attack itself, not just the clip:
+  - **Horizontal cuts:** wide arc that hits several enemies; **glances** off
+    walls and pillars (short recoil, the swing ends early).
+  - **Overhead:** narrow and committed; x1.3 Stance damage; knocks down
+    normal enemies at full charge.
+  - **Rising:** launches light enemies (the existing knock-up reaction);
+    good against low targets.
+  - **Thrust:** longest reach, narrow line, pierces 1 extra enemy, never
+    glances: the move for tight corridors.
+
+**Risk:** the mouse both aims and picks the direction. D2 and D4 are the
+answer to that; they need playtesting before more rows get built on top.
+
+## 3. Height
+
+- **H1 [proposal]** Height comes from where the crosshair is on the target
+  when the hit lands:
+  - **Head:** the existing aimed critical spot.
+  - **Body:** the default.
+  - **Legs:** a slow for 1.5 s, and +50% Stance damage against
+    charging/leaping enemies.
+- **H2 [proposal]** Overheads favour the head and rising cuts the legs, so
+  direction and height work together, not against each other.
+
+## 4. Movement state picks the move
+
+- **S1 [proposal]** These movement states each pick their own row:
+  - **Standing / walking:** the normal directional moves.
+  - **Sprint attack:** a lunge (the existing lunge movement), forward
+    momentum added, motion value x1.2.
+  - **Airborne attack:** a plunge cut down the centre line, motion value
+    1.5 + 0.25 per metre fallen, capped at 2.5. The fall is measured from the
+    jump's peak.
+  - **Slide attack:** a low sweep at leg height (H1 applies automatically).
+  - **Backstep attack** (moving backwards): a counter-cut. Faster windup and
+    +100% damage if the enemy is mid-swing.
+  - **Ledge drop attack** (off a ledge onto an enemy): counts as a plunge with
+    the full fall.
+- **S2 [proposal]** Crouch has no move of its own for now. Stealth and
+  backstab stay as they are until the awareness system lands.
+
+## 5. Guards (RMB)
+
+- **G1 [proposal]** **Holding RMB** puts you in your weapon's guard: a hold
+  pose you move in, like the shoulder carry from the reference. While held,
+  LMB fires that guard's moves, and charged Moves charge on LMB hold.
+  Letting go of RMB returns you to the free stance (normal attacks).
+- **G2 [proposal]** Each moveset has **1-2 guards** (the old A/B pairs
+  become guards). The guard:
+  - changes the default move and how the directions behave
+  - sets a **protected zone** (high guard covers head and overheads, low
+    guard covers legs and rising cuts), where blocked hits drain Composure
+    as the shield does now
+  - sets move speed while held (the existing `move_speed_multiplier`)
+- **G3 [proposal]** With two guards: **tap R** swaps them, with a short
+  transition clip. *(Open question: you wrote "perhaps one of the rapier's"
+  about RMB, and the sentence was cut off. Did you mean RMB should be one of
+  the rapier's existing stances (Charged Thrust or Parry Ready), or something
+  else?)*
+- **G4 [proposal]** **Parry stays a press timing.** Pressing RMB just as an
+  enemy swing lands parries it (the existing window, with the guard's
+  `parry_window_multiplier`).
+- **G5 [proposal]** **Shields:** with a shield in the off hand, RMB raises the
+  shield as it does today, and the weapon's guard is the one the shield
+  allows (a shield + mace has no high guard, for example).
+
+Your three examples as guard rows:
+
+| Weapon | Guard | Move |
+|---|---|---|
+| Katana | **Sheathed** (blade in the scabbard, hand on the hilt) | Hold LMB to channel (the existing Hidden Strike, up to 3 s, motion value 1.4 -> 4.5); release = a draw-cut in the chosen direction, ~100 ms, then re-sheathe. |
+| Mace | **High** (mace raised) | Overhead with **3 charge stages** at 0.5 / 1.1 / 1.8 s; motion value **1.6 / 2.6 / 4.0**, radius **2.2 / 2.8 / 3.5 m**, stage 3 adds the aftershock. Rooted while charging. |
+| Rapier | **Shoulder** (blade flat at the shoulder, off hand aiming) | Thrust: opening stab, motion value **1.4**; keep LMB held for quick stabs every **0.12 s at 0.2 each, up to 10**. Each one is its own hit and rolls on-hit chances. |
+
+## 6. Flow
+
+- **F1 [proposal]** Each Move's recovery has a **chain window** (the last 40%).
+  An attack in a *different* direction started inside it skips its own windup
+  down to the minimum: the follow-through *is* the windup.
+- **F2 [proposal]** **Momentum:** each chained change of direction builds 1
+  stack (max 3), each giving +8% attack speed and +5% damage. A repeated
+  direction or a 1 s gap clears it. A visible pulse on the trail shows the
+  stacks.
+- **F3 [proposal]** Katana's Flowing Cuts (stance B) is folded into F2 as the
+  Katana's stronger version (max 5 stacks), so it isn't a separate mechanic.
+
+## 7. Enemy side
+
+- **E1 [proposal]** **Elites and bosses hold a visible guard**: high, left,
+  right or low. They show it with their weapon pose (no icons), and change
+  it every few seconds or when hit.
+  - An attack into the guard is **blocked**: 25% damage, a glance recoil,
+    and it drains *your* Composure a little.
+  - An attack into an open side: full damage and **+50% Stance damage**.
+- **E2 [proposal]** **Normal enemies have no guard**, but direction still
+  matters against them:
+  - knockback goes the way the blade moved, into walls, off ledges or into
+    other enemies
+  - sweeps cleave groups
+  - thrusts pierce a line
+  - full-charge overheads knock down
+- **E3 [proposal]** **Hit reactions match the direction**: a cut from the left
+  staggers them to the right, a rising cut lifts them, an overhead buckles
+  them. These come out of the clip work already planned for enemies.
+- **E4 [proposal]** **Bosses can read you**: if 4 hits in a row come from the
+  same direction, their guard moves there. This pushes you to vary your
+  attacks, which ties into F2.
+
+## 8. Ability-like stances
+
+- **A1 [proposal]** These become motion movesets:
+  - **Greataxe** Earthquake -> a high-guard 3-stage overhead like the mace,
+    but a wider line instead of a ring.
+  - **Shock Lance** Discharge -> a lunge thrust that releases a charge on the
+    stick.
+  - **Whip** Crack -> a long-range rising crack that knocks back.
+- **A2 [proposal]** These move to uniques (removed from the base weapons):
+  - Cutlass **Water Slices** (projectiles)
+  - Pressure Fist **Pressure Blast**
+  - Shock Lance **Repulse**
+  - Whip **Entangle**
+  - Greataxe **Shatter**
+- **A3 [proposal]** A unique can **override one row** of a moveset (e.g. its
+  thrust fires Water Slices) or add a guard. That is how uniques carry the
+  remaining abilities.
+
+## 9. Crafting: the style decides the moveset
+
+Today there are 9 `StyleDef`s (one placeholder per family). A style picks
+the base line and the material slots.
+
+- **R1 [proposal]** `StyleDef` gains a **moveset** field. Two styles of the
+  same weapon type can feel completely different. For example, a sword
+  *Duelist* style has the shoulder guard and the stick-and-rip lunge, and an
+  *Executioner* style has the high guard and the falling cut.
+- **R2 [proposal]** **Materials tune the moves, they don't replace them.**
+  Slot roles map to move properties:
+  - the **head/blade** material's weight changes swing speed vs motion value
+    (heavy = slower, harder, more Stance damage)
+  - the **grip/haft** material changes chain-window length (F1) and parry
+    window
+  - **fuel** keeps its current role (bonus/conversion)
+  - Kept small: about ±15% at the extremes.
+- **R3 [proposal]** **Master styles** get a third guard, or a unique row
+  (e.g. a Master rapier whose flurry ends in a disarming twist).
+- **R4 [proposal]** The crafting screen and the item card show the moveset: the
+  guards, plus one line per signature move with its motion value.
+- **R5 [proposal]** Enemy-carried gear (Phase E) uses the same styles, so an
+  elite's guards come from the moveset its weapon was made with. Their
+  movesets and yours share one table.
+
+## 10. Animation and build order
+
+The moveset only works if every row has its own readable clip. That makes
+this the same project as the animation overhaul.
+
+- **B1 [proposal]** Build order:
+  1. **Viewmodel foundation:** a separate viewmodel FOV, framing, no wall
+     clipping.
+  2. **Moveset framework:** the Move resource, the executor, mouse
+     direction (D1-D4) and guards on RMB. The existing stances are ported as
+     rows with their current clips, so nothing is lost on day one.
+  3. **First weapon end to end:** Blender-authored hold/windup/strike/recovery
+     clips for every row. **Suggested: the one-handed sword**, since the
+     reference footage is sword play and it covers all five directions.
+  4. Your three examples: Katana sheathed, Mace 3-stage, Rapier flurry.
+  5. The enemy guards (E1-E4) on one elite and one boss.
+  6. Crafting tie-in (R1-R4), then the remaining weapon families in batches.
+- **B2** You review each step in play before the next one starts.
+
+## 11. Open questions for you
+
+1. G3: what did you mean by "RMB would engage the stance, perhaps one of the
+   rapier's..."?
+2. D1: are five directions right, or do you want fewer (e.g. no rising cut)?
+3. A1/A2: is the cull list right?
+4. R1: should one style carry a full moveset, or should the moveset come from
+   the weapon type with the style only swapping guards?
