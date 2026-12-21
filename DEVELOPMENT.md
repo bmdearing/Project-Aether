@@ -133,7 +133,7 @@ shield at `WEAPON_BLOCK_COST` 1.5x the Composure (no Retaliation). A
 parries any hit from the front (`READY_PARRY_COST` 10 Composure each). Both
 drain Composure while held, drop while swinging, and break on empty Composure
 (guard break, stance exits); the Composure bar shows. **LMB in stance** plays
-the stance's own chain (High Guard: pommel smack `POMMEL` (solved by the swing solver, matched frame by frame to the user's Kingdom Come 2 clip, 5.4-6.4 s: the right arm whips the sword out to the right as the left hand lets go (`MeleeMove.one_hand`), then hooks back in level at head height with the elbow out (`MeleeMove.elbow_out`), the pommel leading into the face and the blade trailing right; the left hand returns late in the recovery; windup x0.8, strike x0.4 length, `MeleeMove.impact` 2 = double hit pause and camera jolt) x3 Stance damage,
+the stance's own chain (High Guard: pommel smack `POMMEL` (solved by the swing solver, matched to 12 frames of the user's Kingdom Come 2 clip, 5.63-6.30 s: the left hand lets go at once (`MeleeMove.one_hand`), the right arm drops the sword down and out to the lower right (out of view), rises at the right edge and hooks in level at head height, the forearm running in from the bottom-right corner with the elbow low and out (`MeleeMove.elbow_out`), the pommel into the face and the blade right and away, then holds the press as the blade tips up; the left hand returns late in the recovery; windup x0.8, strike x0.4 length, `MeleeMove.impact` 2 = double hit pause and camera jolt) x3 Stance damage,
 rising slash bottom-left to top-right, finishing slam; Readied Parry: riposte
 thrust, cut, overhead), restarting each time RMB is held. Any successful
 parry makes the next swing within 1.2 s a follow-up (x1.4,

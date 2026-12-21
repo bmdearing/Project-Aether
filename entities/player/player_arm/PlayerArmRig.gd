@@ -475,7 +475,7 @@ var _hook_k := 0.0
 var _hook_dt := 0.0
 var elbow_override := -1.0
 ## Elbow pole and floor at full hook (right arm; mirrored for the left).
-const HOOK_POLE := Vector3(0.8, 0.6, 0.2)
+const HOOK_POLE := Vector3(1.0, -0.35, 0.15)
 const HOOK_ELBOW_DOWN := -0.7
 ## How fast (per second) the release and hook weights may change.
 const RELEASE_SPEED := 12.0
@@ -1297,8 +1297,8 @@ func _spring(delta: float) -> void:
 ## Poses the IK arms on the hand nodes. Bows and spears: the left arm holds the
 ## weapon (main); the right draws the string or comes up behind on the spear.
 ## 0 until `from`, rising to 1 at `to` (seconds into the move), held, falling
-## back over the last 60% of the recovery. The left hand lets go from
-## mid-windup to the strike; the elbow swings out over the first half of the
+## back over the last 60% of the recovery. The left hand lets go over the
+## first quarter of the windup; the elbow swings out over the first half of the
 ## strike (the cocked arm keeps it low and back).
 func _release_curve(from: float, to: float) -> float:
 	var t: float = _release["t"]
@@ -1320,7 +1320,7 @@ func _update_arms(delta: float) -> void:
 		_release["t"] = float(_release["t"]) + delta
 		var w: float = _release["w"]
 		var s: float = _release["s"]
-		let_go = _release_curve(w * 0.5, w) if _release.get("one_hand", false) else 0.0
+		let_go = _release_curve(0.0, w * 0.25) if _release.get("one_hand", false) else 0.0
 		hook = _release_curve(w, w + s * 0.5) * float(_release["elbow"])
 		if float(_release["t"]) > float(_release["w"]) + float(_release["s"]) + float(_release["r"]):
 			_release["on"] = false
