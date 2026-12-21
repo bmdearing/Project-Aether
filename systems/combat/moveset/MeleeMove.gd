@@ -20,6 +20,8 @@ class_name MeleeMove
 ## Body turn through the windup and strike (degrees, 360 = a full pirouette
 ## that comes back round to the same facing). Turns the way the cut sweeps.
 @export var spin_deg: float = 0.0
+## A faint steel smear behind the blade through the strike.
+@export var trail: bool = false
 
 @export_group("Shape")
 @export var reach_add: float = 0.0

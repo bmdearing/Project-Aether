@@ -247,13 +247,13 @@ const SIDE_CUT_BACK := [
 	["s", 1.0, Vector3(0.22, -0.04, -0.12), Vector3(1, -0.05, 0.05), Vector3(0, -1, 0), 0.55],
 	["r", 0.25, Vector3(0.23, -0.06, -0.1), Vector3(0.95, -0.1, 0.05), Vector3(0, -1, 0), 0.5],
 ]
-## Twirl cut: the blade wheels once round the hands (right, down, left, up),
-## then comes down in a diagonal cut.
-const TWIRL_CUT := [
-	["w", 0.25, Vector3(0.08, 0.04, 0.0), Vector3(1, 0.15, -0.35), Vector3(0, 0.3, 1), 0.6],
-	["w", 0.5, Vector3(0.06, -0.02, 0.0), Vector3(0.15, -0.9, -0.4), Vector3(0, 0.3, 1), 1.0],
-	["w", 0.75, Vector3(0.0, 0.04, 0.02), Vector3(-0.95, 0.1, -0.35), Vector3(0, 0.3, 1), 1.0],
-	["w", 1.0, Vector3(0.1, 0.17, 0.1), Vector3(0.45, 0.8, 0.35), Vector3(-0.6, 0, 1), 0.8],
+## Halo cut: the blade swings out left, over the top of the view and round
+## to coil on the right (seen from inside, a blade circling the head), then
+## comes down in a diagonal cut.
+const HALO_CUT := [
+	["w", 0.3, Vector3(-0.06, 0.14, 0.04), Vector3(-0.85, 0.5, 0.15), Vector3(0, 0.2, 1), 0.6],
+	["w", 0.65, Vector3(0.0, 0.2, 0.06), Vector3(-0.1, 1, 0.25), Vector3(0, 0.3, 1), 1.0],
+	["w", 1.0, Vector3(0.12, 0.18, 0.08), Vector3(0.75, 0.5, 0.4), Vector3(-0.6, 0, 1), 0.8],
 	["s", 0.45, Vector3(-0.1, 0.06, -0.16), Vector3(-0.35, 0.45, -0.85), Vector3(-0.8, -0.3, 0.3), 2.2],
 	["s", 1.0, Vector3(-0.26, -0.08, -0.12), Vector3(-0.75, -0.25, -0.6), Vector3(-0.3, -0.9, 0.3), 0.55],
 	["r", 0.25, Vector3(-0.28, -0.1, -0.1), Vector3(-0.72, -0.32, -0.6), Vector3(-0.3, -0.9, 0.3), 0.5],
@@ -618,7 +618,7 @@ func play_attack(kind: Attack, windup: float, strike: float, recovery: float, ba
 
 ## Clips a MeleeMove can name (MeleeMove.clip).
 const MOVE_CLIPS := {
-	&"DIAGONAL": DIAGONAL, &"RISING": RISING, &"SIDE_CUT": SIDE_CUT, &"SIDE_CUT_BACK": SIDE_CUT_BACK, &"TWIRL_CUT": TWIRL_CUT, &"HORIZONTAL": HORIZONTAL, &"OVERHEAD": OVERHEAD, &"BACKHAND": BACKHAND,
+	&"DIAGONAL": DIAGONAL, &"RISING": RISING, &"SIDE_CUT": SIDE_CUT, &"SIDE_CUT_BACK": SIDE_CUT_BACK, &"HALO_CUT": HALO_CUT, &"HORIZONTAL": HORIZONTAL, &"OVERHEAD": OVERHEAD, &"BACKHAND": BACKHAND,
 	&"STAB": STAB, &"LUNGE": LUNGE, &"POLE_JAB": POLE_JAB, &"SPEAR_JAB": SPEAR_JAB, &"SPEAR_DRIVE": SPEAR_DRIVE,
 	&"WHIP_CRACK": WHIP_CRACK, &"PUNCH": PUNCH, &"HOOK": HOOK, &"UPPERCUT": UPPERCUT,
 }
@@ -640,6 +640,14 @@ func play_move(move: MeleeMove, kind: Attack, windup: float, strike: float, reco
 	if move.mirror:
 		clip = _mirror(clip)
 	_start(_main_track, clip, windup, strike, recovery, _main_rest())
+	if move.trail:
+		_trail_delay = windup
+		_trail_left = windup + strike * TRAIL_STRIKE_SHARE
+		_trail_color = SMEAR_COLOR
+		_trail_inner = SMEAR_INNER
+		_trail_reach = SMEAR_REACH
+		_trail_points.clear()
+		_trail_length = _weapon_length()
 
 ## Public glance: the swing bounced off scenery.
 func play_glance() -> void:
@@ -653,6 +661,8 @@ func play_slash(windup: float, strike: float, recovery: float, backswing: bool =
 	_start(_main_track, HORIZONTAL if backswing else _mirror(HORIZONTAL), windup, strike, recovery, _main_rest())
 	if trail_color.a > 0.0:
 		_trail_delay = windup
+		_trail_inner = TRAIL_INNER
+		_trail_reach = TRAIL_REACH
 		_trail_left = windup + strike * TRAIL_STRIKE_SHARE
 		_trail_color = trail_color
 		_trail_points.clear()
@@ -698,6 +708,13 @@ var _trail_delay := 0.0
 var _trail_left := 0.0
 var _trail_color := Color.WHITE
 var _trail_length := 0.6
+var _trail_inner := TRAIL_INNER
+var _trail_reach := TRAIL_REACH
+## Steel smear (moveset rows with MeleeMove.trail): a faint blade-length
+## motion streak, not an energy blade.
+const SMEAR_COLOR := Color(0.42, 0.44, 0.5)
+const SMEAR_INNER := 0.35
+const SMEAR_REACH := 1.05
 
 ## The held model's reach along its tip axis (+Y), from its meshes.
 func _weapon_length() -> float:
@@ -718,7 +735,7 @@ func _update_trail(delta: float) -> void:
 		_trail_delay -= delta
 		if _trail_delay <= 0.0 and _weapon_model:
 			var xf := global_transform.affine_inverse() * _weapon_model.global_transform
-			_trail_points.append([xf * Vector3(0, _trail_length * TRAIL_INNER, 0), xf * Vector3(0, _trail_length * TRAIL_REACH, 0), now])
+			_trail_points.append([xf * Vector3(0, _trail_length * _trail_inner, 0), xf * Vector3(0, _trail_length * _trail_reach, 0), now])
 	while not _trail_points.is_empty() and now - float(_trail_points[0][2]) > TRAIL_LIFE:
 		_trail_points.pop_front()
 	if _trail == null:

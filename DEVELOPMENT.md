@@ -107,13 +107,13 @@ a crafting style can name one (`StyleDef.moveset`, from
 `MovesetCatalog.NAMED`); a weapon crafted from it swings with that moveset
 in place of its type's rows, keeping the type's guards
 (`WeaponStance.moveset_id_for()`). `twirl`: the Whirling Greatsword style
-(greatsword line): a wheeling Twirl cut on neutral, a 360° Pirouette on
+(greatsword line): a Halo cut on neutral (blade over the top of the view, then a diagonal), a 360° Pirouette on
 the sides (`MeleeMove.spin_deg`: the body turns through windup and strike
 and comes back to the same facing; hits all round), flow up to 5. **Flow**
 (F1-F2): a chained swing in a new direction skips to `MIN_WINDUP`, cuts the
 last 40% of the recovery, and adds a stack (+8% speed, +5% damage each, up
 to `MeleeMoveset.flow_max`, default 3); repeating a direction or a lapsed
-combo drops them. `MeleeMove.motion_mult` and `windup_mult` scale each row.
+combo drops them. `MeleeMove.motion_mult` and `windup_mult` scale each row; `trail` leaves a steel smear (`PlayerArmRig.SMEAR_*`, the spell trail at blade length and faint). Motion reference: `documents/reports/FPS_Melee_Reference_02.md`.
 `tests/combat/test_movesets.tscn`; `capture_viewmodel` takes
 `swing:<up|down|left|right|none>`.
 
