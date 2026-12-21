@@ -204,6 +204,7 @@ func _build() -> void:
 
 	_title = _label("Shop", 24, AetherStyle.GOLD_BRIGHT)
 	_title.add_theme_font_override("font", AetherStyle.title())
+	_title.uppercase = true
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_title)
 	_gold = CoinLabel.new()

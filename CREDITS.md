@@ -63,9 +63,8 @@ Doodads in `assets/models/doodads/` (desert, dungeon and nexus props) and the sh
 
 All three are under the SIL Open Font License 1.1; the licence texts are in `assets/fonts/`.
 
-- **Cinzel** by Natanael Gama (`Cinzel-Variable.ttf`): titles and labels
-- **EB Garamond** by Georg Duffner and Octavio Pardo (`EBGaramond-*.ttf`): body text
-- **Rajdhani** by Indian Type Foundry (`Rajdhani-SemiBold.ttf`): numbers
+- **Rajdhani** by Indian Type Foundry (`Rajdhani-SemiBold.ttf`): all UI text
+- **Cinzel** by Natanael Gama (`Cinzel-Variable.ttf`) and **EB Garamond** by Georg Duffner and Octavio Pardo (`EBGaramond-*.ttf`): bundled, unused since the 2026-12-21 restyle
 
 ## Music
 

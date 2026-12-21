@@ -85,7 +85,7 @@ func _draw() -> void:
 	var numbers := AetherStyle.numbers()
 	var c := Vector2(size.x / 2.0, NAME_HEIGHT + RADIUS + PAD)
 	var r := RADIUS
-	AetherStyle.text(self, serif, Vector2(c.x - 100.0, NAME_HEIGHT - 6.0), _name, 16, AetherStyle.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 200.0)
+	AetherStyle.text(self, serif, Vector2(c.x - 100.0, NAME_HEIGHT - 6.0), _name.to_upper(), 16, AetherStyle.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 200.0)
 	draw_circle(c, r + 10.0, Color(0, 0, 0, 0.35))
 	draw_circle(c, r, AetherStyle.GLASS_LIGHT)
 	var on_cooldown := _cooldown > 0.0
@@ -108,6 +108,8 @@ func _draw() -> void:
 	AetherStyle.ticks(self, c, r + 4.0, 48, 4, AetherStyle.GOLD_DIM)
 	if _page != "":
 		var gem := c + Vector2(-r * 0.78, -r * 0.78)
-		AetherStyle.diamond(self, gem, 10.0, Color(0.25, 0.18, 0.06), AetherStyle.GOLD)
+		var plate := Rect2(gem - Vector2(9, 9), Vector2(18, 18))
+		draw_rect(plate, AetherStyle.IRON_DEEP)
+		draw_rect(plate, TerminalStyle.AMBER_DIM, false, 1.0)
 		AetherStyle.text(self, serif, gem + Vector2(-10, 5), _page, 13, AetherStyle.GOLD_BRIGHT, HORIZONTAL_ALIGNMENT_CENTER, 20)
 	AetherStyle.text(self, serif, Vector2(c.x - r, size.y - 2.0), AetherStyle.spaced("RMB"), 11, AetherStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)

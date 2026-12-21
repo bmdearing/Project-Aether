@@ -34,7 +34,7 @@ Trinity Rule archetypes) were pulled from this source and match it exactly.
 
 ## What's implemented
 
-**UI style (v4.33; "gilded iron" restyle 2026-12-11)**: everything draws through `ui/theme/AetherStyle.gd` (palette, fonts, plates, dividers, dials). The look is blackened iron in bevelled bronze frames with gold linework and bronze corner ornaments (forged iron for the new industry, gold for the old magic); no blue chrome. Large panels are `IronPlateBox` (`panel_box()`): tiled grain, speckle and a faint tooled lattice, warm top light, the baked frame on top. Buttons are baked faces (`button_face()`), slots and recesses use `IRON_DEEP`, menus sit on the `VEIL`. Record screens (the Wiki now; trade ledgers, worker rosters and recipes as they are built) use parchment in the iron frame: `parchment_box()` on the frame plus `AetherStyle.ink_tree(content)`, which turns labels into dark ink (`ink()` keeps hue), dark flat panels into stained washes, and leaves buttons and inputs iron. `AETHER` is violet; blue stays only where it means something (Mana, `WARD`, cold, magic mods, rarity). The HUD has an iron console under the orbs and skill plate, resting on the XP bar along the bottom edge and the project theme `ui/theme/aether_theme.tres` (regenerate with `Godot --headless --path . --script res://tools/build_ui_theme.gd` after changing `build_theme()`). Full-screen menus use `layer = AetherStyle.SCREEN_LAYER` plus `AetherStyle.style_screen(self)`, and the HUD hides while one is open. Tooltips are drawn by the `TooltipFollow` autoload, not Godot's popup (its delay is set out of reach): it reads the hovered control's tooltip every frame, so a tooltip shows at once, swaps the moment the cursor crosses into another slot, follows the cursor and rebuilds every 0.25s to track changes. Controls still supply content through `tooltip_text`/`_get_tooltip()` and `_make_custom_tooltip()`. Scene changes go through the `LoadingScreen` autoload (`LoadingScreen.change_scene(path)`): a threaded load behind a plate with the destination, a tip and a progress bar. `tests/ui_capture/shot.sh` screenshots UI states.
+**UI style (v4.33; dieselpunk "Dispatch Terminal" everywhere since 2026-12-21)**: every screen, card and HUD widget has one look: blackened steel plates in stepped art-deco frames with brass corner brackets and rivets, brass linework, amber readouts and highlights, and Rajdhani condensed capitals for all text (flavour text is a slanted variant; the old Cinzel/EB Garamond serifs are retired). `ui/theme/TerminalStyle.gd` defines it (colours, `box()`, `frame_rid()`, `header()`, key badges, `gauge()`); `ui/theme/AetherStyle.gd` is the shared toolkit the HUD, shops, stash, stations, cards and wiki draw through, and its old names now hold Terminal values: `GOLD` is brass, `GOLD_BRIGHT` amber, `GLASS`/`IRON`/`IRON_DEEP` steel, `title()`/`serif()` Rajdhani, `corner_ornament()` a bracket and rivet, `section_header()` the Terminal heading. Large panels are `IronPlateBox` (`panel_box()`): a steel plate with the Terminal frame drawn by `TerminalStyle.frame_rid()`. Buttons are flat steel faces (`button_face()`: brass edge on hover, amber with a heavy bottom edge when pressed), slots and recesses use `IRON_DEEP`, menus sit on the `VEIL`, titles are brass capitals. Record screens (the Wiki now; trade ledgers, worker rosters and recipes as they are built) use paper in the steel frame: `parchment_box()` on the frame plus `AetherStyle.ink_tree(content)`, which turns labels into dark ink (`ink()` keeps hue), dark flat panels into stained washes, and leaves buttons and inputs steel. `AETHER` is violet; blue stays only where it means something (Mana, `WARD`, cold, magic mods, rarity). The HUD has a steel console under the orbs and skill plate, with riveted gauge bezels round the Life and Mana globes, resting on the XP bar along the bottom edge. The project theme is `ui/theme/aether_theme.tres` (regenerate with `Godot --headless --path . --script res://tools/build_ui_theme.gd` after changing `build_theme()`). Full-screen menus use `layer = AetherStyle.SCREEN_LAYER` plus `AetherStyle.style_screen(self)`, and the HUD hides while one is open. Tooltips are drawn by the `TooltipFollow` autoload, not Godot's popup (its delay is set out of reach): it reads the hovered control's tooltip every frame, so a tooltip shows at once, swaps the moment the cursor crosses into another slot, follows the cursor and rebuilds every 0.25s to track changes. Controls still supply content through `tooltip_text`/`_get_tooltip()` and `_make_custom_tooltip()`. Scene changes go through the `LoadingScreen` autoload (`LoadingScreen.change_scene(path)`): a threaded load behind a plate with the destination, a tip and a progress bar. `tests/ui_capture/shot.sh` screenshots UI states.
 
 **Player** (`entities/player/Player.gd`): first-person `CharacterBody3D`
 (WASD relative to body facing, mouse look, jump, sprint, crouch, slide).
@@ -686,12 +686,12 @@ text box has focus. Story and Achievements are `MenuShellPage` placeholders
 that PauseMenu adds. The look is `ui/theme/TerminalStyle.gd`: blackened steel
 plates (`wrap()`, stepped deco corners, brass brackets, rivets), amber
 readouts, Rajdhani capitals, `header()` chevron headings, the tab `band()`,
-key badges and a segmented `gauge()`. Every Tab page uses it. A page built on
-`AetherStyle` moves over with `TerminalStyle.style_screen(self)` (theme, veil,
-brass titles; runs again deferred for built-later nodes) plus `wrap()` on its
-main panel; `TerminalStyle.glass_box`, `header`, `title_label` and `key_hints`
-stand in for the AetherStyle calls of the same name. Item slot buttons, spell
-icons and grid cells keep their AetherStyle rarity/element colours. Every
+key badges and a segmented `gauge()`. Tab pages set `TerminalStyle.style_screen(self)`
+(page theme with the TerminalGroup/TerminalPage tab variations, veil, brass
+titles; runs again deferred for built-later nodes) plus `wrap()` on their main
+panel. Everything else gets the same look through AetherStyle (see UI style).
+Item slot buttons, spell icons and grid cells keep their rarity/element
+colours. Every
 Item, Slate and currency id draws as a code-drawn vector icon
 (`ui/icons/IconArt.gd`, shown by the `ItemIcon` Control in the grid,
 `ItemSlotButton`, and the HUD weapon plate), fitted at `IconArt.ART_ASPECT`.
@@ -744,7 +744,7 @@ text, rarity-colored border) via `ItemCard.gd` + `ItemSlotButton.gd`
 **Card layout (2026-12-18 simplification, user-asked, WoW-like compactness
 in our own style):** left-aligned, 300px wide, no dividers - sections are
 6px gaps (`CardDivider` draws nothing; `ItemText` still copies it as a
-separator). Name first (Cinzel, rarity colour), then a small line with the
+separator). Name first (Rajdhani, rarity colour), then a small line with the
 rarity word and flags (`Mythic · Corrupted · Equipped`; plain "Item" is
 omitted), then a two-column row (`LeaderRow`: label left, value right,
 values with digits in the HUD number font) - `Two-Hand | Claymore`.
@@ -2136,8 +2136,8 @@ the Hub (`GameState.WORLD_SCENE`).
       owner, level, size or position change (not mid-drag).
 - **Place banners** (2026-12-11): `levels/world/WorldPlaceTracker.gd`
   (child of CampaignWorld as `places`) checks the player's map pixel 4 times
-  a second and shows `ui/place_banner/PlaceBanner.gd`: a centred Cinzel
-  title, a gold rule and an italic subtitle.
+  a second and shows `ui/place_banner/PlaceBanner.gd`: a centred brass
+  capitals title, a rule and a slanted subtitle.
   - **Region:** shown on arriving and after a new region holds for 1 s,
     with the country painted there as its subtitle. Land with a country but
     no region shows the country as the title.

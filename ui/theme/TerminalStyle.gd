@@ -1,10 +1,10 @@
 extends RefCounted
 class_name TerminalStyle
-## "Dispatch Terminal": the Tab menu's dieselpunk look. Blackened-steel
+## "Dispatch Terminal": the game's dieselpunk UI look. Blackened-steel
 ## plates in stepped art-deco frames with rivets, brass rules, amber readouts
-## and condensed capitals (Rajdhani). Pages set `theme()` on their root and
-## frame their panels with `wrap()`; AetherStyle stays for the HUD and the
-## screens not moved over yet.
+## and condensed capitals (Rajdhani). Tab pages set `theme()` on their root
+## and frame their panels with `wrap()`; AetherStyle carries the same look
+## (palette, plates, buttons) into the HUD, shops, stations and cards.
 
 const STEEL := Color(0.085, 0.088, 0.092, 0.97)
 const STEEL_LIGHT := Color(0.13, 0.134, 0.14, 0.98)
@@ -128,38 +128,62 @@ static func wrap(node: Control, margin := 20) -> PanelContainer:
 ## A plate's frame, drawn on the panel itself (under its contents, at its
 ## outer edge): a stepped steel border, brass corner brackets and rivets.
 static func frame(ci: Control) -> void:
-	var r := Rect2(Vector2.ZERO, ci.size)
-	stepped(ci, r.grow(-3.0), 14.0, Color(STEEL_EDGE, 0.9), 1.0)
-	stepped(ci, r.grow(-8.0), 10.0, Color(STEEL_EDGE, 0.35), 1.0)
+	frame_rid(ci.get_canvas_item(), Rect2(Vector2.ZERO, ci.size))
+
+## frame() onto a canvas item RID, so StyleBoxes can draw it too (see
+## IronPlateBox). Steps and brackets shrink on small plates.
+static func frame_rid(item: RID, r: Rect2) -> void:
+	var short := minf(r.size.x, r.size.y)
+	var step := clampf(short * 0.12, 4.0, 14.0)
+	var rs := RenderingServer
+	rs.canvas_item_add_polyline(item, stepped_points(r.grow(-3.0), step), PackedColorArray([Color(STEEL_EDGE, 0.9)]), 1.0)
+	if short > 60.0:
+		rs.canvas_item_add_polyline(item, stepped_points(r.grow(-8.0), step * 0.72), PackedColorArray([Color(STEEL_EDGE, 0.35)]), 1.0)
+	var arm := clampf(short * 0.2, 8.0, 26.0)
 	for corner: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
 		var inward := Vector2(signf(r.get_center().x - corner.x), signf(r.get_center().y - corner.y))
-		bracket(ci, corner + inward * 3.0, inward)
-		rivet(ci, corner + inward * 12.0)
+		corner_rid(item, corner + inward * 3.0, inward, arm)
 
 ## A rectangle outline whose corners step in twice (art-deco).
 static func stepped(ci: CanvasItem, r: Rect2, step: float, color: Color, width := 1.0) -> void:
+	ci.draw_polyline(stepped_points(r, step), color, width)
+
+static func stepped_points(r: Rect2, step: float) -> PackedVector2Array:
 	var s := step * 0.5
 	var p := r.position
 	var e := r.end
-	var pts := PackedVector2Array([
+	return PackedVector2Array([
 		Vector2(p.x + step, p.y), Vector2(e.x - step, p.y), Vector2(e.x - step, p.y + s), Vector2(e.x - s, p.y + s), Vector2(e.x - s, p.y + step), Vector2(e.x, p.y + step),
 		Vector2(e.x, e.y - step), Vector2(e.x - s, e.y - step), Vector2(e.x - s, e.y - s), Vector2(e.x - step, e.y - s), Vector2(e.x - step, e.y),
 		Vector2(p.x + step, e.y), Vector2(p.x + step, e.y - s), Vector2(p.x + s, e.y - s), Vector2(p.x + s, e.y - step), Vector2(p.x, e.y - step),
 		Vector2(p.x, p.y + step), Vector2(p.x + s, p.y + step), Vector2(p.x + s, p.y + s), Vector2(p.x + step, p.y + s), Vector2(p.x + step, p.y),
 	])
-	ci.draw_polyline(pts, color, width)
 
 ## Brass L-bracket at a corner, `inward` pointing into the plate.
 static func bracket(ci: CanvasItem, c: Vector2, inward: Vector2) -> void:
-	ci.draw_line(c, c + Vector2(inward.x * 26.0, 0), BRASS, 2.0)
-	ci.draw_line(c, c + Vector2(0, inward.y * 26.0), BRASS, 2.0)
-	ci.draw_line(c + inward * 5.0, c + inward * 5.0 + Vector2(inward.x * 12.0, 0), BRASS_DIM, 1.0)
-	ci.draw_line(c + inward * 5.0, c + inward * 5.0 + Vector2(0, inward.y * 12.0), BRASS_DIM, 1.0)
+	corner_rid(ci.get_canvas_item(), c, inward, 26.0, false)
+
+## A brass L-bracket `arm` long with a thin inner bracket, and (with
+## `riveted`) a rivet in the angle.
+static func corner_rid(item: RID, c: Vector2, inward: Vector2, arm: float, riveted := true) -> void:
+	var rs := RenderingServer
+	rs.canvas_item_add_line(item, c, c + Vector2(inward.x * arm, 0), BRASS, 2.0)
+	rs.canvas_item_add_line(item, c, c + Vector2(0, inward.y * arm), BRASS, 2.0)
+	var inner := arm * 0.46
+	var o := c + inward * 5.0
+	rs.canvas_item_add_line(item, o, o + Vector2(inward.x * inner, 0), BRASS_DIM, 1.0)
+	rs.canvas_item_add_line(item, o, o + Vector2(0, inward.y * inner), BRASS_DIM, 1.0)
+	if riveted:
+		rivet_rid(item, c + inward * clampf(arm * 0.35, 5.0, 9.0))
 
 static func rivet(ci: CanvasItem, c: Vector2) -> void:
-	ci.draw_circle(c, 2.6, Color(0.02, 0.02, 0.02))
-	ci.draw_circle(c, 2.0, STEEL_EDGE)
-	ci.draw_circle(c + Vector2(-0.6, -0.6), 0.8, Color(0.75, 0.75, 0.72))
+	rivet_rid(ci.get_canvas_item(), c)
+
+static func rivet_rid(item: RID, c: Vector2) -> void:
+	var rs := RenderingServer
+	rs.canvas_item_add_circle(item, c, 2.6, Color(0.02, 0.02, 0.02))
+	rs.canvas_item_add_circle(item, c, 2.0, STEEL_EDGE)
+	rs.canvas_item_add_circle(item, c + Vector2(-0.6, -0.6), 0.8, Color(0.75, 0.75, 0.72))
 
 ## The tab band across the top: steel, a brass double rule under it, and a
 ## stepped notch in the middle of the rule.

@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name AbilityBar
 ## The four equipped spells as one engraved plate of gem-cut tiles: element
-## tint and spell icon, Mana cost, key on a diamond below, a dial sweep while
+## tint and spell icon, Mana cost, key on a plate below, a dial sweep while
 ## a spell recharges, dimmed when there isn't enough Mana. An invisible
 ## ItemSlotButton sits on each tile so hovering still shows the spell card.
 ## Casting happens in PlayerAbilityCast; this only displays.
@@ -210,5 +210,8 @@ class SkillPlate extends Control:
 			draw_colored_polygon(shape, Color(AbilityBar.ERROR_FLASH_COLOR, 0.35 * _flash[index] / AbilityBar.ERROR_FLASH_SEC))
 			border = AbilityBar.ERROR_FLASH_COLOR
 		AetherStyle.outline(self, shape, border, 1.8)
-		AetherStyle.diamond(self, Vector2(c.x, rect.end.y), 9.0, AetherStyle.GLASS, AetherStyle.GOLD)
-		AetherStyle.text(self, numbers, Vector2(c.x - 10.0, rect.end.y + 5.0), str(index + 1), 13, AetherStyle.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 20)
+		var key := Rect2(c.x - 9.0, rect.end.y - 8.0, 18.0, 16.0)
+		draw_rect(key, AetherStyle.IRON_DEEP)
+		draw_rect(key, TerminalStyle.AMBER_DIM, false, 1.0)
+		draw_line(Vector2(key.position.x, key.end.y), key.end, TerminalStyle.AMBER_DIM, 2.0)
+		AetherStyle.text(self, numbers, Vector2(c.x - 10.0, rect.end.y + 5.0), str(index + 1), 13, AetherStyle.GOLD_BRIGHT, HORIZONTAL_ALIGNMENT_CENTER, 20)

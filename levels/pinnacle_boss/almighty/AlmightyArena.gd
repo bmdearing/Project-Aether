@@ -308,7 +308,7 @@ func announce(text: String, color: Color = Color(0.85, 0.9, 1.0), seconds: float
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	label.add_theme_constant_override("outline_size", 10)
-	var title_font: Font = load("res://assets/fonts/Cinzel-Variable.ttf")
+	var title_font: Font = AetherStyle.title()
 	if title_font:
 		label.add_theme_font_override("font", title_font)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE

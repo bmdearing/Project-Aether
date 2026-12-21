@@ -55,7 +55,7 @@ func _ready() -> void:
 
 ## ---- Look ------------------------------------------------------------------
 
-const GOLD := Color(0.93, 0.76, 0.45)
+const GOLD := AetherStyle.GOLD
 const GOLD_DIM := Color(0.62, 0.5, 0.32)
 const TEXT := Color(0.86, 0.84, 0.8)
 const TEXT_DISABLED := Color(0.42, 0.41, 0.4)
@@ -171,7 +171,7 @@ func _style_menu_button(b: Button, delay: float) -> void:
 	for s in ["normal", "disabled", "focus"]:
 		b.add_theme_stylebox_override(s, empty)
 	var hover := StyleBoxFlat.new()
-	hover.bg_color = Color(0.93, 0.76, 0.45, 0.08)
+	hover.bg_color = Color(AetherStyle.GOLD, 0.08)
 	hover.border_color = GOLD
 	hover.border_width_left = 3
 	hover.content_margin_left = 18
@@ -186,7 +186,7 @@ func _style_menu_button(b: Button, delay: float) -> void:
 
 func _style_plain_button(b: Button) -> void:
 	for state in ["normal", "hover", "pressed", "disabled"]:
-		var face := AetherStyle.button_face(state).duplicate() as StyleBoxTexture
+		var face := AetherStyle.button_face(state).duplicate() as StyleBox
 		face.set_content_margin_all(8)
 		b.add_theme_stylebox_override(state, face)
 	b.add_theme_color_override("font_hover_color", GOLD)

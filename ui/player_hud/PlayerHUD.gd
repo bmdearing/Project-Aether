@@ -331,27 +331,29 @@ class HudConsole extends Control:
 		var bottom_col := Color(0.028, 0.027, 0.025)
 		draw_polygon(shape, PackedColorArray([Color(bottom_col, 0.97), Color(top_col, 0.95), Color(top_col, 0.95), Color(bottom_col, 0.97)]))
 		var rim := PackedVector2Array([shape[0], shape[1], shape[2], shape[3]])
-		draw_polyline(rim, AetherStyle.BRONZE_DARK, 5.0, true)
-		draw_polyline(rim, AetherStyle.GOLD, 1.5, true)
+		draw_polyline(rim, Color(0.02, 0.02, 0.022), 5.0, true)
+		draw_polyline(rim, AetherStyle.STEEL_EDGE, 2.0, true)
+		draw_line(shape[1], shape[2], AetherStyle.GOLD, 2.0)
 		# A second, fainter rule inset under the rim, and rivets along it.
 		draw_line(Vector2(mid - inner, top + 7.0), Vector2(mid + inner, top + 7.0), AetherStyle.GOLD_FAINT, 1.0)
 		var step := 46.0
 		var x := mid - inner + step * 0.5
 		while x < mid + inner:
-			AetherStyle.diamond(self, Vector2(x, top + 7.0), 2.2, AetherStyle.BRONZE, Color(0, 0, 0, 0))
+			TerminalStyle.rivet(self, Vector2(x, top + 13.0))
 			x += step
-		# Housings: a heavy bronze collar behind each globe.
+		# Housings: a riveted steel gauge bezel behind each globe, with an
+		# amber index mark at the top.
 		for side in [-1.0, 1.0]:
 			var c := Vector2(mid + side * orb_centre_x, floor_y + below - orb_centre_y)
-			draw_circle(c, orb_radius + 22.0, Color(0.032, 0.03, 0.028, 0.96))
-			draw_arc(c, orb_radius + 22.0, 0, TAU, 72, AetherStyle.BRONZE_DARK, 5.0, true)
-			draw_arc(c, orb_radius + 22.0, 0, TAU, 72, AetherStyle.GOLD, 1.5, true)
-			draw_arc(c, orb_radius + 14.0, 0, TAU, 72, AetherStyle.BRONZE_DARK, 1.0, true)
+			draw_circle(c, orb_radius + 22.0, Color(0.03, 0.032, 0.035, 0.97))
+			draw_arc(c, orb_radius + 22.0, 0, TAU, 72, Color(0.02, 0.02, 0.022), 5.0, true)
+			draw_arc(c, orb_radius + 22.0, 0, TAU, 72, AetherStyle.STEEL_EDGE, 2.0, true)
+			draw_arc(c, orb_radius + 14.0, 0, TAU, 72, Color(AetherStyle.STEEL_EDGE, 0.5), 1.0, true)
 			for i in 8:
 				var a := TAU * i / 8.0 + PI / 8.0
-				AetherStyle.diamond(self, c + Vector2(cos(a), sin(a)) * (orb_radius + 18.0), 3.0, AetherStyle.BRONZE, AetherStyle.GOLD)
-			AetherStyle.diamond(self, Vector2(c.x, c.y - orb_radius - 22.0), 7.0, AetherStyle.IRON, AetherStyle.GOLD)
-			AetherStyle.diamond(self, Vector2(c.x, c.y - orb_radius - 22.0), 2.8, AetherStyle.GOLD_BRIGHT, Color(0, 0, 0, 0))
+				TerminalStyle.rivet(self, c + Vector2(cos(a), sin(a)) * (orb_radius + 18.0))
+			var mark := Vector2(c.x, c.y - orb_radius - 22.0)
+			draw_colored_polygon(PackedVector2Array([mark + Vector2(-7, -5), mark + Vector2(7, -5), mark + Vector2(0, 6)]), AetherStyle.GOLD_BRIGHT)
 
 ## Edge-to-edge along the very bottom (Guild Wars 2 style): a glass track
 ## with the animated gold fill, notches every 5% (heavier every 20%), the
@@ -446,7 +448,7 @@ func _build_xp_bar() -> void:
 
 	_build_level_badge(root)
 
-## A gold diamond above the bar's left end.
+## A small steel plate with the level, above the bar's left end.
 func _build_level_badge(xp_bar_root: Control) -> void:
 	var badge := LevelBadge.new()
 	badge.offset_left = 10.0
@@ -465,9 +467,10 @@ class LevelBadge extends Control:
 
 	func _draw() -> void:
 		var c := size / 2.0
-		AetherStyle.diamond(self, c, size.x / 2.0, AetherStyle.GLASS_SOLID, AetherStyle.GOLD)
-		AetherStyle.diamond(self, c, size.x / 2.0 - 4.0, Color(0, 0, 0, 0), AetherStyle.GOLD_FAINT)
-		AetherStyle.text(self, AetherStyle.numbers(), Vector2(0, c.y + 6.0), str(level), 16, AetherStyle.TEXT, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, AetherStyle.GLASS_SOLID)
+		TerminalStyle.stepped(self, r.grow(-1.0), 6.0, AetherStyle.GOLD, 1.5)
+		AetherStyle.text(self, AetherStyle.numbers(), Vector2(0, c.y + 6.0), str(level), 17, AetherStyle.GOLD_BRIGHT, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 var _inventory_full_label: Label
 var _inventory_full_tween: Tween
