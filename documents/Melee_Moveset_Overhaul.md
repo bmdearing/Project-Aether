@@ -25,6 +25,16 @@ Claude's suggestion and stays unconfirmed until you rule on it.
 - **The crafting style/recipe shapes the moveset.** Different recipes give
   different moves.
 
+Second round (user, 2026-12-20):
+
+- **D1 ruled:** five directions, as proposed.
+- **A1 / A2 ruled:** the cull list stands.
+- **R1 ruled (changed):** the moveset belongs to the weapon type. **The
+  style swaps which guards the weapon has**, and that is what changes the
+  moveset. See R1 below.
+- **G3:** you didn't remember what the cut-off "perhaps one of the rapier's"
+  meant, so the question is dropped and G1/G3 stand as proposed.
+
 ---
 
 ## 1. The moveset table (replaces the stance special cases)
@@ -51,7 +61,7 @@ every stance resource.
 
 ## 2. Direction from the mouse
 
-- **D1 [proposal]** Five directions:
+- **D1 [ruled 2026-12-20]** Five directions:
   - **overhead:** mouse moved up
   - **rising:** moved down
   - **cut from the left:** moved right
@@ -121,10 +131,7 @@ answer to that; they need playtesting before more rows get built on top.
     as the shield does now
   - sets move speed while held (the existing `move_speed_multiplier`)
 - **G3 [proposal]** With two guards: **tap R** swaps them, with a short
-  transition clip. *(Open question: you wrote "perhaps one of the rapier's"
-  about RMB, and the sentence was cut off. Did you mean RMB should be one of
-  the rapier's existing stances (Charged Thrust or Parry Ready), or something
-  else?)*
+  transition clip.
 - **G4 [proposal]** **Parry stays a press timing.** Pressing RMB just as an
   enemy swing lands parries it (the existing window, with the guard's
   `parry_window_multiplier`).
@@ -176,13 +183,13 @@ Your three examples as guard rows:
 
 ## 8. Ability-like stances
 
-- **A1 [proposal]** These become motion movesets:
+- **A1 [ruled 2026-12-20]** These become motion movesets:
   - **Greataxe** Earthquake -> a high-guard 3-stage overhead like the mace,
     but a wider line instead of a ring.
   - **Shock Lance** Discharge -> a lunge thrust that releases a charge on the
     stick.
   - **Whip** Crack -> a long-range rising crack that knocks back.
-- **A2 [proposal]** These move to uniques (removed from the base weapons):
+- **A2 [ruled 2026-12-20]** These move to uniques (removed from the base weapons):
   - Cutlass **Water Slices** (projectiles)
   - Pressure Fist **Pressure Blast**
   - Shock Lance **Repulse**
@@ -197,10 +204,15 @@ Your three examples as guard rows:
 Today there are 9 `StyleDef`s (one placeholder per family). A style picks
 the base line and the material slots.
 
-- **R1 [proposal]** `StyleDef` gains a **moveset** field. Two styles of the
-  same weapon type can feel completely different. For example, a sword
-  *Duelist* style has the shoulder guard and the stick-and-rip lunge, and an
-  *Executioner* style has the high guard and the falling cut.
+- **R1 [ruled 2026-12-20]** Each **weapon type** owns one moveset, with all
+  of the guards that type can ever use. A `StyleDef` gains a **guards** field
+  that picks which of those guards (1-2) the crafted weapon gets. Swapping
+  guards changes the moveset, since each guard brings its own rows. For
+  example, a sword *Duelist* style gets the shoulder guard (the stick-and-rip
+  lunge), and an *Executioner* style gets the high guard (the falling cut).
+  Both share the sword's free-stance moves.
+  - **[proposal]** Every weapon type keeps a **default guard pair**, the ones
+    ported from its current A/B stances, for drops and placeholder styles.
 - **R2 [proposal]** **Materials tune the moves, they don't replace them.**
   Slot roles map to move properties:
   - the **head/blade** material's weight changes swing speed vs motion value
@@ -238,9 +250,6 @@ this the same project as the animation overhaul.
 
 ## 11. Open questions for you
 
-1. G3: what did you mean by "RMB would engage the stance, perhaps one of the
-   rapier's..."?
-2. D1: are five directions right, or do you want fewer (e.g. no rising cut)?
-3. A1/A2: is the cull list right?
-4. R1: should one style carry a full moveset, or should the moveset come from
-   the weapon type with the style only swapping guards?
+All four from the first round are answered (Part 0). Everything still
+marked **[proposal]** is waiting on a ruling. A short "the rest yes" is
+fine, and you can still change any of them in play later.
