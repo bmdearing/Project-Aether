@@ -23,6 +23,8 @@ class_name SwingSpecs
 ##   slack: how far (metres) the solver may move the hands (default 0.12).
 ##   tip, face: pin the blade direction and its flat (grip +Z) to what a
 ##     reference frame shows; the solver then only searches the hand position.
+##   square: most main-wrist bend (degrees) allowed: the blade square to the
+##     forearm, the pommel out of the bottom of the fist.
 ##   one_hand: the left hand has let go (left wrist and grip checks skipped).
 ##   elbow_out: 0-1 right elbow lifted out to the side (match MeleeMove.elbow_out). The rig swings it
 ##     out over the first half of the strike, so set it on strike and recovery
@@ -38,7 +40,9 @@ const SPECS := {
 		# top third, pommel pointing left. From there the wrist is locked: the
 		# blade lies back along the outside of the forearm (right, a little up,
 		# toward the camera), its flat to the camera and the crossguard upright,
-		# and the whole fist punches in to just right of centre (6.00 contact),
+		# and the whole fist punches in. User: the blade sits perpendicular to
+		# the forearm (straight wrist), so the pommel sticks out of the bottom of
+		# the fist and leads the hook to just right of centre (6.00 contact),
 		# the forearm running in from the bottom-right corner. The press holds
 		# while the blade tips up. tip/face are pinned where the frames show them.
 		# Camera-space hand = (0.27, -0.28, -0.42) + pos.
@@ -48,11 +52,11 @@ const SPECS := {
 		"keys": [
 			{"phase": "w", "at": 0.2, "pos": Vector3(0.15, 0.05, 0.07), "ease": 0.6, "one_hand": true, "slack": 0.06, "hint": Vector3(0.72, 0.6, -0.35), "hint_weight": 3.0},
 			{"phase": "w", "at": 0.6, "pos": Vector3(0.33, 0.23, 0.12), "ease": 1.0, "one_hand": true, "hands": "out", "slack": 0.06, "hint": Vector3(0.7, 0.5, 0.5), "hint_weight": 3.0},
-			{"phase": "w", "at": 1.0, "pos": Vector3(0.45, 0.36, 0.05), "ease": 0.6, "one_hand": true, "hands": "out", "slack": 0.04, "tip": Vector3(0.78, 0.24, 0.58), "face": Vector3(-0.6, 0.0, 0.8)},
-			{"phase": "s", "at": 0.6, "pos": Vector3(-0.05, 0.35, 0.09), "ease": 2.0, "one_hand": true, "elbow_out": 1.0, "slack": 0.04, "tip": Vector3(0.78, 0.24, 0.58), "face": Vector3(-0.6, 0.0, 0.8)},
-			{"phase": "s", "at": 1.0, "pos": Vector3(-0.09, 0.34, 0.02), "ease": 3.0, "one_hand": true, "elbow_out": 1.0, "arms": "cross", "slack": 0.03, "tip": Vector3(0.78, 0.24, 0.58), "face": Vector3(-0.6, 0.0, 0.8)},
-			{"phase": "r", "at": 0.3, "pos": Vector3(-0.09, 0.34, 0.05), "ease": 0.5, "one_hand": true, "elbow_out": 1.0, "arms": "cross", "slack": 0.03, "tip": Vector3(0.76, 0.3, 0.57), "face": Vector3(-0.6, 0.0, 0.8)},
-			{"phase": "r", "at": 0.55, "pos": Vector3(-0.11, 0.33, 0.08), "ease": 0.5, "one_hand": true, "elbow_out": 1.0, "arms": "cross", "slack": 0.03, "tip": Vector3(0.6, 0.55, 0.58), "face": Vector3(-0.7, 0.0, 0.72)},
+			{"phase": "w", "at": 1.0, "pos": Vector3(0.45, 0.36, 0.05), "ease": 0.6, "one_hand": true, "hands": "out", "slack": 0.04, "square": 12, "hint": Vector3(0.5, 0.6, 0.62), "hint_weight": 1.5},
+			{"phase": "s", "at": 0.6, "pos": Vector3(-0.05, 0.35, 0.09), "ease": 2.0, "one_hand": true, "lead": "motion", "slack": 0.04, "square": 12, "tip": Vector3(0.5, 0.62, 0.6)},
+			{"phase": "s", "at": 1.0, "pos": Vector3(-0.09, 0.34, 0.02), "ease": 3.0, "one_hand": true, "lead": "motion", "arms": "cross", "slack": 0.03, "square": 12, "tip": Vector3(0.5, 0.62, 0.6)},
+			{"phase": "r", "at": 0.3, "pos": Vector3(-0.09, 0.34, 0.05), "ease": 0.5, "one_hand": true, "arms": "cross", "slack": 0.03, "square": 12, "tip": Vector3(0.5, 0.62, 0.6)},
+			{"phase": "r", "at": 0.55, "pos": Vector3(-0.11, 0.33, 0.08), "ease": 0.5, "one_hand": true, "arms": "cross", "slack": 0.03, "square": 12, "tip": Vector3(0.5, 0.62, 0.6)},
 		],
 	},
 }

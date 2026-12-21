@@ -158,6 +158,9 @@ func _score(m: Dictionary, key: Dictionary, spec: Dictionary, tip: Vector3, face
 			notes.append("bend_%s %d" % [side, b])
 		s += maxf(b - WRIST_SOFT, 0.0) * 2.0 + maxf(float(m["twist_" + side]) - TWIST_SOFT, 0.0)
 		s += absf(rad_to_deg(m["roll_" + side])) * 0.5
+	if key.has("square"):
+		# blade square to the forearm = a straight main wrist
+		s += maxf(float(m["bend_r"]) - float(key["square"]), 0.0) * 8.0
 	var main: Vector3 = m["main"]
 	var off: Vector3 = m["off"]
 	var near: float = m["arm_near"]
