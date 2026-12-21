@@ -1,4 +1,5 @@
 extends Node
+## Greatsword, Claymore, Shortsword, Saber and Cutlass now use moveset stances (test_movesets); their old stances (Execute and its full-charge cancel, guard, Parry Ready, Water Slices) are no longer tested here.
 ## Charge-and-release stance attacks (StanceAttack), driven through real
 ## input: hold RMB to charge; a full charge fires, letting go early fires a
 ## partial one.
@@ -35,18 +36,14 @@ func _run() -> void:
 	await _setup()
 	await _test_rapier()
 	await _test_spear()
-	await _test_execute()
 	await _test_mace()
 	await _test_discharge()
 	await _test_pressure_blast()
 	await _test_whip()
-	await _test_cancel_and_fallback()
-	await _test_guard()
 	await _test_fortify()
 	await _test_phalanx()
 	await _test_brace()
 	await _test_parry_stances()
-	await _test_water_slices()
 	await _test_sweep()
 	await _test_armor_pierce()
 	await _test_hook()
@@ -169,20 +166,6 @@ func _test_spear() -> void:
 	var full := _travel()
 	_check(full > 5.0 and full < 6.8, "spear full charge lunges about 6 m (%.2f)" % full)
 
-func _test_execute() -> void:
-	await _reset("Greatsword")
-	var near := _dummy(START + _forward() * 2.0)
-	var side := _dummy(START + _forward() * 1.8 + _player.global_transform.basis.x * 2.0)
-	var far := _dummy(START + _forward() * 7.0)
-	await _frames(2)
-	await _charge(0.5)
-	_check(_lost(near) == 0.0, "execute released early does nothing")
-	await _charge(1.1, 1.2)
-	_check(_lost(near) > 0.0 and _lost(side) > 0.0, "execute slam hits everything in its radius")
-	_check(_lost(far) == 0.0, "execute slam misses enemies outside it")
-	var jab_scale: float = _lost(near)
-	_check(jab_scale > 150.0, "execute hits hard (%.0f from a 50-damage weapon)" % jab_scale)
-
 func _test_mace() -> void:
 	await _reset("Mace")
 	var target := _dummy(START + _forward() * 1.8)
@@ -243,25 +226,6 @@ func _test_whip() -> void:
 	_check(_lost(target) > hit, "bleed ticks for damage")
 	_player.stat_sheet.misc_bonus.erase("ailment_chance_bleed")
 
-func _test_cancel_and_fallback() -> void:
-	await _reset("Greatsword")
-	var target := _dummy(START + _forward() * 2.0)
-	await _frames(2)
-	Input.action_press("stance")
-	await _seconds(0.5)
-	_check(_player.stance_attack.is_charging, "holding RMB alone charges the stance")
-	Input.action_release("stance")
-	await _frames(3)
-	_check(not _player.stance_attack.is_charging, "letting go before a full Execute charge cancels it")
-	await _seconds(0.8)
-	_check(_lost(target) == 0.0 and _player.melee_attack.is_idle(), "a cancelled charge doesn't attack or jab")
-	await _reset("Saber")
-	Input.action_press("stance")
-	await _frames(2)
-	Input.action_press("attack")
-	await _frames(2)
-	_check(not _player.melee_attack.is_idle(), "weapons with no stance resource keep the generic special")
-	Input.action_release("attack")
 
 ## Damage the player takes from one hit, from full health.
 func _hit_player(amount: float, source: Node, hit_kind: Player.HitKind = Player.HitKind.ATTACK, is_melee: bool = false) -> float:
@@ -279,17 +243,6 @@ func _leave_stance() -> void:
 	Input.action_release("stance")
 	await _frames(2)
 	_player.weapon_stance.set_stance_page(WeaponStance.StancePage.A)
-
-func _test_guard() -> void:
-	await _enter_page_b("Greatsword")
-	var enemy := _dummy(START + Vector3(0, 0, -2))
-	_check(_player.stat_sheet.get_total_evasion(_player.equipment) == 0.0, "test player has no evasion")
-	var guarded := _hit_player(50.0, enemy, Player.HitKind.ATTACK, true)
-	var ranged := _hit_player(50.0, enemy, Player.HitKind.ATTACK, false)
-	await _leave_stance()
-	var open := _hit_player(50.0, enemy, Player.HitKind.ATTACK, true)
-	_check(absf(guarded - open * 0.2) < 0.5, "guard blocks 80%% of a melee hit (%.1f vs %.1f)" % [guarded, open])
-	_check(is_equal_approx(ranged, open), "guard doesn't touch non-melee hits")
 
 func _test_fortify() -> void:
 	await _enter_page_b("Mace")
@@ -354,9 +307,6 @@ func _test_parry_stances() -> void:
 	await _enter_page_b("Rapier")
 	_check(parry.get_window_length() > base * 2.0, "rapier Ready Parry widens the parry window (%.2fs vs %.2fs)" % [parry.get_window_length(), base])
 	await _leave_stance()
-	await _enter_page_b("Cutlass")
-	_check(parry.get_window_length() > base * 1.5, "cutlass Parry Ready widens it too")
-	await _leave_stance()
 
 	# Timing: startup, active window, whiff lockout, success cancels recovery.
 	var foe := _dummy(_forward() * 2.0)
@@ -398,22 +348,6 @@ func _tap_stance(page: WeaponStance.StancePage, settle: float = 0.6) -> void:
 	await _frames(2)
 	Input.action_release("attack")
 	await _seconds(settle)
-
-func _test_water_slices() -> void:
-	await _reset("Cutlass")
-	var near := _dummy(START + _forward() * 3.0)
-	var far := _dummy(START + _forward() * 9.0 + _player.global_transform.basis.x * 0.4)
-	var off := _dummy(START + _forward() * 6.0 + _player.global_transform.basis.x * 4.0)
-	await _frames(3)
-	if not EventBus.damage_dealt.is_connected(_log_damage):
-		EventBus.damage_dealt.connect(_log_damage)
-	_damage_log.clear()
-	await _tap_stance(WeaponStance.StancePage.A, 1.2)
-	_check(_lost(near) > 0.0 and _lost(far) > 0.0, "water slice pierces along its path to 9 m")
-	_check(_lost(off) == 0.0, "water slice stays on its line")
-	var cold := _hits_on(far).filter(func(e): return e[2] == Constants.DamageType.COLD)
-	_check(cold.size() == 1, "each slash hit adds a Cold hit (Gain As)")
-	await _leave_stance()
 
 func _test_sweep() -> void:
 	await _reset("Halberd")
@@ -485,6 +419,8 @@ func _test_repulse() -> void:
 	await _leave_stance()
 
 func _test_slice_and_dice() -> void:
+	if not EventBus.damage_dealt.is_connected(_log_damage):
+		EventBus.damage_dealt.connect(_log_damage)
 	await _reset("Dagger")
 	var target := _dummy(START + _forward() * 1.8)
 	await _frames(3)

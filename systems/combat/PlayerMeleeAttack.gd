@@ -128,30 +128,29 @@ var _queued_attack: int = -1
 ## at Strike instead of sweeping) and on_hit(enemy, damage).
 var _stance_release: Dictionary = {}
 
-## Moveset overhaul step 2: jabs and thrusts take their clip and shape from
-## the weapon's MeleeMoveset row for the mouse direction (AttackDirection).
-## Null for charged/stance/off-hand/dual-wield swings, which work as before.
-var direction := AttackDirection.new()
+## Moveset chains (overhaul section P): tap LMB plays the light chain, hold
+## LMB the heavy chain, LMB in the RMB stance the stance chain. Each plays in
+## order and loops; CHAIN_WINDOW idle seconds restart it. _move is null for
+## old stance/off-hand/dual-wield swings, which work as before.
+enum Chain { LIGHT, HEAVY, STANCE }
+const CHAIN_WINDOW := 0.8
 var _move: MeleeMove = null
-## Look speed while a directional swing winds up (D4), so picking a
-## direction doesn't throw the aim.
-const WINDUP_LOOK_MULTIPLIER := 0.5
+var _chain: int = Chain.LIGHT
+var _step: int = 0
+var _next := {Chain.LIGHT: 0, Chain.HEAVY: 0, Chain.STANCE: 0}
+var _queued_chain: int = -1
+## A parry opens the attacker: the next swing started within PARRY_FOLLOWUP
+## seconds hits harder (V6).
+const PARRY_FOLLOWUP := 1.2
+const PARRY_FOLLOWUP_MULT := 1.4
+var _followup_until_msec: int = 0
+var _followup := false
 ## Horizontal cuts: scenery this close on the side the cut comes from stops it.
 const GLANCE_PROBE := 1.3
 const GLANCE_PROBE_DEG := 55.0
 const GLANCE_RECOVERY_SHARE := 0.6
 ## Sideways share of the knockback from a horizontal cut (the way the blade moved).
 const SIDE_PUSH_SHARE := 0.8
-## Flow (moveset F1-F2): a chained swing in a new direction skips to the
-## shortest windup, may cut the last FLOW_CANCEL_SHARE of the recovery, and
-## adds a stack (up to the moveset's flow_max): faster and harder per stack.
-## Repeating a direction or letting the combo lapse drops the stacks.
-const FLOW_CANCEL_SHARE := 0.4
-const FLOW_SPEED_PER_STACK := 0.08
-const FLOW_DAMAGE_PER_STACK := 0.05
-var _flow: int = 0
-var _flow_chain := false
-var _last_dir: int = -1
 var _recovery_total: float = 0.0
 
 ## Swing hit volume per weapon family: reach (m from the camera), half-angle
@@ -182,21 +181,13 @@ const ENEMY_AIM_HEIGHT := 1.0
 func _ready() -> void:
 	_player = get_parent()
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		direction.add_motion((event as InputEventMouseMotion).relative)
-
-## The moveset row the current swing plays, or null.
+## The moveset move the current swing plays, or null.
 func current_move() -> MeleeMove:
 	if _state == State.IDLE:
 		return null
 	return _move
 
-## Mouse look scale: slowed while a directional swing winds up.
-func look_multiplier() -> float:
-	return WINDUP_LOOK_MULTIPLIER if _state == State.WINDUP and _move != null else 1.0
-
-## Directional swings are for one melee weapon in the main hand.
+## Moveset chains are for one melee weapon in the main hand.
 func uses_moveset() -> bool:
 	var weapon := _player.get_attack_weapon()
 	return weapon != null and not weapon.is_ranged and weapon.weapon_type != "Wand" \
@@ -234,26 +225,78 @@ func _try_combo_attack(type: AttackType) -> void:
 	_strike_hands = DUAL_COMBO_HANDS[_combo_step] if _player.dual_wield_kind() == "melee" else Strike.MAIN
 	_ensure_hitbox_connected()
 	_attack_type = type
-	var chained := _combo_idle <= COMBO_WINDOW
 	_move = null
-	_flow_chain = false
-	if uses_moveset():
-		var moveset := _moveset()
-		if moveset:
-			_move = moveset.move_for(direction.resolve())
-		if _move and chained and _last_dir >= 0 and int(_move.direction) != _last_dir:
-			_flow = mini(_flow + 1, moveset.flow_max)
-			_flow_chain = true
-		else:
-			_flow = 0
-	_last_dir = int(_move.direction) if _move else -1
-	if _move == null:
-		_flow = 0
 	_enter_windup()
 
-## Current flow stacks, for the HUD.
-func flow_stacks() -> int:
-	return _flow if _move or _state == State.IDLE else 0
+## Tap LMB: the next light in the chain (old jab without a moveset).
+func try_light() -> void:
+	if uses_moveset():
+		_try_chain(Chain.LIGHT)
+	else:
+		try_light_jab()
+
+## Hold LMB: the next heavy in the chain (old thrust without a moveset).
+func try_heavy() -> void:
+	if uses_moveset():
+		_try_chain(Chain.HEAVY)
+	else:
+		try_standard_thrust()
+
+## LMB in the RMB stance: the next attack of the stance's own chain.
+func try_stance_attack() -> void:
+	_try_chain(Chain.STANCE)
+
+## The stance chain starts over each time RMB is held again.
+func reset_stance_chain() -> void:
+	_next[Chain.STANCE] = 0
+
+## Called on any successful parry: opens the follow-up window.
+func note_parry() -> void:
+	_followup_until_msec = Time.get_ticks_msec() + int(PARRY_FOLLOWUP * 1000.0)
+
+## Which chain (Chain) and step the current or last swing played.
+func chain_step() -> Array:
+	return [_chain, _step]
+
+func _try_chain(chain: int) -> void:
+	if _state == State.RECOVERY and _stance_release.is_empty():
+		_queued_chain = chain
+		return
+	if _state != State.IDLE or _player.get_active_weapon() == null:
+		return
+	var moveset := _moveset()
+	if moveset == null:
+		return
+	var list: Array[MeleeMove] = moveset.light
+	match chain:
+		Chain.HEAVY:
+			list = moveset.heavy
+		Chain.STANCE:
+			if moveset.stance == null:
+				return
+			list = moveset.stance.chain
+	if list.is_empty():
+		return
+	var chained := _combo_idle <= CHAIN_WINDOW
+	if not chained:
+		_next[Chain.LIGHT] = 0
+		_next[Chain.HEAVY] = 0
+	var i: int = _next[chain] % list.size()
+	_next[chain] = (i + 1) % list.size()
+	if chain == Chain.HEAVY:
+		_next[Chain.LIGHT] = moveset.light_after_heavy % maxi(moveset.light.size(), 1)
+	elif chain == Chain.LIGHT:
+		_next[Chain.HEAVY] = 0
+	_chain = chain
+	_step = i
+	_move = list[i]
+	_combo_step = 0
+	_strike_hands = Strike.MAIN
+	_attack_type = AttackType.JAB if chain == Chain.LIGHT else AttackType.THRUST
+	_followup = Time.get_ticks_msec() < _followup_until_msec
+	_followup_until_msec = 0
+	_ensure_hitbox_connected()
+	_enter_windup()
 
 func _combo_hits() -> int:
 	return DUAL_COMBO_HITS if _player.dual_wield_kind() == "melee" else COMBO_HITS
@@ -321,9 +364,6 @@ func _physics_process(delta: float) -> void:
 				_end_strike()
 		State.RECOVERY:
 			_timer -= delta
-			if _queued_attack >= 0 and _move and _timer > 0.0 and _timer <= _recovery_total * FLOW_CANCEL_SHARE \
-					and int(direction.resolve()) != int(_move.direction):
-				_timer = 0.0  # flow: a new direction cuts the follow-through short
 			if _timer <= 0.0:
 				_state = State.IDLE
 				_player.attack_hand = Player.Hand.MAIN
@@ -331,7 +371,12 @@ func _physics_process(delta: float) -> void:
 				_attack_type = AttackType.THRUST
 				_stance_release = {}
 				_move = null
-				if _queued_attack >= 0:
+				if _queued_chain >= 0:
+					var chain := _queued_chain
+					_queued_chain = -1
+					if chain != Chain.STANCE or _player.weapon_stance.melee_stance() != null:
+						_try_chain(chain)
+				elif _queued_attack >= 0:
 					var queued := _queued_attack as AttackType
 					_queued_attack = -1
 					_try_combo_attack(queued)
@@ -398,8 +443,6 @@ func _effective_duration(base: float, minimum: float = 0.0) -> float:
 			swing_mult *= SPECIAL_DURATION_MULTIPLIER
 		AttackType.THRUST:
 			pass  # x1.0 - identical timing to the old, only attack type this project had before this brief
-	if _move:
-		swing_mult /= 1.0 + FLOW_SPEED_PER_STACK * _flow
 	return maxf(base * swing_mult / _player.get_attack_speed_multiplier(), minimum)
 
 ## Felt heaviness of the current swing: drives hitstop, knockback, lunge, kick.
@@ -419,7 +462,7 @@ func _windup_time() -> float:
 	if _stance_release.has("windup"):
 		return _stance_release["windup"]
 	if _move:
-		return MIN_WINDUP if _flow_chain else _effective_duration(windup_duration * _move.windup_mult, MIN_WINDUP)
+		return _effective_duration(windup_duration * _move.windup_mult, MIN_WINDUP)
 	return _effective_duration(windup_duration, MIN_WINDUP) * (COMBO_FINISHER_WINDUP if is_combo_finisher() else 1.0)
 
 func _strike_time() -> float:
@@ -490,7 +533,7 @@ func _enter_strike() -> void:
 ## GLANCE_PROBE_DEG off centre, at chest height), or Vector3.INF.
 func _glance_point() -> Vector3:
 	var cam := _player.camera
-	var side := -1.0 if _move.direction == AttackDirection.Dir.FROM_LEFT else 1.0
+	var side := -1.0 if _move.side < 0 else 1.0
 	var forward := -cam.global_transform.basis.z
 	forward.y = 0.0
 	if forward.length() < 0.01:
@@ -682,7 +725,7 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 	damage_type = _stance_release.get("damage_type", damage_type)
 	var motion_value := _effective_motion_value(weapon) * _attack_type_motion_multiplier()
 	if _move:
-		motion_value *= _move.motion_mult * (1.0 + FLOW_DAMAGE_PER_STACK * _flow)
+		motion_value *= _move.motion_mult * (PARRY_FOLLOWUP_MULT if _followup else 1.0)
 
 	# A visceral (Riposte or Backstab) replaces the hit: big bonus damage and
 	# a moment of invulnerability (ParryRiposteHandler). It needs the target
@@ -783,6 +826,7 @@ func cancel_recovery() -> void:
 	if _state == State.RECOVERY and not _player.is_in_visceral():
 		_timer = 0.0
 		_queued_attack = -1
+		_queued_chain = -1
 
 func _blow_direction(target: Enemy) -> Vector3:
 	var dir := target.global_position - _player.global_position
@@ -797,11 +841,11 @@ func _react_to_hit(target: Enemy, scale: float) -> void:
 	push.y = 0.0
 	if push.length() > 0.01:
 		var dir := push.normalized()
-		if _move and (_move.direction == AttackDirection.Dir.FROM_LEFT or _move.direction == AttackDirection.Dir.FROM_RIGHT):
+		if _move and _move.side != 0:
 			# The blade carries them the way it moved.
 			var right := _player.camera.global_transform.basis.x
 			right.y = 0.0
-			var sweep := right.normalized() * (1.0 if _move.direction == AttackDirection.Dir.FROM_LEFT else -1.0)
+			var sweep := right.normalized() * (1.0 if _move.side < 0 else -1.0)
 			dir = (dir + sweep * SIDE_PUSH_SHARE).normalized()
 		target.apply_knockback(dir * KNOCKBACK_PER_WEIGHT * _swing_weight() * scale)
 	if _move and _move.lift > 0.0 and target.is_rank_and_file() and target.health.is_alive():

@@ -121,12 +121,16 @@ func _trigger(mode: String, weapon: Weapon) -> void:
 		"jab":
 			_player.melee_attack.try_light_jab()
 		_ when mode.begins_with("swing:"):
-			# swing:<up|down|left|right|none> - a directional moveset swing,
-			# named by the way the mouse moved.
-			var motion: Vector2 = {"up": Vector2(0, -60), "down": Vector2(0, 60), "left": Vector2(-60, 0), "right": Vector2(60, 0)}.get(mode.get_slice(":", 1), Vector2.ZERO)
-			_player.melee_attack.direction.add_motion(motion)
-			_player.melee_attack.direction.note_press()
-			_player.melee_attack.try_light_jab()
+			# swing:<light|heavy|stance>[:n] - step n of that moveset chain.
+			var melee := _player.melee_attack
+			var chain := mode.get_slice(":", 1)
+			var step := int(mode.get_slice(":", 2)) if mode.get_slice_count(":") > 2 else 0
+			var key: int = {"light": PlayerMeleeAttack.Chain.LIGHT, "heavy": PlayerMeleeAttack.Chain.HEAVY, "stance": PlayerMeleeAttack.Chain.STANCE}.get(chain, PlayerMeleeAttack.Chain.LIGHT)
+			if key == PlayerMeleeAttack.Chain.STANCE:
+				_player.weapon_stance._enter_stance()
+			melee._combo_idle = 0.0
+			melee._next[key] = step
+			melee._try_chain(key)
 		"charged":
 			_player.weapon_stance._enter_stance()
 			_player.melee_attack.try_charged_thrust()

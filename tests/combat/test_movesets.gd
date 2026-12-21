@@ -1,6 +1,7 @@
 extends Node
-## Moveset framework (Melee_Moveset_Overhaul.md step 2): mouse direction ->
-## moveset row, the row's swing and shape, wall glances, guards from the moveset.
+## Moveset chains (Melee_Moveset_Overhaul.md section P): light chain on tap,
+## heavy chain on hold, light-after-heavy hop, the RMB stance (block or
+## readied parry) with its own chain, wall glances, the twirl moveset.
 ## Run: Godot --headless --path . res://tests/combat/test_movesets.tscn --quit-after 20000
 
 var _checks := 0
@@ -34,12 +35,13 @@ func _run() -> void:
 		e.remove_from_group("enemy")
 		e.queue_free()
 	await _frames(2)
-	_test_classify()
-	await _test_rows()
+	await _test_chains()
+	await _test_hop()
+	await _test_block_stance()
+	await _test_parry_stance()
 	await _test_glance()
-	await _test_flow()
 	await _test_pirouette()
-	_test_guards()
+	_test_old_guards()
 	print("moveset tests: %d checks, %d failures" % [_checks, _failures])
 	print("MOVESET_TEST_DONE")
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -62,46 +64,140 @@ func _equip(weapon_type: String) -> void:
 	w.equip_slot = Constants.EquipmentSlot.PRIMARY_WEAPON
 	_player.equipment.primary_weapon = w
 
-func _test_classify() -> void:
-	var D := AttackDirection.Dir
-	_check(AttackDirection.classify(Vector2(2, -3)) == D.NEUTRAL, "small movement is neutral")
-	_check(AttackDirection.classify(Vector2(5, -40)) == D.OVERHEAD, "mouse up = overhead")
-	_check(AttackDirection.classify(Vector2(5, 40)) == D.RISING, "mouse down = rising")
-	_check(AttackDirection.classify(Vector2(40, 5)) == D.FROM_LEFT, "mouse right = cut from the left")
-	_check(AttackDirection.classify(Vector2(-40, 5)) == D.FROM_RIGHT, "mouse left = cut from the right")
+func _moveset() -> MeleeMoveset:
+	return _player.weapon_stance.moveset_for(_player.equipment.primary_weapon)
 
-## Swings in `motion`'s direction; returns the move the swing picked.
-func _swing(motion: Vector2) -> MeleeMove:
-	var melee := _player.melee_attack
-	melee.direction.add_motion(motion)
-	melee.direction.note_press()
-	melee.try_light_jab()
-	var move := melee.current_move()
-	var guard := 0
-	while not melee.is_idle() and guard < 240:
+func _wait_idle() -> void:
+	var frames := 0
+	while not _player.melee_attack.is_idle() and frames < 600:
 		await get_tree().physics_frame
-		guard += 1
-	await _frames(int(PlayerMeleeAttack.COMBO_WINDOW * 60.0) + 4)
-	return move
+		frames += 1
 
-func _test_rows() -> void:
-	var D := AttackDirection.Dir
+## Waits for the current swing's recovery, then queues `attack` into it.
+func _chain(attack: Callable) -> void:
+	var melee := _player.melee_attack
+	var frames := 0
+	while frames < 400 and melee._state != PlayerMeleeAttack.State.RECOVERY:
+		await get_tree().physics_frame
+		frames += 1
+	attack.call()
+
+func _lapse() -> void:
+	await _wait_idle()
+	await _frames(int(PlayerMeleeAttack.CHAIN_WINDOW * 60.0) + 6)
+
+## Plays a chain of attacks back to back; returns the move each one played.
+func _play(attacks: Array) -> Array[MeleeMove]:
+	var melee := _player.melee_attack
+	var got: Array[MeleeMove] = []
+	for i in attacks.size():
+		if i == 0:
+			(attacks[0] as Callable).call()
+		else:
+			await _chain(attacks[i])
+			var frames := 0
+			while frames < 400 and (melee.is_idle() or melee._state == PlayerMeleeAttack.State.RECOVERY):
+				await get_tree().physics_frame
+				frames += 1
+		got.append(melee.current_move())
+	await _lapse()
+	return got
+
+func _test_chains() -> void:
+	var melee := _player.melee_attack
 	for t in ["Shortsword", "Greatsword", "Rapier", "Mace", "Spear", "Halberd", "Gauntlet", "Whip"]:
 		_equip(t)
 		await _frames(2)
-		var set := _player.weapon_stance.moveset_for(_player.equipment.primary_weapon)
-		_check(set != null and not set.moves.is_empty(), t + " has a moveset")
-		for pair in [[Vector2.ZERO, D.NEUTRAL], [Vector2(0, -60), D.OVERHEAD], [Vector2(0, 60), D.RISING], [Vector2(60, 0), D.FROM_LEFT], [Vector2(-60, 0), D.FROM_RIGHT]]:
-			var expected := set.move_for(pair[1])
-			var got := await _swing(pair[0])
-			_check(got == expected, "%s %s picked %s" % [t, D.keys()[pair[1]], got.move_name if got else "none"])
+		var set := _moveset()
+		_check(set != null and not set.light.is_empty() and not set.heavy.is_empty(), t + " has light and heavy chains")
+	_equip("Greatsword")
+	await _lapse()
+	var set := _moveset()
+	var got := await _play([melee.try_light, melee.try_light, melee.try_light, melee.try_light])
+	var want: Array[MeleeMove] = [set.light[0], set.light[1], set.light[2], set.light[0]]
+	_check(got == want, "light chain plays in order and loops (%s)" % _names(got))
+	got = await _play([melee.try_light])
+	_check(got[0] == set.light[0], "a lapsed chain starts over")
+	got = await _play([melee.try_heavy, melee.try_heavy])
+	_check(got[0] == set.heavy[0] and got[1] == set.heavy[1], "heavy chain plays in order (%s)" % _names(got))
+	_check(got[0].motion_mult > set.light[0].motion_mult, "a heavy hits harder than a light")
+
+func _test_hop() -> void:
+	var melee := _player.melee_attack
 	_equip("Shortsword")
-	var thrust := _player.weapon_stance.moveset_for(_player.equipment.primary_weapon).move_for(D.NEUTRAL)
-	var base: Dictionary = PlayerMeleeAttack.SWING_SHAPES[&"slash"] if PlayerMeleeAttack.SWING_SHAPES.has(&"slash") else {}
-	if not base.is_empty():
-		var shaped := thrust.shaped(base)
-		_check(float(shaped["reach"]) > float(base["reach"]), "thrust reaches further")
-		_check(float(shaped["half_angle"]) <= 15.0, "thrust is narrow")
+	await _lapse()
+	var set := _moveset()
+	var got := await _play([melee.try_heavy, melee.try_light])
+	_check(got[1] == set.light[set.light_after_heavy], "a light after a heavy picks up at step %d (%s)" % [set.light_after_heavy, _names(got)])
+
+func _enemy_at(offset: Vector3) -> Node3D:
+	var n := Node3D.new()
+	_arena.add_child(n)
+	n.global_position = _player.global_position + _player.global_transform.basis * offset
+	return n
+
+func _test_block_stance() -> void:
+	var melee := _player.melee_attack
+	var block := _player.shield_block
+	_equip("Greatsword")
+	await _lapse()
+	_player.rotation = Vector3.ZERO
+	var set := _moveset()
+	_check(set.stance != null and set.stance.defence == MeleeStance.Defence.BLOCK, "Greatsword has a block stance")
+	_player.weapon_stance._enter_stance()
+	await _frames(3)
+	_check(_player.weapon_stance.melee_stance() == set.stance, "RMB holds the Greatsword stance")
+	_check(block.weapon_guard and not block.is_raised, "the stance guards without a shield")
+	var front := _enemy_at(Vector3(0, 0, -2))
+	var back := _enemy_at(Vector3(0, 0, 2))
+	var before := block.composure
+	_check(block.try_block(10.0, front), "a hit from the front is blocked")
+	_check(block.composure < before, "blocking costs Composure")
+	_check(not block.try_block(10.0, back), "a hit from behind is not blocked")
+	melee.try_stance_attack()
+	_check(melee.current_move() == set.stance.chain[0], "stance LMB starts the stance chain (pommel smack)")
+	await _frames(2)
+	_check(not block.weapon_guard, "no block while swinging")
+	var got: Array[MeleeMove] = [melee.current_move()]
+	await _chain(melee.try_stance_attack)
+	var frames := 0
+	while frames < 400 and melee._state == PlayerMeleeAttack.State.RECOVERY:
+		await get_tree().physics_frame
+		frames += 1
+	got.append(melee.current_move())
+	_check(got[1] == set.stance.chain[1], "the stance chain continues (%s)" % _names(got))
+	await _wait_idle()
+	_player.weapon_stance._exit_stance()
+	await _frames(2)
+	_check(not block.weapon_guard, "letting go of RMB drops the guard")
+	front.queue_free()
+	back.queue_free()
+	block.composure = block.get_max_composure()
+	await _lapse()
+
+func _test_parry_stance() -> void:
+	var melee := _player.melee_attack
+	var block := _player.shield_block
+	_equip("Shortsword")
+	await _lapse()
+	_player.rotation = Vector3.ZERO
+	var set := _moveset()
+	_check(set.stance != null and set.stance.defence == MeleeStance.Defence.PARRY, "Shortsword has a readied-parry stance")
+	var front := _enemy_at(Vector3(0, 0, -2))
+	_check(not _player.parry_handler.attempt_parry(front, null), "no parry without the stance or a timed press")
+	_player.weapon_stance._enter_stance()
+	await _frames(3)
+	_check(block.parry_ready and not block.weapon_guard, "the stance readies a parry, not a block")
+	_check(not block.try_block(10.0, front), "a readied parry does not block")
+	_check(_player.parry_handler.attempt_parry(front, null), "the readied parry catches a hit from the front")
+	melee.try_stance_attack()
+	_check(melee._followup, "the attack right after a parry is a follow-up")
+	await _wait_idle()
+	_player.weapon_stance._exit_stance()
+	await _frames(2)
+	front.queue_free()
+	block.composure = block.get_max_composure()
+	await _lapse()
 
 func _test_glance() -> void:
 	_equip("Shortsword")
@@ -109,96 +205,40 @@ func _test_glance() -> void:
 	_player.global_position = Vector3.ZERO
 	_player.rotation = Vector3.ZERO
 	_player.velocity = Vector3.ZERO
-	await _frames(2)
-	# Wall to the player's left: a cut from the left glances, from the right doesn't.
-	var wall := _box(Vector3(0.2, 3, 4), Vector3(-0.9, 1.5, -0.5))
+	await _lapse()
+	# Wall to the player's right: the first light (a cut from the right)
+	# glances off it; with the wall gone the same cut runs its full length.
+	var wall := _box(Vector3(0.2, 3, 4), Vector3(0.9, 1.5, -0.5))
 	_arena.add_child(wall)
 	await _frames(2)
 	var melee := _player.melee_attack
-	melee.direction.add_motion(Vector2(60, 0))
-	melee.direction.note_press()
-	melee.try_light_jab()
+	melee.try_light()
 	var frames := 0
-	while not melee.is_idle() and frames < 240:
+	while not melee.is_idle() and frames < 400:
 		await get_tree().physics_frame
 		frames += 1
 	var glance_frames := frames
-	await _frames(40)
-	melee.direction.add_motion(Vector2(-60, 0))
-	melee.direction.note_press()
-	melee.try_light_jab()
-	frames = 0
-	while not melee.is_idle() and frames < 240:
-		await get_tree().physics_frame
-		frames += 1
-	_check(glance_frames < frames, "cut into a wall glances (%d frames vs %d clear)" % [glance_frames, frames])
 	wall.queue_free()
-	await _frames(40)
-
-func _test_guards() -> void:
-	_equip("Katana")
-	var w := _player.equipment.primary_weapon
-	var set := _player.weapon_stance.moveset_for(w)
-	_check(set.guards.size() >= 1, "Katana has a guard")
-	_player.weapon_stance.set_stance_page(WeaponStance.StancePage.A)
-	_check(_player.weapon_stance.get_ready_behavior() == set.guard(0), "page A = first guard")
-	if set.guards.size() > 1:
-		_player.weapon_stance.set_stance_page(WeaponStance.StancePage.B)
-		_check(_player.weapon_stance.get_ready_behavior() == set.guard(1), "page B = second guard")
-	_player.weapon_stance.set_stance_page(WeaponStance.StancePage.A)
-
-## Queues the next swing in `motion`'s direction during the current one's recovery.
-func _chain(motion: Vector2) -> void:
-	var melee := _player.melee_attack
-	var frames := 0
-	while melee.current_move() != null and frames < 240 and melee._state != PlayerMeleeAttack.State.RECOVERY:
+	await _lapse()
+	melee.try_light()
+	frames = 0
+	while not melee.is_idle() and frames < 400:
 		await get_tree().physics_frame
 		frames += 1
-	melee.direction.add_motion(motion)
-	melee.direction.note_press()
-	melee.try_light_jab()
-
-func _wait_idle() -> void:
-	var frames := 0
-	while not _player.melee_attack.is_idle() and frames < 400:
-		await get_tree().physics_frame
-		frames += 1
-
-func _test_flow() -> void:
-	_equip("Shortsword")
-	await _frames(40)
-	var melee := _player.melee_attack
-	melee.direction.add_motion(Vector2(60, 0))
-	melee.direction.note_press()
-	melee.try_light_jab()
-	_check(melee.flow_stacks() == 0, "first swing has no flow")
-	await _chain(Vector2(-120, 0))
-	await _frames(30)
-	_check(melee.flow_stacks() == 1, "new direction chained adds flow (got %d)" % melee.flow_stacks())
-	await _chain(Vector2(0, -120))
-	await _frames(30)
-	_check(melee.flow_stacks() == 2, "second change adds another (got %d)" % melee.flow_stacks())
-	await _chain(Vector2.ZERO)
-	await _wait_idle()
-	await _frames(int(PlayerMeleeAttack.COMBO_WINDOW * 60.0) + 4)
-	melee.direction.add_motion(Vector2(0, -120))
-	melee.direction.note_press()
-	melee.try_light_jab()
-	_check(melee.flow_stacks() == 0, "lapsed combo drops flow")
-	await _wait_idle()
-	await _frames(40)
+	_check(glance_frames < frames, "a cut into a wall glances (%d frames vs %d clear)" % [glance_frames, frames])
+	await _lapse()
 
 func _test_pirouette() -> void:
 	_equip("Greatsword")
-	var plain := _player.weapon_stance.moveset_for(_player.equipment.primary_weapon)
-	_check(plain.moveset_id == &"", "an uncrafted Greatsword keeps its own moveset")
+	_check(_moveset().moveset_id == &"", "an uncrafted Greatsword keeps its own moveset")
 	var w := _player.equipment.primary_weapon
 	w.crafted_style = &"whirling_greatsword"
 	_player.equipment.primary_weapon = null
 	_player.equipment.primary_weapon = w
 	await _frames(40)
-	var set := _player.weapon_stance.moveset_for(_player.equipment.primary_weapon)
-	_check(set.moveset_id == MovesetCatalog.TWIRL and set.flow_max == MovesetCatalog.TWIRL_FLOW_MAX, "the Whirling Greatsword style gives the twirl moveset")
+	var set := _moveset()
+	_check(set.moveset_id == MovesetCatalog.TWIRL, "the Whirling Greatsword style gives the twirl moveset")
+	_check(set.stance != null, "the twirl moveset keeps the Greatsword stance")
 	_player.global_position = Vector3.ZERO
 	var facing := _player.rotation.y
 	var behind := EnemyRoster.create_unit("unchartered_brigand")
@@ -213,10 +253,8 @@ func _test_pirouette() -> void:
 		em.set_physics_process(false)
 	await _frames(3)
 	var melee := _player.melee_attack
-	melee.direction.add_motion(Vector2(-90, 0))
-	melee.direction.note_press()
-	melee.try_light_jab()
-	_check(melee.current_move() != null and melee.current_move().clip == &"PIROUETTE", "side swing is a pirouette")
+	melee.try_heavy()
+	_check(melee.current_move() != null and melee.current_move().clip == &"PIROUETTE", "the twirl heavy is a pirouette")
 	var turned := 0.0
 	var frames := 0
 	while not melee.is_idle() and frames < 400:
@@ -226,3 +264,14 @@ func _test_pirouette() -> void:
 	_check(turned < 0.01, "pirouette never turns the view (%.3f rad)" % turned)
 	_check(behind.health.current_health < 1.0e6, "pirouette hits an enemy behind")
 	behind.queue_free()
+
+## Weapons without a built stance keep their old RMB stances for now.
+func _test_old_guards() -> void:
+	_equip("Katana")
+	var set := _moveset()
+	_check(set.stance == null and set.guards.size() >= 1, "Katana keeps its old stance until its own is built")
+	_player.weapon_stance.set_stance_page(WeaponStance.StancePage.A)
+	_check(_player.weapon_stance.get_ready_behavior() == set.guard(0), "page A = first old guard")
+
+func _names(moves: Array) -> String:
+	return ", ".join(moves.map(func(m: MeleeMove) -> String: return m.move_name if m else "none"))

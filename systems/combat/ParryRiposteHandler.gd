@@ -92,9 +92,13 @@ func start_parry_window() -> bool:
 ## Call when an incoming attack from `attacker` would land while the parry
 ## window is open. Returns true if the parry succeeded.
 func attempt_parry(attacker: Node, ward: WardComponent) -> bool:
-	if phase != Phase.ACTIVE:
+	var readied := phase != Phase.ACTIVE and _readied_catches(attacker)
+	if phase != Phase.ACTIVE and not readied:
 		return false
 	phase = Phase.IDLE
+	var block: ShieldBlock = (get_parent() as Player).shield_block if get_parent() is Player else null
+	if readied and block:
+		block.spend(ShieldBlock.READY_PARRY_COST)
 
 	var stance: StanceComponent = attacker.get_node_or_null("StanceComponent")
 	if stance:
@@ -115,10 +119,17 @@ func attempt_parry(attacker: Node, ward: WardComponent) -> bool:
 			parent.arm_rig.play_parry_deflect()
 		if parent.melee_attack:
 			parent.melee_attack.hitstop(SUCCESS_HITSTOP)
+			parent.melee_attack.note_parry()
 	if attacker.has_method("on_parried"):
 		attacker.on_parried()
 	EventBus.parry_successful.emit(get_parent(), attacker)
 	return true
+
+## A readied-parry stance held on RMB catches the next hit from the front.
+func _readied_catches(attacker: Node) -> bool:
+	var player := get_parent() as Player
+	return player != null and player.shield_block != null and player.shield_block.parry_ready \
+			and player.shield_block.in_front(attacker)
 
 func can_riposte(target: Node) -> bool:
 	var composure: ComposureComponent = target.get_node_or_null("ComposureComponent") if target else null

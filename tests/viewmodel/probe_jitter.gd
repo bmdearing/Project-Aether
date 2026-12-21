@@ -26,7 +26,9 @@ func _run() -> void:
 	var skel: Skeleton3D = rig.find_children("*", "Skeleton3D", true, false)[0]
 	var lower := skel.find_bone(_lower_name(skel))
 	var moveset := MovesetCatalog.get_moveset(w.weapon_type, {})
-	for move in moveset.moves:
+	for move in moveset.all_moves():
+		for i in 150:
+			await get_tree().process_frame
 		rig.play_move(move, 0, 0.3, 0.2, 0.35)
 		var prev_b: Basis = rig._main.basis
 		var prev_e := skel.get_bone_global_pose(lower).basis
@@ -43,9 +45,9 @@ func _run() -> void:
 			if jump > worst:
 				worst = jump
 				at = f
-			if jump > 60.0:
+			if jump > float(args[1] if args.size() > 1 and args[1].is_valid_float() else "60"):
 				var arms: ViewmodelArms = rig.find_children("*", "ViewmodelArms", true, false)[0]
-				print("  pop %.0f at frame %d: raw bend %.0f, tip %s face %s" % [jump, f, rad_to_deg(arms.raw_bend["r"]), str(rig._main_pose.tip.snapped(Vector3.ONE * 0.01)), str(rig._main_pose.face.snapped(Vector3.ONE * 0.01))])
+				print("  pop %.0f at frame %d (t %.2f): raw bend %.0f, bend %.0f, tip %s face %s" % [jump, f, rig._main_track.time, rad_to_deg(arms.raw_bend["r"]), rad_to_deg(arms.wrist_bend["r"]), str(rig._main_pose.tip.snapped(Vector3.ONE * 0.01)), str(rig._main_pose.face.snapped(Vector3.ONE * 0.01))])
 			var c: Basis = rig._main_pose.basis()
 			worst_c = maxf(worst_c, rad_to_deg(prev_c.orthonormalized().get_rotation_quaternion().angle_to(c.orthonormalized().get_rotation_quaternion())))
 			prev_c = c

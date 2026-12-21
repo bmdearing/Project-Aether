@@ -303,6 +303,13 @@ const RISING := [
 	["s", 1.0, Vector3(-0.18, 0.15, -0.14), Vector3(-0.5, 0.75, -0.45), Vector3(0.3, 0.9, 0.3), 0.55],
 	["r", 0.25, Vector3(-0.19, 0.16, -0.12), Vector3(-0.48, 0.8, -0.4), Vector3(0.3, 0.9, 0.3), 0.5],
 ]
+## Pommel smack (two-handers): blade up by the shoulder, hands drive the hilt
+## forward into the face in front.
+const POMMEL := [
+	["w", 1.0, Vector3(0.02, 0.06, 0.08), Vector3(0.13, 0.87, 0.48), Vector3(-0.97, 0, 0.26), 0.45],
+	["s", 1.0, Vector3(-0.05, 0.08, -0.24), Vector3(0.13, 0.97, 0.22), Vector3(-0.87, 0, 0.5), 0.4],
+	["r", 0.25, Vector3(-0.05, 0.08, -0.22), Vector3(0.13, 0.97, 0.22), Vector3(-0.87, 0, 0.5), 0.5],
+]
 const HOOK := [
 	["w", 1.0, Vector3(0.1, -0.02, 0.06), Vector3(0.3, 0.1, -1), Vector3(0, 1, 0), 0.45],
 	["s", 0.6, Vector3(-0.08, 0.07, -0.26), Vector3(-0.6, 0.05, -1), Vector3(0, 1, 0), 2.0],
@@ -662,15 +669,15 @@ func play_attack(kind: Attack, windup: float, strike: float, recovery: float, ba
 ## Clips a MeleeMove can name (MeleeMove.clip).
 const MOVE_CLIPS := {
 	&"DIAGONAL": DIAGONAL, &"RISING": RISING, &"SIDE_CUT": SIDE_CUT, &"SIDE_CUT_BACK": SIDE_CUT_BACK, &"HALO_CUT": HALO_CUT, &"PIROUETTE": PIROUETTE, &"PIROUETTE_BACK": PIROUETTE_BACK, &"HORIZONTAL": HORIZONTAL, &"OVERHEAD": OVERHEAD, &"BACKHAND": BACKHAND,
-	&"STAB": STAB, &"LUNGE": LUNGE, &"POLE_JAB": POLE_JAB, &"SPEAR_JAB": SPEAR_JAB, &"SPEAR_DRIVE": SPEAR_DRIVE,
-	&"WHIP_CRACK": WHIP_CRACK, &"PUNCH": PUNCH, &"HOOK": HOOK, &"UPPERCUT": UPPERCUT,
+	&"STAB": STAB, &"LUNGE": LUNGE, &"POLE_JAB": POLE_JAB, &"SPEAR_JAB": SPEAR_JAB, &"SPEAR_DRIVE": SPEAR_DRIVE, &"POLE_DRIVE": POLE_DRIVE,
+	&"WHIP_CRACK": WHIP_CRACK, &"PUNCH": PUNCH, &"HOOK": HOOK, &"UPPERCUT": UPPERCUT, &"POMMEL": POMMEL,
 }
 
 ## Families whose rest sits away from the blade rest get their move clips
 ## shifted onto the blade's line, so a swing crosses the same part of the view.
-const MOVE_RECENTRE := {&"heavy": Vector3(-0.15, 0.16, 0.0)}
+const MOVE_RECENTRE := {&"heavy": Vector3(-0.15, 0.16, 0.0), &"halberd": Vector3(0.0, 0.0, -0.1), &"staff": Vector3(0.0, 0.0, -0.06)}
 
-## A moveset row's swing (directional attacks). A row without a clip plays
+## A moveset chain's swing. A move without a clip plays
 ## the family's own clip for `kind`.
 func play_move(move: MeleeMove, kind: Attack, windup: float, strike: float, recovery: float) -> void:
 	var clip: Array = MOVE_CLIPS.get(move.clip, [])

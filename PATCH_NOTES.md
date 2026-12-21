@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-21 — Vermintide-style melee: chains and RMB stances
+
+- **Directional melee is gone** (user: melee should feel like Vermintide 2 / Darktide, keeping stances and movesets). Tap LMB plays the weapon's light chain, hold LMB its heavy chain, each in order and looping; a light after a heavy picks up mid-chain. Removed: `AttackDirection`, the crosshair chevron, slowed look during windups, direction-change flow stacks.
+- **RMB holds a stance with its own chain** (user ruling): Greatsword/Claymore **High Guard** blocks hits from the front on Composure and chains block, pommel smack, rising slash (bottom left to top right), finishing slam; Shortsword/Saber/Cutlass **Readied Parry** parries the next hit from the front (Dark Messiah style) and chains riposte thrust, cut, overhead. A parry makes the next swing a harder follow-up. Without a shield, a weapon blocks only if its stance is a block stance. These five weapons lose their old RMB stances (Execute, Guard, Parry Ready, Water Slices); every other weapon keeps its old stance until its own is built.
+- **Judgment calls** (unconfirmed): heavy fires as the 0.3 s hold is reached (no release-to-swing yet); weapon block costs 1.5x a shield's Composure; readied parry 10 Composure per catch plus the hold drain; follow-up x1.4 within 1.2 s; the heavy chain motion x1.5.
+- **Halberd fix found by the new chain test:** its swings started from rest asked for 90-116° wrist bends (the old test never started one from rest). Halberd/staff clips now shift forward onto the blade line, and their heavy is the pole's own downward drive instead of the sword overhead.
+- `test_viewmodel_motion` now plays every chain twice round, attacks queued into recovery as in play (204 checks). `test_stances` drops the cases for the replaced stances; its dagger flurry check had relied on the Water Slices test connecting the damage log.
+
 ## 2026-12-21 — Wrists that bend like wrists
 
 - **Greatsword (and every melee weapon) swings smooth again** (user: "jerky and doesn't work at all anymore"). Measured frame to frame, three things popped: the clip player flipped the blade's facing up to 145° in one frame when blending between keys with a big roll (now blends whole orientations); the morning's wrist fix baked the hand's roll into the weapon so it spun on its own axis, and its elbow swing and twist handling flipped the forearm up to 175° (removed; the forearm's twist share now has no flip point); and the backhand side-cut and pirouette windups asked for impossible wrists (re-authored). New regression test `test_viewmodel_motion` fails on any wrist past 63° or any pop, across every moveset swing.

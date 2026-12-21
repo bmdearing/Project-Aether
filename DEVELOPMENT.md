@@ -109,40 +109,46 @@ pop; run it after any rig, clip or solver change. Authoring tools:
 (per-frame jumps), `probe_pose_search.tscn` (wrist-friendly tip/face pairs
 for a hand offset); `grid.sh` takes sample times as a 7th arg.
 
-**Melee movesets** (`systems/combat/moveset/`, 2026-12-20, step 2 of
-`documents/Melee_Moveset_Overhaul.md`): with one melee weapon in the main
-hand, jabs and thrusts swing in the direction the mouse moved
-(`AttackDirection`: summed motion over 0.12 s before LMB and 0.08 s after,
-14 px threshold). Up = overhead, down = rising, right = cut from the left,
-left = cut from the right, still = the neutral move (a thrust; blunt
-weapons swing). Each weapon type has a `MeleeMoveset` built by
-`MovesetCatalog` from its viewmodel family: `MeleeMove` rows name a
-`PlayerArmRig.MOVE_CLIPS` clip (side cuts: SIDE_CUT forehand, SIDE_CUT_BACK backhand; heavy-family move clips are shifted by MOVE_RECENTRE onto the blade line) and adjust the swing shape and effects
-(thrust +0.5 m reach, 15° wide, pierces one; overhead 22°, x1.3 Stance
-damage; rising lifts rank-and-file enemies; side cuts 60°+ wide, +1 target,
-push the target the way the blade moved, and glance off scenery on the side
-they come from: no hits, shorter recovery). A missing row falls back to the
-neutral one. The crosshair shows the direction as a chevron (bright once a
-swing locks it), and mouse look runs at half speed during a directional
-windup. Guards (the RMB stances) come from the moveset (`guards[0]` page A,
-`[1]` page B); for melee, R swaps guards as well as X. Charged, stance,
-off-hand and dual-wield swings don't use movesets yet. Movement-state rows
-(sprint, air, slide) come later. **Named movesets** (R1, user 2026-12-20):
-a crafting style can name one (`StyleDef.moveset`, from
-`MovesetCatalog.NAMED`); a weapon crafted from it swings with that moveset
-in place of its type's rows, keeping the type's guards
-(`WeaponStance.moveset_id_for()`). `twirl`: the Whirling Greatsword style
-(greatsword line): a Halo cut on neutral (blade over the top of the view, then a diagonal), a Pirouette on
-the sides (`PIROUETTE`/`_BACK` clips: the blade cuts across, leaves one
-screen edge, comes round under the view and back in for a second pass;
-`strike_mult` 2.4, hits all round), flow up to 5. Moves never turn the
-player's view (user ruling 2026-12-20: forced camera turns disorient). **Flow**
-(F1-F2): a chained swing in a new direction skips to `MIN_WINDUP`, cuts the
-last 40% of the recovery, and adds a stack (+8% speed, +5% damage each, up
-to `MeleeMoveset.flow_max`, default 3); repeating a direction or a lapsed
-combo drops them. `MeleeMove.motion_mult` and `windup_mult` scale each row; `trail` leaves a steel smear (`PlayerArmRig.SMEAR_*`, the spell trail at blade length and faint). Motion reference: `documents/reports/FPS_Melee_Reference_02.md`.
-`tests/combat/test_movesets.tscn`; `capture_viewmodel` takes
-`swing:<up|down|left|right|none>`.
+**Melee movesets** (`systems/combat/moveset/`, 2026-12-21, section P of
+`documents/Melee_Moveset_Overhaul.md`, Vermintide 2 / Darktide style; the
+2026-12-20 mouse-direction version is gone): with one melee weapon in the
+main hand, **tap LMB** plays the weapon's **light chain** and **hold LMB**
+(`Player.HEAVY_HOLD_THRESHOLD` 0.3 s; the heavy starts as the hold crosses
+it) its **heavy chain**. Each chain plays in order and loops; `CHAIN_WINDOW`
+(0.8 s idle) restarts both; a light right after a heavy picks up at
+`MeleeMoveset.light_after_heavy` (1). Lights use the JAB timing/motion
+(x0.6), heavies x1.0 with `MovesetCatalog.HEAVY_MOTION` 1.5, x1.5 Stance
+damage, +1 target. `MovesetCatalog` builds the chains per viewmodel family
+from `PlayerArmRig.MOVE_CLIPS` (heavy family, e.g. Greatsword: lights cut
+from the right, cut from the left, overhead; heavies wide sweep, overhead
+slam). `MeleeMove` keeps the clip, shape and effect fields; `side` (1 from
+the right, -1 from the left) decides glances and which way a cut shoves.
+**RMB stance** (`MeleeStance`, `MovesetCatalog.STANCES`, step 1: Greatsword
+and Claymore "High Guard" = block; Shortsword, Saber, Cutlass "Readied
+Parry"): holding RMB enters it (`WeaponStance.melee_stance()`; the old
+`StanceBehavior` is skipped and pages don't apply). A **block** stance sets
+`ShieldBlock.weapon_guard`: hits from the front (75°) are blocked like a
+shield at `WEAPON_BLOCK_COST` 1.5x the Composure (no Retaliation). A
+**readied parry** sets `ShieldBlock.parry_ready`: `ParryRiposteHandler`
+parries any hit from the front (`READY_PARRY_COST` 10 Composure each). Both
+drain Composure while held, drop while swinging, and break on empty Composure
+(guard break, stance exits); the Composure bar shows. **LMB in stance** plays
+the stance's own chain (High Guard: pommel smack `POMMEL` x3 Stance damage,
+rising slash bottom-left to top-right, finishing slam; Readied Parry: riposte
+thrust, cut, overhead), restarting each time RMB is held. Any successful
+parry makes the next swing within 1.2 s a follow-up (x1.4,
+`PARRY_FOLLOWUP_*`). Weapons not in `STANCES` keep their old RMB stances.
+**Named movesets** (R1): a crafting style can name one (`StyleDef.moveset`,
+`MovesetCatalog.NAMED`), replacing the type's chains, keeping its stance.
+`twirl` (Whirling Greatsword): lights cut right, cut left, Halo cut; heavies
+the two Pirouettes (blade round the view twice, hits all round). Moves never
+turn the player's view (user ruling 2026-12-20). Halberd and staff move
+clips are shifted forward (`MOVE_RECENTRE`) and their heavy is the pole's
+own `POLE_DRIVE` (the sword overhead twisted a pole grip). `trail` leaves a
+steel smear. Motion reference: `documents/reports/FPS_Melee_Reference_02.md`.
+`tests/combat/test_movesets.tscn`; `test_viewmodel_motion` plays every chain
+twice round, back to back; `capture_viewmodel` takes
+`swing:<light|heavy|stance>[:step]`.
 
 **Three distinct melee attacks** (Implementation Brief v3.3 Section 2,
 2026-08-31, merged into this existing system rather than a rewrite - see

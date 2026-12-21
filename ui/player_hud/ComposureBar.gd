@@ -1,6 +1,6 @@
 extends Control
 class_name ComposureBar
-## Thin bar under the crosshair showing the raised shield's Composure (see
+## Thin bar under the crosshair showing Composure while a shield or a weapon stance guards (see
 ## ShieldBlock). Shows while blocking and while refilling; flashes red on a
 ## guard break.
 
@@ -29,7 +29,7 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_player) or _player.shield_block == null:
 		return
 	var block := _player.shield_block
-	var showing := block.is_raised or block.composure < block.get_max_composure() or _flash > 0.0
+	var showing := block.is_raised or block.weapon_guard or block.parry_ready or block.composure < block.get_max_composure() or _flash > 0.0
 	_alpha = move_toward(_alpha, 1.0 if showing else 0.0, FADE_SPEED * delta)
 	_flash = maxf(_flash - delta, 0.0)
 	queue_redraw()

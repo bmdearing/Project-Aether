@@ -1,15 +1,13 @@
 extends Resource
 class_name MeleeMove
-## One row of a MeleeMoveset (moveset overhaul M1): what a swing in one
-## direction and movement state looks like and does. Shape fields adjust the
+## One attack in a MeleeMoveset chain (light, heavy or stance): what the
+## swing looks like and does. Shape fields adjust the
 ## weapon's swing family shape (PlayerMeleeAttack.SWING_SHAPES); -1 keeps it.
 
 @export var move_name: String = ""
-@export var direction: AttackDirection.Dir = AttackDirection.Dir.NEUTRAL
-## Movement state the row is for (S1): &"stand" for now; &"sprint", &"air",
-## &"slide", &"backstep" rows come with the movement moves.
-@export var state: StringName = &"stand"
-
+## Which side a horizontal cut comes from: -1 from the left, 1 from the right,
+## 0 for anything else (it decides glances and which way the blow shoves).
+@export var side: int = 0
 @export_group("Clip")
 ## A PlayerArmRig clip constant name (OVERHEAD, HORIZONTAL, STAB...).
 @export var clip: StringName = &""

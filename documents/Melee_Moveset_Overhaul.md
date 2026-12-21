@@ -1,6 +1,7 @@
 # Overhaul Draft: Melee Movesets ("2D to 3D" melee)
 
-Status: **draft for review** (2026-12-20). **2026-12-21: pivoted to Vermintide 2 / Darktide-style melee, see section P first; the directional parts below are superseded.** Built so far: B1 steps 1 (viewmodel FOV)
+Status: **draft for review** (2026-12-20). **2026-12-21: pivoted to Vermintide 2 / Darktide-style melee, see section P first; the directional parts below are superseded.** **Section P step 1 built 2026-12-21** (light/heavy chains, Greatsword block and sword readied-parry stances with their chains, directional code removed).
+ Built so far: B1 steps 1 (viewmodel FOV)
 and 2 (moveset framework: D1, D2, D3, D4, D5 basics, G3 on R), flow F1-F2, named
 movesets chosen by style (R1) and the twirl moveset (9a). See DEVELOPMENT.md.
 `DEVELOPMENT.md` is the source of truth for what exists today. The motion

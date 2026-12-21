@@ -1,28 +1,29 @@
 extends Resource
 class_name MeleeMoveset
-## A weapon type's moveset (moveset overhaul M1/R1): its guards (the RMB
-## stances, page A then B) and its move rows. A missing row falls back to the
-## same direction standing, then to the neutral row (M3).
+## A weapon's moveset (overhaul section P): a light chain (tap LMB), a heavy
+## chain (hold LMB), and the RMB stance with its own chain. Each chain plays
+## in order and loops; a light right after a heavy picks up at
+## light_after_heavy.
 
 @export var weapon_type: String = ""
 ## The named moveset (MovesetCatalog.NAMED), empty for the type's default.
 @export var moveset_id: StringName = &""
+## The old stance behaviors (page A, B), used while `stance` is null.
 @export var guards: Array[MeleeStanceBehavior] = []
-@export var moves: Array[MeleeMove] = []
-## Most flow stacks (F2): chained swings that change direction.
-@export var flow_max: int = 3
+@export var light: Array[MeleeMove] = []
+@export var heavy: Array[MeleeMove] = []
+@export var light_after_heavy: int = 1
+## Null: RMB still runs the weapon's old stance (guards).
+@export var stance: MeleeStance = null
 
-func move_for(direction: AttackDirection.Dir, state: StringName = &"stand") -> MeleeMove:
-	var standing: MeleeMove = null
-	var neutral: MeleeMove = null
-	for m in moves:
-		if m.direction == direction and m.state == state:
-			return m
-		if m.direction == direction and m.state == &"stand":
-			standing = m
-		if m.direction == AttackDirection.Dir.NEUTRAL and m.state == &"stand":
-			neutral = m
-	return standing if standing else neutral
+## Every move once, light chain first (tests, probes).
+func all_moves() -> Array[MeleeMove]:
+	var out: Array[MeleeMove] = []
+	for list in [light, heavy, stance.chain if stance else []]:
+		for m in list:
+			if not out.has(m):
+				out.append(m)
+	return out
 
 ## Guard for a stance page (0 = A, 1 = B); page B falls back to A.
 func guard(page: int) -> MeleeStanceBehavior:

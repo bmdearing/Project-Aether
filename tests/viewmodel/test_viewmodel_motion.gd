@@ -1,6 +1,6 @@
 extends Node
-## Regression guard for first-person melee motion: plays every moveset swing
-## on each melee type and fails if a wrist bends past what a wrist can, or the
+## Regression guard for first-person melee motion: plays every moveset move
+## chain (light, heavy, stance) on each melee type, attacks back to back, and fails if a wrist bends past what a wrist can, or the
 ## weapon or forearm pops (jumps much further in one frame than the clip moves).
 ## Run: Godot --headless --path . res://tests/viewmodel/test_viewmodel_motion.tscn --quit-after 120000
 
@@ -16,6 +16,9 @@ const BEND_MAX := 63.0
 const POP_FACTOR := 2.0
 const POP_SLACK := 25.0
 const FOREARM_SLACK := 45.0
+## Seconds into a 0.3 + 0.2 + 0.35 s move when the next one is queued (early
+## recovery, as a chained attack starts).
+const CHAIN_AT := 0.64
 
 var _checks := 0
 var _failures := 0
@@ -52,33 +55,46 @@ func _run() -> void:
 		var side := "l" if c[0] == "Spear" else "r"
 		var lower: int = arms._arms[side].lower
 		var label := "%s%s" % [c[0], "@" + String(c[1]) if c[1] != &"" else ""]
-		for move in MovesetCatalog.get_moveset(c[0], {}, c[1]).moves:
-			if move.clip == &"":
-				continue
-			rig.play_move(move, 0, 0.3, 0.2, 0.35)
-			var prev_w: Quaternion = rig._main.basis.orthonormalized().get_rotation_quaternion()
-			var prev_c: Quaternion = rig._main_pose.basis().get_rotation_quaternion()
-			var prev_f: Quaternion = skel.get_bone_global_pose(lower).basis.orthonormalized().get_rotation_quaternion()
-			var bend := 0.0
-			var pop := ""
-			for f in 80:
-				await get_tree().process_frame
-				var qw: Quaternion = rig._main.basis.orthonormalized().get_rotation_quaternion()
-				var qc: Quaternion = rig._main_pose.basis().get_rotation_quaternion()
-				var qf: Quaternion = skel.get_bone_global_pose(lower).basis.orthonormalized().get_rotation_quaternion()
-				var jc := rad_to_deg(prev_c.angle_to(qc))
-				var jw := rad_to_deg(prev_w.angle_to(qw))
-				var jf := rad_to_deg(prev_f.angle_to(qf))
-				if pop == "" and jw > jc * POP_FACTOR + POP_SLACK:
-					pop = "weapon turned %.0f\u00b0 in a frame (clip %.0f\u00b0)" % [jw, jc]
-				if pop == "" and jf > maxf(jc, jw) * POP_FACTOR + FOREARM_SLACK:
-					pop = "forearm turned %.0f\u00b0 in a frame (weapon %.0f\u00b0)" % [jf, jw]
-				bend = maxf(bend, rad_to_deg(arms.wrist_bend[side]))
-				prev_w = qw
-				prev_c = qc
-				prev_f = qf
-			_check(bend <= BEND_MAX, "%s %s: wrist bent %.0f\u00b0 (max %.0f)" % [label, move.move_name, bend, BEND_MAX])
-			_check(pop == "", "%s %s: %s" % [label, move.move_name, pop])
+		var set := MovesetCatalog.get_moveset(c[0], {}, c[1])
+		var chains := {"light": set.light, "heavy": set.heavy}
+		if set.stance:
+			chains["stance"] = set.stance.chain
+		for chain_name in chains:
+			# Twice round the chain, each attack queued into the last one's
+			# recovery as the game does, so the transitions are checked too.
+			var seq: Array = (chains[chain_name] as Array) + (chains[chain_name] as Array)
+			for i in seq.size():
+				var move: MeleeMove = seq[i]
+				if move.clip == &"":
+					continue
+				rig.play_move(move, 0, 0.3, 0.2, 0.35)
+				var prev_w: Quaternion = rig._main.basis.orthonormalized().get_rotation_quaternion()
+				var prev_c: Quaternion = rig._main_pose.basis().get_rotation_quaternion()
+				var prev_f: Quaternion = skel.get_bone_global_pose(lower).basis.orthonormalized().get_rotation_quaternion()
+				var bend := 0.0
+				var pop := ""
+				var hold := CHAIN_AT if i < seq.size() - 1 else 1.2
+				var t := 0.0
+				while t < hold:
+					await get_tree().process_frame
+					t += get_process_delta_time()
+					var qw: Quaternion = rig._main.basis.orthonormalized().get_rotation_quaternion()
+					var qc: Quaternion = rig._main_pose.basis().get_rotation_quaternion()
+					var qf: Quaternion = skel.get_bone_global_pose(lower).basis.orthonormalized().get_rotation_quaternion()
+					var jc := rad_to_deg(prev_c.angle_to(qc))
+					var jw := rad_to_deg(prev_w.angle_to(qw))
+					var jf := rad_to_deg(prev_f.angle_to(qf))
+					if pop == "" and jw > jc * POP_FACTOR + POP_SLACK:
+						pop = "weapon turned %.0f\u00b0 in a frame (clip %.0f\u00b0)" % [jw, jc]
+					if pop == "" and jf > maxf(jc, jw) * POP_FACTOR + FOREARM_SLACK:
+						pop = "forearm turned %.0f\u00b0 in a frame (weapon %.0f\u00b0)" % [jf, jw]
+					bend = maxf(bend, rad_to_deg(arms.wrist_bend[side]))
+					prev_w = qw
+					prev_c = qc
+					prev_f = qf
+				var what := "%s %s #%d %s" % [label, chain_name, i + 1, move.move_name]
+				_check(bend <= BEND_MAX, "%s: wrist bent %.0f\u00b0 (max %.0f)" % [what, bend, BEND_MAX])
+				_check(pop == "", "%s: %s" % [what, pop])
 	print("viewmodel motion tests: %d checks, %d failures" % [_checks, _failures])
 	print("VIEWMODEL_MOTION_DONE")
 	get_tree().quit(1 if _failures > 0 else 0)

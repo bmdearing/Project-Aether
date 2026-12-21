@@ -66,6 +66,9 @@ func get_move_speed_multiplier() -> float:
 		return 1.0
 	if current_behavior is RangedStanceBehavior and current_behavior.backpedal_full_speed and _is_backpedaling():
 		return 1.0
+	var stance := melee_stance()
+	if stance:
+		return stance.move_speed
 	if current_behavior:
 		return current_behavior.move_speed_multiplier
 	return DEFAULT_MOVE_SPEED_MULTIPLIER
@@ -89,6 +92,8 @@ func _resolve_behavior(weapon: Weapon) -> StanceBehavior:
 		# Melee guards come from the weapon type's moveset (page A, B); a
 		# line's own behavior still wins on page A.
 		var moveset := moveset_for(weapon)
+		if moveset.stance:
+			return null  # the moveset's own stance (melee_stance()) replaces it
 		var line_own := weapon.base_line_id != "" and _behavior_by_weapon_type.has(weapon.base_line_id)
 		if active_page == StancePage.B and moveset.guards.size() > 1:
 			return moveset.guards[1]
@@ -102,7 +107,17 @@ func _resolve_behavior(weapon: Weapon) -> StanceBehavior:
 		return _behavior_by_weapon_type[weapon.base_line_id]
 	return _behavior_by_weapon_type.get(weapon.weapon_type)
 
-## The weapon type's melee moveset: its guards and directional moves.
+## The held RMB stance of a moveset that has one (block or readied parry),
+## else null.
+func melee_stance() -> MeleeStance:
+	if not is_active or _mode != Mode.MELEE:
+		return null
+	var weapon := _player.get_attack_weapon()
+	if weapon == null or not _player.melee_attack.uses_moveset():
+		return null
+	return moveset_for(weapon).stance
+
+## The weapon type's melee moveset: its chains, stance and old guards.
 func moveset_for(weapon: Weapon) -> MeleeMoveset:
 	if _behavior_by_weapon_type.is_empty():
 		_scan_behaviors()
@@ -121,6 +136,8 @@ func has_page_b(weapon: Weapon) -> bool:
 		return false
 	if _dual_melee(weapon):
 		return true
+	if not weapon.is_ranged and moveset_for(weapon).stance:
+		return false  # one moveset stance, no pages
 	if _behavior_by_weapon_type.is_empty():
 		_scan_behaviors()
 	return _behavior_by_weapon_type.has(weapon.weapon_type + "_b")
@@ -215,6 +232,7 @@ func _exit_stance() -> void:
 	is_active = false
 	current_behavior = null
 	stance_exited.emit()
+	_player.melee_attack.reset_stance_chain()
 	_set_scoped(false)
 	if _mode == Mode.RANGED:
 		_tween_fov(GameState.field_of_view)

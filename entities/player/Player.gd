@@ -60,6 +60,9 @@ var caster_stance: CasterStance
 const STANDARD_THRUST_HOLD_THRESHOLD := 0.6
 var _lmb_held_time: float = 0.0
 var _lmb_was_held: bool = false
+## Moveset weapons: holding LMB this long starts the heavy chain (tap = light).
+const HEAVY_HOLD_THRESHOLD := 0.3
+var _heavy_fired: bool = false
 
 ## "weapon_swap" (X): tap swaps weapon set, hold toggles the stance page.
 const WEAPON_SWAP_HOLD_THRESHOLD := 0.25
@@ -863,7 +866,7 @@ func try_block_melee_hit() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		# Slower look through a scope, in step with its zoom.
-		var sensitivity := mouse_sensitivity * (camera.fov / GameState.field_of_view if weapon_stance.is_scoped() else 1.0) * melee_attack.look_multiplier()
+		var sensitivity := mouse_sensitivity * (camera.fov / GameState.field_of_view if weapon_stance.is_scoped() else 1.0)
 		rotate_y(-event.relative.x * sensitivity)
 		head.rotate_x(-event.relative.y * sensitivity)
 		var clamped_x: float = clamp(head.rotation.x, deg_to_rad(-max_look_up_deg), deg_to_rad(max_look_up_deg))
@@ -1067,32 +1070,36 @@ func _handle_attack_input(delta: float) -> void:
 	var is_wand := active_weapon != null and active_weapon.weapon_type == "Wand"
 	var is_melee := active_weapon != null and not active_weapon.is_ranged and not is_wand
 
-	# Implementation Brief v3.3 Section 2: light jab (release <0.6s hold)
-	# vs standard thrust (release at >=0.6s) - only tracked for melee
-	# weapons outside stance. Charged thrust (stance active) and ranged
-	# fire below are still edge-triggered on press, exactly as before this
-	# brief - holding LMB in stance or with a ranged weapon out never
-	# accumulated hold time to begin with, so resetting here on every
-	# frame that doesn't apply is a no-op for those cases, not a behavior
-	# change.
+	# Melee outside stance: moveset weapons tap for the light chain and hold
+	# for the heavy chain; others tap to jab and hold 0.6 s to thrust.
+	var chains := is_melee and melee_attack.uses_moveset()
 	if is_melee and not weapon_stance.is_active:
 		if Input.is_action_pressed("attack"):
 			_lmb_held_time += delta
 			_lmb_was_held = true
+			if chains and not _heavy_fired and _lmb_held_time >= HEAVY_HOLD_THRESHOLD:
+				_heavy_fired = true
+				melee_attack.try_heavy()
 		elif _lmb_was_held:
 			_lmb_was_held = false
-			if _lmb_held_time >= STANDARD_THRUST_HOLD_THRESHOLD:
+			if chains:
+				if not _heavy_fired:
+					melee_attack.try_light()
+			elif _lmb_held_time >= STANDARD_THRUST_HOLD_THRESHOLD:
 				melee_attack.try_standard_thrust()
 			else:
 				melee_attack.try_light_jab()
 			_lmb_held_time = 0.0
+			_heavy_fired = false
 	else:
 		_lmb_held_time = 0.0
 		_lmb_was_held = false
+		_heavy_fired = false
 
 	if Input.is_action_just_pressed("attack"):
-		melee_attack.direction.note_press()
-		if caster_stance.try_stance_attack():
+		if weapon_stance.melee_stance() != null:
+			melee_attack.try_stance_attack()
+		elif caster_stance.try_stance_attack():
 			pass
 		elif is_wand:
 			caster_stance.try_primary_attack()

@@ -31,6 +31,9 @@ func _run() -> void:
 	if args.size() > 4 and args[4] == "left":
 		els = [-15, 0, 15, 30]
 		yaws = [60, 75, 90, 105]
+	if args.size() > 4 and args[4] == "back":
+		els = [45, 60, 75]
+		yaws = [150, 165, 180, 195, 210]
 	for el in els:
 		for yaw in yaws:
 			var tip := Vector3(0, 0, -1).rotated(Vector3.RIGHT, deg_to_rad(el)).rotated(Vector3.UP, deg_to_rad(yaw))

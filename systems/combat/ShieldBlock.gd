@@ -26,6 +26,14 @@ const JOLT_PUSH := Vector3(0.0, 0.0, 0.03)
 const JOLT_TILT := Vector3(0.04, 0.0, 0.0)
 
 var is_raised: bool = false
+## A block-stance weapon held up on RMB (no shield): blocks like a shield,
+## at WEAPON_BLOCK_COST times the Composure. Never set while swinging.
+var weapon_guard: bool = false
+## A readied-parry stance held on RMB: the next hit from the front is
+## parried (ParryRiposteHandler). Drains Composure while held.
+var parry_ready: bool = false
+const WEAPON_BLOCK_COST := 1.5
+const READY_PARRY_COST := 10.0
 var composure: float = BASE_COMPOSURE
 
 var _player: Player
@@ -67,10 +75,15 @@ func _physics_process(delta: float) -> void:
 		_lower()
 	elif not is_raised and wants and _player.melee_attack.is_idle() and _can_raise(max_composure):
 		_raise()
+	var stance := _player.weapon_stance.melee_stance() if not is_raised else null
+	var up := stance != null and _player.melee_attack.is_idle() and _can_raise(max_composure) \
+			and not _player.status_effects.is_stunned()
+	weapon_guard = up and stance.defence == MeleeStance.Defence.BLOCK
+	parry_ready = up and stance.defence == MeleeStance.Defence.PARRY
 
-	if is_raised:
+	if is_raised or weapon_guard or parry_ready:
 		_regen_delay = REGEN_DELAY
-		_spend(HOLD_DRAIN_PER_SEC * delta)
+		spend(HOLD_DRAIN_PER_SEC * delta)
 	elif _regen_delay > 0.0:
 		_regen_delay -= delta
 	elif composure < max_composure:
@@ -84,7 +97,24 @@ func _can_raise(max_composure: float) -> bool:
 ## Called by Player.take_damage() for every non-DoT hit. True if the raised
 ## shield faced the source and negated it.
 func try_block(amount: float, source: Node) -> bool:
-	if not is_raised or not (source is Node3D):
+	if not (is_raised or weapon_guard) or not (source is Node3D):
+		return false
+	if not in_front(source):
+		return false
+	var max_health := maxf(_player.health.max_health, 1.0)
+	EventBus.hit_blocked.emit(_player)
+	_jolt()
+	var cost := HIT_COST_FLAT + HIT_COST_PER_MAX_HEALTH * amount / max_health
+	if is_raised:
+		_retaliate(amount, source)
+	else:
+		cost *= WEAPON_BLOCK_COST
+	spend(cost)
+	return true
+
+## Within BLOCK_HALF_ANGLE of where the player looks.
+func in_front(source: Node) -> bool:
+	if not (source is Node3D):
 		return false
 	var to_source := (source as Node3D).global_position - _player.global_position
 	to_source.y = 0.0
@@ -94,11 +124,6 @@ func try_block(amount: float, source: Node) -> bool:
 		return false
 	if rad_to_deg(forward.normalized().angle_to(to_source.normalized())) > BLOCK_HALF_ANGLE:
 		return false
-	var max_health := maxf(_player.health.max_health, 1.0)
-	EventBus.hit_blocked.emit(_player)
-	_jolt()
-	_retaliate(amount, source)
-	_spend(HIT_COST_FLAT + HIT_COST_PER_MAX_HEALTH * amount / max_health)
 	return true
 
 ## "X% chance to Retaliate on Block": the attacker takes the blocked hit back,
@@ -112,13 +137,19 @@ func _retaliate(amount: float, source: Node) -> void:
 	var mult := 1.0 + sheet.get_misc_bonus("increased_retaliation_damage") / 100.0
 	(source as Enemy).take_damage(amount * RETALIATION_SHARE * mult, Constants.DamageType.KINETIC)
 
-func _spend(amount: float) -> void:
+## Spends Composure; emptying it while guarding (shield, weapon block or
+## readied parry) breaks the guard.
+func spend(amount: float) -> void:
 	composure = maxf(composure - amount, 0.0)
-	if composure <= 0.0 and is_raised:
+	if composure <= 0.0 and (is_raised or weapon_guard or parry_ready):
 		_break_guard()
 
 func _break_guard() -> void:
 	_lower()
+	if weapon_guard or parry_ready:
+		_player.weapon_stance.cancel()
+	weapon_guard = false
+	parry_ready = false
 	_recovering = true
 	_regen_delay = REGEN_DELAY
 	_player.status_effects.apply_effect("guard_break")

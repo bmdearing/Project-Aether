@@ -145,8 +145,24 @@ static func for_weapon(weapon: Weapon, page: int, dual: bool = false) -> Diction
 		if page == 1 and RANGED_B.has(weapon.weapon_type):
 			return RANGED_B[weapon.weapon_type]
 		return RANGED.get(weapon.weapon_type, {})
+	var ms_stance := moveset_stance(weapon)
+	if not ms_stance.is_empty():
+		return ms_stance if page == 0 else {}
 	var pages: Array = MELEE.get(weapon.weapon_type, [])
 	return pages[page] if page < pages.size() else {}
+
+## The moveset's RMB stance (block or readied parry), or {} for a weapon
+## still on its old stances.
+static func moveset_stance(weapon: Weapon) -> Dictionary:
+	if weapon == null or weapon.is_ranged or not MovesetCatalog.STANCES.has(weapon.weapon_type):
+		return {}
+	var ms := MovesetCatalog.get_moveset(weapon.weapon_type, {}, WeaponStance.moveset_id_for(weapon))
+	if ms.stance == null:
+		return {}
+	var defence := "Blocks hits from the front, costing Composure" if ms.stance.defence == MeleeStance.Defence.BLOCK \
+			else "Parries the next hit from the front and opens the attacker; drains Composure while held"
+	var moves := ", ".join(ms.stance.chain.map(func(m: MeleeMove) -> String: return m.move_name.to_lower()))
+	return {"name": ms.stance.stance_name, "desc": "%s. LMB: %s." % [defence, moves]}
 
 const BEHAVIOR_DIR := "res://data/stance/instances/"
 ## Melee stances whose LMB is an instant attack (the rest charge, or are held).
