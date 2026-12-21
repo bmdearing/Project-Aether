@@ -25,7 +25,7 @@ sections 2 (direction from the mouse), 3 (height), the direction part of
 side cuts, stab, halo cut, pirouettes, smears), the wrist/smoothness work and
 its regression test, named movesets chosen by crafting style (R1), the
 ability-stance cull (A1/A2), materials tuning moves (R2).
-**What goes:** `AttackDirection` and the crosshair arrows, direction-change
+**What goes:** the push/R-special ideas from the first draft, `AttackDirection` and the crosshair arrows, direction-change
 flow stacks, "five directions" (D1), directional enemy guards.
 
 ### How it plays (Claude's defaults, all **provisional** until you play them)
@@ -43,21 +43,29 @@ flow stacks, "five directions" (D1), directional enemy guards.
   at a set step (usually step 2), so "heavy, light, heavy" is a different
   rotation from "light, light, light". This is where Vermintide's depth comes
   from, and each moveset can wire it differently.
-- **V4 Block on RMB.** Hold RMB: block in front (about 120°). Blocked hits
-  cost **Composure** (reusing the existing bar as the stamina pool; hit size
-  decides the cost). Empty Composure breaks your guard: you are staggered.
-  This takes RMB away from stances (see V7).
-- **V5 Push and push-attack.** LMB while blocking: a shove that staggers
-  everything in front and costs Composure. Holding LMB through the shove
-  turns it into a **push-attack**, the moveset's quick follow-up stab or cut.
-- **V6 Parry** stays: block just as a hit lands (the existing timing window)
-  costs no Composure and opens a riposte.
-- **V7 Stances.** Each moveset has a **special action** on **R** (melee
-  weapons have no reload), Darktide style. Tap R and the weapon does its
-  thing: the Katana sheathes (next attack is the Hidden Strike draw-cut),
-  the Mace raises into the 3-stage slam, the Rapier steps into its flurry,
-  the twirl greatsword starts a pirouette. Ability-like stances (A1) become
-  these specials. The old stance-page swap (hold X) is removed.
+- **V4 RMB holds the stance (ruled, firm, 2026-12-21).** Holding RMB puts the
+  weapon in its stance. Every stance has a **defence** and its **own LMB
+  chain**:
+  - **Defence: block or readied parry**, set by the stance (so by the
+    moveset/style). A **block** stance stops hits in front and costs
+    Composure per hit. A **readied parry** stance (Dark Messiah style)
+    parries the next attack that hits you while it is held, then opens the
+    attacker for your follow-up. Without a shield, a weapon only blocks if
+    its stance is a block stance.
+  - **Stance chain:** LMB while holding RMB plays the stance's own attack
+    sequence, different from the plain LMB chain. Example, greatsword block
+    stance: block, **pommel smack** (stagger), **rising slash** bottom-left to
+    top-right, then a finishing attack.
+  - Shields: with a shield in the off hand the stance is the shield block.
+- **V5 Out of stance, LMB cleaves** like Vermintide/Darktide (V1-V3): light
+  and heavy chains through crowds. The stance is for duels, elites and
+  timing; the open chains are for hordes.
+- **V6 Parry follow-up.** A successful readied parry opens the attacker; the
+  stance chain's first attack right after it counts as the riposte (bonus
+  damage, the existing riposte handler).
+- **V7 Stance count.** **[provisional]** One stance per moveset; a crafting
+  style picks the moveset and so its stance. Ability-like stances (A1)
+  become stance chains or their finishers. No R special, no stance-page swap.
 - **V8 Movement attacks.** Sprint attack (a lunge), a dodge into an attack
   (a fast quick cut out of the dodge), and the slide/plunge attacks from S1
   stay as proposed.
@@ -70,24 +78,29 @@ flow stacks, "five directions" (D1), directional enemy guards.
   We already have the real hit point for blood, so this is cheap to add.
 - **V11 Enemies.** Rank-and-file come in hordes that cleaving heavies are
   for; elites have armour that stabs/overheads beat; elites and bosses can
-  block, and a push or heavy breaks their block. No directional guards.
+  block, and a heavy or a stance stagger (pommel smack) breaks their block. No directional guards.
 
 ### Costs and build order
 
 - Cheap: the chain is a list of the existing `MeleeMove` rows instead of a
   direction lookup; the old 3-hit combo already queues and chains.
-- Medium: block/push on RMB (ShieldBlock and Composure already do most of
-  it), special action on R, per-attack cleave/stagger.
+- Medium: the RMB stance (block or readied parry; ShieldBlock, Composure and
+  the parry handler already do most of it) with its own chain, per-attack
+  cleave/stagger.
 - New: horde-weight enemy waves and head weak spots.
-- Order: (1) light/heavy chains + block/push on the sword and greatsword,
-  directional code removed; (2) cleave, stagger and weak spots; (3) the R
-  specials for Katana, Mace, Rapier, twirl; (4) remaining weapons; (5) enemy
+- Order: (1) light/heavy chains + the RMB stance (greatsword block stance,
+  sword readied parry) with stance chains, directional code removed;
+  (2) cleave, stagger and weak spots; (3) stances for Katana, Mace, Rapier,
+  twirl; (4) remaining weapons; (5) enemy
   blocks and horde tuning.
 
 ### Open calls (default in brackets)
 
-- **Q1 Stances on R?** [yes, R = the special] Alternatives: a stance you pick
-  in crafting only (no in-fight switch), or hold-RMB+LMB.
+- **Q1 Heavy in stance:** holding LMB in stance charges a heavier version of
+  the next stance attack [yes], or stance attacks are never charged.
+- **Q4 Cost of a readied parry:** held parry drains Composure slowly and
+  only covers hits from the front [yes], so it can't be held forever for
+  free; or a parry only counts in the first ~0.4 s after pressing RMB.
 - **Q2 Stamina:** Composure doubles as stamina [yes] or a separate shield-pip
   bar like Vermintide.
 - **Q3 Dodge:** we have a dash. Keep it as the dodge [yes], with a dodge
