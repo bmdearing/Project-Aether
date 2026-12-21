@@ -117,7 +117,7 @@ static func _stance(id: StringName) -> MeleeStance:
 			pommel.reach_add = -0.8
 			pommel.max_targets = 1
 			pommel.windup_mult = 0.8
-			pommel.strike_mult = 0.4
+			pommel.strike_mult = 0.75
 			pommel.impact = 2.0
 			pommel.one_hand = true
 			var rising := _rising("Rising slash")
