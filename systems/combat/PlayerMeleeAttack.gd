@@ -932,7 +932,7 @@ func _target_is_attacking(target: Enemy) -> bool:
 	return ranged != null and ranged.has_method("is_attacking") and ranged.is_attacking()
 
 func _trigger_hit_feedback(big: bool = false, critical: bool = false, killed: bool = false) -> void:
-	var weight := _swing_weight()
+	var weight := _swing_weight() * (_move.impact if _move else 1.0)
 	var duration := hitstop_duration * weight
 	if critical:
 		duration *= HITSTOP_CRIT_MULT

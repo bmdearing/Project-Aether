@@ -19,6 +19,8 @@ class_name MeleeMove
 @export var strike_mult: float = 1.0
 ## A faint steel smear behind the blade through the strike.
 @export var trail: bool = false
+## Hit pause and camera jolt on contact, times the swing's own.
+@export var impact: float = 1.0
 
 @export_group("Shape")
 @export var reach_add: float = 0.0
