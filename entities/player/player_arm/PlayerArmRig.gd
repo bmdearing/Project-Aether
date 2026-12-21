@@ -475,7 +475,7 @@ var _hook_k := 0.0
 var _hook_dt := 0.0
 var elbow_override := -1.0
 ## Elbow pole and floor at full hook (right arm; mirrored for the left).
-const HOOK_POLE := Vector3(1.0, -0.35, 0.15)
+const HOOK_POLE := Vector3(0.9, -0.55, 0.25)
 const HOOK_ELBOW_DOWN := -0.7
 ## How fast (per second) the release and hook weights may change.
 const RELEASE_SPEED := 12.0

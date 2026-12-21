@@ -112,6 +112,15 @@ func _arm_near(side: String, inv: Transform3D) -> float:
 	return near
 
 ## Turns the face about the tip until the hands need no roll (3 passes).
+## A key that pins `face` (read off a reference frame) keeps it, squared to
+## the tip, instead of settling the hand roll.
+func _place(pos: Vector3, tip: Vector3, face: Vector3) -> Array:
+	if _key.has("face"):
+		var f: Vector3 = _key["face"]
+		f = (f - tip * f.dot(tip)).normalized()
+		return [f, await _eval(pos, tip, f)]
+	return await _settle(pos, tip, face)
+
 func _settle(pos: Vector3, tip: Vector3, face: Vector3) -> Array:
 	var m := {}
 	for i in 3:
@@ -212,7 +221,9 @@ func _solve(name: StringName, spec: Dictionary) -> Array:
 		_key = key
 		var pos: Vector3 = key["pos"]
 		var cands: Array = []
-		for el in range(-60, 81, 10):
+		if key.has("tip"):
+			cands.append((key["tip"] as Vector3).normalized())
+		for el in (range(-60, 81, 10) if not key.has("tip") else []):
 			for yaw in range(0, 360, 15):
 				var tip := Vector3(0, 0, -1).rotated(Vector3.RIGHT, deg_to_rad(el)).rotated(Vector3.UP, deg_to_rad(yaw))
 				# cheap filters before touching the rig
@@ -225,7 +236,7 @@ func _solve(name: StringName, spec: Dictionary) -> Array:
 			var face: Vector3 = prev[1] - tip * (prev[1] as Vector3).dot(tip)
 			if face.length() < 0.05:
 				face = Vector3.UP - tip * tip.y
-			var settled := await _settle(pos, tip, face.normalized())
+			var settled := await _place(pos, tip, face.normalized())
 			var sc := _score(settled[1], key, spec, tip, settled[0], prev, pos - prev_pos)
 			ranked.append({"tip": tip, "face": settled[0], "m": settled[1], "sc": sc, "pos": pos})
 		ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["sc"]["score"] < b["sc"]["score"])
@@ -255,7 +266,7 @@ func _solve(name: StringName, spec: Dictionary) -> Array:
 					for dy in steps:
 						for dz in steps:
 							var p := pos + Vector3(dx, dy, dz)
-							var st := await _settle(p, r["tip"], r["face"])
+							var st := await _place(p, r["tip"], r["face"])
 							var sc2 := _score(st[1], key, spec, r["tip"], st[0], prev, p - prev_pos)
 							var s2: float = sc2["score"] + Vector3(dx, dy, dz).length() * 60.0
 							if s2 < best_s:
@@ -267,7 +278,7 @@ func _solve(name: StringName, spec: Dictionary) -> Array:
 					var face: Vector3 = (best["face"] as Vector3) - tip * (best["face"] as Vector3).dot(tip)
 					if face.length() < 0.05:
 						face = Vector3.UP - tip * tip.y
-					var st := await _settle(moved, tip, face.normalized())
+					var st := await _place(moved, tip, face.normalized())
 					var sc3 := _score(st[1], key, spec, tip, st[0], prev, moved - prev_pos)
 					var s3: float = sc3["score"] + (moved - pos).length() * 60.0
 					if s3 < best_s:
