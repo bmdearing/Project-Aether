@@ -69,7 +69,20 @@ gets recoil, muzzle flash, reload and a live bowstring; spells get a cast
 gesture. A procedural layer adds mouse sway, walk bob, sprint tuck,
 landing dip and equip raise. The shield model only rises while
 `ShieldBlock.is_raised`. `tests/viewmodel/capture_viewmodel.tscn` renders
-contact sheets of animations for review (needs a window).
+contact sheets of animations for review (needs a window; `grid.sh` takes an
+optional world FOV and `cel`, and a `wall` mode).
+
+**Viewmodel FOV** (`ViewmodelMaterials.gd`, 2026-12-20): the rig draws at a
+fixed 80° FOV whatever the FOV setting, dash/visceral kicks or zooms, and
+in front of the world, so walls never cut through it. Every material under
+the rig is swapped for a copy with `fov_override`/`z_clip_scale`; custom
+shaders get the same through `shaders/viewmodel.gdshaderinc` (cel twins
+and `spell_hand_charge` include it). Viewmodel geometry is on render layer
+18 (the minimap and map cameras cull it) and casts no shadows. Muzzle and
+weapon-tip world positions are mapped with `ViewmodelMaterials.to_world()`
+so shots and FX leave from where the weapon shows on screen. Facing a wall
+closer than 0.85 m lowers and tucks the weapon (not while swinging or
+aiming).
 
 **Three distinct melee attacks** (Implementation Brief v3.3 Section 2,
 2026-08-31, merged into this existing system rather than a rewrite - see

@@ -1,7 +1,12 @@
 // Cel twin of a BaseMaterial3D, built by CelShading. The generated shader
 // sets render_mode and these defines, then includes this file:
 // TEX_HINTS (sampler filter/repeat), VCOL, VCOL_SRGB, CEL_NORMAL,
-// CEL_EMISSION (+ CEL_EMISSION_MUL), SCISSOR.
+// CEL_EMISSION (+ CEL_EMISSION_MUL), SCISSOR, VIEWMODEL (twin of a viewmodel
+// copy: its fov_override / z_clip_scale through viewmodel.gdshaderinc).
+
+#ifdef VIEWMODEL
+#include "res://shaders/viewmodel.gdshaderinc"
+#endif
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D texture_albedo : source_color, hint_default_white, TEX_HINTS;
@@ -28,6 +33,9 @@ uniform float alpha_scissor_threshold = 0.5;
 #endif
 
 void vertex() {
+#ifdef VIEWMODEL
+	viewmodel_projection(PROJECTION_MATRIX);
+#endif
 	UV = UV * uv1_scale.xy + uv1_offset.xy;
 #ifdef VCOL_SRGB
 	COLOR.rgb = mix(pow((COLOR.rgb + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), COLOR.rgb * (1.0 / 12.92), lessThan(COLOR.rgb, vec3(0.04045)));

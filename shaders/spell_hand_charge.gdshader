@@ -8,6 +8,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 #include "res://shaders/spell_energy.gdshaderinc"
+#include "res://shaders/viewmodel.gdshaderinc"
 
 uniform vec3 color : source_color = vec3(0.6, 0.85, 1.0);
 uniform int element = 6;
@@ -17,6 +18,7 @@ uniform float alpha = 1.0;
 uniform float seed = 0.0;
 
 void vertex() {
+	viewmodel_projection(PROJECTION_MATRIX);
 	// Billboard, keeping the node's scale.
 	float s = length(MODEL_MATRIX[0].xyz);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);

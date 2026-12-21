@@ -428,6 +428,14 @@ var _kick_rot := Vector3.ZERO
 var _kick_rot_v := Vector3.ZERO
 var _flash_t: float = 0.0
 var _reactions := ArmReactions.new()
+## Fixed viewmodel FOV + drawn in front of the world (ViewmodelMaterials).
+var _vm_materials := ViewmodelMaterials.new()
+## Wall pull-back: starts WALL_PROBE m from a wall, full at WALL_FULL m.
+const WALL_PROBE := 0.85
+const WALL_FULL := 0.35
+const WALL_POS := Vector3(0.03, -0.11, 0.09)
+const WALL_ROT := Vector3(-0.5, 0.35, 0.12)
+var _wall_w: float = 0.0
 var _cast_glow: MeshInstance3D
 var _cast_glow_t: float = 0.0
 ## Spell casting with a non-conduit weapon: the weapon is put away, both hands
@@ -474,6 +482,20 @@ func _ready() -> void:
 	EventBus.cast_interrupted.connect(_on_cast_interrupted)
 	for side in ["r", "l"]:
 		_hand_glows.append(_make_hand_glow(_arms.palm_anchor(side)))
+	_vm_materials.apply(self)
+	get_tree().node_added.connect(_on_node_added)
+
+## Anything added under the rig later (weapon models, FX on the hands or the
+## tip) gets the viewmodel projection too; again next frame for materials
+## set after add_child.
+func _on_node_added(node: Node) -> void:
+	if node is GeometryInstance3D and is_ancestor_of(node):
+		_vm_materials.apply_node(node as GeometryInstance3D)
+		_reapply.call_deferred(node)
+
+func _reapply(node: Node) -> void:
+	if is_instance_valid(node) and node.is_inside_tree() and is_ancestor_of(node):
+		_vm_materials.apply_node(node as GeometryInstance3D)
 
 func _node(n: String, parent: Node3D) -> Node3D:
 	var node := Node3D.new()
@@ -595,7 +617,7 @@ func weapon_tip_node() -> Node3D:
 func weapon_tip_position() -> Vector3:
 	if not is_instance_valid(_weapon_model):
 		return global_position
-	return _weapon_model.global_transform * Vector3(0, _weapon_length(), 0)
+	return ViewmodelMaterials.to_world(get_viewport().get_camera_3d(), _weapon_model.global_transform * Vector3(0, _weapon_length(), 0))
 
 ## ---- Weapon trail ------------------------------------------------------------
 ## A ribbon swept by the weapon: each frame of the strike adds a pair of
@@ -1066,9 +1088,34 @@ func _update_sway(delta: float, attacking: bool) -> void:
 	var stunned := _player != null and _player.status_effects != null and _player.status_effects.is_stunned()
 	var react := _reactions.update(delta, stunned, _player != null and _player.is_knocked_up())
 
+	# Up against a wall: lower and tuck the weapon (not mid-swing or aiming).
+	var wall_target := 0.0 if attacking or _aiming else _wall_closeness()
+	_wall_w = move_toward(_wall_w, wall_target, delta * 5.0)
+	var wall_s := _smooth(_wall_w)
+
 	_spring(delta)
-	_sway.position = PIVOT + _sway_offset + bob + breathe + sprint_pos + air + equip_pos + _kick_pos + react[0]
-	_sway.rotation = _sway_tilt + bob_rot + sprint_rot + equip_rot + _kick_rot + react[1]
+	_sway.position = PIVOT + _sway_offset + bob + breathe + sprint_pos + air + equip_pos + _kick_pos + react[0] + WALL_POS * wall_s
+	_sway.rotation = _sway_tilt + bob_rot + sprint_rot + equip_rot + _kick_rot + react[1] + WALL_ROT * wall_s
+
+## 0 with room in front, 1 when the view is pressed to a wall.
+func _wall_closeness() -> float:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or _player == null:
+		return 0.0
+	var from := cam.global_position
+	# Enemies share layer 1: see past characters, only scenery counts.
+	var exclude: Array[RID] = [_player.get_rid()]
+	for attempt in 3:
+		var query := PhysicsRayQueryParameters3D.create(from, from - cam.global_basis.z * WALL_PROBE, 1, exclude)
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			return 0.0
+		if hit["collider"] is CharacterBody3D or hit["collider"] is RigidBody3D:
+			exclude.append(hit["rid"] as RID)
+			continue
+		var d := from.distance_to(hit["position"] as Vector3)
+		return clampf((WALL_PROBE - d) / (WALL_PROBE - WALL_FULL), 0.0, 1.0)
+	return 0.0
 
 func _spring(delta: float) -> void:
 	var k := 180.0
@@ -1238,7 +1285,7 @@ func get_muzzle_position(offhand: bool, fallback: Vector3) -> Vector3:
 	var model := _off_model if offhand else _weapon_model
 	if model == null or not model.is_inside_tree() or not model.has_meta("muzzle"):
 		return fallback
-	return model.to_global(model.get_meta("muzzle"))
+	return ViewmodelMaterials.to_world(get_viewport().get_camera_3d(), model.to_global(model.get_meta("muzzle")))
 
 func _flash() -> void:
 	if _weapon_model == null or not _weapon_model.has_meta("muzzle"):

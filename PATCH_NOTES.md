@@ -7,6 +7,18 @@ there. Most recent first.
 
 ---
 
+## 2026-12-20 — Viewmodel FOV: the held weapon keeps its size, never clips into walls
+
+Step 1 of the animation/moveset overhaul (`documents/Melee_Moveset_Overhaul.md`, B1).
+
+- **Fixed viewmodel FOV.** Your arms and weapon now always draw at 80°, the FOV their poses were framed for. Raising the Field of View setting widens the world but no longer shrinks and pushes away the weapon, and dash or visceral FOV kicks and scope zooms no longer stretch it. At the default 80 nothing looks different.
+- **No wall clipping.** The viewmodel draws in front of the world, and standing close to a wall (under 0.85 m) lowers and tucks the weapon out of the way. Not while swinging or aiming.
+- **Shots and FX leave from the weapon you see.** Muzzle and weapon-tip positions are mapped to the on-screen weapon, so at a wide FOV bullets and tip effects don't start off to the side.
+- Cel shading, the casting-hand glows and the muzzle flash all follow the viewmodel FOV. The minimap and World Map cameras no longer see the first-person arms.
+- Judgment call: 80° is kept as the viewmodel FOV so the current framing is unchanged. A tighter FOV (bigger, closer weapons, like the reference footage) can be tried once the new animations land.
+
+---
+
 ## 2026-12-18 — Playtester feedback: volume sliders, music muffle, fraying Hub edge
 
 - **Volume sliders.** A new Audio tab in Settings has Master, Music, Effects, Ambience (rain, wind, thunder) and Interface sliders. Every sound now goes through one of these buses. The menu's thunder was already its own sound files; it now sits on Ambience, so you can turn it down without touching the music.

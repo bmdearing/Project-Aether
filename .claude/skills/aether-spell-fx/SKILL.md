@@ -18,6 +18,7 @@ Aether's spell effects are procedural: Godot spatial shaders, glow quads and CPU
 A spell (not a Skill, not Manasaber) cast without a conduit weapon puts the weapon away and casts from bare hands (`PlayerArmRig._begin_hand_cast`, from `EventBus.cast_started`; length = windup + `HAND_CAST_RELEASE`). During it:
 - Fingers go to pose `cast`, the hands follow `CAST_MAIN` / `CAST_OFF` and weave (`HAND_WEAVE`).
 - Each palm (`ViewmodelArms.palm_anchor(side)`, +Z out of the palm) carries a glow: a `spell_hand_charge` billboard quad (`color`, `element`, `charge` 0..1 over the windup, then held through the release) plus sparks and element specks (`_style_specks`: fire embers rise, cold flakes fall, lightning crackles, aetheric motes orbit inward, entropic motes sink, pale wisps hang, physical grit scatters).
+- Any FX shader that can sit on the viewmodel (hands, weapon, tip) must include `res://shaders/viewmodel.gdshaderinc` and call `viewmodel_projection(PROJECTION_MATRIX);` first in `vertex()`, or it draws at the world FOV, offset from the hand (see aether-held-items). Standard materials are handled automatically.
 - `spell_hand_charge` shapes per element: fire licks upward, cold six-fold shards with glints, lightning thin re-struck arcs, aetheric a turning ring of rune ticks, entropic a dim core in a smouldering rim, pale soft slow wisps, physical grit.
 - Look check: `sh tests/viewmodel/grid.sh out.png "Longsword" handcast:fire 640` (any `Constants.DamageType` name). Columns are 0-0.85 s into a 1 s windup.
 

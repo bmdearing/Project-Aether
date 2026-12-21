@@ -203,6 +203,8 @@ func _twin(material: Material) -> ShaderMaterial:
 			defines.append("CEL_EMISSION_MUL")
 	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 		defines.append("SCISSOR")
+	if m.use_fov_override or m.use_z_clip_scale:
+		defines.append("VIEWMODEL")
 	var modes := PackedStringArray(["blend_mix", "specular_disabled", CULL_MODES[m.cull_mode], DEPTH_MODES[m.depth_draw_mode]])
 	if m.disable_receive_shadows:
 		modes.append("shadows_disabled")
@@ -236,6 +238,10 @@ func _twin(material: Material) -> ShaderMaterial:
 		twin.set_shader_parameter(&"texture_emission", m.emission_texture)
 	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 		twin.set_shader_parameter(&"alpha_scissor_threshold", m.alpha_scissor_threshold)
+	if m.use_fov_override:
+		twin.set_shader_parameter(&"viewmodel_fov", m.fov_override)
+	if m.use_z_clip_scale:
+		twin.set_shader_parameter(&"viewmodel_z_clip", m.z_clip_scale)
 	_twins[m] = twin
 	return twin
 
@@ -287,6 +293,19 @@ func _restore_materials() -> void:
 			_unswap(mi, twins)
 	_swapped.clear()
 	_twins.clear()
+
+## For scripts that swap a mesh's materials after it was given twins (the
+## viewmodel's FOV copies): unswap, change the overrides, then reswap.
+func is_swapped(mi: MeshInstance3D) -> bool:
+	return mi.has_meta(ORIG_SURFACES)
+
+func unswap_geometry(mi: MeshInstance3D) -> void:
+	_unswap(mi, _twins.values())
+
+## Only for a mesh that was swapped before, so it's already tracked.
+func reswap_geometry(mi: MeshInstance3D) -> void:
+	if _active:
+		_swap_surfaces(mi, false)
 
 func _unswap(mi: MeshInstance3D, twins: Array) -> void:
 	if not mi.has_meta(ORIG_SURFACES):

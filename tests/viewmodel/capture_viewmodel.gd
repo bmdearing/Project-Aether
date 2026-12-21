@@ -1,7 +1,7 @@
 extends Node
 ## Renders a contact sheet of the first-person viewmodel: one row per weapon
 ## type, columns sampled across an attack. Needs a real window (not --headless).
-## Run: Godot --path . res://tests/viewmodel/capture_viewmodel.tscn -- <out.png> [Type,Type,...] [jab|thrust|charged|fire|walk|cast|handcast:<element>]
+## Run: Godot --path . res://tests/viewmodel/capture_viewmodel.tscn -- <out.png> [Type,Type,...] [idle|wall|jab|thrust|charged|fire|walk|cast|handcast:<element>]
 
 const DEFAULT_TYPES := ["Greatsword", "Dagger", "Rapier", "Spear", "Mace", "Bow", "Service Pistol", "Staff", "Wand", "Pressure Fist"]
 var SAMPLE_TIMES := [0.0, 0.12, 0.25, 0.4, 0.6, 0.85]
@@ -17,7 +17,7 @@ func _run() -> void:
 	var out_path: String = args[0] if args.size() > 0 else "user://viewmodel.png"
 	var types: Array = Array(args[1].split(",")) if args.size() > 1 else DEFAULT_TYPES
 	var mode: String = args[2] if args.size() > 2 else "thrust"
-	if mode == "idle":
+	if mode == "idle" or mode == "wall":
 		SAMPLE_TIMES = [0.0]
 	elif mode == "inspect":
 		# idle pose seen by a camera orbiting the hands: front, right, left, above, below
@@ -26,12 +26,22 @@ func _run() -> void:
 		THUMB = Vector2i(int(args[3]), int(args[3]) * 9 / 16)
 	GameState.reset_to_defaults()
 	_build_arena()
+	if mode == "wall":
+		_add_wall()
 	_player = load("res://entities/player/Player.tscn").instantiate()
 	add_child(_player)
 	_player.global_position = Vector3.ZERO
+	# A 5th arg renders at another world FOV (the viewmodel keeps its own).
+	if args.size() > 4 and args[4] != "":
+		GameState.field_of_view = float(args[4])
+		(_player.get_node("Head/Camera3D") as Camera3D).fov = GameState.field_of_view
+	# A 6th arg "cel" turns cel shading on.
+	if args.size() > 5 and args[5] == "cel":
+		GameState.cel_shading = true
+		EventBus.settings_changed.emit()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await _frames(10)
-	var grid_cols := 4 if mode == "idle" else 1
+	var grid_cols := 4 if mode == "idle" or mode == "wall" else 1
 	var sheet := Image.create(THUMB.x * SAMPLE_TIMES.size() * grid_cols, THUMB.y * ceili(types.size() / float(grid_cols)), false, Image.FORMAT_RGB8)
 	for row in types.size():
 		var weapon := Weapon.new()
@@ -100,7 +110,7 @@ func _trigger(mode: String, weapon: Weapon) -> void:
 			GameState.shield_on_rmb = mode == "block"
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			Input.action_press("stance")
-		"idle":
+		"idle", "wall":
 			pass
 		"jab":
 			_player.melee_attack.try_light_jab()
@@ -202,3 +212,22 @@ func _make_offhand(kind: String) -> Item:
 	var shield := Shield.new()
 	shield.base_line_id = kind + "_line1"
 	return shield
+
+## "wall" mode: a wall just ahead of the eye, to check the weapon pull-back.
+func _add_wall() -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(6, 4, 0.2)
+	shape.shape = box
+	body.add_child(shape)
+	var mesh := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = box.size
+	mesh.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.5, 0.42, 0.36)
+	mesh.material_override = mat
+	body.add_child(mesh)
+	body.position = Vector3(0, 2, -0.55)
+	add_child(body)
