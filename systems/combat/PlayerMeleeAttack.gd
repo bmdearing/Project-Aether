@@ -134,6 +134,8 @@ var _stance_release: Dictionary = {}
 ## old stance/off-hand/dual-wield swings, which work as before.
 enum Chain { LIGHT, HEAVY, STANCE }
 const CHAIN_WINDOW := 0.8
+## A remembered chain attack starts once this share of the recovery has played.
+const CHAIN_CANCEL_SHARE := 0.4
 var _move: MeleeMove = null
 var _chain: int = Chain.LIGHT
 var _step: int = 0
@@ -216,6 +218,8 @@ func try_standard_thrust() -> void:
 	_try_combo_attack(AttackType.THRUST)
 
 func _try_combo_attack(type: AttackType) -> void:
+	if _player.is_dashing():
+		return
 	if _state == State.RECOVERY and _stance_release.is_empty():
 		_queued_attack = type
 		return
@@ -259,7 +263,10 @@ func chain_step() -> Array:
 	return [_chain, _step]
 
 func _try_chain(chain: int) -> void:
-	if _state == State.RECOVERY and _stance_release.is_empty():
+	if _player.is_dashing():
+		return
+	# A press any time during a chain swing is remembered for the next one.
+	if _state != State.IDLE and _move != null and _stance_release.is_empty():
 		_queued_chain = chain
 		return
 	if _state != State.IDLE or _player.get_active_weapon() == null:
@@ -364,6 +371,8 @@ func _physics_process(delta: float) -> void:
 				_end_strike()
 		State.RECOVERY:
 			_timer -= delta
+			if _queued_chain >= 0 and _timer > 0.0 and _timer <= _recovery_total * (1.0 - CHAIN_CANCEL_SHARE):
+				_timer = 0.0
 			if _timer <= 0.0:
 				_state = State.IDLE
 				_player.attack_hand = Player.Hand.MAIN
@@ -820,6 +829,26 @@ func _two_blade_riposte() -> bool:
 
 func _shove_corpse(target: Enemy, scale: float) -> void:
 	target.apply_knockback(_blow_direction(target) * KILL_SHOVE * clampf(scale, 0.5, 1.5) + Vector3.UP * 2.5)
+
+## A dash drops the swing at any point (windup, strike or recovery): the
+## hit sweep stops and remembered attacks are cleared, so a dash never carries
+## a live blade along it. Stance releases (lunges, flurries) play out.
+func cancel_attack() -> void:
+	if _state == State.IDLE or _player.is_in_visceral() or not _stance_release.is_empty():
+		cancel_recovery()
+		return
+	if _hitbox:
+		_hitbox.monitoring = false
+	_state = State.IDLE
+	_timer = 0.0
+	_queued_attack = -1
+	_queued_chain = -1
+	_move = null
+	_attack_type = AttackType.THRUST
+	_player.attack_hand = Player.Hand.MAIN
+	_combo_idle = 0.0
+	if _player.arm_rig:
+		_player.arm_rig.cancel_swing()
 
 ## A dash cuts a swing's follow-through short.
 func cancel_recovery() -> void:

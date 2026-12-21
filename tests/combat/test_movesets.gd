@@ -37,6 +37,7 @@ func _run() -> void:
 	await _frames(2)
 	await _test_chains()
 	await _test_hop()
+	await _test_dash_cancel()
 	await _test_block_stance()
 	await _test_parry_stance()
 	await _test_glance()
@@ -121,6 +122,16 @@ func _test_chains() -> void:
 	got = await _play([melee.try_heavy, melee.try_heavy])
 	_check(got[0] == set.heavy[0] and got[1] == set.heavy[1], "heavy chain plays in order (%s)" % _names(got))
 	_check(got[0].motion_mult > set.light[0].motion_mult, "a heavy hits harder than a light")
+	await _lapse()
+	melee.try_light()
+	await _frames(3)
+	melee.try_light()
+	var frames := 0
+	while frames < 400 and melee.current_move() == set.light[0]:
+		await get_tree().physics_frame
+		frames += 1
+	_check(melee.current_move() == set.light[1], "a press during the windup is remembered for the next attack")
+	await _lapse()
 
 func _test_hop() -> void:
 	var melee := _player.melee_attack
@@ -129,6 +140,21 @@ func _test_hop() -> void:
 	var set := _moveset()
 	var got := await _play([melee.try_heavy, melee.try_light])
 	_check(got[1] == set.light[set.light_after_heavy], "a light after a heavy picks up at step %d (%s)" % [set.light_after_heavy, _names(got)])
+
+func _test_dash_cancel() -> void:
+	var melee := _player.melee_attack
+	_equip("Greatsword")
+	await _lapse()
+	melee.try_light()
+	await _frames(3)
+	melee.try_light()
+	_player._start_dash(Vector3.FORWARD)
+	_check(melee.is_idle(), "a dash drops a swing mid-windup")
+	melee.try_light()
+	_check(melee.is_idle(), "no swing starts mid-dash")
+	await _frames(60)
+	_check(melee.is_idle(), "the press made before the dash is dropped too")
+	await _lapse()
 
 func _enemy_at(offset: Vector3) -> Node3D:
 	var n := Node3D.new()

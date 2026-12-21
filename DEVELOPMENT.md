@@ -116,7 +116,7 @@ main hand, **tap LMB** plays the weapon's **light chain** and **hold LMB**
 (`Player.HEAVY_HOLD_THRESHOLD` 0.3 s; the heavy starts as the hold crosses
 it) its **heavy chain**. Each chain plays in order and loops; `CHAIN_WINDOW`
 (0.8 s idle) restarts both; a light right after a heavy picks up at
-`MeleeMoveset.light_after_heavy` (1). Lights use the JAB timing/motion
+`MeleeMoveset.light_after_heavy` (1). A press at any point in a chain swing is remembered and starts the next attack once 40% of the recovery has played (`CHAIN_CANCEL_SHARE`). A **dash cancels a swing at any point** (`PlayerMeleeAttack.cancel_attack()`: hit sweep off, remembered presses dropped, the weapon eases back to rest via `PlayerArmRig.cancel_swing()`), and no swing can start mid-dash, so a dash never carries a live hit (user ruling 2026-12-21: dodging rewards safety, not damage). Stance releases (lunges, flurries) still play out. Lights use the JAB timing/motion
 (x0.6), heavies x1.0 with `MovesetCatalog.HEAVY_MOTION` 1.5, x1.5 Stance
 damage, +1 target. `MovesetCatalog` builds the chains per viewmodel family
 from `PlayerArmRig.MOVE_CLIPS` (heavy family, e.g. Greatsword: lights cut

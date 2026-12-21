@@ -667,6 +667,9 @@ func play_attack(kind: Attack, windup: float, strike: float, recovery: float, ba
 	_start(_main_track, _mirror(clip) if backswing else clip, windup, strike, recovery, _main_rest())
 
 ## Clips a MeleeMove can name (MeleeMove.clip).
+## Seconds a cancelled swing takes to ease back to rest.
+const CANCEL_RETURN := 0.18
+
 const MOVE_CLIPS := {
 	&"DIAGONAL": DIAGONAL, &"RISING": RISING, &"SIDE_CUT": SIDE_CUT, &"SIDE_CUT_BACK": SIDE_CUT_BACK, &"HALO_CUT": HALO_CUT, &"PIROUETTE": PIROUETTE, &"PIROUETTE_BACK": PIROUETTE_BACK, &"HORIZONTAL": HORIZONTAL, &"OVERHEAD": OVERHEAD, &"BACKHAND": BACKHAND,
 	&"STAB": STAB, &"LUNGE": LUNGE, &"POLE_JAB": POLE_JAB, &"SPEAR_JAB": SPEAR_JAB, &"SPEAR_DRIVE": SPEAR_DRIVE, &"POLE_DRIVE": POLE_DRIVE,
@@ -698,6 +701,12 @@ func play_move(move: MeleeMove, kind: Attack, windup: float, strike: float, reco
 		_trail_reach = SMEAR_REACH
 		_trail_points.clear()
 		_trail_length = _weapon_length()
+
+## A dodge drops the swing: the weapon eases straight back to rest.
+func cancel_swing() -> void:
+	var rest := _main_rest()
+	_start(_main_track, [["r", 1.0, Vector3.ZERO, rest.tip, rest.face, 0.5]], 0.0, 0.0, CANCEL_RETURN, rest)
+	_trail_left = 0.0
 
 ## Public glance: the swing bounced off scenery.
 func play_glance() -> void:

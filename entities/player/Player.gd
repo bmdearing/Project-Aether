@@ -1158,11 +1158,15 @@ func _start_dash(move_dir: Vector3) -> void:
 	_dash_cooldown_remaining = DASH_COOLDOWN
 	_iframes_remaining = DASH_IFRAMES
 	dashed.emit(move_dir)
-	melee_attack.cancel_recovery()
+	melee_attack.cancel_attack()
 	if not weapon_stance.is_scoped():
 		var fov := camera.create_tween()
 		fov.tween_property(camera, "fov", GameState.field_of_view + DASH_FOV_KICK, 0.05).set_ease(Tween.EASE_OUT)
 		fov.tween_property(camera, "fov", GameState.field_of_view, 0.25).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_QUAD)
+
+## Mid-dash: melee swings can't start, so a dash never carries a hit.
+func is_dashing() -> bool:
+	return _is_dashing
 
 func is_in_visceral() -> bool:
 	return _in_visceral
