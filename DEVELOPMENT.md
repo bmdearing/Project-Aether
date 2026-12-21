@@ -84,6 +84,19 @@ so shots and FX leave from where the weapon shows on screen. Facing a wall
 closer than 0.85 m lowers and tucks the weapon (not while swinging or
 aiming).
 
+**Wrists** (`ViewmodelArms.gd`, 2026-12-21): clips aim the weapon freely;
+the solver keeps the wrist one a person has. `grip` holds sit the handle
+diagonally across the palm (40°, index knuckle to heel, as a real sword
+grip), so a thrust can point along the forearm. The elbow swings out (an
+upper-arm turn, `ELBOW_SWING_*`) to take up forearm twist. Then
+`limit_wrist` (called by `PlayerArmRig._limit_wrist` before the off hand
+copies the main hand) turns the item about the fist to keep the bend
+within `WRIST_MAX` (55°) and rolls it about its handle to keep the twist
+within `TWIST_MAX`. `tests/viewmodel/probe_wrists.tscn` (headless) prints
+every clip's worst bend per weapon with the limit off and on;
+`probe_pose_search.tscn` lists wrist-friendly (tip, face) pairs for a hand
+offset when authoring a key. `grid.sh` takes sample times as a 7th arg.
+
 **Melee movesets** (`systems/combat/moveset/`, 2026-12-20, step 2 of
 `documents/Melee_Moveset_Overhaul.md`): with one melee weapon in the main
 hand, jabs and thrusts swing in the direction the mouse moved

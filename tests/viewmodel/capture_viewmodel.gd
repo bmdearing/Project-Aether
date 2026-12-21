@@ -22,6 +22,9 @@ func _run() -> void:
 	elif mode == "inspect":
 		# idle pose seen by a camera orbiting the hands: front, right, left, above, below
 		SAMPLE_TIMES = [0.0, 0.0, 0.0, 0.0, 0.0]
+	# A 7th arg sets the sample times (seconds, comma-separated).
+	if args.size() > 6 and args[6] != "":
+		SAMPLE_TIMES = Array(args[6].split(",")).map(func(s: String) -> float: return float(s))
 	if args.size() > 3:
 		THUMB = Vector2i(int(args[3]), int(args[3]) * 9 / 16)
 	GameState.reset_to_defaults()

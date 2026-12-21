@@ -283,7 +283,8 @@ const HALO_CUT := [
 ]
 ## Rising cut: low on the right, up and across to high on the left.
 const RISING := [
-	["w", 1.0, Vector3(0.16, 0.06, 0.02), Vector3(0.8, -0.25, -0.55), Vector3(0, 1, 0.4), 0.45],
+	["w", 0.45, Vector3(0.14, 0.06, -0.12), Vector3(1, 0.1, -0.1), Vector3(0.1, 0.4, 0.9), 0.6],
+	["w", 1.0, Vector3(0.16, 0.02, -0.2), Vector3(0.85, -0.5, -0.1), Vector3(0.45, 0.75, -0.45), 0.45],
 	["s", 0.45, Vector3(-0.02, 0.08, -0.2), Vector3(-0.1, 0.15, -1), Vector3(0, 1, 0), 2.2],
 	["s", 1.0, Vector3(-0.18, 0.15, -0.14), Vector3(-0.5, 0.75, -0.45), Vector3(0.3, 0.9, 0.3), 0.55],
 	["r", 0.25, Vector3(-0.19, 0.16, -0.12), Vector3(-0.48, 0.8, -0.4), Vector3(0.3, 0.9, 0.3), 0.5],
@@ -439,6 +440,8 @@ var _right_hand: Node3D
 var _left_hand: Node3D
 var _arms: ViewmodelArms
 var _main_drop: float = 0.0
+## Keep wrists within ViewmodelArms.WRIST_MAX (off only for checks).
+var wrist_limit := true
 var _off_drop: float = 1.0
 var _weapon_model: Node3D
 var _off_model: Node3D
@@ -1044,6 +1047,9 @@ func _process(delta: float) -> void:
 
 	_main_pose = _main_track.sample(_main_rest())
 	_apply(_main, _main_pose)
+	var left_main := _family == &"bow" or _family == &"spear"
+	if wrist_limit and _main_drop < 1.0:
+		_limit_wrist("l" if left_main else "r", _main, _main_drop, _hold(_family))
 
 	match _off_mode:
 		OffMode.TWO_HAND:
@@ -1054,6 +1060,8 @@ func _process(delta: float) -> void:
 		_:
 			_off_pose = _off_track.sample(_off_rest())
 			_apply(_off, _off_pose)
+			if wrist_limit and _off_mode == OffMode.DUAL and _off_drop < 1.0:
+				_limit_wrist("r" if left_main else "l", _off, _off_drop, _hold(_off_family))
 	_left_hand.visible = _off_mode != OffMode.GAUNTLET and (_off_mode != OffMode.HIDDEN or _off_track.active())
 	_off.visible = _off_mode != OffMode.HIDDEN or _off_track.active()
 
@@ -1284,6 +1292,18 @@ func _hand_shape(family: StringName) -> StringName:
 		&"fist":
 			return &"fist"
 	return &"grip"
+
+## Turns a hand node (and what it holds) so its wrist stays within
+## ViewmodelArms.WRIST_MAX of the forearm.
+func _limit_wrist(side: String, hand: Node3D, drop: float, hold: StringName) -> void:
+	if hold != &"grip":
+		return
+	var target := hand.transform
+	target.origin += HAND_DROP * _smooth(drop)
+	var right := side == "r"
+	var shoulder := (RIGHT_SHOULDER if right else LEFT_SHOULDER) - PIVOT
+	var pole := RIGHT_POLE if right else Vector3(-RIGHT_POLE.x, RIGHT_POLE.y, RIGHT_POLE.z)
+	hand.basis = _arms.limit_wrist(side, target, shoulder, pole, hold)
 
 func _solve_arm(side: String, hand: Node3D, drop: float, hold: StringName, fingers: StringName, delta: float, hide_hand := false) -> void:
 	var target := hand.transform
