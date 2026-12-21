@@ -22,7 +22,7 @@ var view: WorldMapView
 var data: WorldNodes
 var editing := false
 var selected := ""
-## What the next Ctrl+click places: "settlement:village", "holding:mine", "outpost".
+## What the next Ctrl+click places: "settlement:village", "holding:mine", "outpost", "landmark".
 var new_type := "settlement:village"
 
 var _screen_pos := {}

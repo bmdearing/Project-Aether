@@ -7,7 +7,7 @@ class_name NodeLedger
 
 const POPULATION_BY_SIZE := {"camp": 60, "village": 300, "town": 1500, "city": 5000, "capital": 12000}
 ## Holdings and outposts are worked or garrisoned, not lived in; Hunting
-## Grounds are wild.
+## Grounds are wild and landmarks empty.
 const POPULATION_HOLDING := 40
 const POPULATION_OUTPOST := 25
 ## Each level past 1 adds this share of the base population.
@@ -26,7 +26,7 @@ static func population(n: Dictionary) -> int:
 ## Structures the node has room for: a Settlement's level is how many
 ## structures can be bought, a Holding's how many sites it works at once.
 static func structure_slots(n: Dictionary) -> int:
-	return maxi(int(n.get("level", 1)), 1) if str(n.get("type", "")) != "outpost" else 0
+	return maxi(int(n.get("level", 1)), 1) if str(n.get("type", "")) in ["settlement", "holding"] else 0
 
 static func entry(id: String) -> Dictionary:
 	var stored: Dictionary = GameState.node_ledger.get(id, {})

@@ -77,6 +77,8 @@ func refresh() -> void:
 		names["holding:" + k] = WorldNodes.KIND_NAMES[k]
 	keys.append("outpost")
 	names["outpost"] = "Outpost"
+	keys.append("landmark")
+	names["landmark"] = "Landmark"
 	var place := _option(keys, names, layer.new_type, func(v: String) -> void: layer.new_type = v)
 	_row("Ctrl+click places", place)
 	_hint("Click a node to select it, drag to move it. Shift+click another node to link or unlink it. Delete removes, Ctrl+Z undoes.")
@@ -104,9 +106,7 @@ func _process(_delta: float) -> void:
 func _node_fields(n: Dictionary) -> void:
 	_row("Type", _option(WorldNodes.TYPES, WorldNodes.TYPE_NAMES, n.type, func(v: String) -> void:
 		data.checkpoint()
-		n.type = v
-		if v == "holding" and not WorldNodes.HOLDING_KINDS.has(n.kind):
-			WorldNodes.set_kind(n, "lumber_camp")
+		WorldNodes.set_type(n, v)
 		_changed(true)))
 	_row("Name", _text(n.name, func(v: String) -> void: n.name = v))
 	var id_edit := LineEdit.new()
@@ -124,25 +124,10 @@ func _node_fields(n: Dictionary) -> void:
 	id_edit.text_submitted.connect(func(_t: String) -> void: commit_id.call())
 	id_edit.focus_exited.connect(commit_id)
 	_row("ID", id_edit)
-	var level := SpinBox.new()
-	level.min_value = 1
-	level.max_value = WorldNodes.MAX_LEVEL
-	level.value = n.level
-	level.value_changed.connect(func(v: float) -> void:
-		data.checkpoint()
-		n.level = int(v)
-		_changed(false))
-	_row("Level", level)
-	if n.type == "holding" and n.kind == "hunting_ground":
-		_hint("Level: extra parts and spawns, and lures for specific types.")
+	if n.type == "landmark":
+		_hint("A place with no level or owner. Link it like any other node; tick Quest if something happens here.")
 	else:
-		_hint({"settlement": "Level: how many structures can be bought here.",
-			"holding": "Level: how many sites can be worked at once.",
-			"outpost": "Level: how far its raid coverage reaches."}.get(n.type, ""))
-	_row("Owner", _option(WorldNodes.OWNERS, WorldNodes.OWNER_NAMES, n.owner, func(v: String) -> void:
-		data.checkpoint()
-		n.owner = v
-		_changed(false)))
+		_level_and_owner(n)
 	var painted := regions.region_at(WorldNodes.pixel_of(n, layer.view.world.mpp))
 	var region_label := Label.new()
 	region_label.text = str(painted.get("name", "(none)")) if not painted.is_empty() else "(none: paint one in Regions)"
@@ -165,7 +150,7 @@ func _node_fields(n: Dictionary) -> void:
 				_sites(n)
 	var flags := GridContainer.new()
 	flags.columns = 2
-	for f in WorldNodes.FLAGS:
+	for f in WorldNodes.flags_for(n.type):
 		var cb := Button.new()
 		cb.toggle_mode = true
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -196,6 +181,27 @@ func _node_fields(n: Dictionary) -> void:
 	del.pressed.connect(func() -> void: delete_selected())
 	_box.add_child(del)
 
+func _level_and_owner(n: Dictionary) -> void:
+	var level := SpinBox.new()
+	level.min_value = 1
+	level.max_value = WorldNodes.MAX_LEVEL
+	level.value = n.level
+	level.value_changed.connect(func(v: float) -> void:
+		data.checkpoint()
+		n.level = int(v)
+		_changed(false))
+	_row("Level", level)
+	if n.type == "holding" and n.kind == "hunting_ground":
+		_hint("Level: extra parts and spawns, and lures for specific types.")
+	else:
+		_hint({"settlement": "Level: how many structures can be bought here.",
+			"holding": "Level: how many sites can be worked at once.",
+			"outpost": "Level: how far its raid coverage reaches."}.get(n.type, ""))
+	_row("Owner", _option(WorldNodes.OWNERS, WorldNodes.OWNER_NAMES, n.owner, func(v: String) -> void:
+		data.checkpoint()
+		n.owner = v
+		_changed(false)))
+
 ## Every symbol with its name, two columns.
 func _symbol_legend() -> void:
 	_box.add_child(AetherStyle.section_header("Symbols", 15))
@@ -205,6 +211,7 @@ func _symbol_legend() -> void:
 	for k in WorldNodes.HOLDING_KINDS:
 		samples.append({"type": "holding", "kind": k, "level": 1, "label": WorldNodes.KIND_NAMES[k]})
 	samples.append({"type": "outpost", "level": 1, "label": "Outpost"})
+	samples.append({"type": "landmark", "label": "Landmark"})
 	var rows := ceili(samples.size() / 2.0)
 	var legend := Control.new()
 	legend.custom_minimum_size = Vector2(0, rows * 56.0 + 14.0)

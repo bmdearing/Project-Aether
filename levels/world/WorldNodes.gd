@@ -10,6 +10,8 @@ extends RefCounted
 ##   size (settlements, SIZES), kind (holdings, HOLDING_KINDS),
 ##   sites (holdings: [{flag: SITE_FLAGS, yields: [material ids]}]),
 ##   family (Hunting Grounds: an enemy faction id).
+## A landmark is only a place: it can be linked through and flagged as having
+## quests, but has no level, owner, workers or structures.
 ## A link is {a, b, sea}. Links are undirected and drawn by hand.
 ## Positions are metres, not map pixels, so a change of map resolution
 ## leaves them in place.
@@ -17,8 +19,8 @@ extends RefCounted
 const PATH := "res://data/world/nodes.json"
 const VERSION := 1
 
-const TYPES: Array[String] = ["settlement", "holding", "outpost"]
-const TYPE_NAMES := {"settlement": "Settlement", "holding": "Holding", "outpost": "Outpost"}
+const TYPES: Array[String] = ["settlement", "holding", "outpost", "landmark"]
+const TYPE_NAMES := {"settlement": "Settlement", "holding": "Holding", "outpost": "Outpost", "landmark": "Landmark"}
 ## Settlement tiers, smallest first.
 const SIZES: Array[String] = ["camp", "village", "town", "city", "capital"]
 const SIZE_NAMES := {"camp": "Camp", "village": "Village", "town": "Town", "city": "City", "capital": "Capital"}
@@ -35,7 +37,9 @@ const KIND_SITE := {"quarry": "stone", "mine": "ore", "lumber_camp": "timber", "
 const SITE_FLAGS: Array[String] = ["stone", "ore", "timber", "fibre", "herb", "hide"]
 const SITE_NAMES := {"stone": "Quarry", "ore": "Mine", "timber": "Lumber camp", "fibre": "Farm", "herb": "Greenhouse", "hide": "Hunting lodge"}
 const FLAGS: Array[String] = ["port", "waypoint", "hidden", "caravan_stop"]
-const FLAG_NAMES := {"port": "Port", "waypoint": "Waypoint", "hidden": "Hidden", "caravan_stop": "Caravan stop"}
+const FLAG_NAMES := {"port": "Port", "waypoint": "Waypoint", "hidden": "Hidden", "caravan_stop": "Caravan stop", "quest": "Quest"}
+## Flags only a landmark can have.
+const LANDMARK_FLAGS: Array[String] = ["quest"]
 ## Node owners. The Pale Caravanserai roam and never own nodes.
 const OWNERS: Array[String] = ["", "freeholds", "directorate", "synod", "karvis_legion", "new_dawn", "unchartered"]
 const OWNER_NAMES := {"": "Unowned", "freeholds": "The Freeholds", "directorate": "Sovereign Directorate",
@@ -86,6 +90,9 @@ static func _clean(n: Dictionary) -> Dictionary:
 		out.erase("sites")
 	if out.type != "holding" or out.kind != "hunting_ground":
 		out.erase("family")
+	if out.type == "landmark":
+		out.erase("level")
+		out.erase("owner")
 	return out
 
 func _from_dict(d: Dictionary) -> void:
@@ -127,6 +134,22 @@ static func _fill(raw: Dictionary) -> Dictionary:
 	if n.type == "holding" and not HOLDING_KINDS.has(n.kind):
 		n.kind = kind_of_site(str(n.sites[0].flag)) if not n.sites.is_empty() else "lumber_camp"
 	return n
+
+## Changes a node's type and clears what the new type can't have.
+static func set_type(n: Dictionary, type: String) -> void:
+	n.type = type
+	if type == "holding" and not HOLDING_KINDS.has(n.kind):
+		set_kind(n, "lumber_camp")
+	if type == "landmark":
+		n.level = 1
+		n.owner = ""
+	else:
+		for f in LANDMARK_FLAGS:
+			n.flags.erase(f)
+
+## The flags a node of this type can have.
+static func flags_for(type: String) -> Array[String]:
+	return FLAGS + LANDMARK_FLAGS if type == "landmark" else FLAGS
 
 ## The holding kind that works a site flag.
 static func kind_of_site(flag: String) -> String:

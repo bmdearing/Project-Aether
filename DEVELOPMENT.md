@@ -2058,7 +2058,10 @@ the Hub (`GameState.WORLD_SCENE`).
     `documents/Overhaul_Connections_Crafting_Trading.md`, Part 9.1.
     - **Types** (2026-12-16, the user's list): Settlement with a tier (camp,
       village, town, city, capital); Holding with a kind (Hunting Ground,
-      Quarry, Mine, Lumber Camp, Farm, Greenhouse, Hunting Lodge); Outpost.
+      Quarry, Mine, Lumber Camp, Farm, Greenhouse, Hunting Lodge); Outpost;
+      Landmark (2026-12-21), only a place: no level, owner, workers or
+      structures. It links like any node, and has its own Quest flag (a
+      marker for now; no quest system reads it).
       A Holding's kind sets its symbol and the site it starts with; it can
       hold other sites too (stone, ore, timber, fibre, herb, hide, each with
       material-id yields). A Hunting Ground has no sites, only an enemy
@@ -2078,8 +2081,9 @@ the Hub (`GameState.WORLD_SCENE`).
       (`WorldNodes.KIND_COLORS`: dark red, light grey, dark grey, light brown,
       straw, light green, dark brown) with a glyph (claws, cut stones, pick,
       pine, wheat, leaf, arrow) and a pip per other kind of site. Outposts
-      are iron diamonds with a watchtower. Each has a level badge and a blue
-      port dot. The editor panel shows a symbol legend when nothing is
+      are iron diamonds with a watchtower. Landmarks are verdigris shields
+      with a standing stone, and a gold pip when flagged Quest. All but
+      landmarks have a level badge; ports have a blue dot. The editor panel shows a symbol legend when nothing is
       selected. `WorldMapNodeLayer.gd` draws them and links that follow the ground (sea links dashed blue).
       Settlement names stay visible further out than the others.
     - **Editor (Dev mode only):** the Map editor button or F6 shows the side
@@ -2143,7 +2147,7 @@ the Hub (`GameState.WORLD_SCENE`).
     no region shows the country as the title.
   - **Place:** shown inside a named node's grounds. Settlements cover
     160/260/450/700/1000 m (camp to capital) +20 m per level, holdings
-    200 m, Hunting Grounds 400 m and outposts 160 m. You leave a place only past
+    200 m, Hunting Grounds 400 m, outposts 160 m and landmarks 200 m. You leave a place only past
     1.4x its radius. The subtitle is the kind plus the owner, e.g.
     "Village · The Freeholds". Nodes without a name are skipped.
   - **Discovery:** the first visit is bigger and stays longer (3.6 s, against

@@ -2,7 +2,8 @@ class_name NodeInfoPanel
 extends PanelContainer
 ## The World Map's panel for a clicked Connections node (outside the Dev
 ## editor): what the node is, its population, and the player's taxes,
-## workers and structures there (NodeLedger).
+## workers and structures there (NodeLedger). A landmark shows only what and
+## where it is.
 
 signal closed
 
@@ -24,6 +25,16 @@ func show_node(n: Dictionary, region_name: String) -> void:
 	var kind := _label(_kind_line(n, region_name), 14, AetherStyle.TEXT_DIM)
 	kind.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_box.add_child(kind)
+	if str(n.get("type", "")) != "landmark":
+		_standing(n)
+	var close := Button.new()
+	close.text = "Close"
+	close.pressed.connect(func() -> void: closed.emit())
+	_box.add_child(close)
+	visible = true
+
+## Population, taxes, workers and structures.
+func _standing(n: Dictionary) -> void:
 	var s := NodeLedger.stats(n)
 	_box.add_child(HSeparator.new())
 	_row("Population", _count(s["population"]))
@@ -37,21 +48,20 @@ func show_node(n: Dictionary, region_name: String) -> void:
 	_row("Structures Owned", str(s["structures_owned"]))
 	_row("Idle Structures", str(s["structures_idle"]))
 	_row("Total Structures", str(s["structures_total"]))
-	var close := Button.new()
-	close.text = "Close"
-	close.pressed.connect(func() -> void: closed.emit())
-	_box.add_child(close)
-	visible = true
 
 static func _kind_line(n: Dictionary, region_name: String) -> String:
 	var parts: Array[String] = []
 	match str(n.get("type", "")):
 		"settlement": parts.append(str(WorldNodes.SIZE_NAMES.get(str(n.get("size", "")), "Settlement")))
 		"holding": parts.append(str(WorldNodes.KIND_NAMES.get(str(n.get("kind", "")), "Holding")))
-		_: parts.append("Outpost")
-	parts.append("Level %d" % int(n.get("level", 1)))
+		_: parts.append(WorldNodes.kind_name(n))
+	var landmark := str(n.get("type", "")) == "landmark"
+	if not landmark:
+		parts.append("Level %d" % int(n.get("level", 1)))
 	if region_name != "":
 		parts.append(region_name)
+	if landmark:
+		return "  ·  ".join(parts)
 	var owner := str(n.get("owner", ""))
 	parts.append(FactionText.name_of(StringName(owner)) if owner != "" else "Unclaimed")
 	return "  ·  ".join(parts)

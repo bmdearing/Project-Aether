@@ -7,6 +7,13 @@ there. Most recent first.
 
 ---
 
+## 2026-12-21 — Landmark nodes in the Map editor
+
+- **New node type, Landmark** (user: purely landmarks that may have quests or are designed for connections). Place it from the Map editor's list like any other node, or switch an existing node's Type. It has a name, region, notes, flags and links, but no level, owner, workers or structures, so it holds no faction territory. Switching a node to Landmark clears its owner and level (Ctrl+Z restores them).
+- **Judgment calls** (unconfirmed): the symbol is a verdigris shield with a standing stone; a landmark-only **Quest** flag adds a gold pip on the map but starts nothing, as there is no quest system to hook to yet; named landmarks show a place banner within 200 m.
+
+---
+
 ## 2026-12-21 — Every UI in the dieselpunk Dispatch Terminal look
 
 - **One look everywhere** (user: transfer every UI into the dieselpunk style). The Tab pages already used the Dispatch Terminal; the HUD, shops, stash, crafting stations, item cards, pause menu, wiki, banners and loading screen still drew gilded iron. Rather than touch ~100 screens, the shared `AetherStyle` now carries the Terminal values: brass and amber for the old golds, blackened steel for the iron, Rajdhani for every font (titles, body and cards; flavour text is a slanted Rajdhani), square steel buttons, and panels drawn as steel plates in the stepped frame with brass brackets and rivets. Titles are brass capitals; section headings are the Terminal chevron headings; key badges are amber on steel.

@@ -1,12 +1,14 @@
 class_name NodeSymbols
 extends RefCounted
 ## Map symbols for Connections nodes, drawn with vector calls so they stay
-## sharp at any zoom. Three silhouettes keep the families apart at a glance:
+## sharp at any zoom. Four silhouettes keep the families apart at a glance:
 ##   Settlement: round iron plate, ivory buildings that grow with the tier
 ##               (tent, house, house and tower, walled city, crowned city).
 ##   Holding:    hexagon in its kind's colour (WorldNodes.KIND_COLORS) with a
 ##               glyph; pips under it show other kinds of site it holds.
 ##   Outpost:    iron diamond with a watchtower.
+##   Landmark:   verdigris shield with a standing stone, no level badge; a
+##               gold pip marks a quest.
 ## Glyphs are drawn in a unit box (-1..1) scaled to the symbol.
 
 const PLATE := Color(0.13, 0.11, 0.09)
@@ -17,6 +19,8 @@ const PORT := Color(0.45, 0.75, 1.0)
 const RADIUS := {"camp": 9.0, "village": 10.5, "town": 12.0, "city": 13.5, "capital": 15.5}
 const HOLDING_RADIUS := 10.5
 const OUTPOST_RADIUS := 10.5
+const LANDMARK_RADIUS := 10.5
+const VERDIGRIS := Color("#2f6f68")
 ## Everything above is multiplied by this.
 const SCALE := 1.6
 
@@ -27,6 +31,8 @@ static func radius(n: Dictionary) -> float:
 			return float(RADIUS.get(n.size, 10.5)) * SCALE
 		"outpost":
 			return OUTPOST_RADIUS * SCALE
+		"landmark":
+			return LANDMARK_RADIUS * SCALE
 	return HOLDING_RADIUS * SCALE
 
 ## Draws node `n` centred on `at`. `show_level` adds the level badge.
@@ -41,13 +47,15 @@ static func draw(ci: CanvasItem, n: Dictionary, at: Vector2, scale := 1.0, selec
 			_settlement(ci, n, at, r, dim)
 		"outpost":
 			_outpost(ci, at, r, dim)
+		"landmark":
+			_landmark(ci, n, at, r, dim)
 		_:
 			_holding(ci, n, at, r, dim)
 	if n.get("flags", []).has("port"):
 		var p := at + Vector2(-r * 0.85, r * 0.85)
 		ci.draw_circle(p, 4.0 * scale, Color(0, 0, 0, 0.85))
 		ci.draw_circle(p, 3.0 * scale, PORT)
-	if show_level:
+	if show_level and str(n.type) != "landmark":
 		var font := AetherStyle.numbers()
 		var s := str(n.get("level", 1))
 		AetherStyle.text_outlined(ci, font, at + Vector2(r * 0.62, r + 4.0 * scale), s, int(round(12 * scale)), IVORY, 3, Color(0, 0, 0, 0.95))
@@ -127,6 +135,19 @@ static func _outpost(ci: CanvasItem, at: Vector2, r: float, dim: bool) -> void:
 	ci.draw_polyline(_closed(_grow(d, at, -1.2)), _dim(AetherStyle.BRONZE, dim), 1.8, true)
 	_tower(ci, at, r * 0.55, _dim(IVORY, dim))
 
+static func _landmark(ci: CanvasItem, n: Dictionary, at: Vector2, r: float, dim: bool) -> void:
+	var d := PackedVector2Array()
+	for p: Vector2 in [Vector2(-0.85, -0.85), Vector2(0.85, -0.85), Vector2(0.85, 0.2), Vector2(0, 1.05), Vector2(-0.85, 0.2)]:
+		d.append(at + p * r)
+	ci.draw_colored_polygon(_grow(d, at, 2.5), Color(0, 0, 0, 0.75))
+	ci.draw_colored_polygon(d, _dim(VERDIGRIS, dim))
+	ci.draw_polyline(_closed(_grow(d, at, -1.2)), _dim(AetherStyle.BRONZE, dim), 1.8, true)
+	_obelisk(ci, at + Vector2(0, -r * 0.12), r * 0.6, _dim(IVORY, dim))
+	if n.get("flags", []).has("quest"):
+		var q := at + Vector2(r * 0.85, -r * 0.85)
+		ci.draw_circle(q, 6.4, Color(0, 0, 0, 0.85))
+		ci.draw_circle(q, 4.8, _dim(CROWN, dim))
+
 # --- Settlement glyphs --------------------------------------------------------
 
 static func _tent(ci: CanvasItem, at: Vector2, g: float, c: Color) -> void:
@@ -170,6 +191,11 @@ static func _tower(ci: CanvasItem, at: Vector2, g: float, c: Color) -> void:
 		Vector2(0.6, -0.85), Vector2(0.6, -0.45), Vector2(0.35, -0.45), Vector2(0.45, 1.0)], c)
 	_line(ci, at, g, Vector2(0, -0.85), Vector2(0, -1.6), c, 1.5)
 	_poly(ci, at, g, [Vector2(0, -1.6), Vector2(0.75, -1.4), Vector2(0, -1.2)], c)
+
+## A pointed standing stone on a plinth.
+static func _obelisk(ci: CanvasItem, at: Vector2, g: float, c: Color) -> void:
+	_poly(ci, at, g, [Vector2(-0.34, 0.62), Vector2(-0.24, -0.62), Vector2(0, -1.0), Vector2(0.24, -0.62), Vector2(0.34, 0.62)], c)
+	_poly(ci, at, g, [Vector2(-0.68, 0.98), Vector2(-0.68, 0.72), Vector2(0.68, 0.72), Vector2(0.68, 0.98)], c)
 
 # --- Holding glyphs -----------------------------------------------------------
 

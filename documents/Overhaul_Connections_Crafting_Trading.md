@@ -704,6 +704,9 @@ Hunting Ground (dark red), Quarry (light grey), Mine (dark grey), Lumber Camp
 (dark brown). Hunting Grounds are now a kind of Holding. The Aether well is
 removed. Outposts are unchanged.
 
+**Ruled (2026-12-21): Landmark.** A new node type that is purely a place. It
+may have quests, or serve as a link in a Connections chain.
+
 **[proposal N2] Holding flags.** Each flag is a material group, so new
 materials slot in as data:
 

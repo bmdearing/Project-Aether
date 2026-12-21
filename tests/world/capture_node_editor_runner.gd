@@ -74,6 +74,21 @@ func _run() -> void:
 	WorldNodes.set_kind(m, "quarry")
 	_check(m.sites[0].flag == "stone" and m.sites[1].flag == "ore", "changing kind swaps its own site only")
 	WorldNodes.set_kind(m, "lumber_camp")
+	var mark := data.add_node("landmark", centre + Vector2(16, -10), mpp)
+	mark.name = "Test Landmark"
+	mark.flags.append("quest")
+	_check(data.toggle_link("test_city", mark.id, false) and data.links_of("test_city").size() == 3, "a landmark links like any node")
+	_check(data.save(tmp) == OK, "save with a landmark")
+	var mark_back := WorldNodes.load_file(tmp).node_by_id(mark.id)
+	_check(mark_back.type == "landmark" and mark_back.flags == ["quest"], "landmark round trip")
+	_check(not WorldNodes._clean(mark).has("owner") and not WorldNodes._clean(mark).has("level"), "landmark saves no owner or level")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+	var swap := WorldNodes._fill({"type": "outpost", "owner": "freeholds", "level": 4})
+	WorldNodes.set_type(swap, "landmark")
+	_check(swap.owner == "" and swap.level == 1 and NodeLedger.structure_slots(swap) == 0, "turning a node into a landmark clears owner and level")
+	swap.flags.append("quest")
+	WorldNodes.set_type(swap, "outpost")
+	_check(swap.flags.is_empty(), "turning it back drops the quest flag")
 	# Every tier and kind in a row, for the look check.
 	var row_at := centre + Vector2(-60, 40)
 	var k := 0
@@ -90,13 +105,19 @@ func _run() -> void:
 	var owned := data.add_node("settlement", row_at + Vector2(84, 0), mpp, "town")
 	owned.owner = "freeholds"
 	owned.name = "Owned town"
+	var plain := data.add_node("landmark", row_at + Vector2(98, 0), mpp)
+	plain.name = "Landmark"
 	v.look_at_pixel(centre, 160.0)
 	layer.select("test_city")
 	await _shot("node_editor_1.png")
+	layer.select(mark.id)
+	await _shot("node_editor_landmark.png")
 	v.look_at_pixel(row_at + Vector2(42, 8), 300.0)
 	layer.select("")
 	await _shot("node_symbols.png")
 	v.look_at_pixel(centre, 1400.0)
 	await _shot("node_editor_2_far.png")
+	screen._info.show_node(mark, "Test Region")
+	await _shot("node_info_landmark.png")
 	data.dirty = false
 	get_tree().quit()

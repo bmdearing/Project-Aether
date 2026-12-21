@@ -13,7 +13,7 @@ const REPEAT_AFTER := 90.0
 const TICK := 0.25
 ## Grounds radius in metres: settlements by size (+ per level), others by type.
 const SETTLEMENT_RADIUS := {"camp": 160.0, "village": 260.0, "town": 450.0, "city": 700.0, "capital": 1000.0}
-const TYPE_RADIUS := {"holding": 200.0, "outpost": 160.0}
+const TYPE_RADIUS := {"holding": 200.0, "outpost": 160.0, "landmark": 200.0}
 const HUNTING_GROUND_RADIUS := 400.0
 
 ## Needs `world: WorldData` and `player_pixel() -> Vector2` (CampaignWorld).
