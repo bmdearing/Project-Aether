@@ -321,9 +321,18 @@ func _base_hit(base_damage: float, stat_sheet: StatSheet) -> Dictionary:
 	)
 	return {
 		"base_damage": result.final_damage,
-		"crit_chance": DamageCalculator.get_crit_chance(base_crit_chance + web_value(SkillWeb.CRIT) / 100.0, stat_sheet.finesse_crit_bonus),
+		"crit_chance": get_crit_chance(stat_sheet),
 		"crit_damage_multiplier": stat_sheet.get_crit_damage_multiplier(),
 	}
+
+## The live Critical Strike Chance a hit rolls against: base + Precision
+## points, times Agility/gear increased crit. A Skill uses its weapon's crit.
+func get_crit_chance(stat_sheet: StatSheet) -> float:
+	var bonus := stat_sheet.finesse_crit_bonus if stat_sheet else 0.0
+	if is_skill:
+		var w := skill_weapon()
+		return DamageCalculator.get_crit_chance(w.get_local_crit_chance(), bonus) if w else 0.0
+	return DamageCalculator.get_crit_chance(base_crit_chance + web_value(SkillWeb.CRIT) / 100.0, bonus)
 
 ## "More" damage from twists that trade something for damage.
 func web_twist_more() -> float:
@@ -397,6 +406,7 @@ func skill_weapon() -> Weapon:
 		return null
 	var copy := weapon.duplicate() as Weapon
 	copy.infused_damage_type = damage_type
+	copy.skill_flat_crit = web_value(SkillWeb.CRIT) / 100.0
 	return copy
 
 func _roll_skill(stat_sheet: StatSheet) -> Dictionary:

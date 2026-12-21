@@ -563,7 +563,7 @@ func _render_ability(ability: Ability, stat_sheet: StatSheet) -> void:
 		cells.append("%.1fs cooldown" % ability.get_effective_cooldown(sheet))
 	if ability.has_tag(Ability.TAG_LIMIT):
 		cells.append("Limit %d" % ability.get_limit(sheet))
-	cells.append("%.0f%% crit" % (ability.base_crit_chance * 100.0))
+	cells.append("%s%% crit" % _format_num(snapped(ability.get_crit_chance(sheet) * 100.0, 0.1)))
 	for i in range(0, cells.size(), 2):
 		_add_leader_row(cells[i], STAT_COLOR, cells[i + 1] if i + 1 < cells.size() else "", STAT_COLOR)
 	_add_overcap_lines(ability, sheet)

@@ -314,9 +314,12 @@ func get_local_count(stat_key: String) -> int:
 			total += affix.value
 	return int(total)
 
+## Precision points from a Skill's web, set on the Skill's weapon copy only.
+var skill_flat_crit: float = 0.0
+
 ## Flat Critical Strike Chance from this weapon's own modifiers, as a fraction.
 func get_local_flat_crit_chance() -> float:
-	var total := 0.0
+	var total := skill_flat_crit
 	for affix in affixes:
 		if affix.key() == "local_flat_crit_chance":
 			total += affix.value / 100.0
