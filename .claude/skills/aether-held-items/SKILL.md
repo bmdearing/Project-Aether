@@ -54,8 +54,11 @@ Everything the player holds is shown by `PlayerArmRig` (entities/player/player_a
 - A forearm that takes all of the hand's roll folds the sleeve at the elbow (no twist bones); keep `FOREARM_TWIST` near one half.
 - Viewmodel meshes never cast shadows.
 
+- **Check grips from outside.** In first person a hand rolled off the handle can look fine. `grid.sh out.png Type swing:stance:0 640 "" "" "0.2,0.3" <0-4>` renders any mode from an inspect camera (1 right, 2 left, 3 above). A key's face (wrist direction) should point roughly toward the elbows: when it points away, the solver rolls the hand around the handle (up to `HAND_ROLL_MAX`) and the two-handed off hand ends up with its fingers off the grip.
+
 ## Feedback log
 Newest first.
+- 2026-12-21: user: hands not on the greatsword during the pommel smack. The face pointed the wrists away from the elbows, so the hands rolled about 90 degrees and the left hand's fingers came off the handle; fixed by pointing the face down toward the elbows.
 - 2026-12-21: user: greatsword "jerky and doesn't work at all anymore"; wants work locked in, not lost to regressions. Causes: key blending flipped facings, the wrist fix spun the weapon and flipped the forearm, impossible backhand/pirouette keys. Fixed, and test_viewmodel_motion added as the guard. No verdict yet.
 - 2026-12-21: user on the mace: "the hand isn't quite holding the weapon properly" (the diagonal grip at rest). Diagonal now only mid-swing.
 - 2026-12-21: user on the sword stab: "holy moly the hands are distorted hard", wants every animation looked at. Cause: clips asked for 75-134° wrist bends and up to 179° twist. Fixed with the diagonal grip, elbow swing and wrist limit above; rising windup re-authored. No user verdict yet.

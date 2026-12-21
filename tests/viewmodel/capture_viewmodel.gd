@@ -71,6 +71,10 @@ func _run() -> void:
 			if mode == "inspect":
 				_aim_inspect(col)
 				await _frames(2)
+			elif args.size() > 7 and args[7] != "":
+				# An 8th arg views any mode from one of the inspect cameras (0-4).
+				_aim_inspect(int(args[7]))
+				await _frames(1)
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image()
 			img.convert(Image.FORMAT_RGB8)

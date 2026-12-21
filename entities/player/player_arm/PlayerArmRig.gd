@@ -308,10 +308,10 @@ const RISING := [
 ## the hands shoot forward above eye level, pommel first, into the face at the
 ## crosshair; a small rebound.
 const POMMEL := [
-	["w", 0.55, Vector3(-0.1, 0.2, 0.04), Vector3(-0.47, 0.34, 0.81), Vector3(0.84, 0.47, 0.28), 0.5],
-	["w", 1.0, Vector3(-0.42, 0.18, 0.18), Vector3(-0.25, 0.17, 0.95), Vector3(0.86, 0.49, 0.14), 0.6],
-	["s", 1.0, Vector3(-0.04, 0.3, -0.34), Vector3(-0.47, 0.34, 0.81), Vector3(0.84, 0.47, 0.28), 3.0],
-	["r", 0.3, Vector3(-0.03, 0.28, -0.27), Vector3(-0.45, 0.4, 0.8), Vector3(0.84, 0.47, 0.28), 0.5],
+	["w", 0.55, Vector3(-0.1, 0.26, 0.04), Vector3(-0.47, 0.34, 0.81), Vector3(-0.17, -0.92, 0.29), 0.5],
+	["w", 1.0, Vector3(-0.4, 0.28, 0.16), Vector3(-0.25, 0.17, 0.95), Vector3(-0.04, -0.99, 0.16), 0.6],
+	["s", 1.0, Vector3(-0.04, 0.3, -0.34), Vector3(-0.47, 0.34, 0.81), Vector3(-0.17, -0.92, 0.29), 3.0],
+	["r", 0.3, Vector3(-0.03, 0.28, -0.27), Vector3(-0.45, 0.4, 0.8), Vector3(-0.19, -0.9, 0.39), 0.5],
 ]
 const HOOK := [
 	["w", 1.0, Vector3(0.1, -0.02, 0.06), Vector3(0.3, 0.1, -1), Vector3(0, 1, 0), 0.45],
