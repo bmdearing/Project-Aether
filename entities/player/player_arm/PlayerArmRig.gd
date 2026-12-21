@@ -303,16 +303,10 @@ const RISING := [
 	["s", 1.0, Vector3(-0.18, 0.15, -0.14), Vector3(-0.5, 0.75, -0.45), Vector3(0.3, 0.9, 0.3), 0.55],
 	["r", 0.25, Vector3(-0.19, 0.16, -0.12), Vector3(-0.48, 0.8, -0.4), Vector3(0.3, 0.9, 0.3), 0.5],
 ]
-## Pommel smack (two-handers): out of the guard the hands rise to the left
-## and the blade lays flat back behind the left shoulder (out of view), then
-## the hands shoot forward above eye level, pommel first, into the face at the
-## crosshair; a small rebound.
-const POMMEL := [
-	["w", 0.55, Vector3(-0.1, 0.26, 0.04), Vector3(-0.47, 0.34, 0.81), Vector3(-0.17, -0.92, 0.29), 0.5],
-	["w", 1.0, Vector3(-0.4, 0.28, 0.16), Vector3(-0.25, 0.17, 0.95), Vector3(-0.04, -0.99, 0.16), 0.6],
-	["s", 1.0, Vector3(-0.04, 0.3, -0.34), Vector3(-0.47, 0.34, 0.81), Vector3(-0.17, -0.92, 0.29), 3.0],
-	["r", 0.3, Vector3(-0.03, 0.28, -0.27), Vector3(-0.45, 0.4, 0.8), Vector3(-0.19, -0.9, 0.39), 0.5],
-]
+## Pommel smack (two-handers): solved from SwingSpecs.POMMEL, a hammer from
+## above (hands cock high by the left side, blade hidden behind the shoulder,
+## then drop pommel first to just above eye level).
+const POMMEL := SolvedClips.POMMEL
 const HOOK := [
 	["w", 1.0, Vector3(0.1, -0.02, 0.06), Vector3(0.3, 0.1, -1), Vector3(0, 1, 0), 0.45],
 	["s", 0.6, Vector3(-0.08, 0.07, -0.26), Vector3(-0.6, 0.05, -1), Vector3(0, 1, 0), 2.0],

@@ -161,8 +161,11 @@ func _score(m: Dictionary, key: Dictionary, spec: Dictionary, tip: Vector3, face
 		s += (HANDLE_SEP - sep) * 400.0
 		notes.append("grips %.2f apart" % sep)
 	if key.get("lead", false):
-		# the lead part aims from the hands at the crosshair (AIM_DEPTH ahead)
+		# the lead part aims from the hands at the crosshair (AIM_DEPTH ahead), or
+		# along the hands' path for a blow that lands by its own travel (hammer)
 		var d := (Vector3(0, 0, -AIM_DEPTH) - main).normalized()
+		if key.get("lead", false) is String and key["lead"] == "motion" and motion.length() > 0.01:
+			d = motion.normalized()
 		match spec.get("lead", "point"):
 			"pommel": lead_dot = (-tip).dot(d)
 			"point": lead_dot = tip.dot(d)
