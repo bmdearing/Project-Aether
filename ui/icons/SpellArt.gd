@@ -89,6 +89,7 @@ static func draw(ci: CanvasItem, ability: Ability, rect: Rect2) -> void:
 		"nova": _nova(pen, c)
 		"puncture": _puncture(pen, c)
 		"rake": _rake(pen, c)
+		"earths_answer": _earths_answer(pen, c)
 		"corpse_explosion": _corpse_burst(pen, c)
 		"vendetta": _curse(pen, c, "impact")
 		"dredge": _dredge(pen, c)
@@ -579,3 +580,15 @@ static func _corpse_burst(pen: IconArt.Pen, c: Color) -> void:
 	for i in 8:
 		var a := TAU * i / 8.0
 		_streak(pen, Vector2(0.5, 0.58) + Vector2(cos(a), sin(a)) * 0.38, Vector2(0.5, 0.58) + Vector2(cos(a), sin(a)) * 0.16, 0.035, Color(c, 0.9))
+
+## A ball of packed stone over an open hand, chips rising to join it.
+static func _earths_answer(pen: IconArt.Pen, c: Color) -> void:
+	var rock := Color(0.55, 0.44, 0.32)
+	_glow(pen, 0.5, 0.42, 0.34, Color(1.0, 0.55, 0.2), 0.22)
+	pen.poly([0.5, 0.16, 0.72, 0.26, 0.76, 0.48, 0.62, 0.64, 0.38, 0.64, 0.24, 0.48, 0.28, 0.26], rock)
+	pen.poly([0.5, 0.16, 0.72, 0.26, 0.56, 0.38, 0.4, 0.3], rock.lightened(0.25))
+	pen.line([0.4, 0.3, 0.44, 0.5, 0.62, 0.56], rock.darkened(0.45), 0.02)
+	pen.line([0.56, 0.38, 0.66, 0.44], rock.darkened(0.45), 0.02)
+	for q in [Vector3(0.2, 0.74, 0.05), Vector3(0.8, 0.7, 0.04), Vector3(0.32, 0.84, 0.035), Vector3(0.7, 0.86, 0.03)]:
+		pen.poly([q.x - q.z, q.y, q.x, q.y - q.z * 1.4, q.x + q.z, q.y, q.x, q.y + q.z], rock.lightened(0.1))
+	pen.line([0.2, 0.9, 0.36, 0.76, 0.64, 0.76, 0.8, 0.9], Color(0.85, 0.7, 0.55), 0.04)

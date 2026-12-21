@@ -42,7 +42,9 @@ func open(id: StringName) -> void:
 	station = id
 	_status.text = ""
 	craft_view = null
+	var auto := _auto_salvage() if _kind() == &"salvage" else ""
 	_refresh()
+	_status.text = auto
 	_is_open = true
 	visible = true
 	get_tree().paused = true
@@ -254,6 +256,16 @@ func _build_process() -> void:
 ## ---- Salvage ----------------------------------------------------------------
 
 var salvage_view: SalvageView
+
+## Breaks down everything marked for Salvage; the status line it leaves.
+func _auto_salvage() -> String:
+	var done := Salvage.salvage_marked(GameState.crafting)
+	if int(done["items"]) == 0:
+		return ""
+	var parts: Array[String] = []
+	for key in done["materials"]:
+		parts.append("%d %s" % [done["materials"][key], MaterialCatalog.name_of(key)])
+	return "Broke down %d marked item%s: got %s." % [done["items"], "" if int(done["items"]) == 1 else "s", ", ".join(parts) if not parts.is_empty() else "nothing"]
 
 func _build_salvage() -> void:
 	salvage_view = SalvageView.new()

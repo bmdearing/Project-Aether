@@ -9,7 +9,7 @@ const ABILITY_DIR := "res://data/abilities/instances/"
 var _checks := 0
 var _failures := 0
 var _finished := 0
-const TEST_COUNT := 21
+const TEST_COUNT := 22
 
 var _arena: Node3D
 var _player: Player
@@ -52,6 +52,7 @@ func _run() -> void:
 	await _test_caltrops_and_inferno()
 	await _test_scorch()
 	await _test_shatter()
+	await _test_earths_answer()
 	_test_conversion()
 	await _test_every_spell_casts()
 	await _test_every_twist_casts()
@@ -575,4 +576,41 @@ func _test_every_twist_casts() -> void:
 	for a in spells:
 		a.web_points = {}
 	_check(_cast.ability_twist_on("comet", "scorched_earth") == false, "twists cleared after the smoke test")
+	_finished += 1
+
+## Earth's Answer: holding grows it to stage 4 and releasing throws it; a
+## quick tap still throws at stage 1, far weaker. Sundering breaks 5% Armour
+## per stage.
+func _test_earths_answer() -> void:
+	await _reset_effects()
+	var a := _ability("earths_answer")
+	a.web_points = {"sundering": 1}
+	_player.global_position = Vector3(0, 0, 30)
+	_player.rotation.y = 0.0
+	_player.camera.global_rotation = Vector3.ZERO
+	var e := _dummy(Vector3(0, 0, 20))
+	await _frames(2)
+	_player.mana.current_mana = _player.mana.max_mana
+	_cast._earth_action = "ability_1"
+	Input.action_press("ability_1")
+	_cast._cast(a, Vector3.ZERO)
+	await _wait(2.0)
+	_check(_cast._earth_stage == 4, "a 2 s hold reaches stage 4 (got %d)" % _cast._earth_stage)
+	_check(_lost(e) == 0.0, "nothing is thrown while the cast is held")
+	Input.action_release("ability_1")
+	await _wait(0.8)
+	var full := _lost(e)
+	_check(full > 0.0, "releasing throws the ball")
+	_check(is_equal_approx(e.status_effects.get_earth_break(), 0.2), "Sundering breaks 20%% Armour at stage 4 (got %.2f)" % e.status_effects.get_earth_break())
+	e.health.current_health = 1.0e6
+	_player.mana.current_mana = _player.mana.max_mana
+	_cast._earth_action = "ability_1"
+	Input.action_press("ability_1")
+	_cast._cast(a, Vector3.ZERO)
+	await _frames(2)
+	Input.action_release("ability_1")
+	await _wait(1.0)
+	var tap := _lost(e)
+	_check(tap > 0.0 and full > tap * 2.0, "a tap throws a stage-1 ball, far weaker than stage 4 (%.0f vs %.0f)" % [tap, full])
+	_check(_cast._earth_ability == null, "the gather ends with the throw")
 	_finished += 1

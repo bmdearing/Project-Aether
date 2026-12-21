@@ -464,6 +464,19 @@ var wrist_limit := true
 const GRIP_TILT_SPEED := 6.0
 const SWING_GRIP_FAMILIES: Array[StringName] = [&"blade", &"heavy", &"thrust", &"blunt", &"halberd", &"staff", &"spear", &"whip"]
 var _off_drop: float = 1.0
+## A one-handed move: 0-1 how far the left hand has let go / the right elbow
+## lifted (see MeleeMove.one_hand, elbow_out). Overrides (>= 0) let the swing
+## solver hold them at a value.
+var _release_w := 0.0
+var _release := {"on": false, "elbow": 0.0, "t": 0.0, "w": 0.0, "s": 0.0, "r": 0.0}
+var release_override := -1.0
+var _hook_w := 0.0
+var elbow_override := -1.0
+## Elbow pole and floor at full hook (right arm; mirrored for the left).
+const HOOK_POLE := Vector3(0.8, 0.6, 0.2)
+const HOOK_ELBOW_DOWN := -0.7
+## How fast (per second) the release and hook weights may change.
+const RELEASE_SPEED := 5.0
 var _weapon_model: Node3D
 var _off_model: Node3D
 var _muzzle_flash: Node3D
@@ -690,6 +703,7 @@ func play_move(move: MeleeMove, kind: Attack, windup: float, strike: float, reco
 	if move.mirror:
 		clip = _mirror(clip)
 	_start(_main_track, clip, windup, strike, recovery, _main_rest())
+	_release = {"on": move.one_hand or move.elbow_out > 0.0, "one_hand": move.one_hand, "elbow": move.elbow_out, "t": 0.0, "w": windup, "s": strike, "r": recovery}
 	if move.trail:
 		_trail_delay = windup
 		_trail_left = windup + strike * TRAIL_STRIKE_SHARE
@@ -701,6 +715,7 @@ func play_move(move: MeleeMove, kind: Attack, windup: float, strike: float, reco
 
 ## A dodge drops the swing: the weapon eases straight back to rest.
 func cancel_swing() -> void:
+	_release["on"] = false
 	var rest := _main_rest()
 	_start(_main_track, [["r", 1.0, Vector3.ZERO, rest.tip, rest.face, 0.5]], 0.0, 0.0, CANCEL_RETURN, rest)
 	_trail_left = 0.0
@@ -1275,7 +1290,39 @@ func _spring(delta: float) -> void:
 
 ## Poses the IK arms on the hand nodes. Bows and spears: the left arm holds the
 ## weapon (main); the right draws the string or comes up behind on the spear.
+## Release curve: 0 until mid-windup, rising to 1 at the strike, held through
+## it, falling back over the last 60% of the recovery.
+func _release_curve() -> float:
+	var t: float = _release["t"]
+	var w: float = _release["w"]
+	var s: float = _release["s"]
+	var r: float = _release["r"]
+	if t < w * 0.5:
+		return 0.0
+	if t < w:
+		return _smooth((t - w * 0.5) / maxf(w * 0.5, 0.001))
+	if t < w + s + r * 0.4:
+		return 1.0
+	return 1.0 - _smooth(clampf((t - w - s - r * 0.4) / maxf(r * 0.6, 0.001), 0.0, 1.0))
+
 func _update_arms(delta: float) -> void:
+	var let_go := 0.0
+	var hook := 0.0
+	if _release["on"]:
+		_release["t"] = float(_release["t"]) + delta
+		var k := _release_curve()
+		let_go = k if _release.get("one_hand", false) else 0.0
+		hook = k * float(_release["elbow"])
+		if float(_release["t"]) > float(_release["w"]) + float(_release["s"]) + float(_release["r"]):
+			_release["on"] = false
+	if release_override >= 0.0:
+		let_go = release_override
+	if elbow_override >= 0.0:
+		hook = elbow_override
+	# eased, so a move that starts mid-release (a queued chain attack) or a
+	# cancel never snaps the elbow or the left hand
+	_release_w = move_toward(_release_w, let_go, delta * RELEASE_SPEED) if release_override < 0.0 else let_go
+	_hook_w = move_toward(_hook_w, hook, delta * RELEASE_SPEED) if elbow_override < 0.0 else hook
 	var casting := _hand_cast_t > 0.0
 	var bow := _family == &"bow"
 	var left_main := bow or _family == &"spear"
@@ -1284,6 +1331,10 @@ func _update_arms(delta: float) -> void:
 	# A spear is held in the left hand at rest; the right comes up behind it for attacks.
 	var spear_rest := _family == &"spear" and not _main_track.active()
 	_off_drop = move_toward(_off_drop, 0.0 if _off.visible and not bow and not spear_rest else 1.0, delta * 8.0)
+	if _off_mode == OffMode.TWO_HAND:
+		_off_drop = maxf(_off_drop, _release_w)
+	var main_side := "l" if left_main else "r"
+	_arms.elbow_down[main_side] = lerpf(ViewmodelArms.ELBOW_DOWN, HOOK_ELBOW_DOWN, _hook_w)
 	var main_fingers := &"grip"
 	if casting:
 		main_fingers = &"cast"
@@ -1309,6 +1360,8 @@ func _update_arms(delta: float) -> void:
 			off_fingers = &"grip"
 	if casting and (_off_mode == OffMode.HIDDEN or _off_mode == OffMode.TWO_HAND):
 		off_fingers = &"cast"
+	if _release_w > 0.3 and _off_mode == OffMode.TWO_HAND:
+		off_fingers = &"relaxed"
 	_solve_arm("r" if left_main else "l", _off, _off_drop, off_hold, off_fingers, delta, _off_mode == OffMode.GAUNTLET)
 
 func _hold(family: StringName) -> StringName:
@@ -1345,6 +1398,9 @@ func _solve_arm(side: String, hand: Node3D, drop: float, hold: StringName, finge
 	var right := side == "r"
 	var shoulder := (RIGHT_SHOULDER if right else LEFT_SHOULDER) - PIVOT
 	var pole := RIGHT_POLE if right else Vector3(-RIGHT_POLE.x, RIGHT_POLE.y, RIGHT_POLE.z)
+	if _hook_w > 0.0 and hand == _main:
+		var hp := HOOK_POLE if right else Vector3(-HOOK_POLE.x, HOOK_POLE.y, HOOK_POLE.z)
+		pole = pole.lerp(hp, _hook_w)
 	_arms.solve(side, target, shoulder, pole, hold, fingers, delta, hide_hand)
 
 func _build_bow_parts() -> void:
@@ -1674,3 +1730,48 @@ func _style_specks(p: CPUParticles3D, type: int, c: Color) -> void:
 	g.set_color(1, Color(tail, 0.0))
 	g.add_point(0.15, Color(head, 0.95))
 	p.color_ramp = g
+
+## ---- Earth's Answer gather --------------------------------------------------
+## Rock fragments gather in the right palm (or at the tip of a staff or wand)
+## while Earth's Answer is held; more cling on as it grows through its stages.
+const EARTH_GATHER_ROCKS := 16
+const EARTH_GATHER_RADIUS := Vector2(0.03, 0.075)
+var _earth_gather: Node3D
+var _earth_ability: Ability
+var _earth_rest := Vector3.ZERO
+
+func begin_earth_gather(ability: Ability) -> void:
+	end_earth_gather()
+	_earth_ability = ability
+	var anchor: Node3D = null
+	if not _is_hand_cast(ability):
+		anchor = weapon_tip_node()
+	var at_tip := anchor != null
+	if anchor == null:
+		anchor = _hand_glows[0].get_parent() as Node3D if not _hand_glows.is_empty() else self
+		_begin_hand_cast(ability, PlayerAbilityCast.EARTHS_ANSWER_STAGES * PlayerAbilityCast.EARTHS_ANSWER_STAGE_TIME)
+	_earth_gather = EarthBall.rock_cluster(EARTH_GATHER_ROCKS, 1.0, randi())
+	_earth_rest = Vector3(0, 0.04, 0) if at_tip else Vector3(0, 0, 0.06)
+	anchor.add_child(_earth_gather)
+	update_earth_gather(0.0)
+
+## grow: 0 at the start of the hold, 1 at the last stage.
+func update_earth_gather(grow: float) -> void:
+	if not is_instance_valid(_earth_gather):
+		return
+	if _earth_ability and _is_hand_cast(_earth_ability):
+		_hand_cast_t = maxf(_hand_cast_t, HAND_CAST_RELEASE + 0.05)
+	var shown := 3 + roundi(grow * (EARTH_GATHER_ROCKS - 3))
+	for i in _earth_gather.get_child_count():
+		(_earth_gather.get_child(i) as Node3D).visible = i < shown
+	_earth_gather.scale = Vector3.ONE * lerpf(EARTH_GATHER_RADIUS.x, EARTH_GATHER_RADIUS.y, grow)
+	var t := Time.get_ticks_msec() / 1000.0
+	_earth_gather.rotation = Vector3(t * 1.7, t * 2.3, t * 0.6)
+	# A tremble that builds toward the last stage.
+	_earth_gather.position = _earth_rest + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.002 * grow
+
+func end_earth_gather() -> void:
+	if is_instance_valid(_earth_gather):
+		_earth_gather.queue_free()
+	_earth_gather = null
+	_earth_ability = null

@@ -62,10 +62,11 @@ func uses_crafted_rarity() -> bool:
 @export var is_corrupted: bool = false
 @export var is_craftable: bool = true
 
-## Trash: sold automatically when the Gear Shop opens. Favored: can't be
-## sold and is left off the shop's sell list. Toggled by hovering it in a
-## grid and pressing mark_trash / mark_favored.
-enum Mark { NONE, TRASH, FAVORED }
+## TRASH (shown as Junk): sold automatically when the Gear Shop opens.
+## FAVORED: can't be sold and is left off the shop's sell list. SALVAGE: broken
+## down automatically when the Salvage Station opens. Toggled by hovering it
+## in a grid and pressing mark_trash / mark_favored / mark_salvage.
+enum Mark { NONE, TRASH, FAVORED, SALVAGE }
 @export var mark: Mark = Mark.NONE
 
 ## Section 25's real per-tier data (user request 2026-08-30: build the

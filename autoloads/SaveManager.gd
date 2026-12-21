@@ -162,6 +162,7 @@ func save_game() -> void:
 		"inventory": GameState.inventory.to_dict(),
 		"pouch": GameState.pouch.to_dict(),
 		"pouch_grade": GameState.pouch_grade,
+		"node_ledger": GameState.node_ledger,
 		"bags": GameState.bags,
 		"portal_map_state": GameState.portal_map_state,
 		"portals_opened": GameState.portals_opened,
@@ -370,6 +371,8 @@ func load_shared_stash() -> void:
 
 func _load_pouch(parsed: Dictionary) -> void:
 	GameState.pouch_grade = clampi(int(parsed.get("pouch_grade", 0)), 0, GameState.max_pouch_grade())
+	var ledger = parsed.get("node_ledger", {})
+	GameState.node_ledger = ledger if ledger is Dictionary else {}
 	GameState.pouch = GameState.new_pouch(GameState.pouch_grade)
 	var raw: Variant = parsed.get("pouch")
 	if raw is Dictionary:

@@ -121,7 +121,7 @@ func _ready() -> void:
 	inventory_grid.entry_hovered.connect(_on_entry_hovered)
 	inventory_grid.highlight = _highlight_for
 	inventory_grid.currency_hint = _hint_for
-	hint_label.text = HINT + " Hover an item and press %s to mark it Trash (sold automatically at the Gear Shop) or %s to mark it Favored (never sold), or %s to drop it on the ground." % [GameSettings.key_name("mark_trash"), GameSettings.key_name("mark_favored"), GameSettings.key_name("drop_item")]
+	hint_label.text = HINT + " Hover an item and press %s to mark it Junk (sold automatically at the Gear Shop), %s to mark it for Salvage (broken down automatically at the Salvage Station) or %s to mark it Favored (never sold), or %s to drop it on the ground." % [GameSettings.key_name("mark_trash"), GameSettings.key_name("mark_salvage"), GameSettings.key_name("mark_favored"), GameSettings.key_name("drop_item")]
 	# Fixed height: craft messages come and go, and the grid above mustn't move.
 	status_label.max_lines_visible = STATUS_LINES
 	status_label.custom_minimum_size.y = status_label.get_line_height() * STATUS_LINES
@@ -139,7 +139,8 @@ func _ready() -> void:
 		["RMB", "Equip / use"],
 		["LMB", "Unequip"],
 		["Alt", "Details"],
-		[GameSettings.key_name("mark_trash"), "Trash"],
+		[GameSettings.key_name("mark_trash"), "Junk"],
+		[GameSettings.key_name("mark_salvage"), "Salvage"],
 		[GameSettings.key_name("mark_favored"), "Favored"],
 		[GameSettings.key_name("drop_item"), "Drop"],
 	])

@@ -90,6 +90,9 @@ var stash: Stash = Stash.create_default()
 ## Materials pouch: carried crafting materials (Accepts.POUCH). Its size is
 ## Constants.POUCH_SIZES[pouch_grade]; materials go here before the inventory.
 var pouch_grade: int = 0
+## Connections: the player's standing at each World Map node, node id ->
+## {NodeLedger.FIELDS}. Read through NodeLedger.
+var node_ledger: Dictionary = {}
 var pouch: SlotInventory = new_pouch(0)
 
 ## Fate Board layout, kept current by sync_fate_board() and restored by
@@ -268,6 +271,7 @@ func reset_to_defaults() -> void:
 	inventory = new_inventory()
 	stash = Stash.create_default()
 	pouch_grade = 0
+	node_ledger = {}
 	pouch = new_pouch(0)
 	coin = 0
 	play_time = 0.0

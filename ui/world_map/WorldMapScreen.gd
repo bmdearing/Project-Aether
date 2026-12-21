@@ -20,6 +20,7 @@ var _region_data: WorldRegions
 var _country_data: WorldRegions
 var _panel: NodeEditorPanel
 var _edit_btn: Button
+var _info: NodeInfoPanel
 
 func _init(owner_world: CampaignWorld) -> void:
 	world_node = owner_world
@@ -83,6 +84,14 @@ func _ready() -> void:
 	_nodes.selection_changed.connect(func(_id: String) -> void: _panel.refresh(), CONNECT_DEFERRED)
 	_nodes.data_changed.connect(func() -> void: _panel.refresh(), CONNECT_DEFERRED)
 	_regions.brush_changed.connect(func() -> void: _panel.refresh(), CONNECT_DEFERRED)
+	_info = NodeInfoPanel.new()
+	_info.visible = false
+	_info.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_info.offset_left = -400
+	_info.offset_right = -40
+	_info.offset_top = 100
+	_info.closed.connect(_close_info)
+	add_child(_info)
 	_edit_btn = Button.new()
 	_edit_btn.text = "Map editor  (F6)"
 	_edit_btn.toggle_mode = true
@@ -130,6 +139,7 @@ func open() -> void:
 		set_editing(false)
 
 func close() -> void:
+	_close_info()
 	if _nodes.editing and _dirty():
 		save_nodes()
 	_is_open = false
@@ -141,7 +151,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _is_open:
 		return
 	if event.is_action_pressed("ui_cancel"):
-		close()
+		if _info.visible:
+			_close_info()
+		else:
+			close()
 		get_viewport().set_input_as_handled()
 		return
 	var key := event as InputEventKey
@@ -173,6 +186,7 @@ func editing() -> bool:
 
 ## Turns the Dev-mode node editor on or off. Turning it off saves.
 func set_editing(on: bool) -> void:
+	_close_info()
 	if not on and _nodes.editing and _nodes.data != null and _dirty():
 		save_nodes()
 	if not on:
@@ -246,9 +260,27 @@ func warp(pixel: Vector2) -> void:
 func view() -> WorldMapView:
 	return _view
 
+func _close_info() -> void:
+	if _info == null or not _info.visible:
+		return
+	_info.visible = false
+	if not _nodes.editing:
+		_nodes.select("")
+
 func _on_clicked(pixel: Vector2) -> void:
 	if _nodes.editing:
 		_nodes.select("")
+		return
+	# A click on a node opens its panel; the next click elsewhere closes it.
+	var hit := _nodes.node_at(_nodes.get_local_mouse_position())
+	if hit != "":
+		_nodes.select(hit)
+		var n := _nodes.data.node_by_id(hit)
+		var region: Dictionary = _region_data.region_at(WorldNodes.pixel_of(n, world_node.world.mpp)) if _region_data else {}
+		_info.show_node(n, str(region.get("name", "")))
+		return
+	if _info.visible:
+		_close_info()
 		return
 	var world := world_node.world
 	var wp := world.from_pixel(pixel)

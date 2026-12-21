@@ -145,6 +145,7 @@ func _style(button: Button, color: Color, border: Color = Color.TRANSPARENT) -> 
 
 const TRASH_COLOR := Color(0.9, 0.25, 0.2)
 const FAVORED_COLOR := Color(1.0, 0.8, 0.3)
+const SALVAGE_COLOR := Color(0.62, 0.78, 0.92)
 
 ## A Trash cross or Favored star in the block's top-right corner.
 func _draw_mark(block: EntryBlock) -> void:
@@ -164,6 +165,12 @@ func _draw_mark(block: EntryBlock) -> void:
 	if item.mark == Item.Mark.TRASH:
 		ci.draw_line(c + Vector2(-4, -4), c + Vector2(4, 4), TRASH_COLOR, 2.5)
 		ci.draw_line(c + Vector2(-4, 4), c + Vector2(4, -4), TRASH_COLOR, 2.5)
+	elif item.mark == Item.Mark.SALVAGE:
+		# A cog: a ring with four teeth.
+		ci.draw_arc(c, 3.8, 0.0, TAU, 16, SALVAGE_COLOR, 2.2)
+		for i in 4:
+			var d := Vector2.from_angle(i * PI / 2.0 + PI / 4.0)
+			ci.draw_line(c + d * 4.5, c + d * 6.8, SALVAGE_COLOR, 2.4)
 	else:
 		var star := PackedVector2Array()
 		for i in 10:
@@ -171,7 +178,7 @@ func _draw_mark(block: EntryBlock) -> void:
 			star.append(c + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * r)
 		ci.draw_colored_polygon(star, FAVORED_COLOR)
 
-## Hover an item and press mark_trash / mark_favored to toggle that mark,
+## Hover an item and press mark_trash / mark_favored / mark_salvage to toggle that mark,
 ## or drop_item to drop it (the player's own inventory only).
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
@@ -179,13 +186,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("drop_item") and (inventory == GameState.inventory or inventory == GameState.pouch) and allow_drag:
 		_drop_hovered()
 		return
-	if not (event.is_action_pressed("mark_trash") or event.is_action_pressed("mark_favored")):
+	if not (event.is_action_pressed("mark_trash") or event.is_action_pressed("mark_favored") or event.is_action_pressed("mark_salvage")):
 		return
 	var block := _hovered_block()
 	if block == null or block.entry.is_currency() or not block.entry.content is Item:
 		return
 	var item: Item = block.entry.content
-	var mark := Item.Mark.TRASH if event.is_action_pressed("mark_trash") else Item.Mark.FAVORED
+	var mark := Item.Mark.TRASH if event.is_action_pressed("mark_trash") else (Item.Mark.SALVAGE if event.is_action_pressed("mark_salvage") else Item.Mark.FAVORED)
+	if mark == Item.Mark.SALVAGE and not Salvage.can_salvage(item):
+		return
 	item.mark = Item.Mark.NONE if item.mark == mark else mark
 	_update_block(block)
 	get_viewport().set_input_as_handled()

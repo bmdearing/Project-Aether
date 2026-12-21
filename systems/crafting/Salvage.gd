@@ -28,3 +28,22 @@ static func salvage(item: Item, progress: CraftingProgress, rng: RandomNumberGen
 		if n > 0:
 			returned[key] = n
 	return returned
+
+## Breaks down every carried item marked for Salvage (the Salvage Station
+## runs this when it opens). Returns {items, units, materials: key -> units}.
+static func salvage_marked(progress: CraftingProgress) -> Dictionary:
+	var result := {"items": 0, "units": 0, "materials": {}}
+	var source := MaterialSource.player()
+	for entry in GameState.inventory.get_entries():
+		var item := entry.content as Item
+		if item == null or item.mark != Item.Mark.SALVAGE or not can_salvage(item):
+			continue
+		if not GameState.inventory.remove_content(item):
+			continue
+		var back := salvage(item, progress)
+		result["items"] += 1
+		for key in back:
+			source.add(key, back[key])
+			result["materials"][key] = int(result["materials"].get(key, 0)) + int(back[key])
+			result["units"] += int(back[key])
+	return result

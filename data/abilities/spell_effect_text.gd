@@ -113,6 +113,17 @@ static func lines(ability: Ability, sheet: StatSheet, player: Player = null) -> 
 		"puncture":
 			out.append("Thrusts your weapon into the nearest enemy in front of you within %sm, as Piercing damage" % _num(ability.get_radius(sheet)))
 			out.append("Punctured for %ss: Bleeding deals %s more damage to it" % [_num(PlayerAbilityCast.PUNCTURE_DURATION * duration), _pct(StatusEffectComponent.PUNCTURED_BLEED_TAKEN)])
+		"earths_answer":
+			var stage_time := PlayerAbilityCast.EARTHS_ANSWER_STAGE_TIME if sheet == null else maxf(ability.get_cast_time(sheet), 0.05)
+			out.append("Hold to gather: a new stage every %ss, up to %d. Release to throw the ball, as Kinetic damage" % [_num(stage_time), PlayerAbilityCast.EARTHS_ANSWER_STAGES])
+			var stages: Array[String] = []
+			for m in PlayerAbilityCast.EARTHS_ANSWER_STAGE_DAMAGE:
+				stages.append(_pct(m))
+			out.append("Damage by stage: %s" % " / ".join(stages))
+			out.append("Gains %s of its damage as extra Explosive damage" % _pct(PlayerAbilityCast.EARTHS_ANSWER_EXPLOSIVE_SHARE))
+			out.append("Each stage past the first costs another %s of the Mana cost" % _pct(PlayerAbilityCast.EARTHS_ANSWER_STAGE_COST))
+			if ability.has_twist("sundering"):
+				out.append("Breaks %s of the target's Armour per stage for %ss" % [_pct(PlayerAbilityCast.EARTHS_ANSWER_BREAK_PER_STAGE), _num(StatusEffectComponent.EARTH_BREAK_DURATION)])
 		"rake":
 			out.append("Slashes every enemy in a %s° arc within %sm, as Kinetic damage" % [_num(PlayerAbilityCast.RAKE_HALF_ANGLE * 2.0), _num(ability.get_radius(sheet))])
 			out.append("Tears out each enemy's Bleed: it takes %s of that Bleed's whole damage at once, ignoring Armour" % _pct(PlayerAbilityCast.rake_bleed_share(ability)))

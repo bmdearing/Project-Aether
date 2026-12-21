@@ -510,6 +510,16 @@ see `PATCH_NOTES.md` for the full writeup of what changed and why):
   PIERCING bolt (`PiercingBolt`, new shared effect - unlike the ranged-
   weapon `Projectile.gd`, doesn't stop at its first hit) aimed at the
   camera's crosshair.
+- **Earth's Answer** (2026-12-21, Kinetic, CHANNELED): hold to gather
+  rock in the palm, or at the tip of a conduit weapon or wand
+  (`PlayerArmRig.begin_earth_gather`). A stage every 0.4 s (its
+  base_cast_time, so cast speed and Swiftness shorten it), up to 4, at
+  1.0/1.75/2.6/3.6x damage; stages past the first cost another 40% of the
+  Mana cost each. Release throws an `EarthBall` that breaks on the first
+  enemy or wall and adds 25% of the hit as Explosive damage. A tap still
+  throws at stage 1 once it arrives; a Slate auto-cast throws at stage 2.
+  Web twist **Sundering** breaks 5% of the target's Armour per stage for 6 s
+  (`StatusEffectComponent.apply_earth_break`, strongest break kept).
 - **Flame Jets** is a real hold-to-channel (not ground-targeted): re-aims
   at wherever the camera is CURRENTLY looking every tick, slows the
   player to 0.4x movement speed, and drains 8% of its Mana cost every
@@ -1477,6 +1487,8 @@ is refused.
   bosses). Drop order is weighted by slot (weapon first most often).
   `MonsterArmoury.validate()` (run by test_drops) checks the table; add a kit
   when a new humanoid gets a model. Generated at first ask, usually death.
+  The material level gate is hard: an item level 5 enemy never carries
+  Starlite (level 74); test_drops checks every kit at item level 7.
   Enemy rarity/Boss quality steps and Item Rarity lean picks toward
   higher-value materials and Trophies (its own, `ENEMY_GEAR_TROPHY_CHANCE`),
   so the gear's crafted tier rises. A gear drop (`Enemy._gear_drop`) is a
@@ -1607,6 +1619,12 @@ is refused.
 - **Dropping items** (v5.12): hover an item in the inventory and press
   `drop_item` (Q). It lands 1.2 m ahead as a pickup that always waits for
   Interact (`LootPickup.dropped_by_player`), currency included.
+- **Item marks** (`Item.Mark`): hover an item in a grid and press
+  `mark_trash` (Z, shown as **Junk**: sold when the Gear Shop opens,
+  `GearShop.sell_trash`), `mark_salvage` (Y, 2026-12-21: broken down when
+  the Salvage Station opens, `Salvage.salvage_marked` from
+  `WorkshopScreen.open`, gear only, perks lost with no prompt) or
+  `mark_favored` (V, never sold). The same key again clears the mark.
 
 **Infusion/Shrivening Stone** reroll or clear a weapon's
 `infused_damage_type`. Uniques and Mythics refuse both (v5.11.0).
@@ -1999,6 +2017,12 @@ the Hub (`GameState.WORLD_SCENE`).
   - **Picking:** `WorldMapView.pick()` ray-marches the coarse heights
     (`WorldData.coarse_ground_px` / `coarse_water_px`), which feed the hover
     readout and click-to-warp.
+  - **Node panel** (2026-12-21): outside the editor, clicking a node opens
+    `NodeInfoPanel` (population, Taxes Garnished / Paid, workers working /
+    idle / total, structures owned / idle / total) from `NodeLedger`; the
+    next click elsewhere or Esc closes it. Population is worked out from
+    size, kind and level; the rest reads `GameState.node_ledger` (saved) and
+    stays zero until the Connections economy runs.
   - **Poles:** the camera never sees past the north or south ice. Zooming
     out stops once the view is as tall as the map, and near a pole the
     target slides back toward the middle.

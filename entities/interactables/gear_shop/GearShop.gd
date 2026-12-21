@@ -140,7 +140,7 @@ func _open_shop() -> void:
 		"stack_note": func(content) -> String: return "demand %d%%" % market().demand_percent(content) if TownMarket.sells(content) else "",
 		"action": {"label": "Reroll Stock", "cost": REROLL_COST, "on_action": _reroll_and_reopen},
 		"actions": [MaterialsPouch.shop_action(_on_pouch_bought)],
-		"notice": "Sold %d Trash item%s for %s." % [sold.x, "" if sold.x == 1 else "s", Coin.format(sold.y)] if sold.x > 0 else "",
+		"notice": "Sold %d Junk item%s for %s." % [sold.x, "" if sold.x == 1 else "s", Coin.format(sold.y)] if sold.x > 0 else "",
 	})
 
 ## This shop's town market: the hub trades at the player's level.
@@ -182,7 +182,7 @@ func _on_bought(content) -> void:
 		GameState.owned_ability_ids.append(tome.ability_id)
 	EventBus.tome_picked_up.emit(tome)
 
-## Sells every carried item marked Trash. Returns (items sold, Gold gained).
+## Sells every carried item marked Junk (Mark.TRASH). Returns (items sold, Gold gained).
 static func sell_trash() -> Vector2i:
 	var sold := Vector2i.ZERO
 	for content in GameState.get_inventory_items():

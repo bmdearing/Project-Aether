@@ -94,6 +94,31 @@ var _flame_jets_input_action: String = ""
 var _flame_jets_is_manual: bool = false
 var _flame_jets_fx: CPUParticles3D
 
+## Earth's Answer: held to gather. Each EARTHS_ANSWER_STAGE_TIME (its
+## base_cast_time, so cast speed and Swiftness shorten it) adds a stage, up to
+## EARTHS_ANSWER_STAGES; releasing throws the ball (a release before stage 1
+## throws it as stage 1 arrives). Stages past the first each cost another
+## EARTHS_ANSWER_STAGE_COST of the Mana cost; without the Mana it stops
+## growing. The hit adds EARTHS_ANSWER_EXPLOSIVE_SHARE of its damage as
+## Explosive. A Slate auto-cast throws at EARTHS_ANSWER_AUTO_STAGE.
+const EARTHS_ANSWER_STAGES := 4
+const EARTHS_ANSWER_STAGE_TIME := 0.4
+const EARTHS_ANSWER_STAGE_DAMAGE: Array[float] = [1.0, 1.75, 2.6, 3.6]
+const EARTHS_ANSWER_STAGE_COST := 0.4
+const EARTHS_ANSWER_EXPLOSIVE_SHARE := 0.25
+const EARTHS_ANSWER_AUTO_STAGE := 2
+const EARTHS_ANSWER_SPEED := 26.0
+const EARTHS_ANSWER_SIZE := Vector2(0.18, 0.42)
+## Web: Sundering - each stage breaks this share of the target's Armour.
+const EARTHS_ANSWER_BREAK_PER_STAGE := 0.05
+
+var _earth_ability: Ability
+var _earth_action := ""
+var _earth_time := 0.0
+var _earth_stage := 0
+var _earth_damage_mult := 1.0
+var _earth_released := false
+
 var _cooldowns: Dictionary = {}  # Ability -> float seconds remaining
 ## Spells have no cooldowns, so this short shared recovery (Ability.
 ## base_recovery_time, scaled by cast speed) is the only gap between casts.
@@ -156,6 +181,8 @@ func _physics_process(delta: float) -> void:
 					if _player.mana.current_mana <= 0.0:
 						_flame_jets_remaining = 0.0
 
+	if _earth_ability:
+		_tick_earths_answer(delta)
 	_tick_auras(delta)
 	_tick_pale_thread(delta)
 	_tick_toggles(delta)
@@ -269,6 +296,9 @@ func _try_cast(slot_index: int, cast_position: Vector3, from_page: bool = false)
 	if _player.cast_time_handler.is_casting():
 		EventBus.ability_cast_failed.emit(_player, ability, "Already casting")
 		return
+	if _earth_ability:
+		EventBus.ability_cast_failed.emit(_player, ability, "Already casting")
+		return
 	_player.mana.spend(mana_cost)
 	if ability.ability_id == "manasaber":
 		_manasaber_spent = mana_cost / copies
@@ -276,6 +306,8 @@ func _try_cast(slot_index: int, cast_position: Vector3, from_page: bool = false)
 	if ability.ability_id == "flame_jets":
 		_flame_jets_input_action = "ability_%d" % (slot_index + 1)
 		_flame_jets_is_manual = true
+	if ability.ability_id == "earths_answer":
+		_earth_action = "ability_%d" % (slot_index + 1)
 	_cooldowns[ability] = 0.0 if cursed_cost > 0.0 else ability.get_final_cooldown(_player.get_action_speed_multiplier(), _player.stat_sheet)
 	# CastTimeHandler calls _on_cast_time_completed() immediately for
 	# INSTANT/CHANNELED, or after the windup for CAST_TIME.
@@ -475,6 +507,9 @@ func _cast_resolved(ability: Ability, cast_position: Vector3, damage_multiplier:
 		_ensure_flame_jets_fx()
 		_flame_jets_fx.emitting = true
 		EventBus.ability_cast.emit(_player, ability)
+		return
+	if ability.ability_id == "earths_answer":
+		_cast_earths_answer(ability, damage_multiplier, apply_composure)
 		return
 	if ability.ability_id == "blizzard":
 		_cast_blizzard(ability, cast_position, damage_multiplier, apply_composure)
@@ -3239,3 +3274,91 @@ func _on_death_twists(dead: Enemy) -> void:
 				next.status_effects.apply_curse(curse, _player, left, strength)
 				_pale_flicker(_body_centre(dead), _body_centre(next))
 				break
+
+## ---- Earth's Answer -------------------------------------------------------------
+
+## A held cast starts gathering; a Slate auto-cast throws straight away.
+func _cast_earths_answer(ability: Ability, damage_multiplier: float, apply_composure: bool) -> void:
+	if _earth_action == "":
+		_fire_earths_answer(ability, EARTHS_ANSWER_AUTO_STAGE, damage_multiplier, apply_composure)
+		return
+	_earth_ability = ability
+	_earth_time = 0.0
+	_earth_stage = 0
+	_earth_damage_mult = damage_multiplier
+	_earth_released = false
+	if _player.arm_rig:
+		_player.arm_rig.begin_earth_gather(ability)
+
+func earths_answer_stage_time(ability: Ability) -> float:
+	return maxf(ability.get_cast_time(_player.stat_sheet) if _player else ability.base_cast_time, 0.05)
+
+func _tick_earths_answer(delta: float) -> void:
+	var ability := _earth_ability
+	if _player.is_in_visceral() or not _player.health.is_alive():
+		_end_earths_answer()
+		return
+	_earth_released = _earth_released or not Input.is_action_pressed(_earth_action)
+	var stage_time := earths_answer_stage_time(ability)
+	if _earth_stage < EARTHS_ANSWER_STAGES:
+		_earth_time += delta
+		while _earth_stage < EARTHS_ANSWER_STAGES and _earth_time >= stage_time * (_earth_stage + 1):
+			# A released ball still finishes its first stage, but grows no further.
+			if _earth_stage >= 1:
+				var extra := ability.get_mana_cost(_player.stat_sheet) * EARTHS_ANSWER_STAGE_COST
+				if _earth_released or _player.mana.current_mana < extra:
+					_earth_time = stage_time * (_earth_stage + 1) - 0.001
+					break
+				_player.mana.spend(extra)
+			_earth_stage += 1
+	if _player.arm_rig:
+		_player.arm_rig.update_earth_gather(clampf(_earth_time / (stage_time * EARTHS_ANSWER_STAGES), 0.0, 1.0))
+	if _earth_released and _earth_stage >= 1:
+		var stage := _earth_stage
+		var mult := _earth_damage_mult
+		_end_earths_answer()
+		_fire_earths_answer(ability, stage, mult, true)
+
+func _end_earths_answer() -> void:
+	_earth_ability = null
+	_earth_action = ""
+	if _player.arm_rig:
+		_player.arm_rig.end_earth_gather()
+
+## Throws the ball from the palm (or the caster weapon's tip) along the view.
+func _fire_earths_answer(ability: Ability, stage: int, damage_multiplier: float, apply_composure: bool) -> void:
+	stage = clampi(stage, 1, EARTHS_ANSWER_STAGES)
+	var mult := damage_multiplier * EARTHS_ANSWER_STAGE_DAMAGE[stage - 1]
+	var ball := EarthBall.new()
+	ball.speed = EARTHS_ANSWER_SPEED * ability.get_projectile_speed_multiplier(_player.stat_sheet)
+	ball.size = lerpf(EARTHS_ANSWER_SIZE.x, EARTHS_ANSWER_SIZE.y, (stage - 1) / float(EARTHS_ANSWER_STAGES - 1))
+	ball.source = _player
+	ball.on_hit = func(enemy: Enemy) -> void:
+		if is_instance_valid(_player):
+			_earths_answer_hit(ability, enemy, mult, stage, apply_composure)
+	var xform := _player.camera.global_transform
+	xform.basis = Basis(Vector3.UP, deg_to_rad(_aim_yaw_offset)) * xform.basis
+	# Starts a little ahead and below the eye, where the hands are.
+	xform.origin = xform * Vector3(0.12, -0.15, -0.7)
+	_player.get_tree().current_scene.add_child(ball)
+	ball.global_transform = xform
+	EventBus.ability_cast.emit(_player, ability)
+
+## Kinetic damage, then EARTHS_ANSWER_EXPLOSIVE_SHARE of it again as Explosive.
+func _earths_answer_hit(ability: Ability, enemy: Enemy, damage_multiplier: float, stage: int, apply_composure: bool) -> void:
+	if not is_instance_valid(enemy) or not enemy.health.is_alive():
+		return
+	if ability.has_twist("sundering"):
+		enemy.status_effects.apply_earth_break(EARTHS_ANSWER_BREAK_PER_STAGE * stage)
+	var hit := ability.roll_damage(_player.stat_sheet)
+	var damage: float = hit["final_damage"] * damage_multiplier
+	enemy.take_damage(damage, ability.damage_type)
+	if apply_composure and enemy.stance:
+		enemy.stance.apply_attack_stance_damage(damage, ability.damage_type)
+	DamageMeter.label = ability.display_name
+	EventBus.damage_dealt.emit(_player, enemy, damage, ability.damage_type, false, hit["is_critical"])
+	ability.apply_statuses(enemy, _player, damage)
+	if enemy.health.is_alive():
+		var blast := damage * EARTHS_ANSWER_EXPLOSIVE_SHARE
+		enemy.take_damage(blast, Constants.DamageType.EXPLOSIVE)
+		EventBus.damage_dealt.emit(_player, enemy, blast, Constants.DamageType.EXPLOSIVE, false, hit["is_critical"])

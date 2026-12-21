@@ -111,6 +111,9 @@ const TWISTS := {
 		{"id": "frost_javelin", "name": "Frost Javelin", "description": "The javelin is Cold instead of Lightning and Chills.", "ring": 2},
 		{"id": "javelin_volley", "name": "Javelin Volley", "description": "Throws 3 javelins in a fan, each dealing 60% damage.", "ring": 2},
 	],
+	"earths_answer": [
+		{"id": "sundering", "name": "Sundering", "description": "Each stage breaks 5% of the target's Armour for 6 seconds (20% at the fourth stage).", "ring": 2},
+	],
 	"cinder_lance": [
 		{"id": "ember_trail", "name": "Ember Trail", "description": "The lance leaves a burning line along its whole path for 2 seconds.", "ring": 3, "requires": ["kindling", "potency_2"]},
 		{"id": "kindling", "name": "Kindling", "description": "Each enemy the lance passes through makes it 15% stronger and bigger.", "ring": 2},

@@ -152,6 +152,11 @@ var _dot_report: Dictionary = {}
 ## "effectiveness" gear (effect_multiplier()).
 var _magnitude: Dictionary = {}
 var _armor_shred_stacks: int = 0
+## Earth's Answer (Sundering web node): a share of Armour broken for
+## EARTH_BREAK_DURATION. A stronger break replaces a weaker one; any hit refreshes it.
+const EARTH_BREAK_DURATION := 6.0
+var _earth_break := 0.0
+var _earth_break_left := 0.0
 var _suppressed_stacks: int = 0
 var _resistance_shred_sources: Array = []  # each {"value": float, "remaining": float}
 
@@ -164,6 +169,10 @@ func _process(delta: float) -> void:
 		if _timers[effect_id] <= 0.0:
 			_expire(effect_id)
 	_tick_resistance_shred(delta)
+	if _earth_break_left > 0.0:
+		_earth_break_left -= delta
+		if _earth_break_left <= 0.0:
+			_earth_break = 0.0
 	_drain_buildup(delta)
 
 func _drain_buildup(delta: float) -> void:
@@ -579,6 +588,8 @@ func get_armor_multiplier() -> float:
 	var multiplier := maxf(1.0 - ARMOR_SHRED_PER_STACK * _armor_shred_stacks * get_magnitude("armor_shred"), 0.0) if has_effect("armor_shred") else 1.0
 	if has_effect("fracturing"):
 		multiplier *= maxf(1.0 - FRACTURING_ARMOR * get_magnitude("fracturing"), 0.0)
+	if _earth_break > 0.0:
+		multiplier *= 1.0 - _earth_break
 	return multiplier
 
 ## Meager: less chance to evade.
@@ -656,6 +667,15 @@ func clear_all_effects() -> void:
 	for effect_id in _timers.keys().duplicate():
 		_expire(effect_id)
 	_resistance_shred_sources.clear()
+	_earth_break = 0.0
+	_earth_break_left = 0.0
+
+func apply_earth_break(fraction: float) -> void:
+	_earth_break = clampf(maxf(_earth_break, fraction), 0.0, 0.9)
+	_earth_break_left = EARTH_BREAK_DURATION
+
+func get_earth_break() -> float:
+	return _earth_break
 
 func is_stunned() -> bool:
 	return has_effect("electrocute") or has_effect("freeze") or has_effect("guard_break") or has_effect("stun")

@@ -312,7 +312,9 @@ func _render_item(item: Item) -> void:
 	if item.mark != Item.Mark.NONE:
 		_add_separator()
 		if item.mark == Item.Mark.TRASH:
-			_add_mod_line("Marked as Trash: sold when you open the Gear Shop.", ItemCompare.LOSS_COLOR)
+			_add_mod_line("Marked as Junk: sold when you open the Gear Shop.", ItemCompare.LOSS_COLOR)
+		elif item.mark == Item.Mark.SALVAGE:
+			_add_mod_line("Marked for Salvage: broken down when you open the Salvage Station.", Color(0.62, 0.78, 0.92))
 		else:
 			_add_mod_line("Favored: kept off the shop's sell list.", AetherStyle.GOLD)
 
@@ -453,8 +455,13 @@ func _render_slate(slate: Slate) -> void:
 		slate_badges.add_child(_make_badge("CORRUPTED", CORRUPTED_BADGE_COLOR))
 	if slate.is_split:
 		slate_badges.add_child(_make_badge("SPLIT", SLATE_BADGE_COLOR.lightened(0.3)))
-	_add_title(slate.display_name, rarity_color)
 	var tag_name: String = slate.category_tag_override if slate.category_tag_override != "" else Constants.DAMAGE_TYPE_NAME.get(slate.tag, "?")
+	# Rolled Slates are named "<Tag> Slate"; the subtitle already names the tag,
+	# so the title is plain "Slate". Unique Slates keep their own names.
+	var title := slate.display_name
+	if title.ends_with(" Slate") and Constants.DAMAGE_TYPE_NAME.values().has(title.trim_suffix(" Slate")):
+		title = "Slate"
+	_add_title(title, rarity_color)
 	_add_subtitle("Slate - %s" % tag_name)
 	_add_separator()
 	_add_stat_line("Size: %d tiles" % slate.get_size())

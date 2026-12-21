@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_lenses()
 	_test_monster_loot()
 	_test_town_market()
+	_test_low_level_materials()
 	print("drop tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -330,3 +331,30 @@ func _test_town_market() -> void:
 	var plenty := TownMarket.make(&"plenty_town", 60, [&"alloy"])
 	_check(plenty.unit_price(steel) < fresh, "a town with plenty of alloys pays less for Steel")
 	GameState.markets = {}
+
+## A level-5 enemy (bosses and Ascendants carry item level +2) never carries
+## a material above its level, so Starlite (level 74) can't show up; level-5
+## monster loot never salvages above its tier either.
+func _test_low_level_materials() -> void:
+	var rng := _rng(55)
+	var worst := 0
+	var worst_id := &""
+	var dir := "res://data/enemies/definitions/"
+	for file in DirAccess.get_files_at(dir):
+		if not file.ends_with(".tres"):
+			continue
+		var def := load(dir + file) as EnemyDefinition
+		if def == null or not MonsterArmoury.has_kit(def):
+			continue
+		for i in 20:
+			for item in EnemyLoadout.generate(def, 7, 4, 1.0, 3.0, rng):
+				for key in item.craft_materials:
+					var mat := MaterialCatalog.def_of(key)
+					if mat and not mat.is_trophy() and EnemyLoadout.material_level(mat) > worst:
+						worst = EnemyLoadout.material_level(mat)
+						worst_id = mat.id
+	_check(worst <= 7, "item level 7 gear tops out at level-7 materials (got %s, level %d)" % [worst_id, worst])
+	var top_tier := 0
+	for i in 2000:
+		top_tier = maxi(top_tier, MonsterLoot.tier_of(MonsterLoot.roll_for(_grunt(), 5, 3.0, rng)))
+	_check(top_tier < MaterialCatalog.tier_of(&"starlite"), "level-5 monster loot stays far below Starlite's tier (top %d)" % top_tier)
