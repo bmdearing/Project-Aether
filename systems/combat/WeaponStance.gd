@@ -85,6 +85,15 @@ func _resolve_behavior(weapon: Weapon) -> StanceBehavior:
 	if _dual_melee(weapon):
 		var dual: StanceBehavior = _behavior_by_weapon_type.get(StanceInfo.DUAL_WIELD + "_b") if active_page == StancePage.B else null
 		return dual if dual else _behavior_by_weapon_type.get(StanceInfo.DUAL_WIELD)
+	if not weapon.is_ranged:
+		# Melee guards come from the weapon type's moveset (page A, B); a
+		# line's own behavior still wins on page A.
+		var moveset := moveset_for(weapon)
+		var line_own := weapon.base_line_id != "" and _behavior_by_weapon_type.has(weapon.base_line_id)
+		if active_page == StancePage.B and moveset.guards.size() > 1:
+			return moveset.guards[1]
+		if not line_own and not moveset.guards.is_empty():
+			return moveset.guards[0]
 	if active_page == StancePage.B:
 		var page_b_key := weapon.weapon_type + "_b"
 		if _behavior_by_weapon_type.has(page_b_key):
@@ -92,6 +101,12 @@ func _resolve_behavior(weapon: Weapon) -> StanceBehavior:
 	if weapon.base_line_id != "" and _behavior_by_weapon_type.has(weapon.base_line_id):
 		return _behavior_by_weapon_type[weapon.base_line_id]
 	return _behavior_by_weapon_type.get(weapon.weapon_type)
+
+## The weapon type's melee moveset: its guards and directional moves.
+func moveset_for(weapon: Weapon) -> MeleeMoveset:
+	if _behavior_by_weapon_type.is_empty():
+		_scan_behaviors()
+	return MovesetCatalog.get_moveset(weapon.weapon_type, _behavior_by_weapon_type)
 
 ## True when the weapon has a page-B behavior, i.e. toggling pages changes something.
 func has_page_b(weapon: Weapon) -> bool:

@@ -1,6 +1,7 @@
 # Overhaul Draft: Melee Movesets ("2D to 3D" melee)
 
-Status: **draft for review** (2026-12-20). Nothing here is built.
+Status: **draft for review** (2026-12-20). Built so far: B1 steps 1 (viewmodel FOV)
+and 2 (moveset framework: D1, D2, D3, D4, D5 basics, G3 on R; see DEVELOPMENT.md).
 `DEVELOPMENT.md` is the source of truth for what exists today. The motion
 reference is `reports/FPS_Melee_Reference_01.md`.
 

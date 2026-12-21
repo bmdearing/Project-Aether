@@ -114,6 +114,13 @@ func _trigger(mode: String, weapon: Weapon) -> void:
 			pass
 		"jab":
 			_player.melee_attack.try_light_jab()
+		_ when mode.begins_with("swing:"):
+			# swing:<up|down|left|right|none> - a directional moveset swing,
+			# named by the way the mouse moved.
+			var motion: Vector2 = {"up": Vector2(0, -60), "down": Vector2(0, 60), "left": Vector2(-60, 0), "right": Vector2(60, 0)}.get(mode.get_slice(":", 1), Vector2.ZERO)
+			_player.melee_attack.direction.add_motion(motion)
+			_player.melee_attack.direction.note_press()
+			_player.melee_attack.try_light_jab()
 		"charged":
 			_player.weapon_stance._enter_stance()
 			_player.melee_attack.try_charged_thrust()

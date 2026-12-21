@@ -863,7 +863,7 @@ func try_block_melee_hit() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		# Slower look through a scope, in step with its zoom.
-		var sensitivity := mouse_sensitivity * (camera.fov / GameState.field_of_view if weapon_stance.is_scoped() else 1.0)
+		var sensitivity := mouse_sensitivity * (camera.fov / GameState.field_of_view if weapon_stance.is_scoped() else 1.0) * melee_attack.look_multiplier()
 		rotate_y(-event.relative.x * sensitivity)
 		head.rotate_x(-event.relative.y * sensitivity)
 		var clamped_x: float = clamp(head.rotation.x, deg_to_rad(-max_look_up_deg), deg_to_rad(max_look_up_deg))
@@ -1091,6 +1091,7 @@ func _handle_attack_input(delta: float) -> void:
 		_lmb_was_held = false
 
 	if Input.is_action_just_pressed("attack"):
+		melee_attack.direction.note_press()
 		if caster_stance.try_stance_attack():
 			pass
 		elif is_wand:
@@ -1108,6 +1109,9 @@ func _handle_attack_input(delta: float) -> void:
 		ranged_attack.try_attack_held(weapon_stance.is_active)
 	if Input.is_action_just_pressed("reload") and not ranged_attack.get_guns().is_empty():
 		ranged_attack.try_manual_reload()
+	elif Input.is_action_just_pressed("reload") and active_weapon and not active_weapon.is_ranged and weapon_stance.has_page_b(active_weapon):
+		# Melee: R swaps guards (moveset G3); X still does too.
+		weapon_stance.toggle_stance_page()
 	# Mixed pair (a blade and a gun): the offhand weapon has its own key.
 	if Input.is_action_just_pressed("offhand_attack") and dual_wield_kind() == "mixed":
 		if get_offhand_weapon().is_ranged:

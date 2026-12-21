@@ -232,6 +232,13 @@ const PUNCH := [
 	["s", 1.0, Vector3(-0.1, 0.07, -0.24), Vector3(-0.15, 0.3, -1), null, 0.35],
 	["r", 0.2, Vector3(-0.1, 0.07, -0.22), Vector3(-0.15, 0.3, -1), null, 0.5],
 ]
+## Rising cut: low on the right, up and across to high on the left.
+const RISING := [
+	["w", 1.0, Vector3(0.16, 0.06, 0.02), Vector3(0.8, -0.25, -0.55), Vector3(0, 1, 0.4), 0.45],
+	["s", 0.45, Vector3(-0.02, 0.08, -0.2), Vector3(-0.1, 0.15, -1), Vector3(0, 1, 0), 2.2],
+	["s", 1.0, Vector3(-0.18, 0.15, -0.14), Vector3(-0.5, 0.75, -0.45), Vector3(0.3, 0.9, 0.3), 0.55],
+	["r", 0.25, Vector3(-0.19, 0.16, -0.12), Vector3(-0.48, 0.8, -0.4), Vector3(0.3, 0.9, 0.3), 0.5],
+]
 const HOOK := [
 	["w", 1.0, Vector3(0.1, -0.02, 0.06), Vector3(0.3, 0.1, -1), Vector3(0, 1, 0), 0.45],
 	["s", 0.6, Vector3(-0.08, 0.07, -0.26), Vector3(-0.6, 0.05, -1), Vector3(0, 1, 0), 2.0],
@@ -582,6 +589,29 @@ func play_attack(kind: Attack, windup: float, strike: float, recovery: float, ba
 			_start(_off_track, _mirror(clip), windup, strike, recovery, _off_rest())
 			return
 	_start(_main_track, _mirror(clip) if backswing else clip, windup, strike, recovery, _main_rest())
+
+## Clips a MeleeMove can name (MeleeMove.clip).
+const MOVE_CLIPS := {
+	&"DIAGONAL": DIAGONAL, &"RISING": RISING, &"HORIZONTAL": HORIZONTAL, &"OVERHEAD": OVERHEAD, &"BACKHAND": BACKHAND,
+	&"STAB": STAB, &"LUNGE": LUNGE, &"POLE_JAB": POLE_JAB, &"SPEAR_JAB": SPEAR_JAB, &"SPEAR_DRIVE": SPEAR_DRIVE,
+	&"WHIP_CRACK": WHIP_CRACK, &"PUNCH": PUNCH, &"HOOK": HOOK, &"UPPERCUT": UPPERCUT,
+}
+
+## A moveset row's swing (directional attacks). A row without a clip plays
+## the family's own clip for `kind`.
+func play_move(move: MeleeMove, kind: Attack, windup: float, strike: float, recovery: float) -> void:
+	var clip: Array = MOVE_CLIPS.get(move.clip, [])
+	if clip.is_empty():
+		play_attack(kind, windup, strike, recovery)
+		return
+	if move.mirror:
+		clip = _mirror(clip)
+	_start(_main_track, clip, windup, strike, recovery, _main_rest())
+
+## Public glance: the swing bounced off scenery.
+func play_glance() -> void:
+	_reactions.play(&"glance", 1.0, 1.0)
+	_camera_kick(Vector3(0.03, 0.0, -0.025))
 
 ## Manasaber: a wide slash with whatever is in the main hand, guns included,
 ## left to right (backswing: right to left). A ribbon of energy trails the

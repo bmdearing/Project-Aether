@@ -84,6 +84,28 @@ so shots and FX leave from where the weapon shows on screen. Facing a wall
 closer than 0.85 m lowers and tucks the weapon (not while swinging or
 aiming).
 
+**Melee movesets** (`systems/combat/moveset/`, 2026-12-20, step 2 of
+`documents/Melee_Moveset_Overhaul.md`): with one melee weapon in the main
+hand, jabs and thrusts swing in the direction the mouse moved
+(`AttackDirection`: summed motion over 0.12 s before LMB and 0.08 s after,
+14 px threshold). Up = overhead, down = rising, right = cut from the left,
+left = cut from the right, still = the neutral move (a thrust; blunt
+weapons swing). Each weapon type has a `MeleeMoveset` built by
+`MovesetCatalog` from its viewmodel family: `MeleeMove` rows name a
+`PlayerArmRig.MOVE_CLIPS` clip and adjust the swing shape and effects
+(thrust +0.5 m reach, 15° wide, pierces one; overhead 22°, x1.3 Stance
+damage; rising lifts rank-and-file enemies; side cuts 60°+ wide, +1 target,
+push the target the way the blade moved, and glance off scenery on the side
+they come from: no hits, shorter recovery). A missing row falls back to the
+neutral one. The crosshair shows the direction as a chevron (bright once a
+swing locks it), and mouse look runs at half speed during a directional
+windup. Guards (the RMB stances) come from the moveset (`guards[0]` page A,
+`[1]` page B); for melee, R swaps guards as well as X. Charged, stance,
+off-hand and dual-wield swings don't use movesets yet. Movement-state rows
+(sprint, air, slide) and styles choosing guards (R1) come later.
+`tests/combat/test_movesets.tscn`; `capture_viewmodel` takes
+`swing:<up|down|left|right|none>`.
+
 **Three distinct melee attacks** (Implementation Brief v3.3 Section 2,
 2026-08-31, merged into this existing system rather than a rewrite - see
 the flagged gap below): light jab (LMB tap, released under 0.6s hold,

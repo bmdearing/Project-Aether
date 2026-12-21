@@ -128,6 +128,21 @@ var _queued_attack: int = -1
 ## at Strike instead of sweeping) and on_hit(enemy, damage).
 var _stance_release: Dictionary = {}
 
+## Moveset overhaul step 2: jabs and thrusts take their clip and shape from
+## the weapon's MeleeMoveset row for the mouse direction (AttackDirection).
+## Null for charged/stance/off-hand/dual-wield swings, which work as before.
+var direction := AttackDirection.new()
+var _move: MeleeMove = null
+## Look speed while a directional swing winds up (D4), so picking a
+## direction doesn't throw the aim.
+const WINDUP_LOOK_MULTIPLIER := 0.5
+## Horizontal cuts: scenery this close on the side the cut comes from stops it.
+const GLANCE_PROBE := 1.3
+const GLANCE_PROBE_DEG := 55.0
+const GLANCE_RECOVERY_SHARE := 0.6
+## Sideways share of the knockback from a horizontal cut (the way the blade moved).
+const SIDE_PUSH_SHARE := 0.8
+
 ## Swing hit volume per weapon family: reach (m from the camera), half-angle
 ## of the horizontal arc, damage share for every target after the first, and
 ## a target cap. Thrusts reach far in a narrow line; heavy weapons cleave.
@@ -155,6 +170,30 @@ const ENEMY_AIM_HEIGHT := 1.0
 
 func _ready() -> void:
 	_player = get_parent()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		direction.add_motion((event as InputEventMouseMotion).relative)
+
+## The moveset row the current swing plays, or null.
+func current_move() -> MeleeMove:
+	if _state == State.IDLE:
+		return null
+	return _move
+
+## Mouse look scale: slowed while a directional swing winds up.
+func look_multiplier() -> float:
+	return WINDUP_LOOK_MULTIPLIER if _state == State.WINDUP and _move != null else 1.0
+
+## Directional swings are for one melee weapon in the main hand.
+func uses_moveset() -> bool:
+	var weapon := _player.get_attack_weapon()
+	return weapon != null and not weapon.is_ranged and weapon.weapon_type != "Wand" \
+			and _player.dual_wield_kind() != "melee"
+
+func _moveset() -> MeleeMoveset:
+	var weapon := _player.get_attack_weapon()
+	return _player.weapon_stance.moveset_for(weapon) if weapon else null
 
 func is_idle() -> bool:
 	return _state == State.IDLE
@@ -184,6 +223,11 @@ func _try_combo_attack(type: AttackType) -> void:
 	_strike_hands = DUAL_COMBO_HANDS[_combo_step] if _player.dual_wield_kind() == "melee" else Strike.MAIN
 	_ensure_hitbox_connected()
 	_attack_type = type
+	_move = null
+	if uses_moveset():
+		var moveset := _moveset()
+		if moveset:
+			_move = moveset.move_for(direction.resolve())
 	_enter_windup()
 
 func _combo_hits() -> int:
@@ -203,6 +247,7 @@ func try_offhand_swing() -> void:
 	_combo_idle = INF
 	_combo_step = 0
 	_strike_hands = Strike.OFF
+	_move = null
 	_enter_windup()
 
 func is_combo_finisher() -> bool:
@@ -224,6 +269,7 @@ func try_charged_thrust() -> void:
 	_strike_hands = Strike.MAIN
 	_ensure_hitbox_connected()
 	_attack_type = AttackType.CHARGED
+	_move = null
 	_combo_idle = INF
 	_enter_windup()
 
@@ -256,6 +302,7 @@ func _physics_process(delta: float) -> void:
 				_combo_idle = 0.0 if _attack_type != AttackType.CHARGED and _stance_release.is_empty() else INF
 				_attack_type = AttackType.THRUST
 				_stance_release = {}
+				_move = null
 				if _queued_attack >= 0:
 					var queued := _queued_attack as AttackType
 					_queued_attack = -1
@@ -270,6 +317,7 @@ func release_stance_attack(params: Dictionary) -> void:
 		return
 	_ensure_hitbox_connected()
 	_attack_type = AttackType.CHARGED
+	_move = null
 	_stance_release = params
 	_strike_hands = params.get("hands", Strike.MAIN)
 	_enter_windup()
@@ -293,11 +341,14 @@ func enemies_in_radius(center: Vector3, radius: float) -> Array[Enemy]:
 func deal_stance_damage(target: Enemy, motion_mult: float, damage_type: Constants.DamageType) -> void:
 	var saved_release := _stance_release
 	var saved_type := _attack_type
+	var saved_move := _move
 	_stance_release = {"motion_mult": motion_mult, "damage_type": damage_type}
 	_attack_type = AttackType.CHARGED
+	_move = null
 	_deal_damage(target, 1.0, true)
 	_stance_release = saved_release
 	_attack_type = saved_type
+	_move = saved_move
 
 ## Deals the current swing's damage to each target; the first is primary.
 func hit_targets(targets: Array[Enemy]) -> void:
@@ -385,6 +436,11 @@ func _enter_strike() -> void:
 		_hitbox.monitoring = true
 	var weight := _swing_weight()
 	_assist_aim()
+	if _move and _move.glances:
+		var wall := _glance_point()
+		if wall != Vector3.INF:
+			_glance(wall)
+			return
 	_kick_camera(Vector3(-0.5, _swing_yaw(), 0.0) * SWING_KICK * weight)
 	var forward := -_player.camera.global_transform.basis.z
 	forward.y = 0.0
@@ -395,6 +451,34 @@ func _enter_strike() -> void:
 	if _player.ability_cast:
 		_player.ability_cast.on_melee_swing()
 	_strike_breakables()
+
+## Where scenery blocks a horizontal cut on the side it comes from (a ray
+## GLANCE_PROBE_DEG off centre, at chest height), or Vector3.INF.
+func _glance_point() -> Vector3:
+	var cam := _player.camera
+	var side := -1.0 if _move.direction == AttackDirection.Dir.FROM_LEFT else 1.0
+	var forward := -cam.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		return Vector3.INF
+	var dir := forward.normalized().rotated(Vector3.UP, -side * deg_to_rad(GLANCE_PROBE_DEG))
+	var from := cam.global_position + Vector3.DOWN * 0.25
+	var query := PhysicsRayQueryParameters3D.create(from, from + dir * GLANCE_PROBE, 1, [_player.get_rid()])
+	var hit := _player.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty() or not (hit["collider"] is StaticBody3D):
+		return Vector3.INF
+	return hit["position"]
+
+## The cut bounces off the wall: no hits, a jolt, a shorter recovery.
+func _glance(point: Vector3) -> void:
+	if _hitbox:
+		_hitbox.monitoring = false
+	AudioManager.play_at(SoundLib.pick_random(SoundLib.library.impact_stone), point, -3.0)
+	if _player.arm_rig:
+		_player.arm_rig.play_glance()
+	_kick_camera(Vector3(0.6, -_swing_yaw(), 0.0) * SWING_KICK)
+	_state = State.RECOVERY
+	_timer = _recovery_time() * GLANCE_RECOVERY_SHARE
 
 ## A swing that meets a CrackedWall within reach knocks at it; one that
 ## sweeps a LootBarrel (in reach and inside the swing's arc) breaks it.
@@ -442,6 +526,9 @@ func _play_swing() -> void:
 			kind = PlayerArmRig.Attack.CHARGED
 	if is_combo_finisher():
 		kind = PlayerArmRig.Attack.CHARGED
+	if _move:
+		rig.play_move(_move, kind, _windup_time(), _strike_time(), _recovery_time())
+		return
 	var backswing := _combo_step == 1 and _stance_release.is_empty() and _attack_type != AttackType.CHARGED and _strike_hands == Strike.MAIN
 	rig.play_attack(_stance_release.get("kind", kind), _windup_time(), _strike_time(), _recovery_time(), backswing, _strike_hands)
 
@@ -483,6 +570,8 @@ func get_swing_shape() -> Dictionary:
 		shape["half_angle"] += CHARGED_ANGLE_BONUS
 		shape["splash"] = CHARGED_SPLASH
 		shape["max_targets"] += 2
+	if _move:
+		shape = _move.shaped(shape)
 	return shape
 
 ## Every physics frame of Strike: enemies inside the weapon's arc, in clear
@@ -592,7 +681,7 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 	if is_critical:
 		AudioManager.play_at(SoundLib.pick_random(SoundLib.library.hit_critical), target.global_position, -4.0)
 	if target.stance:
-		target.stance.apply_attack_stance_damage(final_damage, damage_type)
+		target.stance.apply_attack_stance_damage(final_damage * (_move.stance_damage_mult if _move else 1.0), damage_type)
 	DamageMeter.label = (_player.get_active_weapon().display_name if _player.get_active_weapon() else "Unarmed")
 	EventBus.damage_dealt.emit(_player, target, final_damage, damage_type, false, is_critical)
 	target.status_effects.roll_gear_ailments(_player, final_damage, damage_type)
@@ -670,7 +759,16 @@ func _react_to_hit(target: Enemy, scale: float) -> void:
 	var push := target.global_position - _player.global_position
 	push.y = 0.0
 	if push.length() > 0.01:
-		target.apply_knockback(push.normalized() * KNOCKBACK_PER_WEIGHT * _swing_weight() * scale)
+		var dir := push.normalized()
+		if _move and (_move.direction == AttackDirection.Dir.FROM_LEFT or _move.direction == AttackDirection.Dir.FROM_RIGHT):
+			# The blade carries them the way it moved.
+			var right := _player.camera.global_transform.basis.x
+			right.y = 0.0
+			var sweep := right.normalized() * (1.0 if _move.direction == AttackDirection.Dir.FROM_LEFT else -1.0)
+			dir = (dir + sweep * SIDE_PUSH_SHARE).normalized()
+		target.apply_knockback(dir * KNOCKBACK_PER_WEIGHT * _swing_weight() * scale)
+	if _move and _move.lift > 0.0 and target.is_rank_and_file() and target.health.is_alive():
+		target.apply_knockback(Vector3.UP * _move.lift * clampf(scale, 0.5, 1.0))
 
 ## A Riposte needs the target Composure-broken; a Backstab, a rank-and-file
 ## enemy with its back to you (any attack). Both need the target lined up

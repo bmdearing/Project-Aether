@@ -7,6 +7,19 @@ there. Most recent first.
 
 ---
 
+## 2026-12-20 — Melee movesets: swing in the direction you move the mouse
+
+Step 2 of the melee overhaul (`documents/Melee_Moveset_Overhaul.md`, B1).
+
+- **Directional swings.** Move the mouse as you attack to pick the swing: up for an overhead, down for a rising cut, left or right for a cut from that side, keep it still for a thrust. Blunt weapons swing instead of thrusting; spears drive downward on up; fists hook and uppercut.
+- **Each direction plays differently.** Thrusts reach furthest in a narrow line and go through one enemy. Overheads are narrow but break Composure 30% faster. Rising cuts pop light enemies up. Side cuts are wide, catch an extra enemy and carry them the way the blade moved, but bounce off a wall on the side they start from.
+- **Reading it.** A chevron by the crosshair shows the direction your next swing will take, and brightens once a swing commits. Looking around slows to half speed while you wind up, so choosing a direction doesn't throw your aim off.
+- **Guards.** RMB stances now come from the weapon's moveset (no change in play yet). With a melee weapon, R swaps between your two guards (X still works).
+- Placeholder clips: every row uses the existing swing animations, plus a new rising cut. Proper animations per weapon come in step 3.
+- Judgment calls: the direction window (0.12 s before the click, 0.08 s after), the 14 px threshold and all the per-direction numbers are first guesses. Charged, stance, off-hand and dual-wield attacks don't use directions yet.
+
+---
+
 ## 2026-12-20 — Viewmodel FOV: the held weapon keeps its size, never clips into walls
 
 Step 1 of the animation/moveset overhaul (`documents/Melee_Moveset_Overhaul.md`, B1).
