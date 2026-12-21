@@ -68,6 +68,10 @@ var _arms: Dictionary = {}
 ## Last solved wrist bend per side (radians), for checks.
 var wrist_bend := {"r": 0.0, "l": 0.0}
 var wrist_twist := {"r": 0.0, "l": 0.0}
+## How far solve() last rolled each hand around the handle (radians, signed
+## about the handle) to point its wrist at the elbow; the swing solver tunes
+## faces until this is near zero.
+var hand_roll := {"r": 0.0, "l": 0.0}
 ## limit_wrist's uncorrected bend last frame (radians), for checks.
 var raw_bend := {"r": 0.0, "l": 0.0}
 ## How far each hand has slid into the diagonal sword grip (0 = straight across
@@ -173,7 +177,9 @@ func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, 
 	var pole_dir := to_skel.basis * pole
 	var ik := _reach(a, grip, s, pole_dir, hold, to_skel)
 	var elbow: Vector3 = ik[0]
+	var asked := grip.basis.z.normalized()
 	grip = ik[1]
+	hand_roll[side] = asked.signed_angle_to(grip.basis.z.normalized(), grip.basis.y.normalized())
 	var stretch: float = ik[2]
 	var bend: Vector3 = ik[3]
 	var hand := grip * a.hand_in_grip
