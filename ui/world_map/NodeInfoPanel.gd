@@ -21,15 +21,22 @@ func show_node(n: Dictionary, region_name: String) -> void:
 		c.queue_free()
 	var title := str(n.get("name", ""))
 	_box.add_child(AetherStyle.section_header(title if title != "" else str(n.get("id", "")), 20))
-	_box.add_child(_label(_kind_line(n, region_name), 14, AetherStyle.TEXT_DIM))
+	var kind := _label(_kind_line(n, region_name), 14, AetherStyle.TEXT_DIM)
+	kind.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_box.add_child(kind)
 	var s := NodeLedger.stats(n)
 	_box.add_child(HSeparator.new())
 	_row("Population", _count(s["population"]))
 	_row("Taxes Garnished", Coin.format(s["taxes_garnished"]), "Taken from your earnings here by the node's taxes.")
 	_row("Taxes Paid", Coin.format(s["taxes_paid"]), "Paid by you to the node's owner.")
 	_box.add_child(HSeparator.new())
-	_row("Workers", "%d working  /  %d idle  /  %d total" % [s["workers_working"], s["workers_idle"], s["workers_total"]])
-	_row("Structures", "%d owned  /  %d idle  /  %d total" % [s["structures_owned"], s["structures_idle"], s["structures_total"]])
+	_row("Workers Working", str(s["workers_working"]))
+	_row("Idle Workers", str(s["workers_idle"]))
+	_row("Total Workers", str(s["workers_total"]))
+	_box.add_child(HSeparator.new())
+	_row("Structures Owned", str(s["structures_owned"]))
+	_row("Idle Structures", str(s["structures_idle"]))
+	_row("Total Structures", str(s["structures_total"]))
 	var close := Button.new()
 	close.text = "Close"
 	close.pressed.connect(func() -> void: closed.emit())
@@ -62,7 +69,9 @@ func _row(name_text: String, value: String, tip := "") -> void:
 	var k := _label(name_text, 15, AetherStyle.TEXT_DIM)
 	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(k)
-	row.add_child(_label(value, 15, AetherStyle.TEXT))
+	var v := _label(value, 15, AetherStyle.TEXT)
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(v)
 	row.tooltip_text = tip
 	row.mouse_filter = Control.MOUSE_FILTER_PASS if tip != "" else Control.MOUSE_FILTER_IGNORE
 	_box.add_child(row)
@@ -70,7 +79,6 @@ func _row(name_text: String, value: String, tip := "") -> void:
 static func _label(text: String, size_px: int, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", size_px)
 	l.add_theme_color_override("font_color", color)
 	return l
