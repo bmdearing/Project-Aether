@@ -256,16 +256,16 @@ It keeps the Greatsword's guards.
   40° wide. Motion reference: `reports/FPS_Melee_Reference_02.md`, which
   also proposes W1-W5 (halo guard, low drag guard, sprint lunge, chest rest,
   one-handed release).
-- **T2 Pirouette** (left or right): a full 360° body turn through the
-  windup and strike, the way the cut sweeps. You come back round to the same
-  facing as the blade lands, and it hits all round you: +2 targets, MV
-  x0.85, windup x1.3, never glances. Steel smear through the cut.
+- **T2 Pirouette** (left or right): the view stays still; the blade cuts
+  across, leaves past one screen edge, comes round under the view and back in
+  from the other side for a second pass. It hits all round you: +2 targets,
+  MV x0.85, strike x2.4, never glances. Steel smear through the cut.
 - **T3** Overhead and rising rows are the standard ones.
 - **T4 Longer flow:** up to 5 flow stacks (others 3), so alternating
   pirouettes and twirls keeps speeding up.
-- **T5 [proposal]** Open: whether the full camera spin is comfortable in
-  play, or should be shortened (a half turn with the blade wrapping the
-  screen edge). Your call after testing.
+- **T5 ruled (user, 2026-12-20):** no forced camera turns, ever; they
+  disorient players. The first pirouette turned the view 360° and was
+  replaced by the blade-only wrap-around above.
 
 ## 10. Animation and build order
 

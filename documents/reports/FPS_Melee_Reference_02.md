@@ -63,9 +63,10 @@ from inside the circle:
 
 - **The halo** shows as the blade swinging out left, over the top of the view
   and round to the right, then coming down diagonally.
-- **A body spin** is the camera turning. Our pirouette turns the full 360°,
-  so you end facing where you started. While the view turns the blade barely
-  moves on screen, so the smear belongs to the cut, not the turn.
+- **A body spin** can't turn the camera: forcing the view round disorients
+  players (user ruling). Our pirouette keeps the view still and sends the
+  blade round instead: across, out past one edge, round under the view and
+  back in from the other side.
 - **Smears** are the steel trail: blade-length and faint, not the glowing
   energy blade the spell swings use.
 
@@ -78,8 +79,9 @@ from inside the circle:
 - **Halo cut** (mouse still) replaces the chest-height twirl: the blade
   swings out left, over the top and round to the right, then comes down in a
   diagonal with a steel smear. (Lessons 1 and 6.)
-- **Pirouette** (left or right) keeps its full turn and now leaves a steel
-  smear through the cut. (Lessons 2 and 6.)
+- **Pirouette** (left or right): the blade goes round you twice, out past
+  one screen edge and back in from the other, with a steel smear. The view
+  never turns. (Lessons 2 and 6.)
 - **Flow** already rewards changing direction, up to 5 stacks on this set.
   (Lesson 3.)
 

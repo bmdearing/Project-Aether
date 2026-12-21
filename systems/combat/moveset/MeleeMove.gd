@@ -17,9 +17,8 @@ class_name MeleeMove
 
 ## Windup length multiplier (a twirl or a pirouette takes a beat longer).
 @export var windup_mult: float = 1.0
-## Body turn through the windup and strike (degrees, 360 = a full pirouette
-## that comes back round to the same facing). Turns the way the cut sweeps.
-@export var spin_deg: float = 0.0
+## Strike length multiplier (a pirouette's blade goes round twice).
+@export var strike_mult: float = 1.0
 ## A faint steel smear behind the blade through the strike.
 @export var trail: bool = false
 

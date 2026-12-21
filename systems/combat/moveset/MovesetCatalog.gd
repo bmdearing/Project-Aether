@@ -117,8 +117,8 @@ static func _sides(move_name: String, clip: StringName, back_clip: StringName) -
 	return [from_right, from_left]
 
 ## Twirl moveset (reference: FPS_Melee_Reference_02, the Milady): a halo cut
-## on neutral, a full pirouette on either side (hits all round, comes back
-## to the same facing), steel smears, and longer flow chains.
+## on neutral, a pirouette on either side (the blade goes round you twice and
+## hits all round; the view never turns), steel smears, longer flow chains.
 static func _twirl_rows() -> Array[MeleeMove]:
 	var rows: Array[MeleeMove] = []
 	var twirl := _row("Halo cut", AttackDirection.Dir.NEUTRAL, &"HALO_CUT")
@@ -129,10 +129,9 @@ static func _twirl_rows() -> Array[MeleeMove]:
 	rows.append(twirl)
 	rows.append(_overhead("Overhead cut", &"OVERHEAD"))
 	rows.append(_rising("Rising cut", &"RISING"))
-	for m in _sides("Pirouette", &"SIDE_CUT", &"SIDE_CUT_BACK"):
-		m.spin_deg = 360.0
+	for m in _sides("Pirouette", &"PIROUETTE", &"PIROUETTE_BACK"):
 		m.trail = true
-		m.windup_mult = 1.3
+		m.strike_mult = 2.4
 		m.half_angle_min = 180.0
 		m.extra_targets = 2
 		m.motion_mult = 0.85

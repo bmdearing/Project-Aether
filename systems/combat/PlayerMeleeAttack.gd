@@ -153,7 +153,6 @@ var _flow: int = 0
 var _flow_chain := false
 var _last_dir: int = -1
 var _recovery_total: float = 0.0
-var _spin_tween: Tween
 
 ## Swing hit volume per weapon family: reach (m from the camera), half-angle
 ## of the horizontal arc, damage share for every target after the first, and
@@ -426,6 +425,8 @@ func _windup_time() -> float:
 func _strike_time() -> float:
 	if _stance_release.has("strike"):
 		return _stance_release["strike"]
+	if _move:
+		return _effective_duration(strike_duration * _move.strike_mult, MIN_STRIKE)
 	return _effective_duration(strike_duration, MIN_STRIKE)
 
 func _recovery_time() -> float:
@@ -440,8 +441,6 @@ func _enter_windup() -> void:
 	_timer = _windup_time()
 	_play_swing()
 	_play_swing_sound()
-	if _move and _move.spin_deg != 0.0:
-		_spin_body(_move.spin_deg * (-1.0 if _move.direction == AttackDirection.Dir.FROM_LEFT else 1.0), _timer + _strike_time())
 
 ## Weapon types by swing sound family. Anything unlisted (staves, casting
 ## foci) stays silent rather than borrowing a mismatched sound.
@@ -894,13 +893,3 @@ func _end_hitstop() -> void:
 		_active_hitstops = 0
 		Engine.time_scale = 1.0
 
-## Pirouette: turns the body `degrees` over `duration` on top of mouse look
-## (each step adds its share, so looking around mid-spin still works).
-func _spin_body(degrees: float, duration: float) -> void:
-	if _spin_tween and _spin_tween.is_valid():
-		_spin_tween.kill()
-	var turned := [0.0]
-	_spin_tween = create_tween()
-	_spin_tween.tween_method(func(v: float) -> void:
-		_player.rotate_y(deg_to_rad(v - turned[0]))
-		turned[0] = v, 0.0, degrees, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

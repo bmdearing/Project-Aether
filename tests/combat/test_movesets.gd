@@ -216,9 +216,13 @@ func _test_pirouette() -> void:
 	melee.direction.add_motion(Vector2(-90, 0))
 	melee.direction.note_press()
 	melee.try_light_jab()
-	_check(melee.current_move() != null and melee.current_move().spin_deg == 360.0, "side swing is a pirouette")
-	await _wait_idle()
-	await _frames(10)
-	_check(absf(wrapf(_player.rotation.y - facing, -PI, PI)) < 0.05, "pirouette comes back round to the same facing")
+	_check(melee.current_move() != null and melee.current_move().clip == &"PIROUETTE", "side swing is a pirouette")
+	var turned := 0.0
+	var frames := 0
+	while not melee.is_idle() and frames < 400:
+		await get_tree().physics_frame
+		frames += 1
+		turned = maxf(turned, absf(wrapf(_player.rotation.y - facing, -PI, PI)))
+	_check(turned < 0.01, "pirouette never turns the view (%.3f rad)" % turned)
 	_check(behind.health.current_health < 1.0e6, "pirouette hits an enemy behind")
 	behind.queue_free()

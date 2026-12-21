@@ -247,6 +247,29 @@ const SIDE_CUT_BACK := [
 	["s", 1.0, Vector3(0.22, -0.04, -0.12), Vector3(1, -0.05, 0.05), Vector3(0, -1, 0), 0.55],
 	["r", 0.25, Vector3(0.23, -0.06, -0.1), Vector3(0.95, -0.1, 0.05), Vector3(0, -1, 0), 0.5],
 ]
+## Pirouette seen from inside: a flat cut across, out past the left edge,
+## round behind (under the view) and back in from the right for a second
+## pass. The view never turns. _BACK is the backhand, palm down.
+const PIROUETTE := [
+	["w", 1.0, Vector3(0.18, 0.1, 0.06), Vector3(1, 0.2, 0.15), Vector3(-0.2, 1, 0), 0.45],
+	["s", 0.25, Vector3(0.0, 0.05, -0.22), Vector3(-0.55, 0.1, -0.85), Vector3(0.05, 1, 0.08), 2.0],
+	["s", 0.45, Vector3(-0.4, -0.05, -0.05), Vector3(-1, 0, 0.35), Vector3(0, 1, 0), 1.0],
+	["s", 0.6, Vector3(0.0, -0.4, 0.1), Vector3(0, -0.2, 1), Vector3(0, 1, 0), 1.0],
+	["s", 0.75, Vector3(0.4, -0.05, -0.05), Vector3(1, 0, 0.35), Vector3(-0.1, 1, 0), 1.0],
+	["s", 0.88, Vector3(0.0, 0.05, -0.22), Vector3(-0.55, 0.1, -0.85), Vector3(0.05, 1, 0.08), 1.0],
+	["s", 1.0, Vector3(-0.32, -0.02, -0.1), Vector3(-1, -0.05, 0.1), Vector3(0, 1, 0), 0.55],
+	["r", 0.25, Vector3(-0.33, -0.04, -0.08), Vector3(-0.95, -0.1, 0.05), Vector3(0, 1, 0), 0.5],
+]
+const PIROUETTE_BACK := [
+	["w", 1.0, Vector3(-0.22, 0.1, 0.04), Vector3(-1, 0.2, 0.15), Vector3(-0.2, -1, 0), 0.45],
+	["s", 0.25, Vector3(0.02, 0.05, -0.22), Vector3(0.55, 0.1, -0.85), Vector3(0.05, -1, -0.08), 2.0],
+	["s", 0.45, Vector3(0.4, -0.05, -0.05), Vector3(1, 0, 0.35), Vector3(0, -1, 0), 1.0],
+	["s", 0.6, Vector3(0.0, -0.4, 0.1), Vector3(0, -0.2, 1), Vector3(0, -1, 0), 1.0],
+	["s", 0.75, Vector3(-0.4, -0.05, -0.05), Vector3(-1, 0, 0.35), Vector3(0.1, -1, 0), 1.0],
+	["s", 0.88, Vector3(0.02, 0.05, -0.22), Vector3(0.55, 0.1, -0.85), Vector3(0.05, -1, -0.08), 1.0],
+	["s", 1.0, Vector3(0.22, -0.04, -0.12), Vector3(1, -0.05, 0.05), Vector3(0, -1, 0), 0.55],
+	["r", 0.25, Vector3(0.23, -0.06, -0.1), Vector3(0.95, -0.1, 0.05), Vector3(0, -1, 0), 0.5],
+]
 ## Halo cut: the blade swings out left, over the top of the view and round
 ## to coil on the right (seen from inside, a blade circling the head), then
 ## comes down in a diagonal cut.
@@ -618,7 +641,7 @@ func play_attack(kind: Attack, windup: float, strike: float, recovery: float, ba
 
 ## Clips a MeleeMove can name (MeleeMove.clip).
 const MOVE_CLIPS := {
-	&"DIAGONAL": DIAGONAL, &"RISING": RISING, &"SIDE_CUT": SIDE_CUT, &"SIDE_CUT_BACK": SIDE_CUT_BACK, &"HALO_CUT": HALO_CUT, &"HORIZONTAL": HORIZONTAL, &"OVERHEAD": OVERHEAD, &"BACKHAND": BACKHAND,
+	&"DIAGONAL": DIAGONAL, &"RISING": RISING, &"SIDE_CUT": SIDE_CUT, &"SIDE_CUT_BACK": SIDE_CUT_BACK, &"HALO_CUT": HALO_CUT, &"PIROUETTE": PIROUETTE, &"PIROUETTE_BACK": PIROUETTE_BACK, &"HORIZONTAL": HORIZONTAL, &"OVERHEAD": OVERHEAD, &"BACKHAND": BACKHAND,
 	&"STAB": STAB, &"LUNGE": LUNGE, &"POLE_JAB": POLE_JAB, &"SPEAR_JAB": SPEAR_JAB, &"SPEAR_DRIVE": SPEAR_DRIVE,
 	&"WHIP_CRACK": WHIP_CRACK, &"PUNCH": PUNCH, &"HOOK": HOOK, &"UPPERCUT": UPPERCUT,
 }
