@@ -27,8 +27,12 @@ func _run() -> void:
 	if args.size() > 3:
 		POS = Vector3(float(args[1]), float(args[2]), float(args[3]))
 	var els := [0, 10, 20, 30, 40, 50] if args.size() < 5 else [-80, -60, -40, -20]
+	var yaws := [-60, -30, 0, 30]
+	if args.size() > 4 and args[4] == "left":
+		els = [-15, 0, 15, 30]
+		yaws = [60, 75, 90, 105]
 	for el in els:
-		for yaw in [-60, -30, 0, 30]:
+		for yaw in yaws:
 			var tip := Vector3(0, 0, -1).rotated(Vector3.RIGHT, deg_to_rad(el)).rotated(Vector3.UP, deg_to_rad(yaw))
 			var u := tip.cross(Vector3.UP).normalized()
 			var v := u.cross(tip).normalized()

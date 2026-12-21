@@ -84,21 +84,30 @@ so shots and FX leave from where the weapon shows on screen. Facing a wall
 closer than 0.85 m lowers and tucks the weapon (not while swinging or
 aiming).
 
-**Wrists** (`ViewmodelArms.gd`, 2026-12-21): clips aim the weapon freely;
-the solver keeps the wrist one a person has. while a melee swing plays, `grip` holds slide
-the handle diagonally across the palm (`GRIP_DIAGONAL` 40°, index knuckle to
-heel, as a real sword grip; `grip_tilt` per hand, set by the rig) so a
-thrust can point along the forearm; at rest it runs straight across, which
-reads as a held grip (user, 2026-12-21: the diagonal at rest looked like
-the hand was not holding the mace). The elbow swings out (an
-upper-arm turn, `ELBOW_SWING_*`) to take up forearm twist. Then
-`limit_wrist` (called by `PlayerArmRig._limit_wrist` before the off hand
-copies the main hand) turns the item about the fist to keep the bend
-within `WRIST_MAX` (55°) and rolls it about its handle to keep the twist
-within `TWIST_MAX`. `tests/viewmodel/probe_wrists.tscn` (headless) prints
-every clip's worst bend per weapon with the limit off and on;
-`probe_pose_search.tscn` lists wrist-friendly (tip, face) pairs for a hand
-offset when authoring a key. `grid.sh` takes sample times as a 7th arg.
+**Wrists and smooth motion** (`ViewmodelArms.gd`, `PlayerArmRig.gd`,
+2026-12-21): clips aim the weapon freely; the solver keeps a wrist a person
+has, and nothing in it may jump between frames. While a melee swing plays,
+`grip` holds slide the handle diagonally across the palm (`GRIP_DIAGONAL`
+40°, index knuckle to heel, as a real sword grip; `grip_tilt` eased per
+hand by the rig) so a thrust can point along the forearm; at rest it runs
+straight across, which reads as a held grip (user: the diagonal at rest
+looked like the hand was not holding the mace). `limit_wrist` (called by
+`PlayerArmRig._limit_wrist` before the off hand copies the main hand) turns
+the item about the fist only to keep the bend within `WRIST_MAX` (55°); the
+hand's roll round the handle moves the hand, never the weapon, and fades
+out when the forearm lines up with the handle. The forearm's share of the
+twist is `2 atan(FOREARM_TWIST tan(t/2))`, which takes the whole turn at
+±180° instead of flipping. Clip keys blend whole orientations
+(`Track.sample`: quaternion cubic for the roll, the authored tip path kept),
+so a blade can never flip its facing between keys. Tried and removed the
+same day: an elbow swing to absorb twist, and twist/correction carried
+between frames (each traded one pop for another). **Regression guard:**
+`tests/viewmodel/test_viewmodel_motion.tscn` (headless) plays every moveset
+swing on nine melee setups and fails on a wrist past 63° or a weapon/forearm
+pop; run it after any rig, clip or solver change. Authoring tools:
+`probe_wrists.tscn` (worst bend per clip, limit off>on), `probe_jitter.tscn`
+(per-frame jumps), `probe_pose_search.tscn` (wrist-friendly tip/face pairs
+for a hand offset); `grid.sh` takes sample times as a 7th arg.
 
 **Melee movesets** (`systems/combat/moveset/`, 2026-12-20, step 2 of
 `documents/Melee_Moveset_Overhaul.md`): with one melee weapon in the main

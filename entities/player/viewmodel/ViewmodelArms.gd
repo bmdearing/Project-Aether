@@ -19,19 +19,12 @@ const FOREARM_TWIST := 0.55
 const ELBOW_FOLLOW := 0.5
 ## How close to straight down (under the arm line) the elbow must stay (cosine).
 const ELBOW_DOWN := 0.85
-## How far the elbow may swing (upper-arm turn) to take up forearm twist:
-## no higher than this cosine off straight down, and this far in toward the body.
-const ELBOW_SWING_DOWN := 0.17
-const ELBOW_SWING_IN := 0.42
 ## How far (radians) the hand may roll around a round handle to line its wrist
 ## up with the forearm.
 const HAND_ROLL_MAX := 1.3
 ## Furthest the hand may bend off the forearm line (radians); past it
 ## limit_wrist turns the hand and its item back toward the forearm.
 const WRIST_MAX := 0.96
-## Most forearm twist (radians) before limit_wrist rolls the item about its
-## handle; the wrist takes 1 - FOREARM_TWIST of it.
-const TWIST_MAX := 1.4
 ## Swings sit the handle this far (radians) diagonally across the palm, index
 ## knuckle to heel, like a real sword grip, so a thrust can follow the forearm.
 ## At rest it runs straight across, which reads better as a held grip.
@@ -75,7 +68,8 @@ var _arms: Dictionary = {}
 ## Last solved wrist bend per side (radians), for checks.
 var wrist_bend := {"r": 0.0, "l": 0.0}
 var wrist_twist := {"r": 0.0, "l": 0.0}
-var _keep_roll := {"r": false, "l": false}
+## limit_wrist's uncorrected bend last frame (radians), for checks.
+var raw_bend := {"r": 0.0, "l": 0.0}
 ## How far each hand has slid into the diagonal sword grip (0 = straight across
 ## the palm, as at rest; 1 = GRIP_DIAGONAL). PlayerArmRig sets it while swinging.
 var grip_tilt := {"r": 0.0, "l": 0.0}
@@ -177,8 +171,7 @@ func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, 
 	var grip := to_skel * Transform3D(target.basis.orthonormalized() * _hold_basis(side, hold), target.origin)
 	var s := to_skel * shoulder
 	var pole_dir := to_skel.basis * pole
-	var ik := _reach(a, grip, s, pole_dir, hold, to_skel, not _keep_roll[side])
-	_keep_roll[side] = false
+	var ik := _reach(a, grip, s, pole_dir, hold, to_skel)
 	var elbow: Vector3 = ik[0]
 	grip = ik[1]
 	var stretch: float = ik[2]
@@ -205,7 +198,10 @@ func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, 
 	var palm := _flatten(hand.basis * (a.rest_hand.inverse() * REST_PALM), d_lo, flat)
 	var twist := flat.signed_angle_to(palm, d_lo)
 	wrist_twist[side] = absf(twist)
-	var lower_basis := _remap(a.rest_lower, a.rest_dir, REST_PALM, d_lo, flat.rotated(d_lo, twist * FOREARM_TWIST))
+	# The forearm's share: FOREARM_TWIST near straight, all of it at half a turn
+	# (where +180° and -180° are the same turn), so it never flips sides.
+	var share := 2.0 * atan(FOREARM_TWIST * tan(twist * 0.5))
+	var lower_basis := _remap(a.rest_lower, a.rest_dir, REST_PALM, d_lo, flat.rotated(d_lo, share))
 
 	var upper_t := Transform3D(upper_basis, s)
 	_skeleton.set_bone_global_pose(a.clavicle, upper_t * a.clav_in_upper)
@@ -229,38 +225,27 @@ func limit_wrist(side: String, target: Transform3D, shoulder: Vector3, pole: Vec
 	var a: Arm = _arms[side]
 	var to_skel := _skeleton.global_transform.affine_inverse() * global_transform
 	var hold_b: Basis = _hold_basis(side, hold)
-	var grip := to_skel * Transform3D(target.basis.orthonormalized() * hold_b, target.origin)
+	var g0 := to_skel.basis * target.basis.orthonormalized() * hold_b
+	var origin := to_skel * target.origin
 	var s := to_skel * shoulder
 	var pole_dir := to_skel.basis * pole
-	# The hand's roll round the handle is settled first and kept (solve skips it).
-	grip = _reach(a, grip, s, pole_dir, hold, to_skel)[1]
-	for i in 14:
-		# The last passes only fix the bend, the more visible of the two.
-		var ik := _reach(a, grip, s, pole_dir, hold, to_skel, false)
-		var hand := grip * a.hand_in_grip
+	# Only the bend turns the item; the hand's roll round the handle is the
+	# hand's own (solve redoes it) and never turns the weapon.
+	var turn := Basis.IDENTITY
+	for i in 6:
+		var ik := _reach(a, Transform3D(turn * g0, origin), s, pole_dir, hold, to_skel)
+		var hand := (ik[1] as Transform3D) * a.hand_in_grip
 		var d_lo := (hand.origin - (ik[0] as Vector3)).normalized()
 		var angle := _wrist_angle(a, hand.basis, d_lo)
-		if angle > WRIST_MAX + 0.01:
-			# Bend: turn the item about the fist toward the forearm line.
-			var axis := (hand.basis * (a.rest_hand.inverse() * a.rest_dir)).cross(d_lo)
-			if axis.length() < 0.0001:
-				break
-			grip.basis = Basis(axis.normalized(), angle - WRIST_MAX) * grip.basis
-			continue
-		# Twist: roll the item about its own handle (the point stays put).
-		var t := _twist_at(a, s, ik[0], hand.origin, hand.basis)
-		if absf(t) <= TWIST_MAX + 0.02 or i >= 10:
+		if i == 0:
+			raw_bend[side] = angle
+		if angle <= WRIST_MAX + 0.01:
 			break
-		var handle := grip.basis.y.normalized()
-		var g2 := Transform3D(Basis(handle, 0.05) * grip.basis, grip.origin)
-		var h2 := g2 * a.hand_in_grip
-		var t2 := _twist_at(a, s, _reach(a, g2, s, pole_dir, hold, to_skel, false)[0], h2.origin, h2.basis)
-		var slope := wrapf(t2 - t, -PI, PI) / 0.05
-		if absf(slope) < 0.2:
+		var axis := (hand.basis * (a.rest_hand.inverse() * a.rest_dir)).cross(d_lo)
+		if axis.length() < 0.0001:
 			break
-		grip.basis = Basis(handle, clampf(-(t - signf(t) * TWIST_MAX) / slope, -1.0, 1.0)) * grip.basis
-	_keep_roll[side] = true
-	return to_skel.basis.inverse() * grip.basis * hold_b.inverse()
+		turn = Basis(axis.normalized(), angle - WRIST_MAX) * turn
+	return to_skel.basis.inverse() * turn * g0 * hold_b.inverse()
 
 ## The hand's placement in a grip frame for `hold` (_HOLDS, plus the swing
 ## diagonal on round handles).
@@ -285,8 +270,6 @@ func _reach(a: Arm, grip: Transform3D, s: Vector3, pole_dir: Vector3, hold: Stri
 	var dir := Vector3.ZERO
 	var bend := Vector3.DOWN
 	var stretch := 1.0
-	var centre := s
-	var radius := 0.0
 	for pass_i in 2:
 		var sw := w - s
 		var dist := sw.length()
@@ -309,9 +292,7 @@ func _reach(a: Arm, grip: Transform3D, s: Vector3, pole_dir: Vector3, hold: Stri
 			if bend.dot(down) >= ELBOW_DOWN:
 				break
 			bend = (bend + down * 0.5).normalized()
-		centre = s + dir * x
-		radius = h
-		elbow = centre + bend * radius
+		elbow = s + dir * x + bend * h
 		if pass_i == 1 or hold != &"grip" or not roll_hand:
 			break
 		# A round handle lets the hand roll around it: turn the hand until its
@@ -320,41 +301,14 @@ func _reach(a: Arm, grip: Transform3D, s: Vector3, pole_dir: Vector3, hold: Stri
 		var want := _flatten(elbow - w, axis, grip.basis.z)
 		var now := _flatten(grip.basis.z, axis, want)
 		var roll := clampf(now.signed_angle_to(want, axis), -HAND_ROLL_MAX, HAND_ROLL_MAX)
+		# With the forearm along the handle there is no side to roll toward: fade
+		# the roll out instead of letting it flip.
+		var to_elbow := elbow - w
+		roll *= smoothstep(0.25, 0.6, (to_elbow - axis * to_elbow.dot(axis)).length() / maxf(to_elbow.length(), 0.0001))
 		grip.basis = Basis(axis, roll) * grip.basis
 		hand = grip * a.hand_in_grip
 		w = hand.origin
-	# Turn the upper arm (swing the elbow round the shoulder-wrist line) to take
-	# up the forearm twist the hand asks for, as a real arm does.
-	var out := to_skel.basis * (Vector3.RIGHT if a.side == "r" else Vector3.LEFT)
-	var down_dir := to_skel.basis * Vector3.DOWN
-	var swivel := 0.0
-	for i in 2:
-		var t0 := _twist_at(a, s, centre + bend.rotated(dir, swivel) * radius, w, hand.basis)
-		var t1 := _twist_at(a, s, centre + bend.rotated(dir, swivel + 0.05) * radius, w, hand.basis)
-		var slope := wrapf(t1 - t0, -PI, PI) / 0.05
-		if absf(slope) < 0.2:
-			break
-		swivel = clampf(swivel - t0 / slope, -PI, PI)
-	for i in 10:
-		var b := bend.rotated(dir, swivel)
-		if b.dot(down_dir) >= ELBOW_SWING_DOWN and b.dot(-out) <= ELBOW_SWING_IN:
-			break
-		swivel *= 0.8
-	bend = bend.rotated(dir, swivel)
-	elbow = centre + bend * radius
 	return [elbow, grip, stretch, bend]
-
-## Forearm twist (radians) the hand needs with the elbow at `elbow`.
-func _twist_at(a: Arm, s: Vector3, elbow: Vector3, w: Vector3, hand_basis: Basis) -> float:
-	var d_up := (elbow - s).normalized()
-	var n_up := w - elbow
-	n_up = (n_up - d_up * n_up.dot(d_up))
-	n_up = n_up.normalized() if n_up.length() > 0.0001 else Vector3.DOWN
-	var upper_basis := _remap(a.rest_upper, a.rest_dir, REST_BEND, d_up, n_up)
-	var d_lo := (w - elbow).normalized()
-	var flat := _flatten(upper_basis * (a.rest_upper.inverse() * REST_PALM), d_lo, n_up)
-	var palm := _flatten(hand_basis * (a.rest_hand.inverse() * REST_PALM), d_lo, flat)
-	return flat.signed_angle_to(palm, d_lo)
 
 ## Rest bone basis carried by the rotation that takes the rest frame
 ## (rest_d, rest_n) onto the new frame (d, n).

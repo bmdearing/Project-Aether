@@ -92,12 +92,26 @@ class Track:
 		w = ease(w, k2.curve)
 		var p := k1.pos.cubic_interpolate(k2.pos, k0.pos, k3.pos, w)
 		var tip := _dir(k1.tip, rest.tip).cubic_interpolate(_dir(k2.tip, rest.tip), _dir(k0.tip, rest.tip), _dir(k3.tip, rest.tip), w)
-		var face := _dir(k1.face, rest.face).cubic_interpolate(_dir(k2.face, rest.face), _dir(k0.face, rest.face), _dir(k3.face, rest.face), w)
 		if tip.length() < 0.01:
 			tip = rest.tip
-		if face.length() < 0.01:
-			face = rest.face
-		return Pose.new(rest.pos + p, tip, face)
+		# The blade's roll comes from blending whole key orientations, so the face
+		# can never pass through the tip line and flip; the tip keeps its
+		# authored path and the orientation is turned onto it.
+		var q1 := _quat(k1, rest)
+		var q2 := _near(_quat(k2, rest), q1)
+		var q0 := _near(_quat(k0, rest), q1)
+		var q3 := _near(_quat(k3, rest), q2)
+		var b := Basis(q1.spherical_cubic_interpolate(q2, q0, q3, w))
+		var y := b.y.normalized()
+		var t := tip.normalized()
+		var axis := y.cross(t)
+		if axis.length() > 0.0001:
+			b = Basis(axis.normalized(), y.angle_to(t)) * b
+		return Pose.new(rest.pos + p, tip, b.z)
+	static func _quat(k: ClipKey, rest: Pose) -> Quaternion:
+		return Pose.new(Vector3.ZERO, _dir(k.tip, rest.tip), _dir(k.face, rest.face)).basis().get_rotation_quaternion()
+	static func _near(q: Quaternion, to: Quaternion) -> Quaternion:
+		return q if q.dot(to) >= 0.0 else -q
 	static func _dir(v: Variant, fallback: Vector3) -> Vector3:
 		return v if v != null else fallback
 
@@ -242,29 +256,29 @@ const SIDE_CUT := [
 	["r", 0.25, Vector3(-0.33, -0.04, -0.08), Vector3(-0.95, -0.1, 0.05), Vector3(0, 1, 0), 0.5],
 ]
 const SIDE_CUT_BACK := [
-	["w", 1.0, Vector3(-0.22, 0.1, 0.04), Vector3(-1, 0.2, 0.15), Vector3(-0.2, -1, 0), 0.45],
+	["w", 1.0, Vector3(-0.22, 0.1, 0.04), Vector3(-0.97, 0.0, -0.26), Vector3(-0.22, -0.5, 0.84), 0.45],
 	["s", 0.5, Vector3(0.02, 0.05, -0.22), Vector3(0.55, 0.1, -0.85), Vector3(0.05, -1, -0.08), 2.2],
 	["s", 1.0, Vector3(0.22, -0.04, -0.12), Vector3(1, -0.05, 0.05), Vector3(0, -1, 0), 0.55],
 	["r", 0.25, Vector3(0.23, -0.06, -0.1), Vector3(0.95, -0.1, 0.05), Vector3(0, -1, 0), 0.5],
 ]
 ## Pirouette seen from inside: a flat cut across, out past the left edge,
-## round behind (under the view) and back in from the right for a second
-## pass. The view never turns. _BACK is the backhand, palm down.
+## dipping down under the view and back in from the right for a second pass
+## (the blade drops rather than pointing back, which no wrist can follow). The view never turns. _BACK is the backhand, palm down.
 const PIROUETTE := [
 	["w", 1.0, Vector3(0.18, 0.1, 0.06), Vector3(1, 0.2, 0.15), Vector3(-0.2, 1, 0), 0.45],
 	["s", 0.25, Vector3(0.0, 0.05, -0.22), Vector3(-0.55, 0.1, -0.85), Vector3(0.05, 1, 0.08), 2.0],
 	["s", 0.45, Vector3(-0.4, -0.05, -0.05), Vector3(-1, 0, 0.35), Vector3(0, 1, 0), 1.0],
-	["s", 0.6, Vector3(0.0, -0.4, 0.1), Vector3(0, -0.2, 1), Vector3(0, 1, 0), 1.0],
+	["s", 0.6, Vector3(0.0, -0.4, 0.0), Vector3(0, -0.98, -0.17), Vector3(-0.5, 0.15, -0.85), 1.0],
 	["s", 0.75, Vector3(0.4, -0.05, -0.05), Vector3(1, 0, 0.35), Vector3(-0.1, 1, 0), 1.0],
 	["s", 0.88, Vector3(0.0, 0.05, -0.22), Vector3(-0.55, 0.1, -0.85), Vector3(0.05, 1, 0.08), 1.0],
 	["s", 1.0, Vector3(-0.32, -0.02, -0.1), Vector3(-1, -0.05, 0.1), Vector3(0, 1, 0), 0.55],
 	["r", 0.25, Vector3(-0.33, -0.04, -0.08), Vector3(-0.95, -0.1, 0.05), Vector3(0, 1, 0), 0.5],
 ]
 const PIROUETTE_BACK := [
-	["w", 1.0, Vector3(-0.22, 0.1, 0.04), Vector3(-1, 0.2, 0.15), Vector3(-0.2, -1, 0), 0.45],
+	["w", 1.0, Vector3(-0.22, 0.1, 0.04), Vector3(-0.97, 0.0, -0.26), Vector3(-0.22, -0.5, 0.84), 0.45],
 	["s", 0.25, Vector3(0.02, 0.05, -0.22), Vector3(0.55, 0.1, -0.85), Vector3(0.05, -1, -0.08), 2.0],
 	["s", 0.45, Vector3(0.4, -0.05, -0.05), Vector3(1, 0, 0.35), Vector3(0, -1, 0), 1.0],
-	["s", 0.6, Vector3(0.0, -0.4, 0.1), Vector3(0, -0.2, 1), Vector3(0, -1, 0), 1.0],
+	["s", 0.6, Vector3(0.0, -0.4, 0.0), Vector3(0, -0.98, -0.17), Vector3(0.5, 0.15, -0.85), 1.0],
 	["s", 0.75, Vector3(-0.4, -0.05, -0.05), Vector3(-1, 0, 0.35), Vector3(0.1, -1, 0), 1.0],
 	["s", 0.88, Vector3(0.02, 0.05, -0.22), Vector3(0.55, 0.1, -0.85), Vector3(0.05, -1, -0.08), 1.0],
 	["s", 1.0, Vector3(0.22, -0.04, -0.12), Vector3(1, -0.05, 0.05), Vector3(0, -1, 0), 0.55],
