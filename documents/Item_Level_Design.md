@@ -17,7 +17,7 @@ This would replace the 2026-12-18 pick that material tier alone decides how big 
 
 **Item level says how strong gear is for where you are. Tier says how good a make it is.**
 
-1. **A style is the whole item.** The nine greatswords become one Greatsword. The tier names (Crude, Apocalypse) go. The name comes from the materials and the style.
+1. **A style is the whole item.** The nine steps of a greatsword become one style, on one smooth curve. The names that only mean "stronger" (Crude, Apocalypse) go; the ones that describe a real kind of weapon can stay as styles (below).
 2. **Weapon damage and base defence follow item level smoothly.** Default: a line drawn through today's numbers, so level 91 stays at 147-199 and the jumps disappear.
 3. **Material lines gain an item level factor, and tier counts for less.** Default: level and tier each carry about half of today's growth. A level 100 Divine item stays as strong as it is now.
 4. **Basic and Grand materials keep dropping at every level.** Today monster loot stops giving them around Area Level 40.
@@ -36,6 +36,33 @@ Today those are 1.5, 2.2, 5.1 and 17.5 at every level.
 
 - **How it plays:** a level 100 Grand sword beats a level 30 Rare one. At the same level, the better make always wins.
 - **Why it suits scarcer materials:** you keep up by crafting at your level from common materials, so Epic and above can be a real prize instead of something you need to keep pace.
+
+## Base names that live on as styles
+
+**Ruled:** some of the base names can survive as style names.
+
+**Default test:** a name stays if it tells you the shape or how it fights. It goes if it only means "stronger" (Crude, War, Titan's, Devastator's, Apocalypse), because item level and tier say that now. Material names (Iron, Leather) go too, since the materials you pick say it.
+
+| Kind | Default keepers |
+|---|---|
+| Daggers | Shiv, Dirk, Stiletto, Poignard, Gut Hook |
+| Short blades | Arming Sword, Guard Blade |
+| Rapiers | Court Rapier, Parrying Foil, Riposte Foil |
+| Sabers and cutlasses | Cavalry Saber, Dueling Saber, Corsair's Cutlass, Serrated Cutlass |
+| Katanas | Uchigatana, Tachi |
+| Greatswords | Greatsword, Duelist's Greatsword, Charging Blade |
+| Axes and mauls | Splitting Axe, Headsman's Axe, Maul |
+| Maces | Cudgel, Flanged Mace, Spiked Club, Warhammer |
+| Polearms | Barbed Spear, Long Halberd, Reaping Halberd |
+| Bows | Volley Longbow, Marksman's Longbow, Skirmisher's Shortbow |
+| Rifles and pistols | Service, Marksman's and Suppressor versions |
+| Body armour | Padded Coat, Brigandine, Ranger's Coat, Warplate |
+| Head, hands, feet | Greathelm, Cowl, Vambraces, Sabatons, Greaves |
+| Shields | Parrying Buckler, Pavise, Spiked Shield |
+
+- **Each keeper needs its own reason to exist:** a shape, a moveset or a trait. Two names that play the same become one style.
+- **Leftover grand names** (Worldcleaver, Voidfang, Reaper's Toll, Bloodreaper, Moonlit Katana) suit Uniques better than styles.
+- **"Grand" is also a base name** (Grand Staff, Grand Wand). Those go, so Grand only ever means the tier.
 
 ## What it touches
 
