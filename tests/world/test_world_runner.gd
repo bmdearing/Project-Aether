@@ -46,12 +46,30 @@ func _run() -> void:
 	_check(absf(p.global_position.x) < 1100.0 and absf(p.global_position.z) < 1100.0, "floating origin moved")
 	_check(Vector2(a.x - target.x, a.z - target.z).length() < 30.0, "world position kept across the shift")
 	_check(absf(p.global_position.y - w.world.ground_at(a.x, a.z)) < 1.5, "on the ground after the shift")
+	_pads(w.world)
 	await _people(w)
 	await _caves(w)
 	await _flora(w)
 	await _roads(w)
 	print("DONE fails=", _fails)
 	get_tree().quit()
+
+func _pads(d: WorldData) -> void:
+	var worst := 0.0
+	var steep := 0.0
+	for i in d.pads.size():
+		var pad := d.pads[i]
+		for k in 16:
+			var dir := Vector2.from_angle(TAU * k / 16.0)
+			var p := Vector2(pad.x, pad.y) + dir * (pad.z - 0.5)
+			worst = maxf(worst, absf(d.ground_at(p.x, p.y) - d.pad_heights[i]))
+			var q := Vector2(pad.x, pad.y) + dir * (pad.z + pad.w + 0.5)
+			worst = maxf(worst, absf(d.ground_at(q.x, q.y) - d.raw_ground_at(q.x, q.y)))
+			for f: float in [0.25, 0.5, 0.75]:
+				var e := Vector2(pad.x, pad.y) + dir * (pad.z + pad.w * f)
+				steep = maxf(steep, absf(d.ground_at(e.x + dir.x, e.y + dir.y) - d.ground_at(e.x - dir.x, e.y - dir.y)) * 0.5)
+	print("pads ", d.pads.size(), " steepest easing ", steep)
+	_check(d.pads.size() > 50 and worst < 0.05, "Holdings stand on level ground that eases into the land (%.3f m off)" % worst)
 
 func _people(w: CampaignWorld) -> void:
 	_check(w.sim.agents.size() == WorldSim.POPULATION, "people populated")

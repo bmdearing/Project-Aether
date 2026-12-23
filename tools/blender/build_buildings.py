@@ -631,8 +631,14 @@ def mine_3():
     cart(b, qx, cy - 8.0, True)
     floodlight(b, PX + 4.6, -4.2, 9.0, 35)
     floodlight(b, qx - 3.4, cy - 7.5, 9.5, -25)
-    # Violet Aether condenser beside the engine house.
     kx, ky = EX - 6.1, EY + 1.6
+    condenser(b, kx, ky)
+    b.tube("metal", [(kx, ky, 3.0), (kx, ky, 3.3), (kx + 0.3, ky, 3.45), (EX - 4.4, ky, 3.45)], 0.09, 8, COPPER)
+    return b
+
+
+def condenser(b, kx, ky):
+    """Violet Aether column in a brass cage."""
     b.box("stone", (kx - 0.9, ky - 0.9, FOOT), (kx + 0.9, ky + 0.9, 0.4), skip="z")
     b.cyl("metal", kx, ky, 0.4, 0.75, 0.7, 0.62, 12, BRASS)
     b.cyl("aether", kx, ky, 0.75, 2.25, 0.42, sides=12)
@@ -642,19 +648,15 @@ def mine_3():
     for i in range(6):
         a = math.tau * i / 6
         b.cyl("metal", kx + 0.56 * math.cos(a), ky + 0.56 * math.sin(a), 0.7, 2.3, 0.045, sides=6, tint=BRASS)
-    b.tube("metal", [(kx, ky, 3.0), (kx, ky, 3.3), (kx + 0.3, ky, 3.45), (EX - 4.4, ky, 3.45)], 0.09, 8, COPPER)
-    return b
 
 
-TARGETS = {f.__name__: f for f in (house_a, mine_1, mine_2, mine_3)}
-
-
-def main():
+def run(targets):
+    """Builds and exports the targets named after "--", or all of them."""
     for ob in list(bpy.data.objects):
         bpy.data.objects.remove(ob, do_unlink=True)
     names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for name in names or TARGETS:
-        root = TARGETS[name]().finish()
+    for name in names or targets:
+        root = targets[name]().finish()
         bpy.ops.object.select_all(action="DESELECT")
         root.select_set(True)
         for c in root.children:
@@ -665,4 +667,5 @@ def main():
         print(name, sum(tris.values()), tris)
 
 
-main()
+if __name__ == "__main__":
+    run({f.__name__: f for f in (house_a, mine_1, mine_2, mine_3)})

@@ -222,6 +222,49 @@ def glass():
     return col, f * 0.5, 1.0, 1, 0.2, 0
 
 
+def cutstone():
+    """Quarried pale stone: beds, saw scars and rows of drill grooves."""
+    f = fbm(5, 5, 101, 6)
+    bed = fbm(2, 14, 102, 3)
+    fine = fbm(50, 50, 103, 2)
+    col = mix((0.52, 0.485, 0.42), (0.74, 0.70, 0.62), f * 0.5 + bed * 0.5) * (0.85 + 0.3 * fine)[..., None]
+    row = (Y * 4).astype(int) % 4
+    lane = (X * 40) % 1
+    on = np.random.default_rng(104).random((4, 40))[row, (X * 40).astype(int) % 40] > 0.72
+    groove = on * (1 - step(0.10, 0.2, np.abs(lane - 0.5))) * step(0.04, 0.1, (Y * 4) % 1) * (1 - step(0.4, 0.5, (Y * 4) % 1))
+    joint = 1 - step(0.0, 0.012, np.minimum(Y * 4 % 1, 1 - Y * 4 % 1) / 4 + (noise(20, 4, 105) - 0.5) * 0.008)
+    col = col * (1 - 0.2 * groove - 0.4 * joint)[..., None]
+    return soot(col, 106, 0.25), f * 1.2 + bed * 0.5 - groove * 0.5 - joint * 0.7, 3.2, 1 - 0.3 * joint, 0.93, 0
+
+
+def bark():
+    """Felled logs: furrows run up the tile."""
+    f = fbm(14, 3, 111, 5)
+    ridge = 1 - np.abs(f * 2 - 1)
+    furrow = step(0.72, 0.98, ridge)
+    col = mix((0.21, 0.155, 0.115), (0.38, 0.30, 0.225), fbm(30, 6, 115, 3)) * (1 - 0.6 * furrow)[..., None]
+    return col, -furrow * 1.6 + fbm(40, 8, 116, 2) * 0.5, 3.5, 1 - 0.5 * furrow, 0.95, 0
+
+
+def logend():
+    """The sawn end of one log: rings, checks and a bark edge."""
+    x, y = X - 0.5, Y - 0.5
+    r = np.hypot(x, y) * 2.15
+    a = np.arctan2(y, x)
+    w = r + 0.05 * (noise(4, 4, 121) - 0.5)
+    rings = 0.5 + 0.5 * np.sin(w * 75)
+    col = mix((0.52, 0.36, 0.21), (0.72, 0.55, 0.35), rings * 0.5 + 0.5 * step(0.2, 0.8, r))
+    check = (1 - step(0.0, 0.05, np.abs(np.sin(a * 2.5 + 0.7)) * r)) * step(0.05, 0.3, r) * (1 - step(0.5, 0.8, r))
+    col = mix(col, (0.16, 0.10, 0.07), np.clip(check * 0.8 + step(0.90, 0.95, r), 0, 1))
+    return col * (0.85 + 0.3 * fbm(20, 20, 123, 2))[..., None], rings * 0.25 - check, 2.0, 1, 0.85, 0
+
+
+def lumber():
+    """Fresh-sawn boards, seen from the side of a stack."""
+    col, m, g, t = boards(8, 131, (0.55, 0.40, 0.25), (0.72, 0.56, 0.37), 0.05)
+    return col, m * (0.8 + 0.2 * t) + g * 0.15, 2.6, 0.5 + 0.5 * m, 0.85, 0
+
+
 def save(name, arr):
     a = np.ones((N, N, 4), dtype=np.float32)
     a[..., :3] = np.clip(arr, 0, 1)
@@ -240,7 +283,7 @@ def full(v):
 def main():
     os.makedirs(OUT, exist_ok=True)
     todo = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for fn in (brick, stone, plank, timber, plate, slate, corrugated, metal, rock, glass):
+    for fn in (brick, stone, plank, timber, plate, slate, corrugated, metal, rock, glass, cutstone, bark, logend, lumber):
         if todo and fn.__name__ not in todo:
             continue
         col, h, strength, ao, rough, met = fn()

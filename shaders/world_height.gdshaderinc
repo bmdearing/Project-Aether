@@ -10,6 +10,12 @@ uniform float world_mpp = 32.0;
 // world_offset wrapped to a whole number of every sheet size, for texture UVs.
 uniform vec2 world_offset;
 uniform vec2 tex_offset;
+// Levelled ground near the camera (WorldData.pads, picked by WorldClipmap):
+// x, z, flat radius, easing width; and its height.
+const int MAX_PADS = 8;
+uniform int pad_count = 0;
+uniform vec4 pad_at[MAX_PADS];
+uniform float pad_height[MAX_PADS];
 
 ivec2 world_wrap(ivec2 p) {
 	int w = int(world_px.x);
@@ -89,5 +95,15 @@ float world_detail(vec2 xz) {
 }
 
 float world_ground(vec2 xz) {
-	return world_base(xz) + world_detail(xz);
+	float g = world_base(xz) + world_detail(xz);
+	float w = world_px.x * world_mpp;
+	for (int i = 0; i < pad_count; i++) {
+		vec2 d = xz - pad_at[i].xy;
+		d.x -= round(d.x / w) * w;
+		float r = length(d);
+		if (r < pad_at[i].z + pad_at[i].w) {
+			g = mix(pad_height[i], g, smoothstep(pad_at[i].z, pad_at[i].z + pad_at[i].w, r));
+		}
+	}
+	return g;
 }

@@ -14,7 +14,8 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 TILE = 2.0          # metres one texture tile covers
-ROCK_TILE = 5.0
+TILES = {"rock": 5.0, "cutstone": 4.0}      # the ones that cover more
+FIT = ("glass", "logend")   # one picture per face, whatever its size
 FOOT = -3.0         # foundations go this deep, for sloping ground
 UP = Vector((0, 0, 1))
 
@@ -63,9 +64,9 @@ class Build:
             v = v - n * v.dot(n)
             v = v.normalized() if v.length > 1e-4 else n.orthogonal().normalized()
             u = v.cross(n)
-            s = ROCK_TILE if mat == "rock" else TILE
+            s = TILES.get(mat, TILE)
             uv = [(p.dot(u) / s + off[0], p.dot(v) / s + off[1]) for p in pts]
-            if mat == "glass":      # one pane, whatever its size
+            if mat in FIT:
                 a0, b0, a1, b1 = min(t[0] for t in uv), min(t[1] for t in uv), max(t[0] for t in uv), max(t[1] for t in uv)
                 uv = [(0.05 + 0.9 * (x - a0) / max(a1 - a0, 1e-4), 0.05 + 0.9 * (y - b0) / max(b1 - b0, 1e-4)) for x, y in uv]
         cols = tint if isinstance(tint, list) else [tint] * len(pts)
@@ -121,7 +122,7 @@ class Build:
         self.beam("metal", a + t, b + t, size, size * 0.16, tint)
         self.beam("metal", a, b, size * 0.16, size * 0.7, tint)
 
-    def tube(self, mat, pts, r, sides=8, tint=WHITE, cap=True):
+    def tube(self, mat, pts, r, sides=8, tint=WHITE, cap=True, cap_mat=None):
         """Round pipe through points; r is one radius or one per point."""
         pts = [Vector(p) for p in pts]
         rs = r if isinstance(r, (list, tuple)) else [r] * len(pts)
@@ -144,8 +145,8 @@ class Build:
                 self.face(mat, [r0[j], r0[q], r1[q], r1[j]], tint, smooth=True,
                           uv=[(j * wide, l0 / TILE), ((j + 1) * wide, l0 / TILE), ((j + 1) * wide, l1 / TILE), (j * wide, l1 / TILE)])
         if cap:
-            self.face(mat, rings[0][0][::-1], tint)
-            self.face(mat, rings[-1][0], tint)
+            self.face(cap_mat or mat, rings[0][0][::-1], tint)
+            self.face(cap_mat or mat, rings[-1][0], tint)
 
     def cyl(self, mat, x, y, z0, z1, r0, r1=None, sides=10, tint=WHITE, cap=True):
         self.tube(mat, [(x, y, z0), (x, y, z1)], [r0, r0 if r1 is None else r1], sides, tint, cap)

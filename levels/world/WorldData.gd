@@ -12,6 +12,12 @@ const DIR := "res://data/world/"
 ## Detail noise octaves: wavelength in metres, height in metres at full strength.
 const DETAIL := [Vector2(400.0, 18.0), Vector2(128.0, 6.0), Vector2(48.0, 3.0), Vector2(16.0, 1.0), Vector2(5.0, 0.25)]
 
+## Levelled ground: Holdings stand on a flat disc of PAD_FLAT metres that eases
+## back into the land over PAD_EASE metres, wider where the land is steeper.
+const PAD_FLAT := 30.0
+const PAD_EASE := Vector2(18.0, 110.0)
+const PAD_CELL := 256.0
+
 static var _cached: WorldData
 
 var width: int
@@ -26,6 +32,9 @@ var height_tex: ImageTexture
 var water_tex: ImageTexture
 var surface_tex: ImageTexture
 var _h := PackedFloat32Array()
+var pads: Array[Vector4] = []            ## x, z, flat radius, easing width
+var pad_heights := PackedFloat32Array()
+var _pad_cells := {}                     ## Vector2i -> indices of the pads reaching into it
 
 ## Loads once per session (about a second); later calls reuse it.
 static func get_world() -> WorldData:
@@ -60,7 +69,37 @@ func _load() -> bool:
 	height_tex = ImageTexture.create_from_image(heights)
 	water_tex = ImageTexture.create_from_image(water)
 	surface_tex = ImageTexture.create_from_image(surface)
+	set_pads(WorldNodes.load_file())
 	return true
+
+## Levels the ground under every Holding that gets buildings.
+func set_pads(nodes: WorldNodes) -> void:
+	pads.clear()
+	pad_heights.clear()
+	_pad_cells.clear()
+	for n in nodes.nodes:
+		if n.type != "holding" or n.kind == "hunting_ground":
+			continue
+		var c := Vector2(n.x, n.z) - size_m() * 0.5
+		var seen: Array[float] = []
+		var wet := -INF
+		for i in 25:
+			var p := c + (Vector2.from_angle(TAU * i / 8.0) * PAD_FLAT * ceilf(i / 8.0) / 3.0 if i < 24 else Vector2.ZERO)
+			seen.append(raw_ground_at(p.x, p.y))
+			var w := water_at(p.x, p.y)
+			if w > seen[-1]:
+				wet = maxf(wet, w)
+		seen.sort()
+		var h := maxf(seen[12], wet + 0.8)
+		var ease_m := clampf((seen[-1] - seen[0]) * 4.0, PAD_EASE.x, PAD_EASE.y)
+		var reach := PAD_FLAT + ease_m
+		var id := pads.size()
+		pads.append(Vector4(c.x, c.y, PAD_FLAT, ease_m))
+		pad_heights.append(h)
+		for i in range(floori((c.x - reach) / PAD_CELL), floori((c.x + reach) / PAD_CELL) + 1):
+			for j in range(floori((c.y - reach) / PAD_CELL), floori((c.y + reach) / PAD_CELL) + 1):
+				var at := Vector2i(floori(wrap_x((i + 0.5) * PAD_CELL) / PAD_CELL), j)
+				_pad_cells[at] = _pad_cells.get(at, PackedInt32Array()) + PackedInt32Array([id])
 
 func _read(file: String, raw_size: int, format: Image.Format) -> Image:
 	var packed := FileAccess.get_file_as_bytes(DIR + file)
@@ -91,6 +130,17 @@ func _hf(x: int, y: int) -> float:
 
 ## Ground height in metres at world x, z (the walkable surface).
 func ground_at(x: float, z: float) -> float:
+	var g := raw_ground_at(x, z)
+	var w := width * mpp
+	for id: int in _pad_cells.get(Vector2i(floori(wrap_x(x) / PAD_CELL), floori(z / PAD_CELL)), []):
+		var pad := pads[id]
+		var r := Vector2(wrapf(x - pad.x, -w * 0.5, w * 0.5), z - pad.y).length()
+		if r < pad.z + pad.w:
+			g = lerpf(pad_heights[id], g, smoothstep(pad.z, pad.z + pad.w, r))
+	return g
+
+## The land before levelling.
+func raw_ground_at(x: float, z: float) -> float:
 	return base_at(x, z) + detail_at(x, z)
 
 ## The smooth large-scale ground (B-spline of the height map).

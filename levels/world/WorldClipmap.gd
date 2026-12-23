@@ -21,6 +21,8 @@ var _terrain: Array[MeshInstance3D] = []
 var _water: Array[MeshInstance3D] = []
 var _centres: Array[Vector2] = []
 var _wcentres: Array[Vector2] = []
+var _offset := Vector2.ZERO
+var _pads_from := Vector2(INF, INF)
 
 func setup(data: WorldData, albedo: Texture2DArray, normal: Texture2DArray, layer_params: Dictionary) -> void:
 	world = data
@@ -66,6 +68,7 @@ func setup(data: WorldData, albedo: Texture2DArray, normal: Texture2DArray, laye
 const TEX_PERIOD := 4000.0
 
 func set_offset(offset: Vector2) -> void:
+	_offset = offset
 	var tex := Vector2(fposmod(offset.x, TEX_PERIOD), fposmod(offset.y, TEX_PERIOD))
 	for mi in _terrain + _water:
 		var mat := mi.material_override as ShaderMaterial
@@ -177,8 +180,37 @@ func _process(_delta: float) -> void:
 
 ## Re-centres every level on `p` (each snapped to twice its own spacing).
 func follow(p: Vector3) -> void:
+	_pick_pads(Vector2(p.x, p.z) + _offset)
 	_place(_terrain, _centres, BASE, GRID, p)
 	_place(_water, _wcentres, WATER_BASE, WATER_GRID, p)
+
+## Hands the shaders the levelled ground nearest `at` (world metres).
+const MAX_PADS := 8
+const PADS_STEP := 200.0
+
+func _pick_pads(at: Vector2) -> void:
+	if at.distance_to(_pads_from) < PADS_STEP:
+		return
+	_pads_from = at
+	var w := world.size_m().x
+	var ids := range(world.pads.size())
+	var far := func(i: int) -> float: return Vector2(wrapf(world.pads[i].x - at.x, -w * 0.5, w * 0.5), world.pads[i].y - at.y).length_squared()
+	ids.sort_custom(func(a: int, b: int) -> bool: return far.call(a) < far.call(b))
+	ids = ids.slice(0, MAX_PADS)
+	ids.sort()     # the order WorldData.ground_at() lays them in
+	var spots := PackedVector4Array()
+	var tops := PackedFloat32Array()
+	for i: int in ids:
+		spots.append(world.pads[i])
+		tops.append(world.pad_heights[i])
+	var n := ids.size()
+	spots.resize(MAX_PADS)
+	tops.resize(MAX_PADS)
+	for mi in _terrain + _water:
+		var mat := mi.material_override as ShaderMaterial
+		mat.set_shader_parameter("pad_count", n)
+		mat.set_shader_parameter("pad_at", spots)
+		mat.set_shader_parameter("pad_height", tops)
 
 func _place(levels: Array[MeshInstance3D], centres: Array[Vector2], base: float, grid: int, p: Vector3) -> void:
 	for k in levels.size():

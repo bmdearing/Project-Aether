@@ -24,7 +24,7 @@ const MAX_TASKS := 6
 ## Milliseconds a frame spent turning planned chunks into nodes.
 const BUILD_MS := 1.5
 ## No trees this close (metres) to a node, by its type.
-const CLEARING := {"settlement": 90.0, "holding": 40.0, "outpost": 40.0, "landmark": 20.0}
+const CLEARING := {"settlement": 90.0, "holding": 44.0, "outpost": 40.0, "landmark": 20.0}
 
 ## Near models: file, far model, trunk radius at scale 1 (0 = walk through),
 ## smallest and largest scale.
@@ -366,6 +366,12 @@ func _plan_under(chunk: Chunk) -> void:
 	# Undergrowth comes right up to the houses.
 	for i in keep.size():
 		keep[i].z = minf(keep[i].z, 14.0)
+	# Holding yards are kept free of undergrowth too.
+	var w := world.size_m().x
+	for pad in world.pads:
+		var dx := wrapf(pad.x - chunk.origin.x, -w * 0.5, w * 0.5)
+		if absf(dx) < size * 0.5 + pad.z and absf(pad.y - chunk.origin.z) < size * 0.5 + pad.z:
+			keep.append(Vector3(chunk.origin.x + dx, pad.y, pad.z))
 	var n := roundi(size / UNDER_STEP)
 	var ix0 := roundi((chunk.origin.x - size * 0.5) / UNDER_STEP)
 	var iz0 := roundi((chunk.origin.z - size * 0.5) / UNDER_STEP)

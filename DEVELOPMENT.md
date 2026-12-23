@@ -2079,14 +2079,23 @@ the Hub (`GameState.WORLD_SCENE`).
   bridges near the player: arched stone over rivers and inland water, timber
   trestle over sea-level water. `deck()` raises the middle clear of the water
   and runs past the banks to come down; the road leads straight onto both ends.
-- **Buildings** (2026-12-22, test pieces): `tools/blender/building_kit.py` (walls
-  with openings, windows, doors, roofs, pipes, lamps) and `build_buildings.py`
-  make `assets/models/doodads/buildings/`: `house_a` and the Mine as layers
-  `mine_1/2/3` (grade n shows layers 1 to n). `building_textures.py` paints the
-  shared textures; `building_post_import.gd` swaps in the shared materials
-  (`assets/materials/building/`) and turns light empties into lamps. Nothing
-  places them in the game yet. `tests/world/capture_buildings.tscn` stands them
-  in the world: F6 to walk round, or a folder after `--` for screenshots.
+- **Buildings** (2026-12-23, look approved): `tools/blender/building_kit.py`
+  (walls with openings, windows, doors, roofs, pipes, lamps) with
+  `build_buildings.py` (`house_a`, the Mine) and `build_holdings.py` (Quarry,
+  Lumber Camp) make `assets/models/doodads/buildings/`. A Holding's three
+  grades are layers on one origin: grade 3 shows all three files. Shared
+  materials are in `assets/materials/building/`; `building_post_import.gd`
+  puts them on and makes the lamps light up. Doors are shut (no interiors).
+  Nothing places buildings in the game yet, and roads still run to the middle
+  of a site. `tests/world/capture_buildings.tscn` stands them in the world:
+  F6 to walk (Page Up/Down for the next one), or a folder after `--` for
+  screenshots.
+- **Levelled ground**: `WorldData.set_pads()` flattens a 30 m disc under every
+  Holding with buildings (not Hunting Grounds), easing into the land over
+  18-110 m. `ground_at()` includes it, `raw_ground_at()` doesn't. The shaders
+  get the 8 nearest pads from `WorldClipmap`; `world_ground()` in
+  `world_height.gdshaderinc` and `ground_at()` must stay in step. Pads are read
+  from `nodes.json` when the world loads, so a moved node needs a restart.
 - **Caves and dungeons are separate zones** (user, 2026-12-22): only their
   entrances will stand in the world; walking in will load the zone. Not built
   yet: the entrance, the loading and the marker. The older streamed caves

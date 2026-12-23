@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Level ground, the Quarry and the Lumber Camp
+
+- **Asked for:** the building look was approved ("Yes, keep going"): level the ground, then the next two Holdings.
+- **Level ground:** all 65 Holdings with buildings stand on a flat 60 m yard that eases into the land, free of trees and undergrowth. The steepest site used to vary by over 60 m.
+- **Quarry:** 1 stepped stone face, derrick and mason's shelter; 2 travelling gantry crane and steam saw house; 3 stone crusher, conveyor, rock drill and floodlights.
+- **Lumber Camp:** 1 log piles, hoist, sawing shed and cabin; 2 steam sawmill with a log ramp; 3 sawdust burner, drying kiln, jib crane and floodlights.
+- **Fixed on the way:** gaps between the quarry's benches; its stone read as planks until the drill grooves were thinned.
+- **Known:** the road up to Drekhal Mine is now steeper than 45 degrees in one spot. Roads run through the middle of a yard, which placement has to solve. No building is placed in the game yet.
+
 ## 2026-12-23 — Aether Rifts in the Campaign world
 
 - **Asked for:** keep the rifts on Figment league sites and also use them in the overworld for the Campaign.
