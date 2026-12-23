@@ -1,0 +1,180 @@
+{
+	"version": 1,
+	"cell": 4,
+	"regions": [
+		{
+			"index": 1,
+			"id": "country_001",
+			"name": "Nagaryn",
+			"color": "#9a5bd0"
+		},
+		{
+			"index": 2,
+			"id": "country_002",
+			"name": "Tressermore",
+			"color": "#3ec0b0"
+		},
+		{
+			"index": 3,
+			"id": "country_003",
+			"name": "Isparia",
+			"color": "#d84f8c"
+		},
+		{
+			"index": 4,
+			"id": "country_004",
+			"name": "Poaxapan",
+			"color": "#8a9a3a"
+		},
+		{
+			"index": 5,
+			"id": "country_005",
+			"name": "Temoctepac",
+			"color": "#5a6ae0"
+		},
+		{
+			"index": 6,
+			"id": "country_006",
+			"name": "Toariki",
+			"color": "#c08040"
+		},
+		{
+			"index": 7,
+			"id": "country_007",
+			"name": "Freehold of Limesa",
+			"color": "#40a070"
+		},
+		{
+			"index": 8,
+			"id": "country_008",
+			"name": "Vaspora",
+			"color": "#b04040"
+		},
+		{
+			"index": 9,
+			"id": "country_009",
+			"name": "The Karreran League",
+			"color": "#e0603a"
+		},
+		{
+			"index": 10,
+			"id": "country_010",
+			"name": "Karlima",
+			"color": "#3f8fd8"
+		},
+		{
+			"index": 11,
+			"id": "country_011",
+			"name": "Mespara",
+			"color": "#62b84a"
+		},
+		{
+			"index": 12,
+			"id": "country_012",
+			"name": "Golemach",
+			"color": "#d8b33a"
+		},
+		{
+			"index": 13,
+			"id": "country_013",
+			"name": "The Calder Alliance",
+			"color": "#9a5bd0"
+		},
+		{
+			"index": 14,
+			"id": "country_014",
+			"name": "Skjaldvisk",
+			"color": "#3ec0b0"
+		},
+		{
+			"index": 15,
+			"id": "country_015",
+			"name": "Zahrana",
+			"color": "#d84f8c"
+		},
+		{
+			"index": 16,
+			"id": "country_016",
+			"name": "Freehold of Piravento",
+			"color": "#8a9a3a"
+		},
+		{
+			"index": 17,
+			"id": "country_017",
+			"name": "Freehold of Wendmoor",
+			"color": "#5a6ae0"
+		},
+		{
+			"index": 18,
+			"id": "country_018",
+			"name": "Freehold of Vrangor",
+			"color": "#c08040"
+		},
+		{
+			"index": 19,
+			"id": "country_019",
+			"name": "Freehold of Galehkar",
+			"color": "#40a070"
+		},
+		{
+			"index": 20,
+			"id": "country_020",
+			"name": "Freehold of Marenta",
+			"color": "#40aab0"
+		},
+		{
+			"index": 21,
+			"id": "country_021",
+			"name": "Ashmere",
+			"color": "#e0603a"
+		},
+		{
+			"index": 22,
+			"id": "country_022",
+			"name": "Bravania",
+			"color": "#3f8fd8"
+		},
+		{
+			"index": 23,
+			"id": "country_023",
+			"name": "Ourathene",
+			"color": "#62b84a"
+		},
+		{
+			"index": 24,
+			"id": "country_024",
+			"name": "Antoria",
+			"color": "#d8b33a"
+		},
+		{
+			"index": 25,
+			"id": "country_025",
+			"name": "Freehold of Prets",
+			"color": "#9a5bd0"
+		},
+		{
+			"index": 26,
+			"id": "country_026",
+			"name": "Freehold of Laronia",
+			"color": "#3ec0b0"
+		},
+		{
+			"index": 27,
+			"id": "country_027",
+			"name": "Trakoi",
+			"color": "#d84f8c"
+		},
+		{
+			"index": 28,
+			"id": "country_028",
+			"name": "Kingdom of Duran",
+			"color": "#8a9a3a"
+		},
+		{
+			"index": 29,
+			"id": "country_029",
+			"name": "Freehold of Muaria",
+			"color": "#5a6ae0"
+		}
+	]
+}

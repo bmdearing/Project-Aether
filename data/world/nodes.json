@@ -2260,7 +2260,7 @@
 			"z": 42576.0,
 			"level": 1,
 			"owner": "",
-			"region": "region_008",
+			"region": "",
 			"notes": "",
 			"flags": [],
 			"kind": "lumber_camp",
@@ -2422,7 +2422,7 @@
 			"z": 37296.0,
 			"level": 1,
 			"owner": "",
-			"region": "region_008",
+			"region": "",
 			"notes": "",
 			"flags": [],
 			"size": "town"
