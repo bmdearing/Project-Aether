@@ -39,11 +39,11 @@ Today those are 1.5, 2.2, 5.1 and 17.5 at every level.
 
 ## Base names that live on as styles
 
-**Ruled:** some of the base names can survive as style names.
+**Ruled:** some of the base names survive as style names, and the list below is approved (2026-12-23).
 
-**Default test:** a name stays if it tells you the shape or how it fights. It goes if it only means "stronger" (Crude, War, Titan's, Devastator's, Apocalypse), because item level and tier say that now. Material names (Iron, Leather) go too, since the materials you pick say it.
+**The test:** a name stays if it tells you the shape or how it fights. It goes if it only means "stronger" (Crude, War, Titan's, Devastator's, Apocalypse), because item level and tier say that now. Material names (Iron, Leather) go too, since the materials you pick say it.
 
-| Kind | Default keepers |
+| Kind | Keepers |
 |---|---|
 | Daggers | Shiv, Dirk, Stiletto, Poignard, Gut Hook |
 | Short blades | Arming Sword, Guard Blade |
