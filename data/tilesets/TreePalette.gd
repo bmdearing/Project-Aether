@@ -14,6 +14,12 @@ extends Resource
 ## Painted value that reaches the top of the ramp; lower = brighter canopy.
 @export var foliage_value_top := 0.8
 
+## Second and third leaf colours, mixed in leaf by leaf: the sunlit young leaves,
+## and those in the shade. Both are matched to the ramp's brightness.
+@export var foliage_warm := Color(0.45, 0.50, 0.10)
+@export var foliage_cool := Color(0.08, 0.36, 0.24)
+@export_range(0.0, 1.0) var hue_variety := 0.6
+
 @export_group("Bark")
 @export var bark_shadow := Color(0.12, 0.09, 0.07)
 @export var bark_mid := Color(0.30, 0.22, 0.15)

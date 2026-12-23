@@ -26,3 +26,14 @@ func _flag(mat: Material) -> void:
 	var base := mat as BaseMaterial3D
 	if base and base.resource_name.ends_with("_w"):
 		base.vertex_color_use_as_albedo = true
+		_leaf_sheet(base)
+
+## Grove crowns are cards cut out by a leaf sheet. In game TreeTint replaces the
+## material; this is what a tree wears where no palette is applied.
+func _leaf_sheet(base: BaseMaterial3D) -> void:
+	for k: String in TreeTint.LEAVES:
+		if base.resource_name.begins_with("tree_" + k):
+			base.albedo_texture = load(TreeTint.LEAF_DIR + TreeTint.LEAVES[k] + ".png")
+			base.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			base.alpha_scissor_threshold = 0.45
+			base.cull_mode = BaseMaterial3D.CULL_DISABLED

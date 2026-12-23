@@ -2145,6 +2145,15 @@ the Hub (`GameState.WORLD_SCENE`).
   and `foliage_cool` (shade), by `hue_variety`. `TreeTint.LEAVES` maps materials to sheets.
   These .glb files import with LODs off. Costs 1-4 ms more GPU time than the old lumps at
   1440p on an RTX 2070 Super, most under the giants.
+- **Leaves** (2026-12-23, look awaiting the user's verdict): crowns, bushes, palms and
+  ferns are cards of painted leaves round dark cores (`leaf_clump`, `spray`,
+  `frond_strip` in `build_trees.py`), not solid lumps. The sheets in
+  `assets/textures/leaves/` come from `tools/blender/leaf_textures.py`: value in red, a
+  random number per leaf in blue / red. `tree_leaves.gdshader` lights each crown as one
+  soft mass and mixes three hues leaf by leaf: the palette's ramp, `foliage_warm` (sunlit)
+  and `foliage_cool` (shade), by `hue_variety`. `TreeTint.LEAVES` maps materials to sheets.
+  These .glb files import with LODs off. Costs 1-4 ms more GPU time than the old lumps at
+  1440p on an RTX 2070 Super, most under the giants.
 - **Trees and plants** (2026-12-22): `WorldFlora` places them by hash from the
   ground style under them (`TABLE`: models, spacing, size, palette). Chunks are
   planned on worker threads, one MultiMesh per model: full trees to 250 m,

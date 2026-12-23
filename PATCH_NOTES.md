@@ -7,6 +7,18 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Trees with real leaves
+
+- **Asked for:** leaves that aren't so blocky and one-dimensional in colour.
+- **Cause:** crowns were solid faceted lumps, and the palette turned brightness into one ramp of a single hue.
+- **New:** crowns are layered cards of hand-shaped painted leaves with ragged edges and gaps, each kind its own: ovate for broadleaf, long and pointed for the ashen trees and giants, feathery for acacia, round for bushes, needle sprays for pines, leaflets for palms and ferns. They flutter as well as sway.
+- **Colour:** every palette gained a warm and a cool leaf colour. They mix leaf by leaf, branch by branch and tree by tree, warm in the sun and cool in the shade.
+- **Where:** the open world (near and far trees), generated maps, towns and the main menu.
+- **Cost:** 1-4 ms more GPU time in forests at 1440p on an RTX 2070 Super, most under the violet giants.
+- **Judgment calls:** the warm and cool colours of all 13 palettes, and leaf sizes.
+
+---
+
 ## 2026-12-23 — Footsteps by surface
 
 - **Asked for:** footsteps that sound like the ground you're on. Also reported: the water sounds are too loud and don't sound like wading.

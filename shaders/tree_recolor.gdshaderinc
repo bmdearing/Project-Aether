@@ -37,6 +37,22 @@ uniform float bark_scale = 1.0;
 uniform float bark_strength : hint_range(0.0, 1.0) = 0.85;
 uniform float bark_bump : hint_range(0.0, 2.0) = 1.0;
 
+#ifdef LEAF_CARDS
+// Cards of painted leaves (tools/blender/leaf_textures.py). Red: painted value, 0.6 on
+// average. Blue / red: a random number per leaf. UV2: random number of the card, and how
+// far along it (for the flutter), -1 on the solid cores.
+uniform sampler2D leaf_sheet : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+// Second and third colours of the crown: sunlit young leaves, and leaves in the shade.
+uniform vec3 warm_color : source_color = vec3(0.6, 0.6, 0.15);
+uniform vec3 cool_color : source_color = vec3(0.1, 0.35, 0.25);
+uniform float hue_variety : hint_range(0.0, 1.0) = 0.6;
+uniform float leaf_contrast : hint_range(0.0, 1.5) = 1.15;
+uniform float flutter = 0.03;
+// Cards seen edge on thin out instead of drawing as streaks (not for sprays and fronds).
+uniform float edge_fade : hint_range(0.0, 1.0) = 0.0;
+varying vec2 v_card;
+#endif
+
 varying float v_value;
 varying float v_patch;
 varying float v_inst;
@@ -69,6 +85,11 @@ void vertex() {
 		VERTEX.x += gust * sway * h;
 		VERTEX.z += cos(TIME * sway_speed * 0.8 + ph) * 0.6 * sway * h;
 	}
+#ifdef LEAF_CARDS
+	v_card = UV2;
+	float fl = TIME * 2.6 + UV2.x * 40.0 + dot(NODE_POSITION_WORLD.xz, vec2(0.7, 0.4));
+	VERTEX += NORMAL * (sin(fl) + 0.5 * sin(fl * 2.3)) * flutter * max(UV2.y, 0.0);
+#endif
 	v_opos = VERTEX;
 	v_onrm = NORMAL;
 	vec3 painted = pow(max(COLOR.rgb, vec3(0.0)), vec3(1.0 / 2.2));
@@ -113,11 +134,40 @@ vec4 bark_sample(vec3 p, vec3 n) {
 }
 
 void fragment() {
-	float t = clamp(v_value / value_top + (v_inst - 0.5) * 2.0 * instance_value_jitter, 0.0, 1.0);
+	float value = v_value;
+	float speckle = 0.0;
+#ifdef LEAF_CARDS
+	vec4 leaf = texture(leaf_sheet, UV);
+	float one_leaf = 0.5;
+	if (v_card.y > -0.5) {
+		vec2 texel = UV * vec2(textureSize(leaf_sheet, 0));
+		float mip = max(0.0, 0.5 * log2(max(dot(dFdx(texel), dFdx(texel)), dot(dFdy(texel), dFdy(texel)))));
+		// Smaller mips average the gaps in; without this far crowns would go bald.
+		ALPHA = leaf.a * (1.0 + mip * 0.3);
+		float facing = abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW));
+		ALPHA *= mix(1.0, smoothstep(0.08, 0.3, facing), edge_fade);
+		ALPHA_SCISSOR_THRESHOLD = 0.45;
+		vec3 painted = pow(max(leaf.rgb, vec3(0.0)), vec3(1.0 / 2.2));
+		one_leaf = clamp((painted.b / max(painted.r, 0.02) - 0.5) * 2.0, 0.0, 1.0);
+		value *= mix(1.0, painted.r / 0.6, leaf_contrast);
+		speckle = one_leaf - 0.5;
+	}
+	// The shading normal belongs to the crown, not the card: keep it on the back too.
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
+#endif
+	float t = clamp(value / value_top + (v_inst - 0.5) * 2.0 * instance_value_jitter, 0.0, 1.0);
 	vec3 col = ramp(t);
-	float acc = accent_amount * clamp(v_patch * 1.6 - 0.3 + (v_inst - 0.5) * instance_accent_jitter, 0.0, 1.0);
+	float acc = accent_amount * clamp(v_patch * 1.6 - 0.3 + speckle * 1.1 + (v_inst - 0.5) * instance_accent_jitter, 0.0, 1.0);
 	// The accent keeps the painted light: scale it by the ramp's relative brightness.
 	float lum = dot(col, vec3(0.3, 0.55, 0.15)) / max(0.001, dot(mid_color, vec3(0.3, 0.55, 0.15)));
+#ifdef LEAF_CARDS
+	// Warm to cool: by leaf, by card, by tree, and by how much light the spot gets.
+	float turn = speckle * 1.1 + (v_card.x - 0.5) * 0.9 + (v_inst - 0.5) * 1.0 + (v_value / value_top - 0.5) * 1.3;
+	col = mix(col, warm_color * clamp(lum, 0.2, 1.7), clamp(turn, 0.0, 1.0) * hue_variety);
+	col = mix(col, cool_color * clamp(lum, 0.2, 1.7), clamp(-turn, 0.0, 1.0) * hue_variety);
+#endif
 	col = mix(col, accent_color * clamp(lum, 0.25, 1.6), acc);
 	if (use_bark) {
 		vec4 bk = bark_sample(v_opos, normalize(v_onrm));
@@ -126,12 +176,23 @@ void fragment() {
 	}
 	ALBEDO = col;
 	ROUGHNESS = roughness_value;
+#ifdef LEAF_CARDS
+	SPECULAR = 0.2;
+	BACKLIGHT = col * 0.45;
+#endif
 	if (rim > 0.0) {
 		float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 		EMISSION = rim_color * f * rim * 0.4 * t;
 	}
 	if (through_light > 0.0) {
 		float under = 0.45 - 0.55 * normalize(v_onrm).y;
-		EMISSION += mix(light_color, accent_color, acc) * max(under, 0.0) * through_light * (0.4 + 0.6 * v_patch);
+		vec3 glow = mix(light_color, accent_color, acc) * (0.4 + 0.6 * v_patch);
+#ifdef LEAF_CARDS
+		// The glow shows the painted leaves too, or undersides wash out flat.
+		glow = mix(glow, turn > 0.0 ? warm_color : cool_color, clamp(abs(turn), 0.0, 1.0) * hue_variety);
+		float paint = value / max(v_value, 0.02);
+		glow *= v_card.y > -0.5 ? clamp(paint * paint * paint, 0.08, 1.8) : 0.1;
+#endif
+		EMISSION += glow * max(under, 0.0) * through_light;
 	}
 }

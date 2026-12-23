@@ -7,6 +7,13 @@ extends RefCounted
 
 const SHADER := preload("res://shaders/tree_recolor.gdshader")
 const SHADER_2S := preload("res://shaders/tree_recolor_2s.gdshader")
+const SHADER_LEAVES := preload("res://shaders/tree_leaves.gdshader")
+
+## Leaf sheet per crown material (tools/blender/leaf_textures.py). Leaves not
+## listed here (lilypads) are plain solid surfaces.
+const LEAVES := {"leaf_broad": "broad", "leaf_ashen": "ashen", "leaf_acacia": "acacia", "leaf_bush": "bush",
+	"leaf_pine": "pine", "frond": "frond"}
+const LEAF_DIR := "res://assets/textures/leaves/"
 
 ## Sway per part, metres per metre of height (grass moves most, trunks not at all).
 const SWAY := {"leaf": 0.006, "frond": 0.02, "grass": 0.06, "flower": 0.06, "moss": 0.012}
@@ -65,7 +72,11 @@ static func material_for(palette: TreePalette, source_name: String) -> ShaderMat
 		for k: String in BARK:
 			if name.contains("bark_" + k):
 				bark_kind = k
-	var key := "%d:%s:%s" % [palette.get_instance_id(), part, bark_kind]
+	var sheet_name := ""
+	for k: String in LEAVES:
+		if name.contains(k):
+			sheet_name = LEAVES[k]
+	var key := "%d:%s:%s%s" % [palette.get_instance_id(), part, bark_kind, sheet_name]
 	if _cache.has(key):
 		return _cache[key]
 	var mat := ShaderMaterial.new()
@@ -99,6 +110,14 @@ static func material_for(palette: TreePalette, source_name: String) -> ShaderMat
 		mat.set_shader_parameter("rim_color", palette.rim_color)
 		mat.set_shader_parameter("through_light", palette.through_light)
 		mat.set_shader_parameter("roughness_value", 0.85)
+		if sheet_name != "":
+			mat.shader = SHADER_LEAVES
+			mat.set_shader_parameter("leaf_sheet", load(LEAF_DIR + sheet_name + ".png"))
+			mat.set_shader_parameter("warm_color", palette.foliage_warm)
+			mat.set_shader_parameter("cool_color", palette.foliage_cool)
+			mat.set_shader_parameter("hue_variety", palette.hue_variety)
+			mat.set_shader_parameter("edge_fade", 0.0 if sheet_name in ["pine", "frond"] else 1.0)
+			mat.set_shader_parameter("flutter", 0.03 * palette.wind)
 	mat.set_shader_parameter("bands", float(palette.bands))
 	mat.set_shader_parameter("instance_value_jitter", palette.instance_value_jitter)
 	_cache[key] = mat
