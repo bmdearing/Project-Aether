@@ -238,6 +238,7 @@ func save_nodes() -> void:
 			push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldNodes.PATH, error_string(err)])
 		_nodes.roads.update(_nodes.data, world_node.world)
 		err = _nodes.roads.save()
+		_view.set_road_mask(_nodes.roads.save_mask(world_node.world))
 		if err != OK:
 			push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldRoads.PATH, error_string(err)])
 	for painted: WorldRegions in [_region_data, _country_data]:

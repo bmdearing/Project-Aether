@@ -2096,8 +2096,11 @@ the Hub (`GameState.WORLD_SCENE`).
       it was laid; the editor lays missing ones when it saves, and until then
       the link is straight. After changing nodes.json by hand, run
       `Godot --headless --path . --script res://tools/lay_roads.gd` (`-- all`
-      lays every road again, about 30 s). The map draws them as one mesh
-      (`shaders/world_map_roads.gdshader`), except in the editor. They are
+      lays every road again, about 30 s). Roads are part of the map's ground:
+      `road_mask.bin` holds the distance to the nearest road per map pixel,
+      the terrain shader paints worn earth from it (planks over rivers) and
+      the forest shader clears trees beside it. map.png is not touched. Sea
+      lanes are a dashed mesh (`shaders/world_map_roads.gdshader`). They are
       only on the map: the walkable world has no road surface yet.
     - **The Spine** (the land bridge past Karlima) has no nodes or links on
       purpose: a quest will open it (user, 2026-12-22).

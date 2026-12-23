@@ -78,6 +78,19 @@ void fragment() {
 			}
 		}
 	}
+	// Roads: worn earth, planks where they cross water. Never thinner than a
+	// couple of screen pixels, so they stay readable zoomed out.
+	float road = map_road_distance(v_px);
+	float px_size = max(length(dFdx(v_px)), length(dFdy(v_px)));
+	// Capped inside the mask's reach (4.25), past which every distance reads the same.
+	float half_width = clamp(px_size * 1.1, 0.62, 2.2);
+	float soft = clamp(px_size, 0.12, 1.4);
+	float rim = 1.0 - smoothstep(half_width, half_width + soft + 0.3, road);
+	float bed = 1.0 - smoothstep(half_width - soft, half_width, road);
+	vec3 earth = mix(vec3(0.36, 0.23, 0.11), vec3(0.30, 0.21, 0.13), wet) * mix(0.85, 1.12, grain);
+	col = mix(col, vec3(0.10, 0.07, 0.04), rim * 0.6);
+	col = mix(col, earth, bed * 0.95);
+	wet *= 1.0 - bed;
 	ALBEDO = col;
 	ROUGHNESS = mix(0.95, 0.6, wet);
 	SPECULAR = mix(0.2, 0.25, wet);

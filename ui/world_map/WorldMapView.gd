@@ -49,6 +49,7 @@ var _pic: Image
 ## 255 on secret land and the ponds on it (L8, one byte per map pixel), or null.
 var _secret: Image
 var _terrain_mat: ShaderMaterial
+var _tree_mat: ShaderMaterial
 ## Per cell size: one byte per cell, 1 where the painted map shows water.
 var _wet_cells := {}
 var _drag_button := MOUSE_BUTTON_NONE
@@ -102,6 +103,7 @@ func build(w: WorldData) -> void:
 	mm.instance_count = cols * rows
 	mm.buffer = _identity_buffer(cols * rows)
 	var tree_mat := ShaderMaterial.new()
+	_tree_mat = tree_mat
 	tree_mat.shader = TREES_SHADER
 	_share_world_params(tree_mat)
 	tree_mat.set_shader_parameter("map_paint", map_tex)
@@ -178,6 +180,7 @@ func build(w: WorldData) -> void:
 	camera.near = 1.0
 	camera.far = 20000.0
 	_viewport.add_child(camera)
+	set_road_mask(WorldRoads.load_mask(world))
 	_apply_camera()
 
 func _share_world_params(mat: ShaderMaterial) -> void:
@@ -225,11 +228,19 @@ func look_at_pixel(pixel: Vector2, d: float) -> void:
 	dist = clampf(d, MIN_DIST, MAX_DIST)
 	_apply_camera()
 
-## Map pixel of a map-space point, and back.
 ## Adds a 3D node to the map's own scene.
 func add_overlay(node: Node3D) -> void:
 	_viewport.add_child(node)
 
+## Paints roads into the ground and clears trees along them (WorldRoads mask).
+func set_road_mask(mask: PackedByteArray) -> void:
+	if _terrain_mat == null or mask.is_empty():
+		return
+	var tex := ImageTexture.create_from_image(Image.create_from_data(world.width, world.height, false, Image.FORMAT_L8, mask))
+	_terrain_mat.set_shader_parameter("map_roads", tex)
+	_tree_mat.set_shader_parameter("map_roads", tex)
+
+## Map pixel of a map-space point, and back.
 func to_pixel(p: Vector3) -> Vector2:
 	return Vector2(fposmod(p.x + world.width * 0.5, world.width), p.z + world.height * 0.5)
 

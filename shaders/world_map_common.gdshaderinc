@@ -42,6 +42,13 @@ bool map_secret_at(vec2 px) {
 	return textureLod(map_secret, px / map_px, 0.0).r > 0.5;
 }
 
+// Distance to the nearest road in map pixels, up to 4.25 (WorldRoads.save_mask).
+uniform sampler2D map_roads : filter_linear, repeat_enable, hint_default_black;
+
+float map_road_distance(vec2 px) {
+	return (1.0 - textureLod(map_roads, px / map_px, 0.0).r) * 4.25;
+}
+
 // The painted map read raw (no sRGB conversion), for map_painted_water().
 uniform sampler2D map_paint : filter_nearest, repeat_enable;
 

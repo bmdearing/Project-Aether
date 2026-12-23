@@ -37,7 +37,7 @@ var selected := ""
 var new_type := "settlement:village"
 
 var _screen_pos := {}
-## All links as one mesh in the 3D view. The editor draws them here instead, as they change.
+## Sea lanes as one mesh in the 3D view. The editor draws them here instead, as they change.
 var _mesh: MeshInstance3D
 var _mesh_stale := true
 var _drag_id := ""
@@ -123,7 +123,7 @@ func _draw_link(path: PackedVector2Array, sea: bool, lit: bool) -> void:
 		pts.append(view.camera.unproject_position(p))
 	_flush(pts, sea, lit)
 
-## Every link as ribbons in one mesh, drawn by the GPU (world_map_roads.gdshader).
+## Sea lanes, and links with no road yet, as ribbons in one mesh, drawn by the GPU (world_map_roads.gdshader).
 func _build_mesh(by_id: Dictionary) -> void:
 	_mesh_stale = false
 	if _mesh == null:
@@ -149,6 +149,9 @@ func _build_mesh(by_id: Dictionary) -> void:
 		var a: Dictionary = by_id.get(l.a, {})
 		var b: Dictionary = by_id.get(l.b, {})
 		if a.is_empty() or b.is_empty():
+			continue
+		# Laid roads are painted into the ground (WorldMapView.set_road_mask).
+		if not l.sea and roads != null and roads.path_of(l, a, b).size() > 1:
 			continue
 		var at := PackedVector3Array()
 		for px in _link_points(l, a, b):

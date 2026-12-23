@@ -25,7 +25,7 @@ void vertex() {
 	float w = map_water_m(px);
 	float keep = step(map_hash(c + 5.1), layer_density[layer]);
 	keep *= step(w, g - 0.5) * step(1.0, g) * step(s.g, 0.45);
-	if (map_secret_at(px) || map_painted_water(px)) {
+	if (map_secret_at(px) || map_painted_water(px) || map_road_distance(px) < 2.2) {
 		keep = 0.0;
 	}
 	float sc = mix(0.7, 1.35, map_hash(c + 9.7)) * tree_size * keep;
