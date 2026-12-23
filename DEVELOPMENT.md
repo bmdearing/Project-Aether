@@ -1043,7 +1043,9 @@ real AI fights against a Hub player for every unit and level (args levels=,
 mobs=, repeats=, speed=, verbose=1; Normal rarity only) and writes
 `documents/reports/mob_arena/arena_<stamp>.md` with flags (never hits, DPS
 off the model, kill time off the paper). A melee unit's stop distance is
-capped at 0.85x its attack range (`Enemy.MELEE_STOP_SHARE`). XP: credited at the player's level times
+capped at 0.85x its attack range (`Enemy.MELEE_STOP_SHARE`).
+`probe_kit_combat` puts crafted and looted kits on a live character and prints
+seconds to kill and hits to die by Area Level (no Fate Board, no Tier ramp). XP: credited at the player's level times
 `xp_multiplier()` (zone 7 + 10% of level: below tapers to 0, above up to
 +20%). The levelling stage: `FigmentItem.depth`, `FigmentRoller.roll_depth()`,
 `FigmentProgress.levelling_complete()`/`max_drop_depth()`,
