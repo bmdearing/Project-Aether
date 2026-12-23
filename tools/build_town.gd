@@ -22,20 +22,22 @@ const ROWS := ["row_01", "row_02", "row_03", "row_04", "row_05", "row_06", "row_
 const FOOT := {
 	"smithy": [5.9, 5.9, 4.9, 4.9], "machine": [11.0, 8.4, 5.7, 5.7], "carpenter": [7.7, 6.4, 5.6, 5.5], "steamhouse": [6.2, 6.2, 5.3, 5.3],
 	"cottage": [6.9, 4.2, 3.6, 3.6], "villa": [7.0, 8.5, 6.5, 4.8], "inn": [8.0, 8.0, 5.6, 5.4], "hall": [9.0, 9.0, 7.4, 6.4],
-	"warehouse": [6.4, 6.4, 7.0, 7.2], "customs": [4.4, 4.4, 4.0, 4.4],
+	"warehouse": [6.4, 6.4, 7.0, 7.2], "customs": [4.4, 4.4, 4.0, 4.4], "shed": [12.3, 12.3, 6.4, 6.4],
 }
 const PROPS := {
-	"smithy": [["props/anvil_block", 3.6, 6.4, 20], ["props/ore_coal", -7.6, 2.0, 0], ["props/grindstone", -4.6, 6.2, -30]],
-	"machine": [["props/gear_pile", 7.0, 7.4, 15], ["props/girder_stack", -5.0, 7.6, 0], ["props/engine_wreck", -9.0, 8.4, 40]],
-	"carpenter": [["props/lumber_stack", 4.8, 7.8, 90], ["props/sawbuck", -5.6, 7.2, 10]],
-	"steamhouse": [["props/valve_stand", 4.6, 6.9, 0], ["props/pipe_pile", -4.4, 7.4, 0], ["props/ore_coal", -8.4, 0.0, 0]],
-	"gunsmith": [["props/crate_stack", -3.0, 6.0, 12]],
-	"inn": [["props/hand_cart", -6.2, 7.6, 35], ["props/water_trough", -2.6, 7.2, 0]],
-	"warehouse": [["props/crate_stack", 4.4, 8.6, 10], ["props/drums", -4.2, 8.6, 0]],
-	"shop_02": [["props/crop_crates", 1.4, 5.9, 0]],
-	"shop_05": [["props/grain_sacks", 1.2, 5.8, 0]],
-	"row_10": [["props/drums", 2.4, 5.6, 20]],
-	"cottage": [["props/firewood", 5.6, 0.5, 90]],
+	# What the trade there needs, square to the wall it stands against: fuel and stock
+	# behind, work in hand by the door. Pavements stay clear.
+	"smithy": [["props/ore_coal", -2.6, -6.8, 0], ["props/ingot_stack", 3.8, 5.7, 0]],
+	"machine": [["props/girder_stack", -5.0, -7.2, 0], ["props/gear_pile", 1.5, -7.2, 0], ["props/crate_stack", 6.6, 6.7, 0]],
+	"carpenter": [["props/lumber_stack", -4.4, -6.7, 0], ["props/lumber_stack", 0.0, -6.7, 0], ["props/sawbuck", 4.0, -6.9, 0]],
+	"steamhouse": [["props/ore_coal", -3.4, -7.2, 0], ["props/ore_coal", 0.6, -7.2, 0], ["props/pipe_pile", 4.8, -7.0, 0]],
+	"gunsmith": [["props/crate_stack", -2.4, -5.7, 0]],
+	"inn": [["props/water_trough", -5.6, 6.4, 0], ["props/hand_cart", 5.4, -6.5, 0]],
+	"warehouse": [["props/crate_stack", 4.6, 8.1, 0], ["props/crate_stack", -4.6, 8.1, 0]],
+	"shed": [["props/grain_sacks", -6.0, 7.2, 0], ["props/crate_stack", 0.0, 7.2, 0], ["props/crate_stack", 6.0, 7.2, 0]],
+	"shop_02": [["props/crop_crates", 1.6, 5.4, 0]],
+	"shop_05": [["props/grain_sacks", 1.4, 5.4, 0]],
+	"cottage": [["props/firewood", -1.4, -4.2, 180]],
 }
 const YARD := 34.0          ## courtyard's front line, from the middle
 const CARRIAGE := 3.6       ## half a street's carriageway, and half with its pavements
@@ -65,7 +67,7 @@ const PLAN := {
 		{"name": "east", "line": [Vector3(30, -12, 0), Vector3(66, -28, 0), Vector3(104, -44, 0), Vector3(150, -58, 0), Vector3(210, -70, 0), Vector3(270, -78, 0), Vector3(335, -76, 0), Vector3(415, -56, 0), Vector3(485, -20, 0), Vector3(550, 8, 0), Vector3(640, 10, 0)],
 			"left": ["row_01", "row_08", "row_05", "row_06", "shop_04", "row_03", 3, "steamhouse", 3, "row_13", "row_09", "row_02"],
 			"right": ["row_15", "row_10", "row_04", "row_12", "row_07", 4, "machine", 4, "row_11", "row_01", "row_11", 3, "cottage"]},
-		{"name": "harbour", "line": [Vector3(27, 14, 0), Vector3(90, 46, 25.6), Vector3(160, 84, 19.8), Vector3(225, 118, 11.0), Vector3(276, 157, 2.2)],
+		{"name": "harbour", "line": [Vector3(27, 14, 0), Vector3(90, 46, 25.6), Vector3(160, 84, 19.8), Vector3(225, 118, 11.0), Vector3(274, 160, 1.9)],
 			"left": ["row_08", "row_03", "shop_05", "row_02", "row_09", "row_10", 3, "smithy", 3, "row_07", "row_06", "row_12", 3, "warehouse", 9, "cottage", 3, "cottage", 8, "cottage", 6, "row_12", "row_11"],
 			"right": ["row_06", "row_02", "row_13", "shop_03", "row_04", "row_01", "row_10", 3, "carpenter", 3, "shop_02", "row_11", "row_08", 2, "warehouse", 5, "cottage", 7, "cottage", 9, "cottage", 5, "row_11", "row_12"]},
 		{"name": "south", "line": [Vector3(6, 34, 0), Vector3(14, 76, 0), Vector3(22, 130, 0), Vector3(26, 184, 0), Vector3(20, 240, 0), Vector3(14, 285, 0), Vector3(2, 330, 0), Vector3(-14, 385, 0), Vector3(-20, 445, 0)],
@@ -110,13 +112,36 @@ const PLAN := {
 			"rows": [[78, 252, 660], [142, 505, 690, 1], [204, 515, 690], [258, 530, 690, 1]],
 			"cols": [[338, -75, 88, 1], [414, -56, 88], [488, -20, 95, 1], [560, 8, 262], [622, 10, 262, 1], [682, 70, 258]]},
 	],
-	# The harbour: a level apron along the shore, `along` the quay with the sea on its left hand.
-	"apron": {"from": Vector2(262, 196), "to": Vector2(320, 158), "wide": 13.0, "height": 1.9, "quays": 5, "sheds": [-27.0, 13.5, 27.0]},
+	# The docks, all level at `height` over the sea. `quay` runs along the shore; `moles` are
+	# solid ground built out into the bay, faced with stone, `half` wide, with `sheds` down
+	# their middles; `piers` are timber, `long` lengths of 12 m from `at` along `dir`.
+	"docks": {
+		"height": 1.9,
+		"quay": {"half": 14.0, "line": [Vector2(170, 246), Vector2(226, 214), Vector2(268, 190), Vector2(322, 158), Vector2(404, 140), Vector2(446, 182), Vector2(486, 206), Vector2(508, 238)]},
+		"moles": [
+			{"half": 11.0, "line": [Vector2(226, 214), Vector2(258, 300), Vector2(312, 376), Vector2(392, 418)], "light": true},
+			{"half": 16.0, "line": [Vector2(330, 160), Vector2(372, 312)], "sheds": 4},
+			{"half": 16.0, "line": [Vector2(430, 170), Vector2(462, 342)], "sheds": 4},
+		],
+		"piers": [
+			{"at": Vector2(190, 251), "dir": Vector2(0.30, 0.95), "long": 6}, {"at": Vector2(290, 194), "dir": Vector2(0.30, 0.95), "long": 7},
+			{"at": Vector2(385, 160), "dir": Vector2(0.23, 0.97), "long": 8}, {"at": Vector2(484, 222), "dir": Vector2(0.12, 0.99), "long": 9},
+		],
+		# [model, middle, the way its bow points, degrees clockwise from north]
+		"ships": [
+			["steamer", Vector2(326, 238), 164], ["steamer", Vector2(386, 268), 344], ["steamer", Vector2(427, 268), 349], ["steamer", Vector2(481, 300), 169],
+			["steamer", Vector2(283, 304), 325], ["steamer", Vector2(560, 440), 250], ["steamer", Vector2(420, 520), 280],
+			["barge", Vector2(292, 226), 162], ["barge", Vector2(311, 264), 342], ["barge", Vector2(388, 200), 166], ["barge", Vector2(400, 232), 346], ["barge", Vector2(488, 262), 173], ["barge", Vector2(500, 300), 353],
+			["barge", Vector2(205, 276), 162], ["barge", Vector2(340, 440), 60], ["barge", Vector2(470, 400), 200],
+		],
+	},
 }
 
 var world: WorldData
 var rng := RandomNumberGenerator.new()
 var recent: Array = []
+var kept: Array[Vector3] = []     ## x, z, radius where no tree grows
+var stock: Array = []        ## each building's props, stood once every plot is known
 var node_at: Vector2
 var plots: Array = []        ## {c: Vector2, half: Vector2, right: Vector2, h}
 var plot_cells := {}         ## the same by CELL squares, as are the ways
@@ -132,6 +157,7 @@ func _init() -> void:
 	var n := WorldNodes.load_file().node_by_id(PLAN.node)
 	node_at = Vector2(n.x, n.z) - world.size_m() * 0.5
 	var streets: Array = PLAN.streets.map(func(s: Dictionary) -> Dictionary: return {"plan": s, "pts": _curve(s.line), "half": PAVED})
+	_dock_ground()
 	for s: Dictionary in streets:
 		_lay(s.pts, s.half)
 		# The seven run on in from the front line to the middle.
@@ -140,7 +166,7 @@ func _init() -> void:
 	streets.append_array(_cross_streets(streets))
 	var middle := _smooth(Vector2.ZERO)
 	_courtyard(middle)
-	_harbour()
+	_docks()
 	for s in streets:
 		if s.plan.has("end"):
 			var p: Vector3 = s.pts[-1]
@@ -152,6 +178,7 @@ func _init() -> void:
 		_side(s, -1.0)
 		_side(s, 1.0)
 	_furnish(streets)
+	_stock_up()
 	_gardens()
 	for p: Dictionary in pieces:
 		assert(ResourceLoader.exists("res://assets/models/doodads/%s.glb" % p.model), "no model " + str(p.model))
@@ -278,8 +305,9 @@ func _meet(pts: Array[Vector3]) -> void:
 		var best := 5.0
 		for w: Dictionary in _near(way_cells, p):
 			var c := Geometry2D.get_closest_point_to_segment(p, w.a, w.b)
-			if p.distance_to(c) < best:
-				best = p.distance_to(c)
+			var d := p.distance_to(c) - maxf(0.0, w.half - 7.0)
+			if d < best:
+				best = d
 				off[i] = lerpf(w.ha, w.hb, (w.a as Vector2).distance_to(c) / (w.a as Vector2).distance_to(w.b)) - pts[i].z
 	if off.is_empty():
 		return
@@ -339,8 +367,7 @@ func _put(model: String, at: Vector2, face: Vector2, h: float, force := false) -
 	plots.append(plot)
 	plot_cells.get_or_add(Vector2i((c / CELL).floor()), []).append(plot)
 	pieces.append({"model": "buildings/tv_" + model, "at": at, "turn": atan2(face.x, face.y), "h": h})
-	for p: Array in PROPS.get(model, []):
-		_loose(p[0], at + right * p[1] + face * p[2], atan2(face.x, face.y) + deg_to_rad(p[3]))
+	stock.append([plot, model, at, face, right])
 	return true
 
 func _loose(model: String, at: Vector2, turn: float) -> void:
@@ -405,7 +432,7 @@ func _buildable(p: Vector2, h: float) -> bool:
 	for o: Vector2 in [Vector2(-5, -5), Vector2(5, -5), Vector2(5, 5), Vector2(-5, 5)]:
 		var q := node_at + p + o
 		var g := world.ground_at(q.x, q.y)
-		if g < 1.0 or absf(g - h) > 8.0 or world.water_at(q.x, q.y) > g:
+		if g < 1.0 or absf(g - h) > (14.0 if h == PLAN.docks.height else 8.0) or world.water_at(q.x, q.y) > g:
 			return false
 	return true
 
@@ -431,6 +458,8 @@ func _pick(r: float, broad: bool, of: String) -> Array:
 ## One of `from` that isn't among the last few stood.
 func _fresh(from: Array) -> String:
 	var pool := from.filter(func(m: String) -> bool: return not recent.has(m))
+	if pool.is_empty():
+		pool = from
 	var m: String = pool[rng.randi() % pool.size()]
 	recent.append(m)
 	if recent.size() > (4 if from.size() > 6 else 2):
@@ -470,32 +499,150 @@ func _courtyard(h: float) -> void:
 			var a := deg_to_rad(deg + k * 7.5 - 90.0)
 			_loose("town/tv_stall", Vector2.from_angle(a) * 15.5, atan2(cos(a), sin(a)))
 
-func _harbour() -> void:
-	var ap: Dictionary = PLAN.apron
-	var dir: Vector2 = ((ap.to as Vector2) - ap.from).normalized()
-	var sea := Vector2(-dir.y, dir.x)
-	if world.ground_at(node_at.x + ap.from.x + sea.x * 40.0, node_at.y + ap.from.y + sea.y * 40.0) > 0.0:
-		sea = -sea
-	ap = ap.duplicate()
-	_add_way({"a": ap.from + dir * 6.0, "b": ap.to - dir * 6.0, "ha": ap.height, "hb": ap.height, "half": ap.wide, "all": true})
-	var edge: float = ap.wide + 3.0
-	var mid: Vector2 = (ap.from + ap.to) * 0.5
-	var turn := atan2(sea.x, sea.y)
-	for k in int(ap.quays):
-		pieces.append({"model": "buildings/tv_quay", "at": mid + dir * 12.0 * (k - (ap.quays - 1) * 0.5) + sea * edge, "turn": turn, "h": ap.height + 0.04})
-	pieces.append({"model": "buildings/tv_crane", "at": mid + dir * 9.0 + sea * (edge - 1.6), "turn": turn, "h": ap.height + 0.04})
-	pieces.append({"model": "buildings/tv_customs", "at": ap.to + sea * 4.0 + dir * 1.0, "turn": atan2(-dir.x, -dir.y), "h": ap.height})
-	# Warehouses along the landward side, left clear where the street comes in.
-	for along: float in ap.sheds:
-		if not _put("warehouse", mid + dir * along - sea * (ap.wide + _foot("warehouse")[2]), sea, ap.height):
-			push_warning("no room for a warehouse on the quay")
-	for p: Array in [["props/crate_stack", -14.0, 8.0, 10], ["props/crate_stack", -11.0, 9.2, 60], ["props/drums", -18.0, 9.0, 0], ["props/cable_reel", 2.0, 9.0, 30],
-			["props/hand_cart", -4.0, 6.0, 70], ["props/girder_stack", 17.0, 8.5, 5], ["props/grain_sacks", -8.0, 8.0, 0], ["props/crate_stack", 12.0, -9.0, 15], ["props/crate_stack", 26.0, -8.0, -20], ["props/drums", -25.0, -8.0, 0], ["props/lumber_stack", 20.0, 2.0, 80],
-			["props/drums", 24.0, 7.0, 40], ["props/ore_coal", -22.0, 3.0, 0], ["props/crate_stack", -20.0, 6.0, 35], ["props/pipe_pile", 9.0, 4.0, 10],
-			["town/tv_lamp", -24.0, 11.0, 0], ["town/tv_lamp", -2.0, 11.0, 0], ["town/tv_lamp", 23.0, 11.0, 0], ["town/tv_lamp", -14.0, -11.6, 0], ["town/tv_lamp", 8.0, -11.6, 0]]:
-		_loose(p[0], mid + dir * p[1] + sea * p[2], turn + deg_to_rad(p[3]))
+## The quays and moles as paved ground, laid before any street so that streets meet them.
+func _dock_ground() -> void:
+	var d: Dictionary = PLAN.docks
+	for m: Dictionary in [d.quay] + d.moles:
+		for i in range(1, m.line.size()):
+			_add_way({"a": m.line[i - 1], "b": m.line[i], "ha": d.height, "hb": d.height, "half": m.half, "flat": true})
+			if i < m.line.size() - 1:
+				_add_way({"a": m.line[i], "b": m.line[i] + Vector2(0.1, 0.0), "ha": d.height, "hb": d.height, "half": m.half, "all": true})
 
-## Lamps at the kerb by turns on either side, with a bench or planter here and there.
+## Stone faces, cranes, sheds, piers, ships and cargo.
+func _docks() -> void:
+	var d: Dictionary = PLAN.docks
+	var top: float = d.height + 0.04
+	_faces(d.quay, top, false)
+	for m: Dictionary in d.moles:
+		_faces(m, top, true)
+	# Along the quay: warehouses on the land side, cranes and cargo on the water side.
+	for i in range(1, d.quay.line.size()):
+		var a: Vector2 = d.quay.line[i - 1]
+		var b: Vector2 = d.quay.line[i]
+		var dir := (b - a).normalized()
+		var sea := Vector2(-dir.y, dir.x)
+		var at := 8.0
+		while at < a.distance_to(b) - 6.0:
+			var model := _fresh(["warehouse", "warehouse", "shed", "machine", "warehouse", "steamhouse"])
+			var f := _foot(model)
+			if at + f[0] + f[1] > a.distance_to(b) + 4.0:
+				model = "warehouse"
+				f = _foot(model)
+			if _put(model, a + dir * (at + f[1]) - sea * (d.quay.half + 0.6 + f[2]), sea, d.height):
+				at += f[0] + f[1] + 1.5
+			else:
+				at += 2.0
+		_cranes(a, b, sea, d.quay.half, 30.0)
+	_put("customs", d.quay.line[2] + (d.quay.line[2] as Vector2).direction_to(d.quay.line[3]) * 26.0 + Vector2(1.0, 1.6), Vector2(-0.5, -0.86), d.height, true)
+	for m: Dictionary in d.moles:
+		for i in range(1, m.line.size()):
+			var a: Vector2 = m.line[i - 1]
+			var b: Vector2 = m.line[i]
+			var dir := (b - a).normalized()
+			var side := Vector2(-dir.y, dir.x)
+			for k in int(m.get("sheds", 0)):
+				_put("shed", a + dir * (36.0 + k * 31.0), side if k % 2 else -side, d.height, true)
+			for hand: float in [-1.0, 1.0]:
+				if m.has("sheds"):
+					_cranes(a + dir * 16.0, b, side * hand, m.half, 44.0)
+		if m.has("light"):
+			var e: Vector2 = m.line[-1]
+			var back := e.direction_to(m.line[-2])
+			pieces.append({"model": "buildings/tv_lighthouse", "at": e + back * 9.0, "turn": atan2(back.x, back.y), "h": top})
+	for p: Dictionary in d.piers:
+		var dir: Vector2 = (p.dir as Vector2).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		for k in int(p.long):
+			pieces.append({"model": "buildings/tv_pier", "at": p.at + dir * (6.0 + 12.0 * k), "turn": atan2(dir.x, dir.y), "h": top})
+			if k % 2:
+				pieces.append({"model": "town/tv_lamp", "at": p.at + dir * (1.0 + 12.0 * k) + side * 2.0, "turn": atan2(dir.x, dir.y), "h": top})
+			if k == int(p.long) - 1:
+				# Goods waiting at the head of the pier for the next barge.
+				for x in 2:
+					pieces.append({"model": "props/crate_stack", "at": p.at + dir * (7.0 + 12.0 * k + 2.1 * x) - side * 1.2, "turn": atan2(side.x, side.y), "h": top})
+			var hand := 1.0 if rng.randf() < 0.5 else -1.0
+			if k < 3:
+				pieces.append({"model": "town/tv_boat", "at": p.at + dir * (4.0 + 12.0 * k) + side * hand * 4.2, "turn": atan2(side.x, side.y) + rng.randf_range(-0.2, 0.2), "h": 0.0})
+	for s: Array in d.ships:
+		# A hull lies along its model's +X, which is a quarter turn from its front.
+		pieces.append({"model": "buildings/tv_" + s[0], "at": s[1], "turn": PI - deg_to_rad(s[2]) - PI * 0.5, "h": 0.0})
+
+## Quay walls down the water sides of a dock, and across the end of a mole.
+func _faces(m: Dictionary, top: float, mole: bool) -> void:
+	var line: Array = m.line
+	var walls: Array = []      # [middle, outward]
+	for hand: float in ([-1.0, 1.0] if mole else [1.0]):
+		for i in range(1, line.size()):
+			var dir: Vector2 = (line[i] as Vector2 - line[i - 1]).normalized()
+			var out := Vector2(-dir.y, dir.x) * hand
+			var length: float = (line[i] as Vector2).distance_to(line[i - 1])
+			var n := ceili(length / 12.0)
+			for k in n:
+				walls.append([line[i - 1] + dir * (length - (n - k - 0.5) * 12.0) + out * (m.half - 2.7), out])
+			if i < line.size() - 1:
+				var next: Vector2 = (line[i + 1] as Vector2 - line[i]).normalized()
+				if dir.cross(next) * hand < 0.0:
+					var mid := (out + Vector2(-next.y, next.x) * hand).normalized()
+					walls.append([line[i] + mid * (m.half - 2.9), mid])
+	if mole:
+		var dir: Vector2 = (line[-1] as Vector2 - line[-2]).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var n := ceili(m.half * 2.0 / 12.0)
+		for k in n:
+			walls.append([line[-1] - dir * 2.7 + side * (k - (n - 1) * 0.5) * (m.half * 2.0 / n), dir])
+	var j := 0
+	for w: Array in walls:
+		var face: Vector2 = w[0] + w[1] * 5.5
+		var land := world.ground_at(node_at.x + face.x, node_at.y + face.y)
+		# Not where the shore comes right up, nor where another dock starts.
+		if land > d_top() - 0.4 or _dock_depth(face) > 1.0:
+			continue
+		j += 1
+		pieces.append({"model": "buildings/tv_quay", "at": w[0], "turn": atan2(w[1].x, w[1].y), "h": top + 0.004 * (j % 3)})
+		if j % 3 == 0:
+			pieces.append({"model": "town/tv_lamp", "at": w[0] + w[1] * 2.6, "turn": atan2(w[1].x, w[1].y), "h": top})
+
+func d_top() -> float:
+	return PLAN.docks.height
+
+## Metres a spot lies inside the quay or a mole; negative off them.
+func _dock_depth(p: Vector2) -> float:
+	var best := -99.0
+	for w: Dictionary in ways:
+		if w.has("flat"):
+			best = maxf(best, -_flat_off(p, w))
+	return best
+
+## Metres outside a street piece with square ends.
+static func _flat_off(p: Vector2, w: Dictionary) -> float:
+	var ab: Vector2 = w.b - w.a
+	var dir := ab.normalized()
+	var t: float = (p - w.a).dot(dir)
+	return maxf(absf((p - w.a).cross(dir)) - w.half, maxf(-t, t - ab.length()))
+
+const CARGO := ["props/crate_stack", "props/grain_sacks", "props/drums", "props/lumber_stack", "props/cable_reel"]
+## Half a pace between them along the quay.
+const CARGO_WIDE := {"props/crate_stack": 1.3, "props/grain_sacks": 1.55, "props/drums": 1.4, "props/lumber_stack": 2.1, "props/cable_reel": 1.3}
+
+func _cranes(a: Vector2, b: Vector2, out: Vector2, half: float, every: float) -> void:
+	var dir := (b - a).normalized()
+	var length := a.distance_to(b)
+	var n := floori(length / every)
+	for k in n:
+		var at := a + dir * length * (k + 0.5) / n + out * (half - 4.6)
+		if _dock_depth(at + out * 9.0) > 0.0 or world.ground_at(node_at.x + at.x + out.x * 9.0, node_at.y + at.y + out.y * 9.0) > 0.0:
+			continue
+		var big := rng.randf() < 0.6
+		pieces.append({"model": "buildings/tv_gantry" if big else "buildings/tv_crane", "at": at + (Vector2.ZERO if big else out * 1.5), "turn": atan2(out.x, out.y), "h": d_top() + 0.05})
+		# What it has just landed or is about to load: one kind of cargo in a square block beside it.
+		var kind: String = _fresh(CARGO)
+		for x in 2:
+			for y in 2:
+				var c: Vector2 = at + dir * (8.6 + 2.0 * CARGO_WIDE[kind] * x) - out * (0.2 + 2.3 * y)
+				pieces.append({"model": kind, "at": c, "turn": atan2(out.x, out.y), "h": d_top() + 0.04})
+		pieces.append({"model": "props/hand_cart", "at": at - dir * 7.2 - out * 1.0, "turn": atan2(dir.x, dir.y), "h": d_top() + 0.04})
+
+## Lamps at the kerb by turns on either side.
 func _furnish(streets: Array) -> void:
 	for s in streets:
 		var gone := 0.0
@@ -510,13 +657,11 @@ func _furnish(streets: Array) -> void:
 			k += 1
 			var dir := (b - a).normalized()
 			var out := Vector2(-dir.y, dir.x) * (1.0 if k % 2 else -1.0)
-			if _in_apron(b):
+			if _dock_depth(b) > -1.0:
 				continue
 			if _on_other_way(b + out * s.half, s.pts):
 				continue
 			_loose("town/tv_lamp", b + out * (s.half - (1.95 if s.half == PAVED else 1.2)), atan2(dir.x, dir.y))
-			if k % 3 == 0 and s.half == PAVED:
-				_loose("town/tv_planter", b - out * (CARRIAGE + 0.75), 0.0)
 
 ## Whether a kerb point lies on a street other than its own.
 func _on_other_way(p: Vector2, own: Array) -> bool:
@@ -527,13 +672,33 @@ func _on_other_way(p: Vector2, own: Array) -> bool:
 			return true
 	return false
 
-func _in_apron(p: Vector2) -> bool:
-	var ap: Dictionary = PLAN.apron
-	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, ap.from, ap.to)) < ap.wide + 1.0
-
 # ---------------------------------------------------------------- the ground
 
-## Trees, bushes and clutter in the yards behind the houses.
+## Stands each trade's stock against its walls, and firewood behind some of the houses,
+## wherever nothing else is in the way.
+func _stock_up() -> void:
+	for e: Array in stock:
+		var plot: Dictionary = e[0]
+		var face: Vector2 = e[3]
+		var list: Array = PROPS.get(e[1], [])
+		if WIDTH.has(e[1]) and rng.randf() < 0.22:
+			list = list + [["props/firewood", 0.0, -(plot.half.y + 0.95), 180]]
+		for p: Array in list:
+			var q: Vector2 = e[2] + e[4] * p[1] + face * p[2]
+			if _near(plot_cells, q).any(func(o: Dictionary) -> bool: return o != plot and _gap(q, o) < 1.6):
+				continue
+			if p[2] < 0.0 and _near(way_cells, q).any(func(w: Dictionary) -> bool: return q.distance_to(Geometry2D.get_closest_point_to_segment(q, w.a, w.b)) < w.half + 1.6):
+				continue
+			_loose(p[0], q, atan2(face.x, face.y) + deg_to_rad(p[3]))
+			kept.append(Vector3(q.x, q.y, 3.0))
+
+## Metres from a plot's edge.
+static func _gap(p: Vector2, q: Dictionary) -> float:
+	var d: Vector2 = p - q.c
+	var o: Vector2 = Vector2(absf(d.dot(q.right)), absf(d.dot(Vector2(-q.right.y, q.right.x)))) - (q.half as Vector2)
+	return Vector2(maxf(o.x, 0.0), maxf(o.y, 0.0)).length()
+
+## Trees and bushes in the yards behind the houses.
 func _gardens() -> void:
 	for j in range(-65, 84):
 		for i in range(-117, 125):
@@ -542,10 +707,8 @@ func _gardens() -> void:
 				continue
 			var gap := 99.0
 			for q: Dictionary in _near(plot_cells, p):
-				var d: Vector2 = p - q.c
-				var o := Vector2(absf(d.dot(q.right)), absf(d.dot(Vector2(-q.right.y, q.right.x)))) - (q.half as Vector2)
-				gap = minf(gap, Vector2(maxf(o.x, 0.0), maxf(o.y, 0.0)).length())
-			if gap < 2.0 or gap > 15.0:
+				gap = minf(gap, _gap(p, q))
+			if gap < 2.0 or gap > 15.0 or kept.any(func(k: Vector3) -> bool: return p.distance_to(Vector2(k.x, k.y)) < k.z):
 				continue
 			if _near(way_cells, p).any(func(w: Dictionary) -> bool: return p.distance_to(Geometry2D.get_closest_point_to_segment(p, w.a, w.b)) < w.half + 1.6):
 				continue
@@ -559,8 +722,6 @@ func _gardens() -> void:
 			elif roll < 0.8:
 				_loose("grove/bush_" + "ab"[rng.randi() % 2], p, rng.randf() * TAU)
 				pieces[-1].scale = rng.randf_range(0.8, 1.4)
-			elif gap < 6.0:
-				_loose(_fresh(["props/firewood", "props/drums", "props/crate_stack", "props/crop_crates", "props/lumber_stack", "props/water_trough", "props/hand_cart"]), p, rng.randf() * TAU)
 
 func _bake(middle: float) -> TownGround:
 	var t := TownGround.new()
@@ -619,10 +780,10 @@ func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int
 					var ab: Vector2 = d.b - d.a
 					var f := clampf((p - d.a).dot(ab) / ab.length_squared(), 0.0, 1.0)
 					var c := p.distance_to(d.a + ab * f)
-					off = c - d.half
+					off = _flat_off(p, d) if d.has("flat") else c - d.half
 					h = lerpf(d.ha, d.hb, f)
 					pave[at] = maxf(pave[at], -off)
-					way[at] = maxf(way[at], d.half - 3.0 - c if d.has("all") else d.half - (PAVED - CARRIAGE if d.half == PAVED else 1.6) - c)
+					way[at] = maxf(way[at], -off if d.has("all") or d.has("flat") else d.half - (PAVED - CARRIAGE if d.half == PAVED else 1.6) - c)
 				elif s[2] == 1:
 					var q: Vector2 = p - d.c
 					var r: Vector2 = d.right
@@ -648,6 +809,9 @@ func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int
 			var at := (j - j0) * n + i
 			var land := world.ground_at(node_at.x + from.x + i, node_at.y + from.y + j)
 			var k := 1.0 / 196.0
+			# Docks stand sheer out of the sea: the bed is left as it was right up to them.
+			if land < 0.4 and near[at] > 0.0:
+				near[at] = REACH
 			out[at * 4] = (sum[at] + land * k) / (tot[at] + k)
 			out[at * 4 + 1] = 1.0 - smoothstep(5.0, REACH - 1.0, near[at])
 			out[at * 4 + 2] = way[at]

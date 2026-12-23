@@ -2135,6 +2135,26 @@ the Hub (`GameState.WORLD_SCENE`).
   bridges near the player: arched stone over rivers and inland water, timber
   trestle over sea-level water. `deck()` raises the middle clear of the water
   and runs past the banks to come down; the road leads straight onto both ends.
+- **Trevinstir, the first town** (2026-12-23): a level 4 city at node
+  `settlement_018`, about 1.3 km across with 3,099 buildings. Seven streets leave a
+  courtyard with a fountain; three outer districts and a harbour of quays, wharves and
+  timber piers built out into the bay.
+  - **Models:** `tools/blender/build_trevinstir.py` (parts in `town_kit.py`) makes
+    the `tv_*` files: houses, shops, inn, hall, workshops (smithy, machine shop,
+    carpenter, steam house, gunsmith), warehouses, dock pieces and ships.
+  - **Layout:** `PLAN` in `tools/build_town.gd` holds the streets, districts and
+    `docks`, in metres from the courtyard. Bake it, after editing the plan or the
+    terrain, with `Godot --headless --path . --script res://tools/build_town.gd -- plan.png`
+    (about 45 s; the picture is a map of the result). It writes
+    `data/world/towns/<node>.bin`: levelled ground, paving and every piece.
+  - **Props have a reason to be there:** `PROPS` lists what each trade keeps against its
+    own walls, and cranes get one block of cargo and a cart. Pavements stay clear.
+    Don't scatter props at random.
+  - **In game:** `TownGround` reads the ground and paving for the terrain and shader;
+    `WorldTowns` stands the pieces, nearest first, over several frames. A warp lands in
+    the courtyard. Doors are shut and there are no people yet.
+  - `tests/world/capture_town.tscn -- <folder> [view name part, "_" = all] [hour 0-1]`
+    saves pictures and frame times.
 - **Buildings** (2026-12-23, look approved): `tools/blender/building_kit.py`
   (walls with openings, windows, doors, roofs, pipes, lamps) with
   `build_buildings.py` (`house_a`, the Mine) and `build_holdings.py` (Quarry,

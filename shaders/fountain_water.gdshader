@@ -30,7 +30,7 @@ void vertex() {
 void fragment() {
 	float fall = step(0.5, COLOR.r);
 	// Falling: long strands racing down.
-	vec2 s = vec2(UV.x * 64.0, UV.y * 1.7 + TIME * 2.6);
+	vec2 s = vec2(UV.x * 64.0, UV.y * 1.7 - TIME * 2.6);
 	float strand = vnoise(s) * 0.6 + vnoise(s * vec2(2.3, 1.7)) * 0.4;
 	// Pool: rings running out from the middle, chopped by noise.
 	float r = length(v_pos.xz);

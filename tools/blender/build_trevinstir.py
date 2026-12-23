@@ -704,7 +704,9 @@ def tv_quay():
     """Twelve metres of stone quay, 9 deep: top at z 0, face down into the water at -Y."""
     b = Build("tv_quay", 53)
     b.box("cutstone", (-6, -4.5, -7.0), (6, 4.5, -0.3), grey(0.75), skip="zZ")
-    b.box("cutstone", (-6, -4.7, -0.32), (6, 4.5, 0.0), grey(0.95), skip="z")
+    b.box("cutstone", (-6, -4.7, -0.32), (6, 4.5, -0.001), grey(0.95), skip="zZ")
+    b.box("flags", (-6, -4.1, -0.1), (6, 4.5, 0.0), grey(0.9), skip="zxXyY")
+    b.box("cutstone", (-6, -4.7, -0.1), (6, -4.1, 0.0), grey(0.9), skip="zxXY")
     for x in (-4.5, -1.5, 1.5, 4.5):
         b.box("timber", (x - 0.2, -5.05, -6.0), (x + 0.2, -4.7, -0.15), (0.6, 0.6, 0.55))
         b.box("metal", (x - 0.24, -5.1, -1.0), (x + 0.24, -4.68, -0.8), RUSTED)
@@ -743,6 +745,225 @@ def tv_crane():
     h = tip + Vector((0, -0.4, -6.3))
     b.box("metal", tuple(h - Vector((0.2, 0.2, 0))), tuple(h + Vector((0.2, 0.2, 0.4))), RUSTED)
     b.tube("metal", [h, h - Vector((0, 0, 0.25)), h - Vector((0, 0.18, 0.4)), h - Vector((0, 0.34, 0.25))], 0.05, 6, IRON)
+    return b
+
+
+def tv_pier():
+    """Twelve metres of timber pier, 5 wide, running along Y: deck at z 0 on braced piles."""
+    b = Build("tv_pier", 55)
+    for k in range(16):
+        y = -6 + 0.75 * k
+        b.box("timber", (-2.5, y + 0.02, -0.12), (2.5, y + 0.73, b.rnd.uniform(-0.015, 0.015)), b.tone((0.62, 0.58, 0.54), 0.15), skip="", along=(1, 0, 0))
+    for x in (-2.1, 0, 2.1):
+        b.box("timber", (x - 0.14, -6, -0.42), (x + 0.14, 6, -0.12), TIMBER, skip="Z")
+    for y in (-4, 0, 4):
+        b.box("timber", (-2.6, y - 0.16, -0.72), (2.6, y + 0.16, -0.42), TIMBER)
+        for x in (-2.2, 2.2):
+            b.cyl("bark", x, y, -8.0, 0.0 if y else 0.75, 0.2, 0.17, 7, (0.5, 0.46, 0.42))
+            if not y:
+                b.cyl("metal", x, y, 0.66, 0.78, 0.2, sides=7, tint=RUSTED)
+        b.beam("timber", (-2.2, y + 0.2, -0.6), (2.2, y + 0.2, -3.4), 0.12, 0.2, TIMBER)
+        b.beam("timber", (2.2, y - 0.2, -0.6), (-2.2, y - 0.2, -3.4), 0.12, 0.2, TIMBER)
+    b.ladder((2.62, 2.0, -5.0), (2.62, 2.0, 0.3), 0.45, RUSTED)
+    return b
+
+
+def tv_shed():
+    """Transit shed, 24 by 12: iron posts, wide sliding gates, a corrugated roof with a glazed lantern."""
+    b = Build("tv_shed", 56)
+    hx, hy, e = 12.0, 6.0, 5.0
+    b.box("stone", (-hx - 0.1, -hy - 0.1, -1.0), (hx + 0.1, hy + 0.1, 0.12), grey(0.8), skip="z")
+    gates = [("gate", (o, o + 3.6, 0.12, 4.0), {"tint": t}) for o, t in ((1.2, (0.2, 0.34, 0.36)), (7.2, (0.2, 0.34, 0.36)), (13.2, (0.45, 0.2, 0.14)), (19.2, (0.2, 0.34, 0.36)))]
+    side = [("arch", o, {"cols": 3}) for o in spaced(12, 3, 1.6, 1.4, 3.6)]
+    storey(b, "brick", (-hx, -hy), (hx, hy), 0.12, e, gates, side, gates, side, STOCK, 0.6)
+    saddle(b, "corrugated", -hx, hx, -hy, hy, e, 7.6, 0.5, 0.9, (0.75, 0.72, 0.7))
+    ends(b, "brick", -hx, hx, -hy, hy, e, 7.6, STOCK)
+    b.box("glass", (-8, -1.0, 7.2), (8, 1.0, 8.3), grey(0.7), skip="zZ")
+    saddle(b, "corrugated", -8.2, 8.2, -1.1, 1.1, 8.3, 9.0, 0.15, 0.25, RUSTED)
+    for x in (-hx, -6, 0, 6, hx):
+        for s in (-1, 1):
+            b.box("cutstone", (x - 0.22, s * hy - 0.12, 0.1), (x + 0.22, s * hy + 0.12, e - 0.1), grey(0.85), skip="z")
+    for x in (-6, 6):
+        b.bracket_lamp(x, -hy - 0.1, 4.3, 0.7)
+    return b
+
+
+def tv_gantry():
+    """Portal crane on four legs: a cab and winding house over the quay, its jib out over the water at -Y."""
+    b = Build("tv_gantry", 57)
+    red = (0.62, 0.22, 0.16)
+    for x in (-4, 4):
+        for y in (-3, 4):
+            b.beam("metal", (x, y, 0.5), (x * 0.72, y * 0.72 + 0.1, 9.0), 0.42, 0.42, red)
+            b.box("metal", (x - 0.35, y - 0.7, 0.0), (x + 0.35, y + 0.7, 0.55), IRON)
+        b.beam("metal", (x * 0.94, -2.8, 2.0), (x * 0.94, 3.8, 2.0), 0.25, 0.3, red)
+        b.beam("metal", (x * 0.94, -2.8, 2.0), (x * 0.74, 3.0, 8.4), 0.14, 0.14, red)
+        b.beam("metal", (x * 0.94, 3.8, 2.0), (x * 0.74, -2.1, 8.4), 0.14, 0.14, red)
+        b.box("rust", (x - 0.05, -6, 0.0), (x + 0.05, 6, 0.06), RUSTED, skip="z")
+    for y in (-2.1, 3.0):
+        b.beam("metal", (-2.95, y, 8.6), (2.95, y, 8.6), 0.3, 0.45, red)
+    b.box("plate", (-3.3, -2.7, 9.0), (3.3, 3.5, 9.3), RUSTED)
+    b.rail_guard([(-3.2, -2.6, 9.3), (3.2, -2.6, 9.3), (3.2, 3.4, 9.3), (-3.2, 3.4, 9.3), (-3.2, -2.6, 9.3)], 1.0, IRON)
+    b.cyl("metal", 0, 0.3, 9.3, 9.9, 1.8, 1.6, 18, IRON)
+    storey(b, "plate", (-1.6, -1.8), (1.6, 3.4), 9.9, 12.6, [("win", (0.5, 2.7, 10.8, 12.2), {"cols": 3})], [("win", (0.7, 2.0, 10.8, 12.2))], [], [("win", (0.7, 2.0, 10.8, 12.2))], (0.3, 0.36, 0.36), 0.9)
+    b.box("corrugated", (-1.85, -2.1, 12.6), (1.85, 3.7, 12.75), RUSTED)
+    b.box("plate", (-1.5, 3.4, 10.0), (1.5, 4.9, 11.9), IRON)
+    stack(b, 0.9, 2.5, 12.6, 14.6, 0.2, RUSTED)
+    tip = Vector((0, -13.0, 21.0))
+    n = 9
+    for s in (-1, 1):
+        lo, hi = Vector((s * 1.1, -1.8, 10.4)), Vector((s * 1.1, -1.2, 11.7))
+        t, u = tip + Vector((s * 0.2, 0, 0)), tip + Vector((s * 0.2, 0.2, 0.3))
+        b.beam("metal", lo, t, 0.16, 0.16, red)
+        b.beam("metal", hi, u, 0.14, 0.14, red)
+        for i in range(n):
+            q = hi.lerp(u, (i + 0.5) / n)
+            b.beam("metal", lo.lerp(t, i / n), q, 0.07, 0.07, red)
+            b.beam("metal", q, lo.lerp(t, (i + 1) / n), 0.07, 0.07, red)
+        b.beam("metal", (s * 0.9, 2.6, 12.7), (s * 0.5, 1.2, 17.5), 0.16, 0.16, red)
+        b.tube("metal", [(s * 0.5, 1.2, 17.5), tip + Vector((s * 0.2, 0.2, 0.3))], 0.04, 5, IRON)
+        b.tube("metal", [(s * 0.5, 1.2, 17.5), (s * 0.9, 4.6, 11.9)], 0.05, 5, IRON)
+    b.beam("metal", (-0.6, 1.2, 17.5), (0.6, 1.2, 17.5), 0.2, 0.2, red)
+    b.ring("metal", tip, (1, 0, 0), 0.6, 0.12, 14, BRASS)
+    b.tube("metal", [tip + Vector((0, -0.5, 0)), tip + Vector((0, -0.5, -13.0))], 0.035, 5, IRON)
+    crate(b, 0, tip.y - 0.5, 0.8, 20, tip.z - 15.4)
+    b.ladder((-3.6, 0.4, 0.4), (-3.0, 0.4, 9.3), 0.45, IRON)
+    b.light("flood", 0, -3.0, 9.4, 22)
+    return b
+
+
+def tv_lighthouse():
+    """The mole's light: a banded stone tower, a gallery and a violet-hearted lantern."""
+    b = Build("tv_lighthouse", 58)
+    b.cyl("cutstone", 0, 0, -1.0, 1.2, 5.2, 5.0, 16, grey(0.8))
+    zs = [1.2, 5.0, 8.8, 12.6, 16.4]
+    for k, (z0, z1) in enumerate(zip(zs, zs[1:])):
+        r0, r1 = 3.1 - 0.26 * k, 3.1 - 0.26 * (k + 1)
+        b.cyl("stucco", 0, 0, z0, z1, r0, r1, 20, (0.95, 0.92, 0.86) if k % 2 == 0 else (0.62, 0.2, 0.16), cap=False)
+        a = 0.6 + k * 1.5
+        rm = (r0 + r1) / 2
+        with b.at(rm * math.sin(a), -rm * math.cos(a), 0, math.degrees(a)):
+            b.box("glass", (-0.3, -0.08, z0 + 1.5), (0.3, 0.1, z0 + 2.6), grey(0.95), skip="Y")
+            b.box("cutstone", (-0.45, -0.12, z0 + 2.6), (0.45, 0.1, z0 + 2.8), grey(0.95), skip="Y")
+    b.cyl("cutstone", 0, 0, 16.2, 16.7, 2.4, 3.0, 20, grey(0.95))
+    b.rail_guard([(2.85 * math.cos(math.tau * i / 12), 2.85 * math.sin(math.tau * i / 12), 16.7) for i in range(13)], 1.0, VERDIGRIS)
+    b.cyl("cutstone", 0, 0, 16.7, 17.3, 1.75, sides=12, tint=grey(0.9))
+    b.cyl("glass", 0, 0, 17.3, 20.0, 1.55, sides=12)
+    for i in range(12):
+        a = math.tau * i / 12
+        b.beam("metal", (1.6 * math.cos(a), 1.6 * math.sin(a), 17.3), (1.6 * math.cos(a), 1.6 * math.sin(a), 20.0), 0.09, 0.09, VERDIGRIS)
+    spire(b, "metal", 0, 0, 1.85, 20.0, 22.0, 12, VERDIGRIS, 1.1)
+    lathe(b, "aether", 0, 0, [(0.12, 21.9), (0.3, 22.4), (0.02, 23.2)], 6)
+    b.light("flood", 0, 0, 18.8, 40)
+    with b.at(0, -3.0):
+        b.box("cutstone", (-0.95, -0.35, 1.2), (0.95, 0.3, 3.9), grey(0.9), skip="Y")
+        with b.at(-0.6, -0.35):
+            b.door((0, 1.2, 1.2, 3.4), 0.06, (0.2, 0.34, 0.45))
+    steps(b, 0, -5.0, 1.2, 2.4, 5, "cutstone", grey(0.95), 0.24)
+    return b
+
+
+def hull(b, stations, side, below=(0.42, 0.13, 0.10), mat="plate", deck="plank", bulwark=0.8, stripe=None):
+    """Ship's hull, bow at +X, waterline at z 0. Stations run stern to bow:
+    (x, half width at deck, half width at the water, keel depth, deck height)."""
+    def ribs(st):
+        x, d, w, k, h = st
+        return [(x, 0, -k), (x, -w * 0.72, -k * 0.82), (x, -w, 0.25), (x, -(w + d) / 2 - 0.02, h * 0.55), (x, -d, h), (x, -d - 0.02, h + bulwark)]
+    tints = [below, below, side, side, stripe or side]
+    cum = 0.0
+    for st, nx in zip(stations, stations[1:]):
+        p, q = ribs(st), ribs(nx)
+        for i, t in enumerate(tints):
+            f = [p[i + 1], q[i + 1], q[i], p[i]][::-1]
+            m = [(x, -y, z) for x, y, z in f][::-1]
+            b.face(mat, f, t)
+            b.face(mat, m, t)
+        for s in (1, -1):
+            inner = [(p[4][0], p[4][1] * 0.985 * s, p[4][2]), (q[4][0], q[4][1] * 0.985 * s, q[4][2]), (q[5][0], q[5][1] * 0.985 * s, q[5][2]), (p[5][0], p[5][1] * 0.985 * s, p[5][2])]
+            b.face(mat, inner[::-1] if s > 0 else inner, mul(side, 0.8))
+            b.beam("timber", Vector(p[5]) * 1.0 if s > 0 else Vector((p[5][0], -p[5][1], p[5][2])), Vector(q[5]) if s > 0 else Vector((q[5][0], -q[5][1], q[5][2])), 0.2, 0.1, TIMBER)
+        b.face(deck, [(p[4][0], p[4][1], p[4][2]), (q[4][0], q[4][1], q[4][2]), (q[4][0], -q[4][1], q[4][2]), (p[4][0], -p[4][1], p[4][2])], (1.0, 0.92, 0.8), (1, 0, 0))
+    e = ribs(stations[0])
+    b.face(mat, e + [(x, -y, z) for x, y, z in e[:0:-1]], side)
+
+
+def tv_steamer():
+    """Coastal steamer, 42 m: black iron hull, red below, two holds with derricks, bridge aft, one tall banded funnel."""
+    b = Build("tv_steamer", 59)
+    black, white, buff = (0.16, 0.17, 0.19), (0.92, 0.88, 0.8), (0.75, 0.52, 0.26)
+    st = [(-21, 1.9, 0.5, 0.6, 3.3), (-19, 3.0, 1.9, 2.2, 3.1), (-14, 3.9, 3.5, 2.9, 2.7), (-6, 4.2, 4.1, 3.0, 2.4), (4, 4.2, 4.1, 3.0, 2.4), (11, 3.8, 3.3, 3.0, 2.7), (16.5, 2.7, 1.7, 2.9, 3.2), (19.8, 1.2, 0.4, 2.4, 3.7), (21.4, 0.12, 0.05, 0.6, 4.0)]
+    hull(b, st, black, (0.55, 0.14, 0.10), "metal", stripe=white)
+    # Holds and derricks.
+    for x0, x1 in ((-3.5, 1.5), (6.0, 10.5)):
+        b.box("timber", (x0, -1.9, 2.3), (x1, 1.9, 3.4), (0.5, 0.46, 0.4), skip="z")
+        b.box("sack", (x0 - 0.06, -1.96, 3.3), (x1 + 0.06, 1.96, 3.46), (0.42, 0.45, 0.4), skip="z")
+    for mx, ways in ((3.8, (-1, 1)), (13.2, (-1,))):
+        b.cyl("timber", mx, 0, 2.3, 15.0, 0.24, 0.12, 9, (0.9, 0.72, 0.5))
+        b.cyl("metal", mx, 0, 14.9, 15.7, 0.05, 0.02, 5, BRASS)
+        for w in ways:
+            b.beam("timber", (mx + 0.3 * w, 0, 3.6), (mx + 4.6 * w, 0.4, 9.2), 0.16, 0.16, (0.9, 0.72, 0.5))
+            b.tube("metal", [(mx, 0, 13.4), (mx + 4.6 * w, 0.4, 9.2), (mx + 4.6 * w, 0.4, 5.2)], 0.025, 4, IRON)
+        for s in (-1, 1):
+            for dx in (-1.6, 1.6):
+                b.tube("metal", [(mx, 0, 13.6), (mx + dx, s * 3.9, 3.0)], 0.025, 4, IRON)
+        b.box("metal", (mx - 0.7, -0.7, 2.4), (mx + 0.7, 0.7, 3.0), RUSTED)
+    # Deckhouse, bridge and funnel aft of the holds.
+    house = [("win", (o[0], o[1], 3.4, 4.3), {"cols": 2, "rows": 2}) for o in spaced(9.4, 5, 0.9, 0, 0)]
+    storey(b, "metal", (-15.0, -2.7), (-5.6, 2.7), 2.4, 5.0, house, [("door", (0.6, 1.5, 2.6, 4.6)), ("win", (3.3, 4.5, 3.4, 4.3))], house, [], white, 0.8)
+    b.box("plank", (-15.6, -3.3, 5.0), (-5.0, 3.3, 5.16), (0.7, 0.6, 0.5))
+    b.rail_guard([(-15.5, -3.2, 5.16), (-5.1, -3.2, 5.16), (-5.1, 3.2, 5.16), (-15.5, 3.2, 5.16), (-15.5, -3.2, 5.16)], 1.0, (0.8, 0.8, 0.78))
+    storey(b, "timber", (-8.4, -2.0), (-5.7, 2.0), 5.16, 7.6, [("win", (0.5, 2.2, 6.1, 7.2), {"cols": 2, "rows": 2})], [("win", (0.4, 3.6, 6.1, 7.2), {"cols": 4, "rows": 2})], [("win", (0.5, 2.2, 6.1, 7.2), {"cols": 2, "rows": 2})], [], (1.1, 0.8, 0.55), 0.9)
+    b.box("metal", (-8.8, -2.4, 7.6), (-5.3, 2.4, 7.74), white)
+    b.cyl("metal", -11.2, 0, 5.1, 12.0, 1.05, 1.0, 18, buff)
+    b.cyl("metal", -11.2, 0, 10.6, 12.2, 1.06, 1.06, 18, black)
+    b.ring("metal", (-11.2, 0, 10.5), (0, 0, 1), 1.08, 0.09, 18, BRASS)
+    for s in (-1, 1):
+        lathe(b, "metal", -9.2, s * 1.7, [(0.2, 5.1), (0.2, 6.4), (0.42, 6.9), (0.45, 7.0)], 10, buff)
+        with b.at(-13.4, s * 2.6, 5.5):
+            hull(b, [(-1.9, 0.35, 0.2, 0.05, 0.75), (-1.0, 0.62, 0.5, 0.2, 0.62), (0.8, 0.62, 0.5, 0.2, 0.62), (2.0, 0.05, 0.03, 0.05, 0.85)], white, white, "timber", "timber", 0.05)
+        for x in (-12, -9, -3, 0, 3, 6, 9):
+            b.ring("metal", (x, s * 4.17, 1.5), (0, 1, 0), 0.2, 0.06, 10, BRASS)
+    b.lamp(-5.0, 0, 8.3)
+    b.beam("metal", (18.0, 0, 3.4), (18.0, 0, 5.2), 0.07, 0.07, IRON)
+    for s in (-1, 1):
+        b.tube("metal", [(17.4, s * 2.3, 3.0), (17.9, s * 2.5, 1.4), (17.9, s * 2.35, 0.6)], 0.1, 6, RUSTED)
+    return b
+
+
+def tv_barge():
+    """Sailing barge, 20 m: tarred timber, leeboards, tan sails brailed up to the mast."""
+    b = Build("tv_barge", 60)
+    tar = (0.62, 0.5, 0.42)
+    hull(b, [(-10, 1.9, 1.3, 0.5, 1.5), (-8, 2.5, 2.2, 1.1, 1.3), (0, 2.7, 2.6, 1.2, 1.1), (6, 2.5, 2.2, 1.2, 1.3), (9, 1.4, 0.8, 1.0, 1.7), (10.4, 0.1, 0.05, 0.4, 1.95)], tar, (0.3, 0.3, 0.27), "timber", "plank", 0.45, (0.35, 0.8, 0.75))
+    for x0, x1 in ((-4.4, 0.6), (3.2, 5.6)):
+        b.box("timber", (x0, -1.4, 1.05), (x1, 1.4, 1.75), (0.6, 0.55, 0.48), skip="z")
+        b.box("sack", (x0 - 0.05, -1.45, 1.7), (x1 + 0.05, 1.45, 1.82), (0.45, 0.42, 0.34), skip="z")
+    storey(b, "timber", (-8.0, -1.4), (-5.2, 1.4), 1.2, 2.6, [("win", (0.9, 1.7, 1.7, 2.3), {"cols": 2, "rows": 1})], [], [("win", (0.9, 1.7, 1.7, 2.3), {"cols": 2, "rows": 1})], [], (0.5, 0.75, 0.7), 0.8)
+    b.box("plank", (-8.2, -1.6, 2.6), (-5.0, 1.6, 2.72), TIMBER)
+    b.cyl("timber", 1.9, 0, 1.0, 14.0, 0.2, 0.09, 9, (0.9, 0.72, 0.5))
+    b.beam("timber", (1.7, 0.1, 2.6), (-7.4, 0.1, 3.4), 0.16, 0.16, (0.9, 0.72, 0.5))
+    b.beam("timber", (1.6, 0.0, 3.4), (-4.6, 0.1, 12.6), 0.13, 0.13, (0.9, 0.72, 0.5))
+    for k in range(6):
+        z0, z1 = 3.0 + k * 1.6, 3.0 + (k + 1) * 1.6
+        r = 0.42 - 0.03 * k + (0.08 if k % 2 else 0)
+        b.cyl("sack", 1.5 - 0.0 * k, 0, z0, z1, r, 0.42 - 0.03 * (k + 1) + (0 if k % 2 else 0.08), 8, (0.62, 0.3, 0.18))
+    for s in (-1, 1):
+        for x in (0.9, 2.9):
+            b.tube("metal", [(1.9, 0, 12.0), (x, s * 2.55, 1.6)], 0.025, 4, IRON)
+        b.box("timber", (-0.6, s * 2.78 - 0.06, -0.6), (1.4, s * 2.78 + 0.06, 1.5), (0.4, 0.3, 0.24))
+    b.tube("metal", [(1.9, 0, 13.6), (10.3, 0, 2.3)], 0.03, 4, IRON)
+    b.lamp(-6.6, 0, 3.6)
+    return b
+
+
+def tv_boat():
+    """Rowing boat, 4.6 m, oars shipped."""
+    b = Build("tv_boat", 62)
+    hull(b, [(-2.2, 0.55, 0.35, 0.12, 0.55), (-1.2, 0.85, 0.7, 0.22, 0.45), (0.6, 0.85, 0.7, 0.24, 0.45), (1.7, 0.45, 0.3, 0.2, 0.55), (2.4, 0.04, 0.02, 0.05, 0.75)], (0.5, 0.95, 0.95), (0.9, 0.8, 0.7), "timber", "timber", 0.08)
+    for x in (-1.3, 0.1, 1.2):
+        b.box("timber", (x - 0.13, -0.78 if x < 1 else -0.55, 0.5), (x + 0.13, 0.78 if x < 1 else 0.55, 0.55), (0.9, 0.75, 0.55))
+    for s in (-1, 1):
+        b.beam("timber", (-1.9, s * 0.35, 0.6), (1.5, s * 0.25, 0.62), 0.05, 0.05, (0.95, 0.8, 0.6))
     return b
 
 
@@ -886,10 +1107,11 @@ def tv_bollard():
     return b
 
 
-TOWN = (tv_lamp, tv_stall, tv_bench, tv_planter, tv_bollard)
+TOWN = (tv_lamp, tv_stall, tv_bench, tv_planter, tv_bollard, tv_boat)
 TARGETS = {k: row(**v) for k, v in ROWS.items()}
 TARGETS |= {f.__name__: f for f in (tv_cottage, tv_villa, tv_inn, tv_hall, tv_smithy, tv_machine, tv_carpenter, tv_gunsmith, tv_steamhouse,
-                                    tv_warehouse, tv_customs, tv_quay, tv_crane, tv_fountain) + TOWN}
+                                    tv_warehouse, tv_customs, tv_quay, tv_crane, tv_pier, tv_shed, tv_gantry, tv_lighthouse,
+                                    tv_steamer, tv_barge, tv_fountain) + TOWN}
 
 if __name__ == "__main__":
     export(TARGETS, lambda name: "town" if name in [f.__name__ for f in TOWN] else "buildings")

@@ -7,6 +7,25 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Trevinstir's docks, ordered props and the fountain
+
+- **Asked for:** much larger docks that reach out into the water; props not just thrown to the sides; the fountain looked like it flowed up.
+- **Docks:** a quay along the shore, two wharves with four sheds each, a long mole ending in a lighthouse, four timber piers, gantry and steam cranes, and 16 steamers, barges and boats. You can walk on all of the quays and piers.
+- **Props:** random street clutter, planters and yard junk are gone. Trades keep their stock against their own walls (coal and bar iron at the smithy, timber behind the carpenter, crates at warehouse doors), some houses have firewood at the back, and each crane has one block of a single cargo and a cart.
+- **Fixed:** the fountain's falling water scrolled up its sheets; it now runs down.
+- **Fixed:** `_fresh()` in the town baker emptied small pools and stopped the docks half built.
+- **Judgment calls:** the dock layout, where ships moor, and the ship colours.
+
+---
+
+## 2026-12-23 — Trevinstir, the first city
+
+- **Asked for:** Trevinstir as the first town, with varied houses, workshops, a courtyard with a big fountain and seven streets leading out of it; then larger, as one of the few level 4 cities.
+- **New:** 39 building and street models, setts and flagstone paving, and a baked city about 1.3 km across. Its World Map node is now level 4.
+- **Judgment calls:** the street plan, the district names (West Plateau, South Shore, Foundry Flats, used only in the plan), shut doors, and no people yet.
+
+---
+
 ## 2026-12-23 — Grass across the open world
 
 - **Asked for:** grass, and different grass types, so the flora feels fuller.
