@@ -23,11 +23,7 @@ func _run() -> void:
 	SaveManager.slot_prefix = "user://probe_kit_combat_slot"
 	GameState.reset_to_defaults()
 	GameState.game_started = false
-	add_child(load("res://levels/hub/Hub.tscn").instantiate())
-	for i in 10:
-		await get_tree().process_frame
-	_player = get_tree().get_first_node_in_group("player") as Player
-	_player.process_mode = Node.PROCESS_MODE_DISABLED
+	await _enter_hub()
 	for kind: String in ["matched", "grand", "loot"]:
 		print("== %s kits" % kind)
 		for level: int in LEVELS:
@@ -49,6 +45,11 @@ func _run() -> void:
 
 ## (damage per second, seconds to kill, hits to die).
 func _measure(level: int, kit: Array[Item]) -> Vector3:
+	var weapon := _wear(level, kit)
+	return _rate(level, _weapon_dps(weapon))
+
+## Puts the kit on at `level` and returns its weapon.
+func _wear(level: int, kit: Array[Item]) -> Weapon:
 	GameState.player_level = level
 	_player.experience.level = level
 	_player._on_leveled_up(level)
@@ -65,6 +66,10 @@ func _measure(level: int, kit: Array[Item]) -> Vector3:
 		if item is Weapon:
 			weapon = item
 	_player._apply_derived_stats()
+	return weapon
+
+## Worn gear's damage per second with basic attacks.
+func _weapon_dps(weapon: Weapon) -> float:
 	var sheet := _player.stat_sheet
 	var dps := 0.0
 	if weapon:
@@ -76,6 +81,9 @@ func _measure(level: int, kit: Array[Item]) -> Vector3:
 			dps = shot * mag / (mag * interval + weapon.reload_time / speed) if mag > 0.0 else shot / interval
 		else:
 			dps = weapon.predict_damage(_player.melee_attack._effective_motion_value(weapon), sheet) / PlayerMeleeAttack.swing_seconds(weapon.weapon_type) * speed
+	return dps
+
+func _rate(level: int, dps: float) -> Vector3:
 	var hit := float(Constants.MOB_BASE_DAMAGE["standard"]) * AreaLevel.damage_scale(level)
 	var life := float(Constants.MOB_BASE_HEALTH["standard"]) * AreaLevel.health_scale(level)
 	var pool := _player.health.max_health + _player.ward.max_ward
@@ -94,6 +102,13 @@ func _taken(amount: float, type: int) -> float:
 	h.current_health = h.max_health
 	w.current_ward = w.max_ward
 	return minf(lost, h.max_health + w.max_ward)
+
+func _enter_hub() -> void:
+	add_child(load("res://levels/hub/Hub.tscn").instantiate())
+	for i in 10:
+		await get_tree().process_frame
+	_player = get_tree().get_first_node_in_group("player") as Player
+	_player.process_mode = Node.PROCESS_MODE_DISABLED
 
 func _kit(styles: Array, level: int, tier: int, rng: RandomNumberGenerator) -> Array[Item]:
 	var items: Array[Item] = []
