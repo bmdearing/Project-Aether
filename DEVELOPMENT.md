@@ -1326,8 +1326,9 @@ is refused.
   `loot_<id>#<tier>` (Materials tab), dropped by `Enemy._maybe_drop_monster_loot`
   (`LOOT_DROP_CHANCE`, bosses `LOOT_BOSS_COUNT`), tier centred on Area Level
   (`LOOT_TIER_PER_LEVEL`), then thinned by `MonsterLoot.scarcity_step`
-  (`LOOT_TIER_KEEP`: Heroic and up keep their tier 70% down to 25% at Divine,
-  else step down a tier and check again; Item Rarity shrinks the misses), so
+  (`LOOT_TIER_KEEP`: Heroic and up keep their tier 60% down to 6% at Divine,
+  else step down a tier and check again; Item Rarity multiplies the chance up
+  to `LOOT_KEEP_RARITY_MAX`), so
   top tiers stay rare in their own zones. Sells to the Gear Shop by the stack
   (`LOOT_TIER_SELL_MULT`; `VendorScreen._sell_stack`) or breaks down whole at
   the Salvage Station (`LOOT_SALVAGE_CHANCE`, worse than gear); yields pick a
@@ -1496,6 +1497,11 @@ is refused.
   bosses). Drop order is weighted by slot (weapon first most often).
   `MonsterArmoury.validate()` (run by test_drops) checks the table; add a kit
   when a new humanoid gets a model. Generated at first ask, usually death.
+  **Rarer materials are scarcer** (user, 2026-12-22): a pick weighs each tier
+  by `MATERIAL_TIER_WEIGHT`, shared by the tier's materials, and
+  `TROPHY_LIFT_MAX` keeps Trophy grades in order. Check any change with
+  `tests/balance/probe_material_drops`; coverage gaps are listed in
+  `documents/reports/Material_Review.md`.
   The material level gate is hard: an item level 5 enemy never carries
   Starlite (level 74); test_drops checks every kit at item level 7.
   Enemy rarity/Boss quality steps and Item Rarity lean picks toward

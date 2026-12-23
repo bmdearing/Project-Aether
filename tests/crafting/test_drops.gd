@@ -1,7 +1,8 @@
 extends Node
 ## Drops, enemy gear, infrequents, Slates (overhaul Phase E).
 ## Run: Godot --headless --path . res://tests/crafting/test_drops.tscn
-## Exits 0 when every check passes.
+## Section names after -- run only those (e.g. -- loadout slates), to split the
+## suite over parallel processes. Exits 0 when every check passes.
 
 var _checks := 0
 var _failures := 0
@@ -16,16 +17,21 @@ func _check(ok: bool, what: String) -> void:
 		print("FAIL: ", what)
 
 func _run() -> void:
-	_test_loadout()
-	_test_drop_matches()
-	_test_item_rarity()
-	_test_infrequents()
-	_test_extractor()
-	_test_slates()
-	_test_lenses()
-	_test_monster_loot()
-	_test_town_market()
-	_test_low_level_materials()
+	var sections := {
+		"loadout": _test_loadout, "drop_matches": _test_drop_matches, "item_rarity": _test_item_rarity,
+		"infrequents": _test_infrequents, "extractor": _test_extractor, "slates": _test_slates, "lenses": _test_lenses,
+		"monster_loot": _test_monster_loot, "scarcity": _test_scarcity, "town_market": _test_town_market,
+		"low_level_1": _test_low_level_materials.bind(0), "low_level_2": _test_low_level_materials.bind(1),
+		"low_level_3": _test_low_level_materials.bind(2),
+	}
+	var only := OS.get_cmdline_user_args()
+	for section in only:
+		_check(sections.has(section), "section '%s' exists" % section)
+	for section in sections:
+		if only.is_empty() or only.has(section):
+			var start := Time.get_ticks_msec()
+			(sections[section] as Callable).call()
+			print("section %s: %d ms" % [section, Time.get_ticks_msec() - start])
 	print("drop tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -283,12 +289,12 @@ func _test_monster_loot() -> void:
 	for i in 200:
 		low += MonsterLoot.roll_tier(5, 1.0, rng)
 		high += MonsterLoot.roll_tier(95, 1.0, rng)
-	_check(low / 200.0 < 0.6 and high / 200.0 > 4.0, "loot tier follows Area Level (%.1f at 5, %.1f at 95)" % [low / 200.0, high / 200.0])
+	_check(low / 200.0 < 0.6 and high / 200.0 > 3.0, "loot tier follows Area Level (%.1f at 5, %.1f at 95)" % [low / 200.0, high / 200.0])
 	var kept := 0
 	for i in 400:
 		if MonsterLoot.scarcity_step(Constants.CraftedRarity.DIVINE, 1.0, rng) == Constants.CraftedRarity.DIVINE:
 			kept += 1
-	_check(kept > 60 and kept < 140, "Divine loot keeps its tier about a quarter of the time (%d/400)" % kept)
+	_check(kept > 8 and kept < 48, "Divine loot keeps its tier about 6%% of the time (%d/400)" % kept)
 	var ok := true
 	for id in MonsterLoot.DEFS:
 		for t in 8:
@@ -312,6 +318,27 @@ func _test_monster_loot() -> void:
 
 ## Town demand: selling pushes the price down, play time brings it back,
 ## and a low town has little appetite for high-tier goods.
+## The rarer a material tier, the scarcer: in gear picks and Trophy grades at
+## every tier, in monster loot from Epic up (lower tiers fade out by level).
+func _test_scarcity() -> void:
+	var rng := _rng(77)
+	for i in range(1, Constants.MATERIAL_TIER_WEIGHT.size()):
+		_check(Constants.MATERIAL_TIER_WEIGHT[i] < Constants.MATERIAL_TIER_WEIGHT[i - 1], "gear weight falls at tier %d" % i)
+	var picks := {}
+	for i in 1500:
+		var t := MaterialCatalog.tier_of(EnemyLoadout.pick_material([&"leather"], 100, 0.0, rng))
+		picks[t] = int(picks.get(t, 0)) + 1
+	_check(int(picks.get(Constants.CraftedRarity.CELESTIAL, 0)) < int(picks.get(Constants.CraftedRarity.ARCANA, 0)), "many Celestial leathers don't make the tier common (%s)" % picks)
+	for rarity in [1.0, 2.0, 6.0]:
+		var loot: Array[int] = []
+		loot.resize(8)
+		var grades := loot.duplicate()
+		for i in 12000:
+			loot[MonsterLoot.roll_tier(100, rarity, rng)] += 1
+			grades[Trophies.roll_grade(100, rng, rarity)] += 1
+		_check(loot[7] < loot[6] and loot[6] < loot[5], "level 100 loot at x%.0f Rarity: Divine < Celestial < Arcana (%s)" % [rarity, loot])
+		_check(grades[7] < grades[6] and grades[6] < grades[5] and grades[5] < grades[4], "level 100 Trophies at x%.0f Rarity: rarer grades are scarcer (%s)" % [rarity, grades])
+
 func _test_town_market() -> void:
 	GameState.markets = {}
 	GameState.play_time = 1000.0
@@ -334,9 +361,11 @@ func _test_town_market() -> void:
 
 ## A level-5 enemy (bosses and Ascendants carry item level +2) never carries
 ## a material above its level, so Starlite (level 74) can't show up; level-5
-## monster loot never salvages above its tier either.
-func _test_low_level_materials() -> void:
-	var rng := _rng(55)
+## monster loot never salvages above its tier either. Every third enemy with a
+## kit, from the part-th, so the three parts cover them all.
+func _test_low_level_materials(part: int) -> void:
+	var rng := _rng(55 + part)
+	var kits := 0
 	var worst := 0
 	var worst_id := &""
 	var dir := "res://data/enemies/definitions/"
@@ -345,6 +374,9 @@ func _test_low_level_materials() -> void:
 			continue
 		var def := load(dir + file) as EnemyDefinition
 		if def == null or not MonsterArmoury.has_kit(def):
+			continue
+		kits += 1
+		if kits % 3 != part:
 			continue
 		for i in 20:
 			for item in EnemyLoadout.generate(def, 7, 4, 1.0, 3.0, rng):

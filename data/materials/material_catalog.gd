@@ -31,13 +31,16 @@ static func get_def(id: StringName) -> MaterialDef:
 		_defs[id] = load(DIR % id) as MaterialDef if IDS.has(id) or id == Damascus.ID else null
 	return _defs[id]
 
+static var _all: Array[MaterialDef] = []
+
+## Every MaterialDef in IDS order (a shared list: don't change it).
 static func all() -> Array[MaterialDef]:
-	var result: Array[MaterialDef] = []
-	for id in IDS:
-		var def := get_def(id)
-		if def:
-			result.append(def)
-	return result
+	if _all.is_empty():
+		for id in IDS:
+			var def := get_def(id)
+			if def:
+				_all.append(def)
+	return _all
 
 static func of_category(category: MaterialDef.Category) -> Array[MaterialDef]:
 	return all().filter(func(d: MaterialDef) -> bool: return d.category == category)

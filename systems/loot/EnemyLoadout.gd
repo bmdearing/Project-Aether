@@ -174,7 +174,8 @@ static func material_level(def: MaterialDef) -> int:
 	return floori(def.rarity_value * Constants.MATERIAL_LEVEL_PER_VALUE)
 
 ## A non-Trophy material of an allowed category carried at this level (the
-## cheapest ones when none are), weighted toward higher values by lean.
+## cheapest ones when none are). Rarer tiers are scarcer (MATERIAL_TIER_WEIGHT);
+## lean tilts back toward higher values.
 ## With a style, the role is checked through its slot (jewellery's band etc.).
 ## A palette {ids, stray} keeps to its ids where one fits, except at the stray
 ## chance (the open pool then).
@@ -199,10 +200,16 @@ static func pick_material(allowed: Array, level: int, lean: float, rng: RandomNu
 			pool.assign(own)
 	if pool.is_empty():
 		return &""
+	var in_tier := {}
+	for def in pool:
+		var t := RarityScore.tier_for(def.rarity_value)
+		in_tier[t] = int(in_tier.get(t, 0)) + 1
 	var weights: Array[float] = []
 	var total := 0.0
 	for def in pool:
-		var w := 1.0 + lean * Constants.ENEMY_GEAR_VALUE_LEAN * def.rarity_value / Constants.RARITY_SCORE_MAX
+		var t := RarityScore.tier_for(def.rarity_value)
+		var w: float = Constants.MATERIAL_TIER_WEIGHT[t] / int(in_tier[t])
+		w *= 1.0 + lean * Constants.ENEMY_GEAR_VALUE_LEAN * def.rarity_value / Constants.RARITY_SCORE_MAX
 		weights.append(w)
 		total += w
 	var r := rng.randf() * total

@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — Rarer materials are scarcer, material review
+
+- **Scarcity** (user: scarcer the rarer it is): enemy gear picked evenly from every material its level allowed, so at AL90 it used more Divine than Epic, and AL100 loot with +100% Item Rarity was 47% Divine. Gear picks now weigh tiers by `MATERIAL_TIER_WEIGHT`, `LOOT_TIER_KEEP` is lower for Heroic and up, and Item Rarity's lift on loot and Trophy grades is capped so the order never flips.
+- **Review:** `documents/reports/Material_Review.md` lists materials with no source (all fuels and crops, 3 herbs), tier gaps, exact copies and 13 suggested additions. None are added yet.
+- **Gear generation is over twice as fast** (Directorate Captain 38 ms to 16 ms on death): `ItemRoller.base_for_line` uses a per-line index and `MaterialCatalog.all()` is cached.
+- **Judgment calls** (unconfirmed): every new weight and cap. High-level enemies drop noticeably less Epic-or-better gear.
+- **Tests:** test_drops takes section names after `--` so it can run in parallel, and has a scarcity section.
+
+---
+
 ## 2026-12-22 — Forests, roads and bridges in the open world
 
 - **Trees and plants** grow by ground type across the world, much bigger than before. River valley forests get a giant violet canopy you walk under, about 40 m tall (asked for: like Ashenvale in classic Warcraft 3).

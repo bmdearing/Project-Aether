@@ -150,6 +150,9 @@ static func weapon_kind(weapon: Weapon) -> String:
 
 static var _candidate_meta_cache: Dictionary = {}
 
+## base_line_id -> its [item_level, path] pairs, so base_for_line doesn't scan every base.
+static var _line_index: Dictionary = {}
+
 ## The best tier of a base line at or under level (crafting styles), or null.
 ## A line id that is a res:// path loads that base directly (craft-only bases
 ## outside BASE_ITEM_DIRS, so they never drop).
@@ -160,21 +163,22 @@ static func base_for_line(line_id: String, level: int) -> Item:
 		return load(line_id) as Item if ResourceLoader.exists(line_id) else null
 	if _candidate_meta_cache.is_empty():
 		_build_candidate_meta_cache()
+	if _line_index.is_empty():
+		for path in _candidate_meta_cache:
+			var meta: Dictionary = _candidate_meta_cache[path]
+			_line_index.get_or_add(String(meta["base_line_id"]), []).append([int(meta["item_level"]), String(path)])
 	var best_path := ""
 	var best_level := -1
 	var lowest_path := ""
 	var lowest_level := 1 << 30
-	for path in _candidate_meta_cache:
-		var meta: Dictionary = _candidate_meta_cache[path]
-		if meta["base_line_id"] != line_id:
-			continue
-		var item_level: int = meta["item_level"]
+	for pair: Array in _line_index.get(line_id, []):
+		var item_level: int = pair[0]
 		if item_level <= level and item_level > best_level:
 			best_level = item_level
-			best_path = path
+			best_path = pair[1]
 		if item_level < lowest_level:
 			lowest_level = item_level
-			lowest_path = path
+			lowest_path = pair[1]
 	var path := best_path if best_path != "" else lowest_path
 	return load(path) as Item if path != "" else null
 

@@ -10,6 +10,7 @@ static func roll_grade(level: int, rng: RandomNumberGenerator = null, rarity_mul
 	var weights: Array[float] = []
 	var total := 0.0
 	var lift := (1.0 + Constants.TROPHY_LEVEL_BIAS * maxi(level, 0)) * maxf(1.0 + Constants.TROPHY_RARITY_BIAS * (rarity_mult - 1.0), 0.1)
+	lift = minf(lift, Constants.TROPHY_LIFT_MAX)
 	for grade in Constants.TROPHY_GRADE_WEIGHTS.size():
 		var w: float = Constants.TROPHY_GRADE_WEIGHTS[grade] * pow(lift, grade)
 		weights.append(w)
