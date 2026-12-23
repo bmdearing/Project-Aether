@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_recipes_and_saves()
 	_test_weapon()
 	_test_jewellery()
+	_test_grades()
 	_test_armour_families()
 	_test_shields()
 	_test_screen()
@@ -352,6 +353,7 @@ func _test_screen() -> void:
 	screen.open(&"tannery")
 	screen.set_making(true)
 	_check(screen.craft_view is TanneryView and screen.craft_view.plan.style.id == &"leathers", "the Tannery's armour side opens on Leathers")
+	_test_addition_slots(screen.craft_view)
 	screen.craft_view.select_piece(Constants.EquipmentSlot.BOOTS)
 	_check(screen.craft_view.plan.line() == "boots_line2", "picking Boots makes boots")
 	screen.close()
@@ -367,6 +369,12 @@ func _test_screen() -> void:
 	card.display_currency(MaterialCatalog.stack_key(&"teeth", 4, &"orc_grunt"), 3)
 	var text := _texts(card)
 	_check(text.contains("Rarity value") and text.contains("Taken from") and text.contains("Affinity"), "a Trophy card shows its value, source and affinity")
+	GameState.crafting = CraftingProgress.new()
+	for want in ["learn this style", "raise this style to Guild", "raise this style to Master's", "nothing more"]:
+		card.display_item(StyleRecipe.make(&"plate"))
+		_check(_texts(card).contains(want), "a Plate recipe's card says: %s" % want)
+		if not GameState.crafting.learn(&"plate"):
+			GameState.crafting.raise_grade(&"plate")
 	var plate := CraftResolver.build_item(_plate(20))
 	card.display_item(plate)
 	_check(not _texts(card).contains("rarity score"), "the main card leaves the parts to Alt")
@@ -431,6 +439,71 @@ func _test_jewellery() -> void:
 	_check(made != null and made.equip_slot == Constants.EquipmentSlot.AMULET and not CraftResolver.stats(am).is_empty() and CraftResolver.stats(am).size() > CraftResolver.stats(set_plan).size(), "an amulet is made, its chain adds a benefit")
 	var copy := ItemSerializer.from_dict(ItemSerializer.to_dict(CraftResolver.build_item(set_plan)))
 	_check(copy != null and copy.equip_slot == Constants.EquipmentSlot.RING and copy.crafted_style == &"ring", "a crafted ring survives a save")
+
+## Repeat recipes raise a style's grade; the grade, item level and workbench
+## limit how many additions a craft takes.
+func _test_grades() -> void:
+	var p := CraftingProgress.new()
+	_check(not p.raise_grade(&"plate"), "an unknown style has no grade to raise")
+	p.learn(&"plate")
+	p.learn(&"blade")
+	_check(p.grade(&"plate") == 0 and p.raise_grade(&"plate") and p.raise_grade(&"plate") and not p.raise_grade(&"plate"), "Plate rises to Guild, then Master's, then stops")
+	_check(not p.raise_grade(&"blade"), "a style without additions stays at Field")
+	var saved := CraftingProgress.from_dict(JSON.parse_string(JSON.stringify(p.to_dict())))
+	_check(saved.grade(&"plate") == 2 and saved.knows(&"blade"), "grades survive a save")
+	_check(CraftingProgress.from_dict({"styles": ["plate"]}).grade(&"plate") == 0, "an old save's styles are Field grade")
+	var source := _rich_source()
+	var plan := _plate(24)
+	_check(CraftResolver.working_grade(plan, p) == 0, "no additions under item level 25")
+	plan.level = 60
+	_check(CraftResolver.working_grade(plan, p) == 1, "Master's grade works as Guild without the workbench")
+	p.add_upgrade(&"forge")
+	_check(CraftResolver.working_grade(plan, p) == 2, "Master's grade takes two additions")
+	plan.level = 49
+	_check(CraftResolver.working_grade(plan, p) == 1, "one addition under item level 50")
+	plan.level = 60
+	var score := CraftResolver.score(plan)
+	var failure := CraftResolver.failure_chance(plan, p)
+	var liner := float(CraftResolver.parts(plan)[2]["factors"][0][1])
+	plan.picks[&"plating"] = &"iron"
+	plan.picks[&"engraving"] = &"granite"
+	plan.fuel = &"coal"
+	_check(is_equal_approx(CraftResolver.failure_chance(plan, p), failure + 0.06), "two additions add 6 points of failure")
+	for part in CraftResolver.parts(plan):
+		if part["role"] == &"plating":
+			_check(is_equal_approx(part["factors"][0][1], 0.2) and part["benefits"].size() == MaterialCatalog.get_def(&"iron").benefits_for(&"main").filter(func(b: Dictionary) -> bool: return b.get("on", "armour") == "armour").size(), "plating reads the metal's main lines at 0.2, with no fuel bonus")
+	plan.fuel = &""
+	_check(is_equal_approx(CraftResolver.score(plan), score) and is_equal_approx(liner, 0.4), "additions leave the rarity score alone")
+	_check(CraftResolver.error(plan, p, source) == "", "a two-addition Plate can be crafted (%s)" % CraftResolver.error(plan, p, source))
+	_check(int(CraftResolver.needed(plan)[&"iron"]) == int(CraftResolver.needed(_plate(60))[&"iron"]) + 1, "an addition costs its material")
+	plan.level = 49
+	_check(CraftResolver.error(plan, p, source).contains("1 addition"), "one addition too many is refused")
+	plan.level = 60
+	plan.picks[&"plating"] = &"linen"
+	_check(CraftResolver.error(plan, p, source).contains("plating"), "plating refuses cloth")
+	_check(not plan.style.allows(&"plating", MaterialCatalog.get_def(&"damascus")), "Damascus stays out of plating")
+	for id in StyleCatalog.IDS:
+		var style := StyleCatalog.get_def(id)
+		for slot in style.addition_slots():
+			var fits := MaterialCatalog.all().filter(func(d: MaterialDef) -> bool: return style.allows(slot["role"], d))
+			_check(not fits.is_empty(), "%s: something fits %s" % [id, slot["role"]])
+
+## The station shows addition slots, and one over the limit swaps the other out.
+func _test_addition_slots(view: CraftView) -> void:
+	var level := GameState.player_level
+	GameState.player_level = 60
+	view.select_style(StyleCatalog.get_def(&"leathers"))
+	var headed := func(text: String) -> int: return _count(view, func(n: Node) -> bool: return n is MaterialTile and (n as MaterialTile).heading == text)
+	_check(headed.call("Padding") == 1 and headed.call("Engraving") == 1, "a Guild Leathers shows both addition slots")
+	view.active_slot = &"padding"
+	view._pick(&"linen")
+	view.active_slot = &"engraving"
+	view._pick(&"granite")
+	_check(view.plan.picks.get(&"engraving", &"") == &"granite" and not view.plan.picks.has(&"padding"), "without the workbench a second addition replaces the first")
+	view._set_level(20)
+	_check(CraftResolver.additions_used(view.plan) == 0 and headed.call("Padding") == 0, "dropping under item level 25 clears the additions")
+	GameState.player_level = level
+	view.select_style(StyleCatalog.get_def(&"leathers"))
 
 ## Every armour family makes all four pieces; smaller ones cost fewer main
 ## units and carry a share of the material lines.

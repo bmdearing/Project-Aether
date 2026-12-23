@@ -1042,7 +1042,13 @@ func _learn_style(recipe: StyleRecipe) -> void:
 		return
 	var name := StyleText.style_name(recipe.style_id)
 	if not GameState.crafting.learn(recipe.style_id):
-		status_label.text = "You already know %s." % name
+		if not GameState.crafting.raise_grade(recipe.style_id):
+			status_label.text = "This recipe has nothing more to teach you about %s." % name
+			return
+		GameState.inventory.remove_content(recipe)
+		var grade := GameState.crafting.grade(recipe.style_id)
+		status_label.text = "%s is now %s grade: %s." % [name, StyleText.grade_name(grade), StyleText.grade_text(grade)]
+		_build_inventory_grid()
 		return
 	GameState.inventory.remove_content(recipe)
 	status_label.text = "Learned %s. Craft it at the %s." % [name, StyleText.station_name(StyleCatalog.get_def(recipe.style_id).station)]

@@ -1283,7 +1283,18 @@ is refused.
   `CraftResolver.PIECE_SHARE` of the material lines and main units (helmet
   0.5, gloves and boots 0.4); enemy kits use the same families and share. The
   Tannery both processes and crafts (`StyleCatalog.STATIONS` `crafts`,
-  `WorkshopScreen.set_making`, `TanneryView`). **Shields** (2026-12-22) are
+  `WorkshopScreen.set_making`, `TanneryView`). **Style grades and additions**
+  (2026-12-22): `StyleDef.additions` lists the optional slots a style offers
+  (`StyleDef.ADDITIONS`: plating = metal read as main, padding = fabric read as
+  liner, engraving = stone, mineral or Trophy read as trim). Each has share
+  `STYLE_ADDITION_SHARE` (0.2), adds `STYLE_ADDITION_FAILURE` (3 points), stays
+  out of the rarity score and takes no fuel bonus. A style is learned at Field;
+  a repeat recipe raises it to Guild, then Master's
+  (`CraftingProgress.raise_grade`, saved as `grades`).
+  `CraftResolver.working_grade` is the grade a craft works at, and its addition
+  limit: Guild needs item level 25, Master's item level 50 and the workbench
+  (`STYLE_GRADE_LEVELS`). A style without additions stays at Field. Enemy gear
+  never carries additions. **Shields** (2026-12-22) are
   six styles of their own (category `shields`), one per family's defences and
   material slots: Tower (Armour), Kite (Armour/Evasion) and Sigil Barrier
   (Armour/Ward) at the Forge, Buckler (Evasion) at the Tannery, Mystic Buckler

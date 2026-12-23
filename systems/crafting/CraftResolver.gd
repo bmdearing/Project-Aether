@@ -20,7 +20,7 @@ static func piece_share(plan: CraftPlan) -> float:
 ## Stack key -> units the plan consumes (fuel included).
 static func needed(plan: CraftPlan) -> Dictionary:
 	var result := {}
-	for slot in plan.style.material_slots():
+	for slot in plan.style.material_slots() + plan.style.addition_slots():
 		var key: StringName = plan.picks.get(slot["role"], &"")
 		if key == &"":
 			continue
@@ -29,6 +29,24 @@ static func needed(plan: CraftPlan) -> Dictionary:
 		_add(result, plan.fuel, 1)
 	for gem in plan.gems:
 		_add(result, gem, 1)
+	return result
+
+## The additions the plan fills.
+static func additions_used(plan: CraftPlan) -> int:
+	var n := 0
+	for role in plan.style.additions:
+		if plan.picks.get(role, &"") != &"":
+			n += 1
+	return n
+
+## The grade a craft works at: the style's learned grade, held back by the
+## item level and, for Master's, a missing workbench. Also its addition limit.
+static func working_grade(plan: CraftPlan, progress: CraftingProgress) -> int:
+	var result := mini(progress.grade(plan.style.id), plan.style.max_grade())
+	while result > 0 and plan.level < Constants.STYLE_GRADE_LEVELS[result]:
+		result -= 1
+	if result == Constants.STYLE_GRADE_LEVELS.size() - 1 and not progress.has_upgrade(plan.style.station):
+		result -= 1
 	return result
 
 ## Units one slot takes: the style's count x the result tier's multiplier.
@@ -73,6 +91,10 @@ static func layers(plan: CraftPlan) -> Array[Dictionary]:
 			if fuel_boosts(fuel_def, MaterialCatalog.def_of(k)):
 				layer_share += bonus
 			result.append({"role": role, "key": k, "share": layer_share, "ceiling": ceiling})
+	for slot in plan.style.addition_slots():
+		var key: StringName = plan.picks.get(slot["role"], &"")
+		if key != &"":
+			result.append({"role": slot["role"], "key": key, "share": float(slot["share"]), "ceiling": 1.0, "addition": true})
 	for gem in plan.gems:
 		result.append({"role": ENHANCEMENT, "key": gem, "share": Constants.GEM_ENHANCEMENT_SHARE, "ceiling": 1.0})
 	return result
@@ -83,6 +105,8 @@ static func fuel_boosts(fuel: MaterialDef, mat: MaterialDef) -> bool:
 static func score(plan: CraftPlan) -> float:
 	var slots: Array = []
 	for layer in layers(plan):
+		if layer.has("addition"):
+			continue
 		var def := MaterialCatalog.def_of(layer["key"])
 		slots.append({"share": layer["share"], "values": [MaterialCatalog.value_of(layer["key"])], "category": def.category_key() if def else &""})
 	return RarityScore.score(slots)
@@ -197,7 +221,8 @@ static func dominant_damage_type(plan: CraftPlan, fallback: int) -> int:
 			best = t
 	return best
 
-## Base by tier, x expertise, station, Master's and folds, then + the soft gate.
+## Base by tier, x expertise, station, Master's and folds, then + the soft
+## gate and each addition.
 static func failure_chance(plan: CraftPlan, progress: CraftingProgress) -> float:
 	var t := tier(plan)
 	var level := progress.expertise(plan.style.profession)
@@ -208,6 +233,7 @@ static func failure_chance(plan: CraftPlan, progress: CraftingProgress) -> float
 		chance *= Constants.MASTER_FAILURE_MULT
 	chance *= 1.0 + Constants.DAMASCUS_FOLD_FAILURE * Damascus.folds_of(plan.picks.get(MAIN, &""))
 	chance += maxi(Constants.CRAFT_EXPERTISE_REQUIRED[t] - level, 0) * Constants.EXPERTISE_SOFT_GATE
+	chance += additions_used(plan) * Constants.STYLE_ADDITION_FAILURE
 	return clampf(chance, 0.0, Constants.CRAFT_FAILURE_CAP)
 
 static func loss_scope(result_tier: int) -> float:
@@ -258,6 +284,13 @@ static func error(plan: CraftPlan, progress: CraftingProgress, source: MaterialS
 			return "Damascus only goes in the main slot."
 		if not plan.style.allows(role, MaterialCatalog.def_of(key)):
 			return "%s can't go in the %s slot." % [MaterialCatalog.name_of(key), StyleText.role_name(role).to_lower()]
+	for role in plan.style.additions:
+		var key: StringName = plan.picks.get(role, &"")
+		if key != &"" and not plan.style.allows(role, MaterialCatalog.def_of(key)):
+			return "%s can't go in the %s slot." % [MaterialCatalog.name_of(key), StyleText.role_name(role).to_lower()]
+	var limit := working_grade(plan, progress)
+	if additions_used(plan) > limit:
+		return "This craft can take %d addition%s." % [limit, "" if limit == 1 else "s"]
 	if plan.fuel != &"" and not plan.style.allows(&"fuel", MaterialCatalog.def_of(plan.fuel)):
 		return "%s isn't a fuel." % MaterialCatalog.name_of(plan.fuel)
 	if plan.gems.size() > socket_count(plan.style, plan.level, plan.piece):

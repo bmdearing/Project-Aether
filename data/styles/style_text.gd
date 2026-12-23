@@ -11,6 +11,8 @@ const PATH := "res://data/styles/style_text.tres"
 @export var station_descriptions: Dictionary = {}
 @export var professions: Dictionary = {}
 @export var roles: Dictionary = {}
+## Style grade names, by CraftingProgress.grade().
+@export var grades: Array[String] = ["Field", "Guild", "Master's"]
 @export var recipes: Dictionary = {}
 @export var recipe_item: String = "Style: %s"
 @export var recipe_hint: String = "Right-click to learn this style."
@@ -58,6 +60,17 @@ static func profession_name(id: StringName) -> String:
 
 static func role_name(role: StringName) -> String:
 	return get_instance().roles.get(String(role), String(role).capitalize())
+
+static func grade_name(grade: int) -> String:
+	var names := get_instance().grades
+	return names[clampi(grade, 0, names.size() - 1)]
+
+## What a grade allows: "1 addition per craft, from item level 25".
+static func grade_text(grade: int) -> String:
+	if grade <= 0:
+		return "no additions"
+	var text := "%d addition%s per craft, from item level %d" % [grade, "" if grade == 1 else "s", Constants.STYLE_GRADE_LEVELS[grade]]
+	return text + (" with the Master's workbench" if grade == Constants.STYLE_GRADE_LEVELS.size() - 1 else "")
 
 static func recipe_name(id: StringName) -> String:
 	var pouch: int = ProcessingRecipes.RECIPES.get(id, {}).get("pouch", -1)

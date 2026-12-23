@@ -50,6 +50,8 @@ func _blueprint_column() -> Control:
 	if not plan.style.fuel_slot().is_empty():
 		scene.colors[&"fuel"] = MaterialCatalog.color_of(plan.fuel) if plan.fuel != &"" else Color(0, 0, 0, 0)
 		scene.extra.append(_place(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need)))
+	for tile in _addition_tiles(need, source):
+		scene.extra.append(_place(tile))
 	for i in CraftResolver.socket_count(plan.style, plan.level, plan.piece):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
 		scene.sockets.append(_place(_slot_tile(StringName("gem%d" % i), _socket_name(i), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need)))

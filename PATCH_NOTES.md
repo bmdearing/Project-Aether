@@ -31,6 +31,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — Style grades and armour additions
+
+- **Asked for:** step 2 of the armour style plan. Learning an armour recipe you already know raises that style's grade: Field, then Guild, then Master's. The recipe's card says what learning it will do.
+- **Additions:** small optional slots. Guild grade allows one from item level 25; Master's allows two from item level 50, and needs the station's Master's workbench. Plating (metal), padding (fabric) and engraving (stone, mineral or Trophy).
+- **What each family offers:** Plate and Runeplate take plating and engraving; Brigandine takes plating and padding; Leathers, Nightweave and Robe take padding and engraving.
+- **Judgment calls** (unconfirmed): additions work at a 0.2 share, add 3 points of failure each, leave the rarity score alone and get no fuel bonus. Styles without additions (weapons, guns, jewellery) stay at Field. Grades are kept per style, so one upgrade covers all four pieces.
+
+---
+
 ## 2026-12-22 — Armour families: six styles, four pieces each
 
 - **Asked for:** step 1 of the armour style plan. Plate, Brigandine (was Gambeson), Runeplate, Leathers, Nightweave and Robe each make a helmet, body armour, gloves or boots from one recipe, with piece buttons above the blueprint and a drawing per piece. Before this, only body armour could be crafted.

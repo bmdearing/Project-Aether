@@ -258,6 +258,8 @@ func _render_item(item: Item) -> void:
 		_add_defence_value_lines(item)
 	for line in _item_stat_lines(item):
 		_add_stat_line(line)
+	if item is StyleRecipe:
+		_add_mod_line(_recipe_line((item as StyleRecipe).style_id), AFFIX_COLOR)
 	# Patch v3.8b: implicits (gold) then explicits (blue), with the
 	# dividing line ONLY between the two groups - not shown at all if
 	# either group is empty, and never shown before implicits.
@@ -317,6 +319,17 @@ func _render_item(item: Item) -> void:
 			_add_mod_line("Marked for Salvage: broken down when you open the Salvage Station.", Color(0.62, 0.78, 0.92))
 		else:
 			_add_mod_line("Favored: kept off the shop's sell list.", AetherStyle.GOLD)
+
+## What learning a Style recipe would do for this character.
+func _recipe_line(id: StringName) -> String:
+	var progress := GameState.crafting
+	if not progress.knows(id):
+		return "Right-click to learn this style."
+	var def := StyleCatalog.get_def(id)
+	var next := progress.grade(id) + 1
+	if def == null or next > def.max_grade():
+		return "You know this style, and it has nothing more to teach."
+	return "Right-click to raise this style to %s grade: %s." % [StyleText.grade_name(next), StyleText.grade_text(next)]
 
 const PART_FACTOR_NAMES := {"share": "part", "rarity": "rarity", "folds": "folds", "band": "band"}
 

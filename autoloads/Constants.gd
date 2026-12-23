@@ -374,6 +374,12 @@ const SALVAGE_CHANCE := 0.4
 const SALVAGE_EXPERTISE_BONUS := 0.02
 const SALVAGE_STATION_BONUS := 0.1
 const SALVAGE_CAP := 0.7
+## Style grades (Field, Guild, Master's): the item level each works from; the
+## grade is also how many additions a craft can take. Master's needs the workbench.
+const STYLE_GRADE_LEVELS: Array[int] = [1, 25, 50]
+## Additions (StyleDef.ADDITIONS): slot share, and failure points each adds.
+const STYLE_ADDITION_SHARE := 0.2
+const STYLE_ADDITION_FAILURE := 0.03
 ## StyleRecipe drops: chance per drop roll, and weight = 1 / (1 + min_level / falloff).
 const STYLE_RECIPE_DROP_CHANCE := 0.004
 ## Master's Plans (MasterPlans): chance per drop roll from this Area Level up;

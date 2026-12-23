@@ -215,6 +215,7 @@ static func group_styles(styles: Array[StyleDef]) -> Dictionary:
 
 func _set_level(level: int) -> void:
 	plan.level = level
+	_trim_additions()
 	rebuild()
 
 func _expertise_fraction(profession: StringName, level: int) -> float:
@@ -246,6 +247,8 @@ func _blueprint_column() -> Control:
 		grid.add_child(_slot_tile(role, StyleText.role_name(role), key, _role_detail(slot, key, need, source), source, need))
 	if not plan.style.fuel_slot().is_empty():
 		grid.add_child(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need))
+	for tile in _addition_tiles(need, source):
+		grid.add_child(tile)
 	for i in CraftResolver.socket_count(plan.style, plan.level, plan.piece):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
 		grid.add_child(_slot_tile(StringName("gem%d" % i), _socket_name(i), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need))
@@ -269,6 +272,8 @@ func _blueprint_heading() -> Control:
 	var title := _heading(_word("%s blueprint") % StyleText.style_name(plan.style.id))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
+	if plan.style.max_grade() > 0:
+		row.add_child(_grade_label())
 	for piece: int in plan.style.pieces:
 		var b := Button.new()
 		b.text = StyleText.piece_name(piece)
@@ -281,6 +286,45 @@ func _blueprint_heading() -> Control:
 		b.pressed.connect(func() -> void: select_piece(piece))
 		row.add_child(b)
 	return row
+
+## The style's grade and how many additions this craft can take.
+func _grade_label() -> Label:
+	var grade := _progress().grade(plan.style.id)
+	var working := CraftResolver.working_grade(plan, _progress())
+	var text := "%s grade" % StyleText.grade_name(grade)
+	if working > 0:
+		text += "  ·  %d of %d addition%s" % [CraftResolver.additions_used(plan), working, "" if working == 1 else "s"]
+	elif grade > 0:
+		text += "  ·  additions from level %d" % Constants.STYLE_GRADE_LEVELS[1]
+	var label := _label(text, 14, AetherStyle.GOLD if working > 0 else AetherStyle.TEXT_DIM)
+	label.mouse_filter = Control.MOUSE_FILTER_STOP
+	var lines: Array[String] = ["Learning a style's recipe again raises its grade."]
+	for g in range(1, plan.style.max_grade() + 1):
+		lines.append("%s: %s." % [StyleText.grade_name(g), StyleText.grade_text(g)])
+	lines.append("Each addition adds %d%% failure chance and doesn't change the rarity." % roundi(Constants.STYLE_ADDITION_FAILURE * 100.0))
+	label.tooltip_text = "\n".join(lines)
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return label
+
+## One tile per addition the style offers; none until its grade allows one.
+func _addition_tiles(need: Dictionary, source: MaterialSource) -> Array[MaterialTile]:
+	var result: Array[MaterialTile] = []
+	if CraftResolver.working_grade(plan, _progress()) <= 0:
+		return result
+	for slot in plan.style.addition_slots():
+		var role: StringName = slot["role"]
+		var key: StringName = plan.picks.get(role, &"")
+		result.append(_slot_tile(role, StyleText.role_name(role), key, _role_detail(slot, key, need, source), source, need))
+	return result
+
+## Empties additions past what the craft can take, sparing the slot in keep.
+func _trim_additions(keep: StringName = &"") -> void:
+	var limit := CraftResolver.working_grade(plan, _progress())
+	for role in plan.style.additions:
+		if role != keep and CraftResolver.additions_used(plan) > limit:
+			plan.picks.erase(role)
+	if limit <= 0 and plan.style.additions.has(active_slot):
+		active_slot = _next_empty_slot()
 
 ## Switches an armour family's piece, keeping the picked materials; gems past
 ## the new piece's sockets are dropped.
@@ -436,7 +480,7 @@ func _units_for(id: StringName) -> int:
 		return fold.folds * Constants.DAMASCUS_FOLD_FUEL * fold.pairs
 	if _is_fold_slot(id):
 		return fold.pairs
-	if _is_optional(id):
+	if id == FUEL or String(id).begins_with("gem"):
 		return 1
 	var slot := plan.style.get_slot(id)
 	return CraftResolver.slot_count(plan, slot) if not slot.is_empty() else 1
@@ -453,6 +497,12 @@ func _pick(key: StringName) -> void:
 			gems.append(plan.gems[j] if j < plan.gems.size() else &"")
 		gems[i] = key
 		plan.gems = gems.filter(func(g: StringName) -> bool: return g != &"")
+	elif plan.style.additions.has(active_slot):
+		if key == &"":
+			plan.picks.erase(active_slot)
+		else:
+			plan.picks[active_slot] = key
+			_trim_additions(active_slot)
 	else:
 		plan.picks[active_slot] = key
 		active_slot = _next_empty_slot()
@@ -462,7 +512,7 @@ func _next_empty_slot() -> StringName:
 	for slot in plan.style.material_slots():
 		if plan.picks.get(slot["role"], &"") == &"" and not bool(slot.get("optional", false)):
 			return slot["role"]
-	return active_slot
+	return plan.style.material_slots()[0]["role"] if plan.style.additions.has(active_slot) else active_slot
 
 ## ---- Damascus fold recipe (the Forge) --------------------------------------
 

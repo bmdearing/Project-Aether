@@ -213,7 +213,7 @@ func _build_upgrades() -> void:
 		_upgrades.add_child(_upgrade_button(StyleCatalog.CONDENSER, "Rime Tar Condenser", Constants.CONDENSER_UPGRADE_COST))
 	if Dev.enabled:
 		var dev := Button.new()
-		dev.text = "Dev: +50 of every material, learn every style"
+		dev.text = "Dev: +50 of every material, every style at top grade"
 		dev.pressed.connect(_dev_fill)
 		_upgrades.add_child(dev)
 
@@ -245,7 +245,9 @@ func _dev_fill() -> void:
 			source.add(MaterialCatalog.stack_key(id, 3, &"dire_wolf"), 50)
 	for id in StyleCatalog.IDS:
 		_progress().learn(id)
-	_status.text = "Dev: materials added and styles learned."
+		while _progress().raise_grade(id):
+			pass
+	_status.text = "Dev: materials added, styles learned at their top grade."
 	_refresh()
 
 ## ---- Style crafting (CraftView) ------------------------------------------------

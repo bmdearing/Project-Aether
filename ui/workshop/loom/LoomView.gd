@@ -97,6 +97,8 @@ func _blueprint_column() -> Control:
 		_frame.fuel = _place(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need))
 		(_frame.fuel as LoomSlot).mark = LoomSlot.Mark.PLAIN
 		_frame.fuel_lit = plan.fuel != &""
+	for tile in _addition_tiles(need, source):
+		_frame.extra.append(_place(tile))
 	for i in CraftResolver.socket_count(plan.style, plan.level, plan.piece):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
 		var bead := _slot_tile(StringName("gem%d" % i), "Socket %d" % (i + 1), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need) as LoomSlot

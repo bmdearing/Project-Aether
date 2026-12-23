@@ -583,6 +583,11 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 		var args := OS.get_cmdline_user_args()
 		var loom := args.has("loom")
 		var bench: StringName = &"gem_bench" if args.has("gem") else (&"engineering_bench" if args.has("engineering") else (&"laboratory" if args.has("lab") else (&"tannery" if args.has("tannery") else &"")))
+		# CAPTURE_LEVEL=60: that player level, with every Master's workbench.
+		if OS.get_environment("CAPTURE_LEVEL") != "":
+			GameState.player_level = OS.get_environment("CAPTURE_LEVEL").to_int()
+			for id in StyleCatalog.STATIONS:
+				GameState.crafting.add_upgrade(id)
 		var screen := WorkshopScreen.open_for(get_tree(), &"loom" if loom else (bench if bench != &"" else &"forge"))
 		screen._dev_fill()
 		screen._status.text = ""

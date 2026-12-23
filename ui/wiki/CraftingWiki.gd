@@ -83,7 +83,7 @@ func _material_text(def: MaterialDef) -> String:
 ## ---- Styles ---------------------------------------------------------------
 
 func _styles(list: Control) -> void:
-	_intro(list, "A style is a recipe for one kind of item: its slots, what each takes and how much of the item each slot shapes. Styles are learned from Style recipes, which drop from monsters. Main ingots: 1 + level / %d, rounded up. From Heroic up, every slot takes more of its material: x1.25 at Heroic rising to x3 at Divine." % roundi(Constants.STYLE_INGOT_LEVEL_STEP))
+	_intro(list, "A style is a recipe for one kind of item: its slots, what each takes and how much of the item each slot shapes. Styles are learned from Style recipes, which drop from monsters. Main ingots: 1 + level / %d, rounded up. From Heroic up, every slot takes more of its material: x1.25 at Heroic rising to x3 at Divine. Learning a style's recipe again raises its grade, if it offers additions: small optional slots that leave the rarity alone and add %d%% failure chance each. Guild grade: %s. Master's grade: %s." % [roundi(Constants.STYLE_INGOT_LEVEL_STEP), roundi(Constants.STYLE_ADDITION_FAILURE * 100.0), StyleText.grade_text(1), StyleText.grade_text(2)])
 	for id in StyleCatalog.IDS:
 		var def := StyleCatalog.get_def(id)
 		var base := ItemRoller.base_for_line(def.item_kind, 1)
@@ -95,6 +95,11 @@ func _styles(list: Control) -> void:
 				cats.append(MaterialText.category_name(c))
 			var count := "ingots" if int(slot.get("count_rule", 0)) == StyleDef.CountRule.INGOTS else "1"
 			_row(list, "  %s: %s · share %.1f · %s" % [StyleText.role_name(slot["role"]), ", ".join(cats), float(slot["share"]), count])
+		for slot in def.addition_slots():
+			var cats: Array[String] = []
+			for c in slot["allowed_categories"]:
+				cats.append(MaterialText.category_name(c))
+			_row(list, "  Addition, %s: %s · share %.1f" % [StyleText.role_name(slot["role"]).to_lower(), ", ".join(cats), float(slot["share"])], AetherStyle.GOLD)
 		_row(list, "  Gem sockets: %s" % ("as the base allows" if def.socket_count < 0 else str(def.socket_count)), ModifierWiki.MUTED)
 	_heading(list, "Gunmakers")
 	_row(list, "  Every gun is built for a gunmaker. Its parts also bend the gun's handling by material: metal barrels hit harder, alloy barrels and stocks tighten spread, wooden grips reload faster, gem sights add crit. Better materials bend it further.", ModifierWiki.MUTED)

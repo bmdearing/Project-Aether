@@ -22,6 +22,8 @@ var main: Control
 var damascus: Control
 var folds: Control
 var fuel: Control
+## Addition slots, stacked over the hearth.
+var additions: Array[Control] = []
 var top: Array[Control] = []
 var sockets: Array[Control] = []
 ## Rarity colour of the plan, 0..1 heat (score fraction), fuel lit.
@@ -106,6 +108,8 @@ func _layout() -> void:
 			top[i].position = Vector2(cx - total * 0.5 + i * (w + gap), 4.0)
 	if fuel:
 		fuel.position = Vector2(0, _height() - fuel.size.y - 26.0)
+	for i in additions.size():
+		additions[i].position = Vector2(0, 92.0 + i * (additions[i].size.y + 6.0))
 	var start := _face_y() - 78.0
 	for i in sockets.size():
 		var s := sockets[i]

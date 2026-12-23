@@ -14,6 +14,7 @@ pieces = {
 3: "boots_line5"
 }
 slots = Array[Dictionary]([{"role": &"main", "allowed_categories": [&"metal", &"alloy"], "share": 1.0, "count_rule": 1}, {"role": &"secondary", "allowed_categories": [&"leather"], "share": 0.6, "count_rule": 0}, {"role": &"liner", "allowed_categories": [&"fabric"], "share": 0.4, "count_rule": 0}, {"role": &"trim", "allowed_categories": [&"metal", &"alloy", &"mineral", &"stone", &"wood", &"leather", &"fabric", &"trophy"], "share": 0.4, "count_rule": 0}, {"role": &"fuel", "allowed_categories": [&"fuel"], "share": 0.4, "count_rule": 0}])
+additions = Array[StringName]([&"plating", &"padding"])
 category = &"body_armour"
 station = &"forge"
 profession = &"armorsmith"

@@ -96,6 +96,8 @@ func _blueprint_column() -> Control:
 	if not plan.style.fuel_slot().is_empty():
 		_anvil.fuel = _place(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need))
 		_anvil.fuel_lit = plan.fuel != &""
+	for tile in _addition_tiles(need, source):
+		_anvil.additions.append(_place(tile))
 	for i in CraftResolver.socket_count(plan.style, plan.level, plan.piece):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
 		_anvil.sockets.append(_place(_slot_tile(StringName("gem%d" % i), "Socket %d" % (i + 1), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need)))
