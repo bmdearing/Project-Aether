@@ -2166,7 +2166,8 @@ the Hub (`GameState.WORLD_SCENE`).
   area may name its own `level`, and one holding a last material (every dragon) is at
   least `WorldQuestSites.LAST_OF_LEVEL` (60). The World Map's Area levels button (V) tints
   and labels the regions. Which region has which level is a placeholder, rising outward
-  from Melagarba.
+  from the Meager Realms, where a new character starts (user, 2026-12-23), at Pathis
+  (`start_pixel` in `world.json`; `export_game.py` writes it).
 - **Quest areas**: `WorldQuestSites` stands the 32 places in
   `data/world/quest_sites.json`, four each of eight kinds (`QuestSiteKinds`: convoy,
   bandit_camp, ruin, stones, airship, den, dig, roost). Quests use `spot(id, "giver")`,

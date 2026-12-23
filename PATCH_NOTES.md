@@ -10,9 +10,10 @@ there. Most recent first.
 ## 2026-12-23 — Area Levels in the open world
 
 - **Asked for:** creatures in the world should not scale to the player; the area sets their level. A toggle shows area levels on the World Map.
-- **Changed:** each region has one Area Level, from 1 in Melagarba (the start) to 66 in God's Eye. Creatures, rifts, quest area guards and their drops use it. Levels kept in older saves are ignored.
+- **Changed:** each region has one Area Level, from 1 in the Meager Realms to 66 in God's Eye. Creatures, rifts, quest area guards and their drops use it. Levels kept in older saves are ignored.
 - **World Map:** the Area levels button (V) tints regions by level and labels them; pointing at land also gives its level. The map editor's Regions mode sets them.
-- **Judgment calls:** which region has which level, and at least level 60 for every dragon and any place holding a last material.
+- **Start:** a new Campaign character now starts at Pathis in the Meager Realms, not in Melagarba. Saved characters stay where they are.
+- **Judgment calls:** Pathis as the exact spot, which region has which level, and at least level 60 for every dragon and any place holding a last material.
 
 ---
 

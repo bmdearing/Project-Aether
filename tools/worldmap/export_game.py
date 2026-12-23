@@ -275,11 +275,8 @@ def main():
     print("land slope pct (50/90/99): " + " / ".join(f"{np.percentile(slope[land], p):.1f}" for p in (50, 90, 99))
           + f"  over 40deg: {(slope[land] > 40).mean() * 100:.2f}%")
 
-    # a starting spot: temperate plains near the middle of the largest stretch of plains
-    pl = (layer == LAYER_OF["plains"]) | (layer == LAYER_OF["valley"])
-    score = blur(pl.astype(float), 20) - (~land) * 9
-    score[:, : W // 8] -= 9; score[:, -W // 8:] -= 9
-    sj = int(np.argmax(score)); sy, sx = divmod(sj, W)
+    # a new character starts at Pathis in the Meager Realms (user, 2026-12-23: that region)
+    sx, sy = 2785, 1280
 
     os.makedirs(a.out, exist_ok=True)
     sizes = {

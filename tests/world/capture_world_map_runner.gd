@@ -62,7 +62,7 @@ func _run() -> void:
 	screen._levels_btn.button_pressed = true
 	v.look_at_pixel(Vector2(2000, 1000), WorldMapView.MAX_DIST)
 	await _shot("map_10_levels.png")
-	v.look_at_pixel(Vector2(1900, 600), 1500.0)
+	v.look_at_pixel(Vector2(v.world.start_pixel), 1500.0)
 	await _shot("map_11_levels_start.png")
 	screen._levels_btn.button_pressed = false
 	await _shot("map_12_levels_off.png")
