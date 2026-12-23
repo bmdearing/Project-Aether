@@ -31,6 +31,8 @@ static func for_station(p_station: StringName) -> CraftView:
 		return ForgeView.new(p_station)
 	if p_station == &"loom":
 		return LoomView.new(p_station)
+	if p_station == &"tannery":
+		return TanneryView.new(p_station)
 	if p_station == &"gem_bench":
 		return GemBenchView.new(p_station)
 	if p_station == &"engineering_bench":
@@ -64,7 +66,10 @@ func known_styles() -> Array[StyleDef]:
 
 func select_style(def: StyleDef) -> void:
 	folding = false
+	var piece := plan.piece if plan != null else -1
 	plan = CraftPlan.make(def, maxi(GameState.player_level, def.min_level))
+	if not def.pieces.is_empty():
+		plan.piece = piece if def.pieces.has(piece) else int(Constants.EquipmentSlot.BODY_ARMOUR)
 	active_slot = (def.material_slots()[0]["role"] as StringName) if not def.material_slots().is_empty() else &""
 	rebuild()
 
@@ -140,8 +145,7 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 			continue
 		for def: StyleDef in members:
 			var button := Button.new()
-			var base := ItemRoller.base_for_line(def.item_kind, plan.level if plan else 1)
-			button.text = "%s\n%s" % [StyleText.style_name(def.id), base.display_name if base else ""]
+			button.text = "%s\n%s" % [StyleText.style_name(def.id), _makes_text(def)]
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			button.toggle_mode = true
 			button.button_pressed = plan != null and plan.style == def and not folding
@@ -228,7 +232,7 @@ func _blueprint_column() -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if plan == null:
 		return col
-	col.add_child(_heading(_word("%s blueprint") % StyleText.style_name(plan.style.id)))
+	col.add_child(_blueprint_heading())
 	var source := MaterialSource.player()
 	var need := CraftResolver.needed(plan)
 	var grid := GridContainer.new()
@@ -242,13 +246,50 @@ func _blueprint_column() -> Control:
 		grid.add_child(_slot_tile(role, StyleText.role_name(role), key, _role_detail(slot, key, need, source), source, need))
 	if not plan.style.fuel_slot().is_empty():
 		grid.add_child(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need))
-	for i in CraftResolver.socket_count(plan.style, plan.level):
+	for i in CraftResolver.socket_count(plan.style, plan.level, plan.piece):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
 		grid.add_child(_slot_tile(StringName("gem%d" % i), _socket_name(i), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need))
 	_add_maker_row(col)
 	col.add_child(_spacer(6))
 	col.add_child(_picker())
 	return col
+
+## A style's second line in the list: an armour family's defences, else the
+## base it makes at this level.
+func _makes_text(def: StyleDef) -> String:
+	var base := ItemRoller.base_for_line(def.item_kind, plan.level if plan else 1)
+	if not def.pieces.is_empty() and base is Armor:
+		return StyleText.defence_text(base as Armor)
+	return base.display_name if base else ""
+
+## "On the anvil: Plate", with an armour family's piece buttons on the right.
+func _blueprint_heading() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var title := _heading(_word("%s blueprint") % StyleText.style_name(plan.style.id))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(title)
+	for piece: int in plan.style.pieces:
+		var b := Button.new()
+		b.text = StyleText.piece_name(piece)
+		b.toggle_mode = true
+		b.button_pressed = plan.piece == piece
+		var base := ItemRoller.base_for_line(plan.style.line_for(piece), plan.level)
+		b.tooltip_text = "Makes %s. The materials give %d%% of a body armour's stats." % [base.display_name if base else "nothing yet", roundi(float(CraftResolver.PIECE_SHARE.get(piece, 1.0)) * 100.0)]
+		b.add_theme_font_size_override("font_size", 14)
+		_dress_style_button(b)
+		b.pressed.connect(func() -> void: select_piece(piece))
+		row.add_child(b)
+	return row
+
+## Switches an armour family's piece, keeping the picked materials; gems past
+## the new piece's sockets are dropped.
+func select_piece(piece: int) -> void:
+	plan.piece = piece
+	plan.gems = plan.gems.slice(0, CraftResolver.socket_count(plan.style, plan.level, piece))
+	if String(active_slot).begins_with("gem"):
+		active_slot = _next_empty_slot()
+	rebuild()
 
 ## Gun styles: one button per gunmaker and the chosen maker's lean and trait.
 func _add_maker_row(col: Control) -> void:

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="StyleDef" format=3]
+
+[ext_resource type="Script" path="res://data/styles/style_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"runeplate"
+equipment_slot = 1
+item_kind = "body_armour_line8"
+pieces = {
+0: "helmet_line7",
+1: "body_armour_line8",
+2: "gloves_line6",
+3: "boots_line7"
+}
+slots = Array[Dictionary]([{"role": &"main", "allowed_categories": [&"metal", &"alloy"], "share": 1.0, "count_rule": 1}, {"role": &"secondary", "allowed_categories": [&"fabric"], "share": 0.6, "count_rule": 0}, {"role": &"liner", "allowed_categories": [&"fabric"], "share": 0.4, "count_rule": 0}, {"role": &"trim", "allowed_categories": [&"metal", &"alloy", &"mineral", &"stone", &"wood", &"leather", &"fabric", &"trophy"], "share": 0.4, "count_rule": 0}, {"role": &"fuel", "allowed_categories": [&"fuel"], "share": 0.4, "count_rule": 0}])
+category = &"body_armour"
+station = &"forge"
+profession = &"armorsmith"

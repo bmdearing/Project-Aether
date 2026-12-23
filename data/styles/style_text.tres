@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 categories = {
-"body_armour": "Body Armour",
+"body_armour": "Armour",
 "helmets": "Helmets",
 "gloves": "Gloves",
 "boots": "Boots",
@@ -26,8 +26,11 @@ categories = {
 }
 styles = {
 "plate": "Plate",
-"gambeson": "Gambeson",
-"cloth_robe": "Cloth Robe",
+"gambeson": "Brigandine",
+"runeplate": "Runeplate",
+"leathers": "Leathers",
+"nightweave": "Nightweave",
+"cloth_robe": "Robe",
 "blade": "Forged Blade",
 "whirling_greatsword": "Whirling Greatsword",
 "hafted": "Hafted Mace",
@@ -65,7 +68,7 @@ station_descriptions = {
 "smelter": "Smelts ores into alloys.",
 "refinery": "Refines Crude Oil into Naphtha. The Rime Tar Condenser add-on catches Rime Tar as a byproduct.",
 "forge": "Forges plate, mail and weapons from known styles.",
-"tannery": "Tans Hides into leather.",
+"tannery": "Tans Hides into leather, and sews leather into armour.",
 "loom": "Weaves cloth garments from known styles.",
 "gem_bench": "Sets stones into rings and amulets. The band's metal multiplies what the setting gives.",
 "engineering_bench": "Assembles guns and crossbows from a body, barrel, grip, stock and sight. The gunmaker you build for sets its character.",

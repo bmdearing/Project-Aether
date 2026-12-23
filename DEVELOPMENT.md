@@ -1274,7 +1274,16 @@ is refused.
   `{role, allowed_categories, share, count_rule}` (main ingots
   `1 + ceil(level / 9)`), a fuel slot (its share is the bonus added to
   compatible materials), sockets (-1 = the base's socket rules), station and
-  profession. Nine placeholders: Plate, Gambeson, Cloth Robe and one weapon
+  profession. **Armour families** (2026-12-22): six styles, each making a
+  helmet, body armour, gloves or boots (`StyleDef.pieces`: EquipmentSlot ->
+  base line; `CraftPlan.piece` picks one): Plate (Armour), Brigandine (id
+  `gambeson`, Armour/Evasion), Runeplate (Armour/Ward) at the Forge, Leathers
+  (Evasion, Tanner) at the Tannery, Nightweave (Evasion/Ward) and Robe (id
+  `cloth_robe`, Ward) at the Loom. A smaller piece takes
+  `CraftResolver.PIECE_SHARE` of the material lines and main units (helmet
+  0.5, gloves and boots 0.4); enemy kits use the same families and share. The
+  Tannery both processes and crafts (`StyleCatalog.STATIONS` `crafts`,
+  `WorkshopScreen.set_making`, `TanneryView`). Weapons have one placeholder
   per family (blade, hafted, bow, firearm, fist, caster). `CraftPlan` holds
   the picks; `CraftResolver` gives needed units (`slot_count`: the style count
   x `CRAFT_TIER_UNIT_MULT` by result tier, x1.25 Heroic up to x3 Divine; fuel

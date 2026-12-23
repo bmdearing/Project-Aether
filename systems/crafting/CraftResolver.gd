@@ -6,6 +6,12 @@ class_name CraftResolver
 
 const MAIN := &"main"
 const ENHANCEMENT := &"enhancement"
+## A worn piece's material lines and main ingots against a body armour or
+## weapon of the same style: a helmet is a smaller part than a breastplate.
+const PIECE_SHARE := {
+	Constants.EquipmentSlot.HELMET: 0.5, Constants.EquipmentSlot.GLOVES: 0.4,
+	Constants.EquipmentSlot.BOOTS: 0.4, Constants.EquipmentSlot.OFFHAND: 0.6,
+}
 
 ## Stack key -> units the plan consumes (fuel included).
 static func needed(plan: CraftPlan) -> Dictionary:
@@ -22,8 +28,11 @@ static func needed(plan: CraftPlan) -> Dictionary:
 	return result
 
 ## Units one slot takes: the style's count x the result tier's multiplier.
+## A smaller armour piece takes its share of the ingots.
 static func slot_count(plan: CraftPlan, slot: Dictionary) -> int:
 	var mult: float = Constants.CRAFT_TIER_UNIT_MULT[tier(plan)]
+	if int(slot.get("count_rule", StyleDef.CountRule.ONE)) == StyleDef.CountRule.INGOTS:
+		mult *= float(PIECE_SHARE.get(plan.piece, 1.0))
 	return ceili(StyleDef.count_for(slot, plan.level) * mult - 0.001)
 
 ## The first Master's material the plan uses, or &"".
@@ -209,10 +218,10 @@ static func failure_loss(plan: CraftPlan) -> Dictionary:
 		lost[key] = ceili(int(need[key]) * scope)
 	return lost
 
-static func socket_count(style: StyleDef, level: int) -> int:
+static func socket_count(style: StyleDef, level: int, piece: int = -1) -> int:
 	if style.socket_count >= 0:
 		return style.socket_count
-	var base := ItemRoller.base_for_line(style.item_kind, level)
+	var base := ItemRoller.base_for_line(style.line_for(piece), level)
 	return ItemRoller.get_socket_cap(base) if base else 0
 
 ## Why the plan can't be crafted, or "".
@@ -223,7 +232,7 @@ static func error(plan: CraftPlan, progress: CraftingProgress, source: MaterialS
 		return "You haven't learned this style."
 	if plan.level < plan.style.min_level:
 		return "This style needs level %d." % plan.style.min_level
-	if ItemRoller.base_for_line(plan.style.item_kind, plan.level) == null:
+	if ItemRoller.base_for_line(plan.line(), plan.level) == null:
 		return "This style has no base item yet."
 	if GunParts.is_gun(plan.style) and not GunParts.MAKERS.has(plan.maker):
 		return "Pick a gunmaker."
@@ -247,7 +256,7 @@ static func error(plan: CraftPlan, progress: CraftingProgress, source: MaterialS
 			return "%s can't go in the %s slot." % [MaterialCatalog.name_of(key), StyleText.role_name(role).to_lower()]
 	if plan.fuel != &"" and not plan.style.allows(&"fuel", MaterialCatalog.def_of(plan.fuel)):
 		return "%s isn't a fuel." % MaterialCatalog.name_of(plan.fuel)
-	if plan.gems.size() > socket_count(plan.style, plan.level):
+	if plan.gems.size() > socket_count(plan.style, plan.level, plan.piece):
 		return "Too many gems for the sockets."
 	for gem in plan.gems:
 		var def := MaterialCatalog.def_of(gem)
@@ -268,7 +277,7 @@ static func rng_for(plan: CraftPlan, progress: CraftingProgress) -> RandomNumber
 
 ## The finished item (no materials are consumed here).
 static func build_item(plan: CraftPlan, rng: RandomNumberGenerator = null) -> Item:
-	var base := ItemRoller.base_for_line(plan.style.item_kind, plan.level)
+	var base := ItemRoller.base_for_line(plan.line(), plan.level)
 	if base == null:
 		return null
 	var item: Item = base.duplicate(true)
@@ -293,6 +302,7 @@ static func build_item(plan: CraftPlan, rng: RandomNumberGenerator = null) -> It
 		line.description = StatText.describe(key, totals[key])
 		affixes.append(line)
 	item.affixes = affixes
+	_apply_piece_share(item)
 	RarityScore.apply(item, score(plan))
 	item.crafted_style = plan.style.id
 	var used := needed(plan)
@@ -309,6 +319,21 @@ static func build_item(plan: CraftPlan, rng: RandomNumberGenerator = null) -> It
 		if GunParts.is_gun(plan.style):
 			GunParts.apply(weapon, plan, rng if rng else RandomNumberGenerator.new())
 	return item
+
+## Scales the material lines by the item's PIECE_SHARE; the card's Alt
+## breakdown shows it as a "piece" factor.
+static func _apply_piece_share(item: Item) -> void:
+	var share := float(PIECE_SHARE.get(item.equip_slot, 1.0))
+	if is_equal_approx(share, 1.0):
+		return
+	for part: Dictionary in item.craft_parts:
+		(part["factors"] as Array).append(["piece", share])
+		for b: Dictionary in part["benefits"]:
+			b["value"] = float(b["value"]) * share
+	for affix in item.affixes:
+		if affix.affix_id.begins_with("material_"):
+			affix.value *= share
+			affix.description = StatText.describe(affix.stat_key, affix.value)
 
 ## Runs the craft. Returns {ok, error, failed, item, lost, consumed_item}:
 ## a success consumes every input; a failure destroys failure_loss() of each

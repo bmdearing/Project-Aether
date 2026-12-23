@@ -582,10 +582,12 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 		# them has real styles yet).
 		var args := OS.get_cmdline_user_args()
 		var loom := args.has("loom")
-		var bench: StringName = &"gem_bench" if args.has("gem") else (&"engineering_bench" if args.has("engineering") else (&"laboratory" if args.has("lab") else &""))
+		var bench: StringName = &"gem_bench" if args.has("gem") else (&"engineering_bench" if args.has("engineering") else (&"laboratory" if args.has("lab") else (&"tannery" if args.has("tannery") else &"")))
 		var screen := WorkshopScreen.open_for(get_tree(), &"loom" if loom else (bench if bench != &"" else &"forge"))
 		screen._dev_fill()
 		screen._status.text = ""
+		if bench == &"tannery":
+			screen.set_making(true)
 		var view := screen.craft_view
 		if bench == &"gem_bench":
 			# workshop gem [amulet] [bare]: a real ring or amulet.
@@ -596,6 +598,8 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 				picks[&"setting"] = &"ruby"
 			if amulet:
 				picks[&"chain"] = &"silver"
+		elif bench == &"tannery":
+			picks = {&"main": &"hardened_leather", &"secondary": &"steel", &"liner": &"silk", &"trim": &"copper"}
 		elif bench != &"":
 			var stand_in := _stand_in_style(bench)
 			view.preview_styles.append(stand_in["def"])
@@ -611,6 +615,9 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 		var style_id := OS.get_environment("CAPTURE_STYLE")
 		if style_id != "":
 			view.select_style(StyleCatalog.get_def(StringName(style_id)))
+		# CAPTURE_PIECE=0..3: helmet, body, gloves or boots of an armour family.
+		if OS.get_environment("CAPTURE_PIECE") != "":
+			view.select_piece(OS.get_environment("CAPTURE_PIECE").to_int())
 		var pick_list := OS.get_environment("CAPTURE_PICKS")
 		if pick_list != "":
 			picks = {}

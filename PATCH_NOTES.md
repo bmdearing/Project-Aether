@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — Armour families: six styles, four pieces each
+
+- **Asked for:** step 1 of the armour style plan. Plate, Brigandine (was Gambeson), Runeplate, Leathers, Nightweave and Robe each make a helmet, body armour, gloves or boots from one recipe, with piece buttons above the blueprint and a drawing per piece. Before this, only body armour could be crafted.
+- **The Tannery makes armour:** "Tan hides" and "Make armour" switch between its two sides. Leathers trains Tanner.
+- **Enemies wear the new families:** Evasion gear is now leather instead of studded metal, Armour/Ward gear has fabric in its secondary slot, and Evasion/Ward gear has leather there.
+- **Judgment calls** (unconfirmed): helmets take 50% and gloves and boots 40% of the material stats and main units (the share enemy gear already used); other slots still cost their full amount; saved recipes for Gambeson and Cloth Robe carry over as Brigandine and Robe.
+
+---
+
 ## 2026-12-22 — Rarer materials are scarcer, material review
 
 - **Scarcity** (user: scarcer the rarer it is): enemy gear picked evenly from every material its level allowed, so at AL90 it used more Divine than Epic, and AL100 loot with +100% Item Rarity was 47% Divine. Gear picks now weigh tiers by `MATERIAL_TIER_WEIGHT`, `LOOT_TIER_KEEP` is lower for Heroic and up, and Item Rarity's lift on loot and Trophy grades is capped so the order never flips.

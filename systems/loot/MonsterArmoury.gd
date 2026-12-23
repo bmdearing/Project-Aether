@@ -29,8 +29,7 @@ const STYLE_FOR_WEAPON := {
 }
 
 ## Armour line sets, so kits read as outfits. Plate = Armour lines, Aegis =
-## Armour/Ward, Battle = Armour/Evasion, Crude = Evasion (studded: a metal
-## main part), Mystic = Evasion/Ward, Aetherial = Ward.
+## Armour/Ward, Battle = Armour/Evasion, Crude = Evasion, Mystic = Evasion/Ward, Aetherial = Ward.
 const PLATE := {"body": "body_armour_line2", "heavy_body": "body_armour_line1", "helmet": "helmet_line2", "light_helmet": "helmet_line1", "gloves": "gloves_line1", "boots": "boots_line1"}
 const AEGIS := {"body": "body_armour_line8", "helmet": "helmet_line7", "gloves": "gloves_line6", "boots": "boots_line7"}
 const BATTLE := {"body": "body_armour_line6", "helmet": "helmet_line5", "gloves": "gloves_line4", "boots": "boots_line5"}
@@ -47,39 +46,39 @@ static var KITS := {
 	"directorate_rifleman": [_w("bolt_action_rifle"), _a(BATTLE.body, &"gambeson"), _a(BATTLE.helmet, &"gambeson", 0.6)],
 	"directorate_duelist": [_w("rapier"), _w("rapier", 1.0, 0.6), _a(BATTLE.body, &"gambeson"), _a(BATTLE.helmet, &"gambeson", 0.4)],
 	"directorate_captain": [_w("saber"), _a("kite_shield_line2", &"plate", 0.7), _a(PLATE.heavy_body, &"plate"), _a(PLATE.helmet, &"plate"), _a(PLATE.gloves, &"plate"), _a(PLATE.boots, &"plate")],
-	"directorate_adjudicator": [_w("saber"), _a(AEGIS.body, &"plate"), _a(AEGIS.helmet, &"plate"), _a(AEGIS.gloves, &"plate", 0.6), _a(AEGIS.boots, &"plate", 0.6)],
-	"directorate_justicar": [_w("maul"), _a(AEGIS.body, &"plate"), _a(AEGIS.helmet, &"plate"), _a(AEGIS.gloves, &"plate", 0.6), _a(AEGIS.boots, &"plate", 0.6)],
+	"directorate_adjudicator": [_w("saber"), _a(AEGIS.body, &"runeplate"), _a(AEGIS.helmet, &"runeplate"), _a(AEGIS.gloves, &"runeplate", 0.6), _a(AEGIS.boots, &"runeplate", 0.6)],
+	"directorate_justicar": [_w("maul"), _a(AEGIS.body, &"runeplate"), _a(AEGIS.helmet, &"runeplate"), _a(AEGIS.gloves, &"runeplate", 0.6), _a(AEGIS.boots, &"runeplate", 0.6)],
 	"maw_touched_soldier": [_w("shortsword"), _a(PLATE.body, &"plate", 0.7), _a(PLATE.helmet, &"plate", 0.6)],
 	# Freeholds watch.
 	"freehold_guard": [_w("halberd"), _a(BATTLE.body, &"gambeson"), _a(BATTLE.helmet, &"gambeson"), _a(BATTLE.gloves, &"gambeson", 0.4)],
 	# Unchartered raiders: mismatched, scavenged.
-	"unchartered_bandit": [_w("war_pick"), _a(CRUDE.body, &"gambeson"), _a(CRUDE.helmet, &"gambeson", 0.6)],
-	"unchartered_berserker": [_w("impact_hatchet"), _a(CRUDE.body, &"gambeson", 0.7)],
+	"unchartered_bandit": [_w("war_pick"), _a(CRUDE.body, &"leathers"), _a(CRUDE.helmet, &"leathers", 0.6)],
+	"unchartered_berserker": [_w("impact_hatchet"), _a(CRUDE.body, &"leathers", 0.7)],
 	"unchartered_brigand": [_w("spear"), _w("shortsword", 1.0, 0.5), _a(BATTLE.body, &"gambeson"), _a(BATTLE.helmet, &"gambeson", 0.5)],
 	"unchartered_chieftain": [_w("greataxe"), _a(PLATE.body, &"plate"), _a(PLATE.light_helmet, &"plate"), _a(BATTLE.gloves, &"gambeson"), _a(BATTLE.boots, &"gambeson")],
-	"unchartered_cutthroat": [_w("war_pick"), _w("war_pick", 1.0, 0.8), _a(CRUDE.body, &"gambeson")],
+	"unchartered_cutthroat": [_w("war_pick"), _w("war_pick", 1.0, 0.8), _a(CRUDE.body, &"leathers")],
 	"unchartered_enforcer": [_w("mace"), _a(BATTLE.body, &"gambeson"), _a(PLATE.gloves, &"plate", 0.6)],
 	"unchartered_grunt": [_w("maul"), _a(BATTLE.body, &"gambeson"), _a(BATTLE.helmet, &"gambeson", 0.6)],
-	"unchartered_javelineer": [_w("pressure_javelin"), _a(CRUDE.body, &"gambeson"), _a(CRUDE.helmet, &"gambeson", 0.5)],
-	"unchartered_peon": [_w(["war_pick", "mace", "dagger"]), _a(CRUDE.body, &"gambeson", 0.4)],
-	"unchartered_sea_dog": [_w("cutlass"), _a(CRUDE.coat, &"gambeson"), _a(BATTLE.helmet, &"gambeson", 0.3)],
-	"unchartered_turncloak": [_w("shortsword"), _w("shortsword", 1.0, 0.8), _a(BATTLE.body, &"gambeson"), _a(CRUDE.helmet, &"gambeson")],
-	"aether_touched_bandit": [_w("war_pick"), _a(CRUDE.body, &"gambeson"), _a(CRUDE.helmet, &"gambeson", 0.5)],
+	"unchartered_javelineer": [_w("pressure_javelin"), _a(CRUDE.body, &"leathers"), _a(CRUDE.helmet, &"leathers", 0.5)],
+	"unchartered_peon": [_w(["war_pick", "mace", "dagger"]), _a(CRUDE.body, &"leathers", 0.4)],
+	"unchartered_sea_dog": [_w("cutlass"), _a(CRUDE.coat, &"leathers"), _a(BATTLE.helmet, &"gambeson", 0.3)],
+	"unchartered_turncloak": [_w("shortsword"), _w("shortsword", 1.0, 0.8), _a(BATTLE.body, &"gambeson"), _a(CRUDE.helmet, &"leathers")],
+	"aether_touched_bandit": [_w("war_pick"), _a(CRUDE.body, &"leathers"), _a(CRUDE.helmet, &"leathers", 0.5)],
 	# Orc warband.
-	"orc_runt": [_w("shortsword"), _a(CRUDE.body, &"gambeson", 0.5)],
-	"orc_grunt": [_w("greataxe"), _a(CRUDE.body, &"gambeson")],
-	"orc_blade_dancer": [_w("cutlass"), _w("cutlass"), _a(CRUDE.body, &"gambeson", 0.7)],
-	"orc_archer": [_w("shortbow"), _a(CRUDE.body, &"gambeson"), _a(CRUDE.helmet, &"gambeson")],
+	"orc_runt": [_w("shortsword"), _a(CRUDE.body, &"leathers", 0.5)],
+	"orc_grunt": [_w("greataxe"), _a(CRUDE.body, &"leathers")],
+	"orc_blade_dancer": [_w("cutlass"), _w("cutlass"), _a(CRUDE.body, &"leathers", 0.7)],
+	"orc_archer": [_w("shortbow"), _a(CRUDE.body, &"leathers"), _a(CRUDE.helmet, &"leathers")],
 	# Synod casters and agents.
 	"synod_arcanist": [_w("staff"), _a(AETHERIAL.body, &"cloth_robe"), _a(AETHERIAL.helmet, &"cloth_robe", 0.5), _a(AETHERIAL.gloves, &"cloth_robe", 0.4)],
 	"synod_frost_adept": [_w("wand"), _a(AETHERIAL.body, &"cloth_robe"), _a(AETHERIAL.gloves, &"cloth_robe", 0.4)],
-	"synod_exarch": [_w("staff"), _a(MYSTIC.body, &"cloth_robe"), _a(MYSTIC.helmet, &"cloth_robe"), _a(MYSTIC.gloves, &"cloth_robe"), _a(MYSTIC.boots, &"cloth_robe")],
-	"synod_vindicator": [_w("saber"), _a("buckler_line1", &"plate"), _a(AEGIS.body, &"plate"), _a(AEGIS.helmet, &"plate")],
+	"synod_exarch": [_w("staff"), _a(MYSTIC.body, &"nightweave"), _a(MYSTIC.helmet, &"nightweave"), _a(MYSTIC.gloves, &"nightweave"), _a(MYSTIC.boots, &"nightweave")],
+	"synod_vindicator": [_w("saber"), _a("buckler_line1", &"plate"), _a(AEGIS.body, &"runeplate"), _a(AEGIS.helmet, &"runeplate")],
 	# Karvis Legion officers.
 	"legion_doom_guard": [_w("greatsword"), _a(PLATE.heavy_body, &"plate"), _a(PLATE.helmet, &"plate"), _a(PLATE.gloves, &"plate"), _a(PLATE.boots, &"plate")],
 	"legion_threshold_knight": [_w("claymore"), _a(PLATE.heavy_body, &"plate"), _a(PLATE.helmet, &"plate"), _a(PLATE.gloves, &"plate"), _a(PLATE.boots, &"plate")],
-	"legion_dreadknight": [_w("claymore"), _a(AEGIS.body, &"plate"), _a(AEGIS.helmet, &"plate")],
-	"legion_dread_matron": [_w("rod"), _a(MYSTIC.body, &"cloth_robe"), _a(MYSTIC.helmet, &"cloth_robe", 0.5)],
+	"legion_dreadknight": [_w("claymore"), _a(AEGIS.body, &"runeplate"), _a(AEGIS.helmet, &"runeplate")],
+	"legion_dread_matron": [_w("rod"), _a(MYSTIC.body, &"nightweave"), _a(MYSTIC.helmet, &"nightweave", 0.5)],
 	# Hollowed that kept their kit.
 	"hollowed_remnant": [_w("shortsword"), _a(PLATE.body, &"plate", 0.6), _a(PLATE.light_helmet, &"plate", 0.5)],
 	# Bosses.
@@ -106,12 +105,6 @@ const SLOT_DROP_WEIGHT := {
 	Constants.EquipmentSlot.PRIMARY_WEAPON: 3.0, Constants.EquipmentSlot.OFFHAND: 2.0,
 	Constants.EquipmentSlot.BODY_ARMOUR: 2.0, Constants.EquipmentSlot.HELMET: 1.0,
 	Constants.EquipmentSlot.GLOVES: 1.0, Constants.EquipmentSlot.BOOTS: 1.0,
-}
-## A worn piece's material lines against a body armour or weapon of the same
-## style: a helmet is a smaller part than a breastplate.
-const PIECE_SHARE := {
-	Constants.EquipmentSlot.HELMET: 0.5, Constants.EquipmentSlot.GLOVES: 0.4,
-	Constants.EquipmentSlot.BOOTS: 0.4, Constants.EquipmentSlot.OFFHAND: 0.6,
 }
 ## Optional pieces: chance x (1 + this x (quality steps + Item Rarity - 1)).
 const OPTIONAL_LIFT := 0.35
@@ -161,9 +154,6 @@ static func style_for(piece: Dictionary, base: String) -> StyleDef:
 	if id == &"":
 		id = STYLE_FOR_WEAPON.get(base.substr(0, base.rfind("_line")) if base.contains("_line") else base, &"")
 	return StyleCatalog.get_def(id) if id != &"" else null
-
-static func piece_share(item: Item) -> float:
-	return float(PIECE_SHARE.get(item.equip_slot, 1.0)) if item else 1.0
 
 static func drop_weight(item: Item) -> float:
 	return float(item.get_meta(&"drop_weight", SLOT_DROP_WEIGHT.get(item.equip_slot, 1.0)))

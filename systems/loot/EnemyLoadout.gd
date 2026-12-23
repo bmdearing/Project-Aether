@@ -47,7 +47,6 @@ static func build_piece(piece: Dictionary, definition: EnemyDefinition, level: i
 	var item := build(style, definition, level, lean, trophy_rarity, rng, MonsterArmoury.palette_for(definition))
 	if item == null:
 		return null
-	apply_piece_share(item, MonsterArmoury.piece_share(item))
 	if float(piece.get("weight", -1.0)) > 0.0:
 		item.set_meta(&"drop_weight", float(piece["weight"]))
 	return item
@@ -82,20 +81,6 @@ static func kit_style(style: StyleDef, line: String) -> StyleDef:
 		copy.item_kind = line
 		_kit_styles[key] = copy
 	return _kit_styles[key]
-
-## Scales a crafted item's material lines (a helmet is a smaller part than a
-## breastplate); the card's Alt breakdown shows it as a "piece" factor.
-static func apply_piece_share(item: Item, share: float) -> void:
-	if is_equal_approx(share, 1.0):
-		return
-	for part: Dictionary in item.craft_parts:
-		(part["factors"] as Array).append(["piece", share])
-		for b: Dictionary in part["benefits"]:
-			b["value"] = float(b["value"]) * share
-	for affix in item.affixes:
-		if affix.affix_id.begins_with("material_"):
-			affix.value *= share
-			affix.description = StatText.describe(affix.stat_key, affix.value)
 
 ## Items in a weighted random order (MonsterArmoury.drop_weight), so taking
 ## from the front drops the weapon most often.

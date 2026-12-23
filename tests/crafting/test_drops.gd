@@ -73,7 +73,7 @@ func _test_loadout() -> void:
 	var body := EnemyLoadout.build_piece({"base": "body_armour_line2", "style": &"plate"}, _grunt(), 40, 0.0, 1.0, _rng(5))
 	_check(helm != null and helm.equip_slot == Constants.EquipmentSlot.HELMET, "a kit helmet is a helmet made with the plate style")
 	if helm and body:
-		_check(_piece_scaled(helm, MonsterArmoury.PIECE_SHARE[Constants.EquipmentSlot.HELMET]), "a helmet takes its piece share of the material lines")
+		_check(_piece_scaled(helm, CraftResolver.PIECE_SHARE[Constants.EquipmentSlot.HELMET]), "a helmet takes its piece share of the material lines")
 		_check(_piece_scaled(body, 1.0), "a body armour keeps its full material lines")
 	# Faction materials: orc mains stay on the orc palette apart from strays.
 	var own := 0

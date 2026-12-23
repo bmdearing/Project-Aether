@@ -13,6 +13,9 @@ enum CountRule { ONE, INGOTS }
 ## The base line (Item.base_line_id) the style makes; the best tier at or
 ## under the craft level is used.
 @export var item_kind: String = ""
+## Armour families: EquipmentSlot -> base line, for every piece the style can
+## make (CraftPlan.piece picks one). Empty for styles that make one item.
+@export var pieces: Dictionary = {}
 @export var slots: Array[Dictionary] = []
 ## Gem enhancement sockets; -1 follows the base's socket rules.
 @export var socket_count: int = -1
@@ -29,6 +32,10 @@ enum CountRule { ONE, INGOTS }
 ## Melee weapons: the named moveset (MovesetCatalog.NAMED) the crafted weapon
 ## swings with; empty keeps the weapon type's own.
 @export var moveset: StringName = &""
+
+## The base line for a piece; item_kind for -1 or a piece it does not make.
+func line_for(piece: int) -> String:
+	return pieces.get(piece, item_kind)
 
 func material_slots() -> Array[Dictionary]:
 	return slots.filter(func(s: Dictionary) -> bool: return s["role"] != &"fuel")

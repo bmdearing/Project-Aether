@@ -72,11 +72,11 @@ func _blueprint_column() -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if plan == null:
 		return col
-	col.add_child(_heading(_word("%s blueprint") % StyleText.style_name(plan.style.id)))
+	col.add_child(_blueprint_heading())
 	var source := MaterialSource.player()
 	var need := CraftResolver.needed(plan)
 	_anvil = ForgeAnvil.new()
-	_anvil.outline = StyleOutline.shape_for(plan.style)
+	_anvil.outline = StyleOutline.shape_for(plan.style, plan.piece)
 	col.add_child(_anvil)
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]
@@ -96,7 +96,7 @@ func _blueprint_column() -> Control:
 	if not plan.style.fuel_slot().is_empty():
 		_anvil.fuel = _place(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need))
 		_anvil.fuel_lit = plan.fuel != &""
-	for i in CraftResolver.socket_count(plan.style, plan.level):
+	for i in CraftResolver.socket_count(plan.style, plan.level, plan.piece):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
 		_anvil.sockets.append(_place(_slot_tile(StringName("gem%d" % i), "Socket %d" % (i + 1), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need)))
 		_anvil.socket_colors.append(MaterialCatalog.color_of(gem) if gem != &"" else Color(0, 0, 0, 0))

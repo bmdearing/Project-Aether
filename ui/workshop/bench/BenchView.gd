@@ -26,11 +26,12 @@ func _blueprint_column() -> Control:
 		empty.empty_text = "No %s known yet." % _word("Styles").to_lower()
 		col.add_child(empty)
 		return col
-	col.add_child(_heading(_word("%s blueprint") % StyleText.style_name(plan.style.id)))
+	col.add_child(_blueprint_heading())
 	var source := MaterialSource.player()
 	var need := CraftResolver.needed(plan)
 	scene = _new_scene()
 	scene.style = plan.style
+	scene.piece = plan.piece
 	col.add_child(scene)
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]
@@ -49,7 +50,7 @@ func _blueprint_column() -> Control:
 	if not plan.style.fuel_slot().is_empty():
 		scene.colors[&"fuel"] = MaterialCatalog.color_of(plan.fuel) if plan.fuel != &"" else Color(0, 0, 0, 0)
 		scene.extra.append(_place(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need)))
-	for i in CraftResolver.socket_count(plan.style, plan.level):
+	for i in CraftResolver.socket_count(plan.style, plan.level, plan.piece):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
 		scene.sockets.append(_place(_slot_tile(StringName("gem%d" % i), _socket_name(i), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need)))
 		scene.socket_colors.append(MaterialCatalog.color_of(gem) if gem != &"" else Color(0, 0, 0, 0))

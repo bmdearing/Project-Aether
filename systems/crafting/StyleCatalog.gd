@@ -3,16 +3,16 @@ class_name StyleCatalog
 ## Every StyleDef, the hub stations and the StyleRecipe drop roll.
 
 const DIR := "res://data/styles/%s.tres"
-const IDS: Array[StringName] = [&"plate", &"gambeson", &"cloth_robe", &"blade", &"whirling_greatsword", &"hafted", &"bow", &"firearm", &"fist", &"caster", &"ring", &"amulet",
+const IDS: Array[StringName] = [&"plate", &"gambeson", &"runeplate", &"leathers", &"nightweave", &"cloth_robe", &"blade", &"whirling_greatsword", &"hafted", &"bow", &"firearm", &"fist", &"caster", &"ring", &"amulet",
 	&"revolver", &"machine_pistol", &"smg", &"machine_gun", &"loaded_shotgun", &"pump_shotgun", &"lever_rifle", &"bolt_rifle", &"battle_rifle", &"crossbow"]
 
 ## Station -> {kind, master}: kind is craft, process, salvage, extract or
-## recombine; master marks the gear stations that take a Master's upgrade.
+## recombine; crafts marks a processing station that also makes gear; master marks the gear stations that take a Master's upgrade.
 const STATIONS := {
 	&"smelter": {"kind": &"process", "master": false},
 	&"refinery": {"kind": &"process", "master": false},
 	&"forge": {"kind": &"craft", "master": true},
-	&"tannery": {"kind": &"process", "master": true},
+	&"tannery": {"kind": &"process", "master": true, "crafts": true},
 	&"loom": {"kind": &"craft", "master": true},
 	&"gem_bench": {"kind": &"craft", "master": true},
 	&"engineering_bench": {"kind": &"craft", "master": true},

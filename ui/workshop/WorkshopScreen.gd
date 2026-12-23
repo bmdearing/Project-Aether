@@ -42,6 +42,7 @@ func open(id: StringName) -> void:
 	station = id
 	_status.text = ""
 	craft_view = null
+	_making = false
 	var auto := _auto_salvage() if _kind() == &"salvage" else ""
 	_refresh()
 	_status.text = auto
@@ -64,8 +65,21 @@ func _unhandled_input(event: InputEvent) -> void:
 func _progress() -> CraftingProgress:
 	return GameState.crafting
 
+## Showing the gear side of a processing station that also crafts (Tannery).
+var _making := false
+
 func _kind() -> StringName:
+	if _making and _also_crafts():
+		return &"craft"
 	return StyleCatalog.STATIONS.get(station, {}).get("kind", &"craft")
+
+func _also_crafts() -> bool:
+	return bool(StyleCatalog.STATIONS.get(station, {}).get("crafts", false))
+
+func set_making(on: bool) -> void:
+	_making = on
+	_status.text = ""
+	_refresh()
 
 ## ---- Layout ---------------------------------------------------------------
 
@@ -179,6 +193,15 @@ func _station_profession() -> StringName:
 func _build_upgrades() -> void:
 	for child in _upgrades.get_children():
 		child.queue_free()
+	if _also_crafts():
+		for making in [false, true]:
+			var tab := Button.new()
+			tab.text = "Make armour" if making else "Tan hides"
+			tab.toggle_mode = true
+			tab.button_pressed = _making == making
+			tab.custom_minimum_size = Vector2(130, 32)
+			tab.pressed.connect(set_making.bind(making))
+			_upgrades.add_child(tab)
 	if StyleCatalog.has_master(station):
 		var master := Label.new()
 		master.text = "Master's workbench installed" if _progress().has_upgrade(station) else "No Master's workbench: find the %s's Master's Plans" % StyleText.station_name(station)

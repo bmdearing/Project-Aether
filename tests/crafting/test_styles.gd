@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_recipes_and_saves()
 	_test_weapon()
 	_test_jewellery()
+	_test_armour_families()
 	_test_screen()
 	print("style tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -333,7 +334,7 @@ func _test_screen() -> void:
 		view._pick({&"main": &"iron", &"secondary": &"copper", &"liner": &"linen", &"trim": &"granite"}[role])
 	_check(_count(view, func(n: Node) -> bool: return n is RarityBar) == 1 and _count(view, func(n: Node) -> bool: return n is ItemCard) == 1, "the forge previews the item and its rarity")
 	var groups := CraftView.group_styles(view.known_styles())
-	_check(groups.keys().has(&"body_armour") and (groups[&"body_armour"] as Array).size() == 2 and groups.keys().find(&"body_armour") == 0, "the forge groups its styles by category, Body Armour first (%s)" % [groups.keys()])
+	_check(groups.keys().has(&"body_armour") and (groups[&"body_armour"] as Array).size() == 3 and groups.keys().find(&"body_armour") == 0, "the forge groups its styles by category, Armour first (%s)" % [groups.keys()])
 	_check(view.is_expanded(&"body_armour") and not view.is_expanded(&"blades"), "only the selected style's category starts open")
 	var before := GameState.inventory.get_entries().size()
 	view.craft()
@@ -347,6 +348,11 @@ func _test_screen() -> void:
 	view.select_style(StyleCatalog.get_def(&"plate"))
 	view.active_slot = &"main"
 	_check(_count(view, func(n: Node) -> bool: return n is MaterialTile and (n as MaterialTile).key == billet) > 0, "the billet is offered for the main slot")
+	screen.open(&"tannery")
+	screen.set_making(true)
+	_check(screen.craft_view is TanneryView and screen.craft_view.plan.style.id == &"leathers", "the Tannery's armour side opens on Leathers")
+	screen.craft_view.select_piece(Constants.EquipmentSlot.BOOTS)
+	_check(screen.craft_view.plan.line() == "boots_line2", "picking Boots makes boots")
 	screen.close()
 	_check(not get_tree().paused and before >= 0, "closing unpauses")
 	# Wiki pages and cards (Phase G).
@@ -424,3 +430,26 @@ func _test_jewellery() -> void:
 	_check(made != null and made.equip_slot == Constants.EquipmentSlot.AMULET and not CraftResolver.stats(am).is_empty() and CraftResolver.stats(am).size() > CraftResolver.stats(set_plan).size(), "an amulet is made, its chain adds a benefit")
 	var copy := ItemSerializer.from_dict(ItemSerializer.to_dict(CraftResolver.build_item(set_plan)))
 	_check(copy != null and copy.equip_slot == Constants.EquipmentSlot.RING and copy.crafted_style == &"ring", "a crafted ring survives a save")
+
+## Every armour family makes all four pieces; smaller ones cost fewer main
+## units and carry a share of the material lines.
+func _test_armour_families() -> void:
+	var slots := [Constants.EquipmentSlot.HELMET, Constants.EquipmentSlot.BODY_ARMOUR, Constants.EquipmentSlot.GLOVES, Constants.EquipmentSlot.BOOTS]
+	var mains := {&"plate": &"iron", &"gambeson": &"iron", &"runeplate": &"iron", &"leathers": &"rugged_leather", &"nightweave": &"linen", &"cloth_robe": &"linen"}
+	var seconds := {&"runeplate": &"linen"}
+	for id: StringName in mains:
+		var style := StyleCatalog.get_def(id)
+		var body_plan := CraftPlan.make(style, 50, {&"main": mains[id], &"secondary": seconds.get(id, &"rugged_leather"), &"liner": &"linen", &"trim": &"granite"})
+		var units := int(CraftResolver.slot_count(body_plan, style.get_slot(&"main")))
+		for piece: int in slots:
+			body_plan.piece = piece
+			var item := CraftResolver.build_item(body_plan)
+			_check(item != null and item.equip_slot == piece and item.crafted_style == id, "%s makes piece %d" % [id, piece])
+			if item == null:
+				continue
+			var share := float(CraftResolver.PIECE_SHARE.get(piece, 1.0))
+			_check(CraftResolver.slot_count(body_plan, style.get_slot(&"main")) == ceili(units * share - 0.001), "%s piece %d takes its share of the main units" % [id, piece])
+			var totals := CraftResolver.stats(body_plan)
+			for affix: ItemAffix in item.affixes:
+				if affix.affix_id.begins_with("material_"):
+					_check(is_equal_approx(affix.value, float(totals[affix.stat_key]) * share), "%s piece %d carries its share of %s" % [id, piece, affix.stat_key])

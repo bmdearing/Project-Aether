@@ -30,6 +30,26 @@ static func style_name(id: StringName) -> String:
 static func category_name(id: StringName) -> String:
 	return get_instance().categories.get(String(id), String(id).capitalize())
 
+## An armour family's pieces, by EquipmentSlot.
+const PIECES := {
+	Constants.EquipmentSlot.HELMET: "Helmet", Constants.EquipmentSlot.BODY_ARMOUR: "Body",
+	Constants.EquipmentSlot.GLOVES: "Gloves", Constants.EquipmentSlot.BOOTS: "Boots",
+}
+
+static func piece_name(piece: int) -> String:
+	return PIECES.get(piece, "")
+
+## The defences a base gives: "Armour + Evasion".
+static func defence_text(base: Armor) -> String:
+	var parts: Array[String] = []
+	if base.armor_value > 0.0:
+		parts.append("Armour")
+	if base.evasion_value > 0.0:
+		parts.append("Evasion")
+	if base.ward_value > 0.0:
+		parts.append("Ward")
+	return " + ".join(parts)
+
 static func station_name(id: StringName) -> String:
 	return get_instance().stations.get(String(id), String(id).capitalize())
 
