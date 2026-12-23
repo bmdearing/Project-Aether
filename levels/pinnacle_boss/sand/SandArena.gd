@@ -50,6 +50,7 @@ var _wedge_nodes: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("sand_arena")
+	set_meta(&"surface", &"sand")
 	_build_floor()
 	_build_edge()
 

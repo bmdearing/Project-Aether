@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Footsteps by surface
+
+- **Asked for:** footsteps that sound like the ground you're on. Also reported: the water sounds are too loud and don't sound like wading.
+- **New:** twelve surfaces (stone, gravel, dirt, grass, leaves, sand, snow, ice, mud, wood, metal, water), six sounds each, one a stride in time with the camera bob. Sprinting is louder, crouching much quieter, sliding and dashing silent, and landings thump.
+- **Ground:** generated maps follow the floor and the patches drawn on it; the open world follows paving, roads, snow and the region's ground, with bridges and piers their own material.
+- **Water, cause:** the player's own steps played as 3D sounds at their feet, where the distance curve adds about 13 dB, so -7 dB came out at the +3 dB ceiling. The sounds were also synthesised, with audible rising pips. Both are gone: the new ones come from recorded water and play about 16 dB quieter.
+- **Judgment calls:** which style is which surface (`GroundSurface.STYLES`), every volume (`Footsteps.gd`), and enemies still walking silently except in water.
+
+---
+
 ## 2026-12-23 — Trevinstir's docks, ordered props and the fountain
 
 - **Asked for:** much larger docks that reach out into the water; props not just thrown to the sides; the fountain looked like it flowed up.

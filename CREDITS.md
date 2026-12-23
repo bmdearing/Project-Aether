@@ -88,7 +88,7 @@ and in places re-pitched cuts of the original recordings by:
 - **Pole Position Production**: Dan Wesson .445 SuperMag, The Warfare 2 Library, Wind In Trees (revolver, pistol, automatic fire, wind)
 - **Stefano Cremona**: Rivers, Streams, Creeks (river)
 
-The wading sounds (`assets/sfx/world/water_step_*`, `water_splash_*`) are synthesised by `tools/sfx_pipeline/synth_water.js`.
+The footsteps and wading sounds (`assets/sfx/footsteps/`) are layered by `tools/sfx_pipeline/build_footsteps.js` from recordings in the same bundle, by BluezoneCorp (stone), InMotionAudio (corn, wood, water), Justsoundeffects (water), Mechanical Wave (boot thud), Pole Position Production (metal), Sonic Bat (rock, twigs, wood), TheWorkRoom Audio Post (wet neoprene, for mud) and Wavemotion (skis on snow, for snow and sand).
 
 ### CC0 boss sounds
 

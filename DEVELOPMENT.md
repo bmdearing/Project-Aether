@@ -2009,6 +2009,20 @@ player still on Master to Effects as it enters the tree; music players set
 screen is open (`AetherStyle.menu_open`) the Music bus dips 7 dB and
 low-passes to 900 Hz, as if heard from the next room.
 
+**Footsteps** (2026-12-23): `Footsteps` (a child of the Player) plays one
+sound each time the camera bob reaches its low point, from the pool of the
+surface `GroundSurface.under()` finds: water first, then a `surface` meta,
+a `surface_<name>` group or a telling model name (pier, crate, girder) on the
+thing underfoot or its parents, then the open world's paving, roads, snow and
+ground layer, or the generated map's floor and patch sheets
+(`GroundSurface.STYLES`: a new map style needs a row). Its patch lookup copies
+the ground shader's noise; keep the two in step. To make something sound right
+underfoot, `set_meta(&"surface", &"metal")` on its body or root. The player's
+steps play flat, not in 3D, because at zero distance the 3D curve pushes any
+volume to its ceiling. The files in `assets/sfx/footsteps/` come from
+`tools/sfx_pipeline/build_footsteps.js`, all levelled alike, so volumes live in
+`Footsteps.gd`. Test: `tests/audio/test_footsteps.tscn`.
+
 **Menus & HUD**: `MainMenu` (Continue/New Game/Settings/About/Quit),
 `PauseMenu` (`Esc` — Resume/Return to Hub/Quit; Inventory/Fate
 Board/Abilities/Character/Map are hotkey-only, not buttons),

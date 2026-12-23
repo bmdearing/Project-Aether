@@ -166,6 +166,7 @@ const IMPULSE_FRICTION := 12.0
 var _move_velocity: Vector3 = Vector3.ZERO
 ## Ledge catching and mantling; owns movement while it's busy.
 var ledge_climb: LedgeClimb
+var footsteps: Footsteps
 var _lunge_velocity: Vector3 = Vector3.ZERO
 var _lunge_timer: float = 0.0
 var _impulse: Vector3 = Vector3.ZERO
@@ -221,6 +222,9 @@ func _ready() -> void:
 		stat_sheet.intellect = 10.0
 	fate_board = FateBoard.new()
 	ledge_climb = LedgeClimb.new(self)
+	footsteps = Footsteps.new()
+	footsteps.name = "Footsteps"
+	add_child(footsteps)
 	add_child(RangeRings.new())
 	shield_block = ShieldBlock.new()
 	shield_block.name = "ShieldBlock"

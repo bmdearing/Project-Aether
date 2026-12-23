@@ -161,6 +161,7 @@ func build(b: Dictionary) -> Node3D:
 	mm.mesh = _mesh(kind + "_span")
 	mm.instance_count = joints.size() - 1
 	var body := StaticBody3D.new()
+	body.set_meta(&"surface", &"stone" if kind == "stone" else &"wood")
 	for i in joints.size() - 1:
 		var j0 := joints[i] - origin
 		var j1 := joints[i + 1] - origin

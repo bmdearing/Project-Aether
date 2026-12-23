@@ -69,9 +69,7 @@ class_name SoundLibrary
 @export var boss_deep_roar: AudioStream = null
 @export var boss_heavy_impact: Array[AudioStream] = []
 
-# Player
-@export var player_footstep_stone: Array[AudioStream] = []
-@export var player_footstep_metal: Array[AudioStream] = []
+# Player (footsteps: Footsteps.gd loads its own)
 @export var player_dash: AudioStream = null
 @export var player_hurt: Array[AudioStream] = []
 @export var player_death: AudioStream = null
