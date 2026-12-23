@@ -214,7 +214,7 @@ func _test_slates() -> void:
 	_finished += 1
 
 func _test_bases() -> void:
-	for id in ["agility_pendant", "intellect_pendant", "convergence_pendant", "aetheric_conduit", "vital_pendant", "resonant_pendant", "ward_ring", "vital_ring", "resonant_ring", "iron_ring", "swift_ring", "bastion_ring", "steel_ring", "prism_ring", "occult_ring", "iron_belt", "leather_belt", "strength_belt"]:
+	for id in ["agility_pendant", "intellect_pendant", "convergence_pendant", "vital_pendant", "resonant_pendant", "ward_ring", "vital_ring", "resonant_ring", "iron_ring", "swift_ring", "bastion_ring", "steel_ring", "prism_ring", "occult_ring", "iron_belt", "leather_belt", "strength_belt"]:
 		var item := load("res://data/items/instances/%s.tres" % id) as Item
 		_check(item != null and not item.affixes.is_empty() and item.affixes[0].is_implicit, "%s exists with its implicit" % id)
 	var bastion := load("res://data/items/instances/bastion_ring.tres") as Item

@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Aetheric Conduit removed
+
+- **Asked for:** the Aetheric Conduit amulet should not exist.
+- **Removed:** its base, unlock level and ground-drop entry. It gave a flat +42 Aether from level 10, which roughly doubled a careful Fate Board's damage up to level 50. The only other source of extra Aether is the Fate Board's own Star sites.
+- **Saves:** no current character had one. Copies in old backup saves still load and keep their Aether.
+
+---
+
 ## 2026-12-23 — Our own doodads: industrial scrap and Holdings props
 
 - **Asked for:** our own doodads for an industrial city (rusted scrap, piles of pipes), then for Holdings (ore piles, a foundry, log piles and whatever else fits).

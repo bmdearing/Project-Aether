@@ -7,7 +7,7 @@ extends "res://tests/balance/probe_kit_combat.gd"
 ##   fell), "picked" (300 drops, best per Aether, best of 40 Lenses) and "ideal"
 ##   (2000 drops at Item Rarity x2, best of 300 Lenses, a Lens in the Centre
 ##   Star). "+unique" adds that build's Mana-to-damage Unique Slate to "picked".
-##   A number after the build adds that much Aether (the Aetheric Conduit amulet gives 42).
+##   A number after the build adds that much Aether.
 ## save <slot> <level>: takes the board in user://probe_board_slot<slot>.json
 ##   apart, dropping one kind of line at a time.
 ## Run: Godot --headless --path . res://tests/balance/probe_fate_boards.tscn --quit-after 90000 -- sim greatsword|bow|fire

@@ -44,7 +44,6 @@ const ARMOUR_LINE_LEVELS := {
 const ACCESSORY_LEVELS := {
 	"steel_ring": 1, "vital_ring": 1, "vitality_pendant": 1, "agility_pendant": 1, "leather_belt": 1, "frayed_belt": 1,
 	"ember_ring": 6, "frost_ring": 6, "volt_ring": 6, "intellect_pendant": 6, "iron_belt": 6,
-	"aetheric_conduit": 10,
 	"strength_belt": 14, "vital_pendant": 14, "bastion_ring": 14,
 	"occult_ring": 22, "void_ring": 22, "resonant_ring": 22, "resonant_pendant": 22,
 	"prism_ring": 30, "convergence_pendant": 30,

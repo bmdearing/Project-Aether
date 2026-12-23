@@ -2,7 +2,7 @@
 
 2026-12-23. The monster report found that Fate Boards, not gear, close most of the late gap, and that saved boards ranged from almost nothing to x69 damage. This breaks that down.
 
-**Recommendation: make the Aetheric Conduit amulet's Aether grow with item level, and leave the rest of the board alone for now.** Its flat +42 Aether roughly doubles a careful board's damage at levels 10 to 50. **Ruling, 2026-12-23: the Conduit stays as it is.**
+**Recommendation: make the Aetheric Conduit amulet's Aether grow with item level, and leave the rest of the board alone for now.** Its flat +42 Aether roughly doubles a careful board's damage at levels 10 to 50. **Ruling, 2026-12-23: the Conduit was removed from the game instead, so the rows without the amulet are the ones that apply.**
 
 ## What a board is worth
 

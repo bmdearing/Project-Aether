@@ -121,7 +121,7 @@ const EQUIPMENT_BY_BASE := {
 	"agility_pendant": "amulet_agility", "intellect_pendant": "amulet_intellect",
 	"vital_pendant": "amulet_vital", "vitality_pendant": "amulet_strength",
 	"resonant_pendant": "amulet_resonant", "convergence_pendant": "amulet_convergence",
-	"aetheric_conduit": "amulet_aetheric_conduit", "padded_coat": "body_padded",
+	"padded_coat": "body_padded",
 }
 
 static var _equipment: Dictionary = {}

@@ -104,7 +104,6 @@ const EQUIPMENT := [
 	"res://data/items/instances/ember_ring.tres",
 	"res://data/items/instances/void_ring.tres",
 	"res://data/items/instances/vitality_pendant.tres",
-	"res://data/items/instances/aetheric_conduit.tres",
 	"res://data/armor/instances/battered_helm.tres",
 	"res://data/armor/instances/gloves_line6.tres",
 	"res://data/armor/instances/boots_line1.tres",
