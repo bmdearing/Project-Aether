@@ -176,3 +176,4 @@ families = {
 trophy_source = "Taken from %s."
 steers = "Steers toward %s."
 holding_only = "Only from Holdings: %s."
+processed_only = "Only made by processing."

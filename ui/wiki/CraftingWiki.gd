@@ -76,7 +76,7 @@ func _material_text(def: MaterialDef) -> String:
 		parts.append("fuel for " + ", ".join(c))
 	if def.is_catalyst:
 		parts.append("catalyst")
-	if def.holding_only != &"":
+	if not def.drops():
 		parts.append(MaterialText.holding_line(def).trim_suffix("."))
 	return " · ".join(parts)
 

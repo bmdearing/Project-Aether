@@ -54,6 +54,14 @@ Three things to know:
 
 - **Fuels and the 3 herbs** come from seven new monster loot items, broken down at the Salvage Station: Dented Fuel Can, Sooty Coal Sack, Cracked Power Cell, Weeping Vial, Grave Lamp, Pallid Flask and Foraged Bundle. An item with several fuels gives fewer of the rarer ones.
 - **All 6 crops are Holding-only** (your call that some should be). Their cards and the wiki say "Only from Holdings: Farm", and nothing drops them. They stay unobtainable until Holdings produce.
+- **The top of each line is Holding-only too** (your ruling). These no longer drop from monsters:
+  - Mine: Starlite, Godseye
+  - Lumber Camp: Entwood
+  - Greenhouse: Bloody Heart
+  - Hunting Lodge: Gold Dragonhide, Black Dragonhide
+  - Farm: Temporal Silk
+- **Adamantium** no longer drops; it's only made at the Smelter, and its ingredients still drop.
+- **Lines that stop lower** (Stone, Mineral, Fuel) still drop their best, including Orichalcum, which Adamantium needs.
 - **No recipe needs a Holding-only material**, and a test keeps it that way.
 
 ## Do nothing, or less than they say

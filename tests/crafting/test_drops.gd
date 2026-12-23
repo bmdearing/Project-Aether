@@ -339,8 +339,8 @@ func _test_scarcity() -> void:
 		_check(loot[7] < loot[6] and loot[6] < loot[5], "level 100 loot at x%.0f Rarity: Divine < Celestial < Arcana (%s)" % [rarity, loot])
 		_check(grades[7] < grades[6] and grades[6] < grades[5] and grades[5] < grades[4], "level 100 Trophies at x%.0f Rarity: rarer grades are scarcer (%s)" % [rarity, grades])
 
-## Every material has a source: monster loot, salvaged enemy gear, or (marked
-## holding_only) a Holding. Holding-only ones never drop.
+## Every material has a source: monster loot, salvaged enemy gear, a recipe
+## (processed_only) or a Holding (holding_only). Those two never drop.
 func _test_sources() -> void:
 	var from_loot := {}
 	for id in MonsterLoot.DEFS:
@@ -366,6 +366,10 @@ func _test_sources() -> void:
 		if def.holding_only != &"":
 			_check(WorldNodes.HOLDING_KINDS.has(String(def.holding_only)) and not from_loot.has(def.id), "%s comes only from a real Holding kind" % def.id)
 			continue
+		if def.processed_only:
+			var made := ProcessingRecipes.RECIPES.values().any(func(r: Dictionary) -> bool: return not (r["output"] as Array).is_empty() and r["output"][0] == def.id)
+			_check(made and not from_loot.has(def.id), "%s comes only from a recipe" % def.id)
+			continue
 		var found := from_loot.has(def.id)
 		for id in styles:
 			for slot in (styles[id] as StyleDef).material_slots():
@@ -373,6 +377,16 @@ func _test_sources() -> void:
 		if not found:
 			missing.append(def.id)
 	_check(missing.is_empty(), "every material has a source (missing %s)" % [missing])
+	var rng := _rng(91)
+	for i in 1500:
+		var id := EnemyLoadout.pick_material([&"metal", &"alloy", &"wood", &"leather", &"fabric", &"gem"], 100, 5.0, rng)
+		if not MaterialCatalog.get_def(id).drops():
+			_check(false, "enemy gear never uses %s" % id)
+			break
+	for line in [&"metal", &"alloy", &"wood", &"herb", &"leather", &"fabric", &"gem"]:
+		var defs := MaterialCatalog.all().filter(func(d: MaterialDef) -> bool: return d.category_key() == line)
+		defs.sort_custom(func(a: MaterialDef, b: MaterialDef) -> bool: return a.rarity_value > b.rarity_value)
+		_check(not (defs[0] as MaterialDef).drops(), "the top %s doesn't drop" % line)
 	for id in ProcessingRecipes.RECIPES:
 		for input in ProcessingRecipes.RECIPES[id]["inputs"]:
 			var def := MaterialCatalog.get_def(input[0]) if not String(input[0]).begins_with("@") else null

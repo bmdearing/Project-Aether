@@ -35,6 +35,8 @@ const ROLES: Array[StringName] = [&"main", &"secondary", &"liner", &"trim"]
 ## Only a Holding of this kind (WorldNodes.HOLDING_KINDS) produces it: no
 ## enemy, loot or gear ever gives it. &"" for materials that also drop.
 @export var holding_only: StringName = &""
+## Only a processing recipe makes it: no enemy, loot or gear ever gives it.
+@export var processed_only: bool = false
 @export var icon_color: Color = Color(0.7, 0.7, 0.7)
 
 func category_key() -> StringName:
@@ -54,6 +56,10 @@ func parts() -> Array[StringName]:
 	for role in role_benefits:
 		result.append(StringName(role))
 	return result
+
+## Whether enemies can give it (gear or monster loot).
+func drops() -> bool:
+	return holding_only == &"" and not processed_only
 
 func is_trophy() -> bool:
 	return category == Category.TROPHY

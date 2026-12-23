@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — The top end of each material line no longer drops
+
+- **Holding-only** (user: the top end of each line is too rare for monsters): Starlite, Godseye, Entwood, Bloody Heart, Gold and Black Dragonhide, Temporal Silk. They can't be obtained until Holdings produce.
+- **Adamantium** is only made at the Smelter (`MaterialDef.processed_only`).
+- **Judgment calls** (unconfirmed): "top end" means a line's best tier when that is Celestial or Divine; which Holding makes each; Orichalcum still drops because Adamantium needs it.
+
+---
+
 ## 2026-12-22 — Sources for fuels and herbs, Holding-only crops
 
 - **Seven new monster loot items** give the 11 fuels, Sour Grass, Bitter Lovage and Cucorel, which nothing dropped before: Dented Fuel Can, Sooty Coal Sack, Cracked Power Cell, Weeping Vial, Grave Lamp, Pallid Flask and Foraged Bundle. One that holds several gives fewer of the rarer ones.

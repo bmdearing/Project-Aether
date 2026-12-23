@@ -11,6 +11,7 @@ const PATH := "res://data/materials/material_text.tres"
 @export var trophy_source: String = "Taken from %s."
 @export var steers: String = "Steers toward %s."
 @export var holding_only: String = "Only from Holdings: %s."
+@export var processed_only: String = "Only made by processing."
 
 static var _instance: MaterialText
 
@@ -29,6 +30,8 @@ static func category_name(key: StringName) -> String:
 
 ## "Only from Holdings: Farm.", or "" for a material that also drops.
 static func holding_line(def: MaterialDef) -> String:
+	if def.processed_only:
+		return get_instance().processed_only
 	return "" if def.holding_only == &"" else get_instance().holding_only % WorldNodes.KIND_NAMES.get(String(def.holding_only), String(def.holding_only))
 
 static func family_name(family: StringName) -> String:

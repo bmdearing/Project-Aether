@@ -406,7 +406,7 @@ func _add_material_lines(key: StringName) -> void:
 		for c in def.fuel_compatible:
 			boosts.append("magical materials" if c == &"magical" else MaterialText.category_name(c))
 		_add_value_line("Fuel for", STAT_LABEL_COLOR, ", ".join(boosts))
-	if def.holding_only != &"":
+	if not def.drops():
 		_add_mod_line(MaterialText.holding_line(def), AetherStyle.GOLD, SMALL_FONT)
 	if def.master:
 		_add_mod_line("Master's material: needs a station's Master's workbench to work or use.", AetherStyle.GOLD, SMALL_FONT)

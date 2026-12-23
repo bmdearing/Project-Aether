@@ -13,4 +13,5 @@ role_benefits = {&"enhancement": [{"stat_key": "flat_strength", "value": 10.6}, 
 master = true
 broad_lean = 4
 affinity = &"attributes"
+holding_only = &"mine"
 icon_color = Color(0.941, 0.878, 0.627, 1)

@@ -137,13 +137,13 @@ static func _material_for(want: StringName, tier: int, salt: String) -> StringNa
 		return want
 	var lowest := Constants.CraftedRarity.DIVINE
 	for def in MaterialCatalog.all():
-		if not def.is_trophy() and def.holding_only == &"" and def.category_key() == want:
+		if not def.is_trophy() and def.drops() and def.category_key() == want:
 			lowest = mini(lowest, MaterialCatalog.tier_of(def.id))
 	tier = maxi(tier, lowest)
 	var best: Array[StringName] = []
 	var best_tier := -1
 	for def in MaterialCatalog.all():
-		if def.is_trophy() or def.holding_only != &"" or def.category_key() != want:
+		if def.is_trophy() or not def.drops() or def.category_key() != want:
 			continue
 		var t := MaterialCatalog.tier_of(def.id)
 		if t > tier or t < best_tier:
