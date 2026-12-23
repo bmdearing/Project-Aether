@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — Aether Rifts
+
+- **Asked for:** a rift that Aetherials pour out of. `AetherRift` hangs on a league site as a thin glowing line, tears open when the player comes near, sends out 18 Aetherials with a Champion last, then collapses and drops loot.
+- **Look:** new `aether_rift` shader (jagged tear with a starfield and crystal at different depths behind it, cracks in the air around it), crystals breaking out of the ground, motes. It slowly turns to face the player.
+- **Judgment calls** (unconfirmed): it uses the open league sites, 30% per site; 18 Aetherials, 9 at once; the mix of 6 Shardlings to 3 Wolves to 1 Raider; the loot; it opens by itself instead of on a key press; sounds are existing boss sounds.
+
+---
+
 ## 2026-12-22 — Named material pairings
 
 - **Asked for:** eight named pairings in place of reforging, learned by hints and then discovery (user). Two materials in one crafted item, in any slots, sockets and fuel included, give it one extra effect.

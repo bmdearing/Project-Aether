@@ -1756,12 +1756,19 @@ per side with a noise-wandering shoreline (`WaterBuilder._strip_depth`) and foam
 sites (radius up to 7 m, at a room, cell or plaza centre, never the start or
 Vault cell, never next to each other) clear of doodads, hills, mounds,
 pillars, chests, pools and the secret. Streets widen a junction into a small
-square for one. Packs still stand there. `MapEncounters.LEAGUE_TABLE` (empty
-for now) is what a league mechanic fills: its node is built at the site
+square for one. Packs still stand there. `MapEncounters.LEAGUE_TABLE` is
+rolled once per site (30% an Aether Rift, otherwise nothing): the node is built at the site
 centre, gets `setup_site(map, site)` and survives a portal trip through
 `capture_state()`/`restore_state()`. `tests/maps/test_map_sweep.tscn` builds
 every style over a few seeds and checks the route to the Vault, the sites
 and the water.
+**Aether Rift** (`entities/interactables/rift/AetherRift.gd`, shader
+`aether_rift`): a hairline in the air on a league site that tears open when the
+player comes within 9 m in plain sight. 18 Aetherials (Shardlings, Aether-Taken
+Wolves and Raiders) come out one at a time, faster as it goes, at most 9 alive
+at once, a Champion Shardling last. When all are dead it collapses and drops 2
+currency, an Aether Shard Cluster and up to 2 gear items. Kills are kept over a
+portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.tscn`.
   - **Dungeon** - `rooms`: rooms of varied rectangular size joined by
     walled corridors. Cellblock: many small cells on long narrow corridors,
     bushy with dead ends. Undercroft: few huge pillared halls, 6.5 m walls.

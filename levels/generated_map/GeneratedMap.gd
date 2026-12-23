@@ -999,8 +999,8 @@ func boundary_edges() -> Array[Dictionary]:
 var _edges: Array[Dictionary] = []
 
 ## ---- League sites ----------------------------------------------------------
-## Open ground set aside in every Figment for random content that isn't built
-## yet (league mechanics, events): no doodads, hills, mounds, pillars, chests,
+## Open ground set aside in every Figment for random content (Aether Rifts,
+## later league mechanics and events): no doodads, hills, mounds, pillars, chests,
 ## pools or secret there. Packs still stand in them; content rolled from
 ## MapEncounters.LEAGUE_TABLE takes a site over. {"cell", "centre", "radius"}.
 const LEAGUE_SITES := Vector2i(1, 2)
@@ -1085,8 +1085,8 @@ func _is_league_cell(cell: Vector2i) -> bool:
 			return true
 	return false
 
-## Content for each site from MapEncounters.LEAGUE_TABLE (nothing while it's
-## empty). The node gets setup_site(map, site) if it has one.
+## Content for each site from MapEncounters.LEAGUE_TABLE, which can leave it
+## empty. The node gets setup_site(map, site) if it has one.
 func _spawn_league_encounters() -> void:
 	for site in league_sites:
 		var node: Node3D = null
