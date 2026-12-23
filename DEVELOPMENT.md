@@ -2109,7 +2109,7 @@ the Hub (`GameState.WORLD_SCENE`).
   nest and so on). `WorldSetPieces` stands them on the ground.
 - **Creature ranges**: `WorldWilds` gives each 640 m cell of the world at most one
   range, always the same one: wolves, boars, bandits, orcs, shardlings, Hollowed,
-  Maw things or a drake, by ground style (`TABLE`), with more game near Hunting
+  or Maw things, by ground style (`TABLE`), with more game near Hunting
   Grounds. None near roads or places, none in The Spine. `CreatureBand` runs the
   foes: roaming, grazing, camping or standing still, with a leash. Dead ones stay
   dead for 45 minutes (`GameState.world_wilds`). Levels follow the player's level at
@@ -2122,9 +2122,10 @@ the Hub (`GameState.WORLD_SCENE`).
   removes one, Ctrl+Alt+wheel picks the kind. `tools/place_quest_sites.tscn -- replace`
   scatters them afresh. Test: `test_world_wilds`; pictures: `capture_wilds`.
 - **Dragons** (2026-12-23, look awaiting the user's verdict): `build_dragons.py` and
-  `clips_dragon.py` make the Drake, Young Dragon, Adult Dragon and Elder Wyrm. Drakes
-  live in the wilds and a Young Dragon guards each Dragon Roost; the two big ones are
-  not placed. Stats are placeholders. Breath, tail and wing attacks exist only as
+  `clips_dragon.py` make the Drake, Young Dragon, Adult Dragon and Elder Wyrm. Dragons
+  are legends (user, 2026-12-23): none roam the wilds, a Young Dragon guards each of the
+  four Dragon Roosts and stays dead, and the other three are not placed. Plan for them and
+  for scarce top-tier materials: `documents/Last_Of_Materials.md` (not built). Stats are placeholders. Breath, tail and wing attacks exist only as
   animation clips, and dragons drop no dragonhide yet. Pictures: `capture_dragons`.
 - **Dragon look**: modelled on the feel of Dragon's Dogma (user, 2026-12-23): heavy,
   plated, four legs and two wings, with a burning heart showing through the ribs and
