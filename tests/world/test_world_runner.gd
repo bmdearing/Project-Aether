@@ -232,14 +232,14 @@ func _roads(w: CampaignWorld) -> void:
 		await get_tree().physics_frame
 		var q := w.player_world_position()
 		gone = (Vector2(q.x, q.z) - best.start).dot(along)
-		if w.world.water_at(q.x, q.z) - w.world.ground_at(q.x, q.z) > CampaignWorld.WADE_DEPTH and q.y > w.world.water_at(q.x, q.z):
+		if w.world.water_at(q.x, q.z) - w.world.ground_at(q.x, q.z) > 0.5 and q.y > w.world.water_at(q.x, q.z):
 			over_water = true
 		if gone > length + 4.0:
 			break
 	Engine.time_scale = 1.0
 	Input.action_release("move_forward")
 	print("walked %.0f of %.0f m of bridge" % [gone, length])
-	_check(gone > length + 2.0 and over_water, "you can walk a bridge from bank to bank over deep water")
+	_check(gone > length + 2.0 and over_water, "you can walk a bridge from bank to bank over the river")
 
 func _flora(w: CampaignWorld) -> void:
 	var abs_p := w.player_world_position()

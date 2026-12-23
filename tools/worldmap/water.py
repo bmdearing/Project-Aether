@@ -23,6 +23,8 @@ FALL = (2.0, 14.0)         # metres a stream drops per map pixel at most: into a
 BANK_REACH = 2.6           # past the water's edge, banks stay above the water this far
 EASE_REACH = 6             # past the edge, hillsides are eased down to the channel within this
 LAKE_BED = (0.9, 1.7, 9.0) # depth of the first pixel, added per pixel inward, deepest
+EDGE = 0.9                 # past the water's edge by more than this, nothing is wet
+DETAIL_TOP = 28.5          # the most the detail noise moves the ground (sum of WorldData.DETAIL)
 LOW_DIP = 20.0             # the detail noise dips this much at full strength (WorldData.DETAIL)
 
 
@@ -409,13 +411,20 @@ def build(ground, sea, river, lakes, detail):
         # deep enough everywhere, but never past wading depth
         pull.push(h, np.where(g > want + 0.1, want + 0.1 - g, np.where(g < want - 0.05, want - 0.05 - g, 0)) * 0.9, free)
 
+    # ---- detail noise: none in and beside water, and never enough to dip low land under the sea
+    lowest = np.min([_roll(h, dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)], 0)
+    wet_past = np.minimum(np.where(near, past, 99.0), lake_past)
+    s = np.clip((wet_past - BANK_REACH - 0.8) / 4.0, 0, 1)
+    detail = detail * s * s * (3 - 2 * s)
+    detail = np.minimum(detail, np.clip((lowest - 0.6) / LOW_DIP, 0, 1))
+
     # ---- the water map
     # Beside a channel or lake its level, so the surface meets the bank along its contours; past the
-    # banks below the lowest ground around, so it never shows on a hillside that falls away.
+    # banks below the lowest ground around, detail noise and all, so it never shows in a hollow.
     flat = np.where(near & (past < BANK_REACH), lvl, -1e4)
     flat = np.where((lake_past < BANK_REACH) & ~(near & (past < 1.0) & ~in_lake), lake_lvl, flat)
-    lowest = np.min([_roll(h, dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)], 0)
-    water = np.where(flat > -1e3, flat, np.min([_roll(lowest, dx, dy) for dx in (-1, 1) for dy in (-1, 1)], 0) - 2.0)
+    around = lambda a, f: f([_roll(a, dx, dy) for dx in (-2, -1, 0, 1, 2) for dy in (-2, -1, 0, 1, 2)], 0)
+    water = np.where(flat > -1e3, flat, around(h, np.min) - 2.0 - DETAIL_TOP * around(detail, np.max))
     # Steep streams: bend the map until it runs through every channel's own level.
     line = Samples(fx[half_mid], fy[half_mid], (H, W), linear=True)
     loose = (flat > -1e3) & ~in_lake & ~sea
@@ -428,12 +437,37 @@ def build(ground, sea, river, lakes, detail):
         water = np.where(more & ~coast & (flat < -1e3), -6.0 * k, water)
         coast = more
     water = np.where(sea, 0.0, water)
+    # Ground beside one stream can fall below the level of another above it, or of a lake: there the
+    # water is let down, and where its pixels also carry the channel, the bank is raised instead.
+    carries = np.zeros((H, W), bool)
+    carries.ravel()[line.px] = True
+    spare = ~carries & ~in_lake & ~sea & (lake_past > 1.0)
+    firm = (land & ~in_lake & (past > 0.4)).astype(float)
+    band = np.minimum(np.where(near, past, 99.0), lake_past)
+    gy, gx = np.nonzero((band > -0.6) & (band < BANK_REACH + 3.0))
+    sub = np.arange(4) / 4.0
+    ox, oy = np.meshgrid(sub, sub)
+    bx, by = (gx[:, None] + ox.ravel()).ravel(), np.minimum((gy[:, None] + oy.ravel()).ravel(), H - 1.01)
+    ok = (_bilinear(band, bx, by) > EDGE) & (_bilinear(sea.astype(float), bx, by) < 0.01)
+    bx, by = bx[ok], by[ok]
+    for again in range(4):
+        # the ground is read in slices: there are a few million points
+        ground_at = np.concatenate([Samples(bx[k:k + 400000], by[k:k + 400000], (H, W)).read(h) for k in range(0, len(bx), 400000)])
+        some = np.maximum(_bilinear(water, bx, by), 0.0) > ground_at - 0.6
+        if not some.any():
+            break
+        ga, wa = Samples(bx[some], by[some], (H, W)), Samples(bx[some], by[some], (H, W), linear=True)
+        for turn in range(25):
+            over = np.maximum(wa.read(water), 0.0) - ga.read(h) + 0.25
+            wa.push(water, -np.maximum(over, 0) * 1.0, spare.astype(float))
+            if turn % 2:
+                over = np.maximum(wa.read(water), 0.0) - ga.read(h) + 0.25
+                ga.push(h, np.maximum(over, 0) * 0.8, firm)
+                g = pull.read(h)
+                pull.push(h, np.where(g > want + 0.1, want + 0.1 - g, 0) * 0.9, free)
+        left = (np.maximum(wa.read(water), 0.0) - ga.read(h) > 0.02).sum()
+    print(f"water beside its channel, points left of {len(bx)}: {left}")
 
-    # ---- detail noise: none in and beside water, and never enough to dip low land under the sea
-    wet_past = np.minimum(np.where(near, past, 99.0), lake_past)
-    s = np.clip((wet_past - 1.6) / 4.0, 0, 1)
-    detail = detail * s * s * (3 - 2 * s)
-    detail = np.minimum(detail, np.clip((lowest - 0.6) / LOW_DIP, 0, 1))
     share = np.where(near & land & ~in_lake, np.clip(0.35 + size[whose // S], 0, 1) * np.clip(1 - past / 0.9, 0, 1), 0.0)
 
     g = mid.read(h)

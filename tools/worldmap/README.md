@@ -100,7 +100,8 @@ The current world is `out\2026-12-10_164706_seed_3\seed_3`, exported as is. Don'
 output for it: the user rejected the stitch (2026-12-11) because it replaced the land around the seam.
 
 Rivers and lakes are cut into the ground by `water.py` during the export (about 15 s in all). For a change
-to water or heights only, add `--terrain-only`, which leaves `map.png` alone, then run
+to water or heights only, add `--terrain-only`, which leaves `map.png` alone, check it with `check_water.py`
+(stray pools; a few dozen real ponds and coves are normal), then run
 `Godot --headless --path . --script res://tools/lay_roads.gd` so roads and bridges fit the new ground.
 
 After a full export to `data/world/`, run

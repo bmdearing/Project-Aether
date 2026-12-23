@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Stray pools removed from the open world
+
+- **Reported:** water that looked wrong, humped at its far edge and covered in foam (by the bridges south of Vyskaren).
+- **Cause:** dry land keeps a water level hidden under it, only 2 m down, while the fine ground noise dips up to 28 m. The level showed in hollows as tilted pools: 10,670 patches, about 3,600 ha. Beside steep streams the upper stream's level also showed on the slope below it.
+- **Fixed:** the hidden level now stays below the deepest dip, noise starts further from the banks, and water beside a channel is let down or its bank raised. 49 small patches remain: real ponds, sea coves and a few specks.
+- **Roads:** baked again. 74 bridges instead of 245; the rest crossed stray pools.
+- **New:** `tools/worldmap/check_water.py` finds water that belongs to no river, lake or sea. The first check had skipped the noise.
+
+---
+
 ## 2026-12-23 — Aetheric Conduit removed
 
 - **Asked for:** the Aetheric Conduit amulet should not exist.

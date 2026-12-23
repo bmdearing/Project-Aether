@@ -2101,7 +2101,8 @@ the Hub (`GameState.WORLD_SCENE`).
   traces the generator's rivers into channels that only run downhill, gives each lake one
   level, and cuts beds and banks into the ground, checked against the smoothed ground the
   game draws. Rivers stay under `WADE_DEPTH`. Run `tools/lay_roads.gd` after any change to
-  heights or water. `world_water.gdshader` draws waves, currents, breakers and foam; past
+  heights or water, and `tools/worldmap/check_water.py`, which lists water that belongs to no
+  river, lake or sea. `world_water.gdshader` draws waves, currents, breakers and foam; past
   the fine clipmap levels `world_terrain.gdshader` paints the water itself, so far banks
   stay smooth (`world_water_level.gdshaderinc` is shared). Wading slows you by depth
   (`CampaignWorld.slow_at`) with the maps' `WaterWakes`. No swimming yet.
