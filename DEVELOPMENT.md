@@ -1419,18 +1419,28 @@ is refused.
   uses `CATEGORY_SHAPE`. The ring and amulet are drawn by `GemBenchMount`.
   Add a shape with each new style. `capture_ui` mode `outlines` renders them
   all; `CAPTURE_STYLE=<id> CAPTURE_PICKS=main:steel,...` shoots one part-filled.
+  **Stages**: a station whose view returns true from `staged()` (the Forge so
+  far) splits the screen into pages behind a stage bar, moved between freely
+  (`CraftView.go_to`): Pattern (`StyleCard` grid, piece, item level,
+  expertise), Materials (the drawing with the style's own slots, a tall
+  picker, the result) and Finishing (fuel, additions, sockets; optional).
+  What a failure costs and the rarity multiplier are tooltips there. The
+  station reopens on Materials with its last plan
+  (`CraftingProgress.last_plans`, not saved). `CAPTURE_STAGE=0..2` picks the
+  page in `capture_ui` mode `workshop`. Material names in the stations go
+  through `AetherStyle.readable`, which lifts dark colours.
   **Per-station views**: `CraftView.for_station` picks the view; a station
   view extends CraftView and overrides its hooks (`_word` for headings and
   buttons, `_dress_style_button`, `_dress_craft_button`, `_new_slot_tile`,
   `_new_score_bar`, `_picker_height`) or a whole column. The Forge
   (`ui/workshop/forge/`) lays the blueprint on a drawn anvil (`ForgeAnvil`:
-  main on the face glowing in the predicted rarity colour, other roles above,
-  fuel in a coal hearth, sockets right),
+  main on its body glowing in the predicted rarity colour, the stage's other
+  slots in rows above, fuel in a coal hearth),
   ingot-mould slots (`ForgeSlot`), the rarity as hot metal (`ForgeHeat`),
   iron pattern tags, and Strike (sparks, or a crack on failure, from
   `last_craft`). Words: Patterns / On the anvil / Quench / Chance to crack.
-  **Damascus** is a Forge recipe, not a slot: "Fold Damascus" heads the
-  pattern list (`CraftView.select_fold`, `Damascus.Fold`): two different
+  **Damascus** is a Forge recipe, not a slot: "Fold Damascus" is the
+  last pattern card (`CraftView.select_fold`, `Damascus.Fold`): two different
   metals or alloys, a fuel, 1-`DAMASCUS_MAX_FOLDS` folds and a pair count;
   each pair takes one of each metal and `DAMASCUS_FOLD_FUEL` fuel per fold
   and makes `DAMASCUS_BILLETS_PER_PAIR` billets. Folding never fails. A
@@ -1438,7 +1448,7 @@ is refused.
   sorted; `Damascus.key`, def `data/materials/damascus.tres`, not in
   `MaterialCatalog.IDS` so it never drops); its value is its metals' mean,
   and it only fits a style's main slot. On the anvil the first metal sits on
-  the face, the second left with folds above, pairs on top. `workshop fold`
+  the face, the second left, folds and pairs above them. `workshop fold`
   captures it.
   The Loom (`ui/workshop/loom/`) draws a loom (`LoomFrame`) whose cloth
   previews the picks (main = body, secondary = weft stripes, trim =
@@ -2249,6 +2259,22 @@ the Hub (`GameState.WORLD_SCENE`).
       regions. Its legend lists nodes and km² per faction. Nodes stay
       editable in this tab, and the territory is redone a moment after any
       owner, level, size or position change (not mid-drag).
+- **Aether Rifts in the world** (2026-12-23): `levels/world/WorldRifts.gd`
+  stands the Figment `AetherRift` at the spots in `data/world/rifts.json`
+  (six so far, one 500 m from the start). The spots are their own list:
+  a rift is an event, not a place, so it is never a landmark or Connections
+  node. In the map editor, Alt+click adds or removes one, saved at once
+  (no undo).
+  - It opens within 9 m, at the player's level as it first opens (the world
+    has no area levels yet). Leaving past 60 m, warping or dying shuts it and
+    keeps the kills; once beaten it stays closed. Progress is
+    `GameState.world_rifts`, in the save.
+  - Quest hooks: `rift_opened(id)`, `rift_closed(id)`,
+    `WorldRifts.is_closed(id)`.
+  - `WorldMapRiftLayer` marks them: "?" until opened, then a violet tear,
+    grey once closed. A faint beam stands over a shut one.
+  - Checks: `tests/world/test_world_rifts.tscn`, look check
+    `capture_world_rift.tscn`.
 - **Place banners** (2026-12-11): `levels/world/WorldPlaceTracker.gd`
   (child of CampaignWorld as `places`) checks the player's map pixel 4 times
   a second and shows `ui/place_banner/PlaceBanner.gd`: a centred brass

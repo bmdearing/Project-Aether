@@ -27,7 +27,7 @@ func draw_texts(x: float, name_color := Color(0, 0, 0, 0)) -> void:
 		y += 18.0
 	var font := AetherStyle.serif_text()
 	var label := MaterialCatalog.name_of(key) if key != &"" else "Empty"
-	var col := name_color if name_color.a > 0.0 else (MaterialCatalog.color_of(key) if key != &"" else AetherStyle.TEXT_DIM)
+	var col := name_color if name_color.a > 0.0 else (AetherStyle.readable(MaterialCatalog.color_of(key)) if key != &"" else AetherStyle.TEXT_DIM)
 	AetherStyle.text(self, font, Vector2(x, y), _fit(font, label, 15, tw), 15, col, HORIZONTAL_ALIGNMENT_LEFT, tw)
 	y += 17.0
 	if detail != "":

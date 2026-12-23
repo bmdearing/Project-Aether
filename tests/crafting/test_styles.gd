@@ -330,6 +330,9 @@ func _test_screen() -> void:
 	var view := screen.craft_view
 	_check(view != null and view.plan != null, "the forge opens the craft view on a known style")
 	view.select_style(StyleCatalog.get_def(&"plate"))
+	_check(view.stage == CraftView.Stage.PATTERN and _count(view, func(n: Node) -> bool: return n is MaterialTile) == 0, "the forge opens on its patterns, with no slots shown")
+	view.go_to(CraftView.Stage.MATERIALS)
+	_check(_count(view, func(n: Node) -> bool: return n is ForgeSlot) == 4, "the materials stage shows only the pattern's slots")
 	view.plan.level = 5
 	for role in [&"main", &"secondary", &"liner", &"trim"]:
 		view.active_slot = role
@@ -341,6 +344,11 @@ func _test_screen() -> void:
 	var before := GameState.inventory.get_entries().size()
 	view.craft()
 	_check(screen._status.text.begins_with("Made") and GameState.inventory.get_entries().any(func(e: SlotInventory.Entry) -> bool: return e.content is Item and (e.content as Item).crafted_style == &"plate"), "crafting at the forge makes a Plate (%s)" % screen._status.text)
+	view.go_to(CraftView.Stage.FINISHING)
+	_check(view.active_slot == &"fuel" and _count(view, func(n: Node) -> bool: return n is ForgeSlot and (n as ForgeSlot).heading == "Main") == 0, "finishing starts on the fuel, without the material slots")
+	screen.open(&"forge")
+	view = screen.craft_view
+	_check(view.stage == CraftView.Stage.MATERIALS and view.plan.picks.get(&"main", &"") == &"iron", "the forge reopens on the last plan's materials")
 	view.select_fold()
 	for pick in [&"iron", &"silver", &"coal"]:
 		view._pick(pick)

@@ -651,6 +651,10 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 			view.fold.folds = 3
 			view.fold.pairs = 4
 			view.active_slot = &"fold_second"
+		# CAPTURE_STAGE=0..2: a staged station's page (the materials by default).
+		if view.staged():
+			var page := OS.get_environment("CAPTURE_STAGE")
+			view.go_to(page.to_int() if page != "" else CraftView.Stage.MATERIALS)
 		view.rebuild()
 		# CAPTURE_STRIKE=1 crafts just before the shot (the Forge's sparks).
 		if OS.get_environment("CAPTURE_STRIKE") != "":

@@ -6,6 +6,10 @@ class_name CraftView
 ##               clicking one opens the picker below it.
 ##   Result    - a live preview of the item's card, the rarity ladder, the
 ##               failure chance, what a failure costs, and Craft.
+## A staged() station splits this into pages the player moves between freely:
+##   Pattern   - StyleCards, the piece, item level and expertise.
+##   Materials - the drawing with the style's own slots, the picker, the result.
+##   Finishing - the same with fuel, additions and gems; all optional.
 ## Rules live in CraftResolver; this only shows and edits a CraftPlan.
 ## The Forge also lists the Damascus fold recipe above its styles (two
 ## metals, fuel, folds and pairs -> billets, see Damascus).
@@ -48,7 +52,206 @@ func _init(p_station: StringName = &"forge") -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 func _ready() -> void:
+	if staged():
+		_restore_plan()
 	rebuild()
+
+## ---- Stages -----------------------------------------------------------------
+
+enum Stage { PATTERN, MATERIALS, FINISHING }
+
+var stage := Stage.PATTERN
+
+## Whether this station shows its view in stages.
+func staged() -> bool:
+	return false
+
+func go_to(to: Stage) -> void:
+	stage = Stage.MATERIALS if folding and to == Stage.FINISHING else to
+	if folding:
+		active_slot = _next_fold_slot(FOLD_FIRST)
+	elif plan != null and stage != Stage.PATTERN:
+		var ids := _stage_slots()
+		active_slot = ids[0] if not ids.is_empty() else &""
+		for id in ids:
+			if _current(id) == &"":
+				active_slot = id
+				break
+	rebuild()
+
+## The slots the current stage shows.
+func _stage_slots() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	if stage == Stage.MATERIALS:
+		for slot in plan.style.material_slots():
+			ids.append(slot["role"])
+	elif stage == Stage.FINISHING:
+		if not plan.style.fuel_slot().is_empty():
+			ids.append(FUEL)
+		if CraftResolver.working_grade(plan, _progress()) > 0:
+			for slot in plan.style.addition_slots():
+				ids.append(slot["role"])
+		for i in CraftResolver.socket_count(plan.style, plan.level, plan.piece):
+			ids.append(StringName("gem%d" % i))
+	return ids
+
+func _top_level(style: StyleDef) -> int:
+	return maxi(GameState.player_level, style.min_level)
+
+## Reopens on the last plan made here, at the materials.
+func _restore_plan() -> void:
+	var last: Dictionary = _progress().last_plans.get(station, {})
+	if last.is_empty():
+		return
+	plan = last["plan"]
+	var top := _top_level(plan.style)
+	plan.level = top if last["top"] else mini(plan.level, top)
+	_trim_additions()
+	if not plan.picks.is_empty():
+		stage = Stage.MATERIALS
+		active_slot = _stage_slots()[0]
+
+func _build_stages(styles: Array[StyleDef]) -> void:
+	if plan != null:
+		_progress().last_plans[station] = {"plan": plan, "top": plan.level >= _top_level(plan.style)}
+	var root := _column(0)
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.add_theme_constant_override("separation", 14)
+	add_child(root)
+	root.add_child(_stage_bar())
+	var page := HBoxContainer.new()
+	page.add_theme_constant_override("separation", 22)
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(page)
+	if stage == Stage.PATTERN or (plan == null and not folding):
+		page.add_child(_pattern_page(styles))
+		page.add_child(_setup_column())
+		return
+	page.add_child(_fold_blueprint_column() if folding else _blueprint_column())
+	var picker := _picker()
+	picker.custom_minimum_size.x = 494
+	page.add_child(picker)
+	page.add_child(_fold_result_column() if folding else _result_column())
+
+func _stage_bar() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var notes: Array[String] = ["Choose what to make", "", ""]
+	if folding:
+		var picked := [fold.first, fold.second, fold.fuel].filter(func(k: StringName) -> bool: return k != &"").size()
+		notes = ["Fold Damascus", "%d of 3 chosen" % picked, "Nothing to add"]
+	elif plan != null:
+		var chosen := 0
+		var slots := plan.style.material_slots()
+		for slot in slots:
+			chosen += 1 if plan.picks.get(slot["role"], &"") != &"" else 0
+		var extras := CraftResolver.additions_used(plan) + plan.gems.size() + (1 if plan.fuel != &"" else 0)
+		notes = [_plan_name(), "%d of %d chosen" % [chosen, slots.size()], "%d added" % extras if extras > 0 else "Optional"]
+	var names: Array[String] = [_word("Style"), "Materials", "Finishing"]
+	for i in names.size():
+		var b := Button.new()
+		b.text = "%d   %s\n%s" % [i + 1, names[i], notes[i]]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.toggle_mode = true
+		b.button_pressed = stage == i
+		b.disabled = (i > 0 and plan == null and not folding) or (i == Stage.FINISHING and folding)
+		b.custom_minimum_size = Vector2(0, 52)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_dress_style_button(b)
+		b.pressed.connect(go_to.bind(i))
+		row.add_child(b)
+	return row
+
+## "Plate · Body", or just the style's name.
+func _plan_name() -> String:
+	var text := StyleText.style_name(plan.style.id)
+	return text if plan.style.pieces.is_empty() else "%s  ·  %s" % [text, StyleText.piece_name(plan.piece)]
+
+func _pattern_page(styles: Array[StyleDef]) -> Control:
+	var col := _column(0)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if styles.is_empty():
+		col.add_child(_no_styles_label())
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	scroll.add_child(grid)
+	var groups := group_styles(styles)
+	for category in groups:
+		for def: StyleDef in groups[category]:
+			var card := StyleCard.new()
+			card.shape = StyleOutline.shape_for(def)
+			card.caption = StyleText.category_name(category)
+			card.title = StyleText.style_name(def.id)
+			card.detail = _makes_text(def)
+			card.button_pressed = plan != null and plan.style == def and not folding
+			_dress_style_button(card)
+			card.pressed.connect(_choose_card.bind(def))
+			grid.add_child(card)
+	if offers_fold():
+		var card := StyleCard.new()
+		card.caption = "Billets"
+		card.title = "Fold Damascus"
+		card.detail = "Two metals into billets"
+		card.button_pressed = folding
+		_dress_style_button(card)
+		card.pressed.connect(func() -> void:
+			if folding:
+				go_to(Stage.MATERIALS)
+			else:
+				select_fold())
+		grid.add_child(card)
+	return col
+
+## Clicking the chosen card again moves on to the materials.
+func _choose_card(def: StyleDef) -> void:
+	if plan == null or plan.style != def:
+		select_style(def)
+	elif folding:
+		folding = false
+		rebuild()
+	else:
+		go_to(Stage.MATERIALS)
+
+## The pattern page's right side: piece, item level, expertise, and on to the materials.
+func _setup_column() -> Control:
+	var col := _column(350)
+	if folding:
+		col.add_child(_heading("Damascus"))
+		col.add_child(_small("Fold two different metals or alloys into billets for the main slot of any pattern. Folding never fails."))
+	elif plan != null:
+		col.add_child(_heading(StyleText.style_name(plan.style.id)))
+		if not plan.style.pieces.is_empty():
+			var pieces := HBoxContainer.new()
+			pieces.add_theme_constant_override("separation", 6)
+			for b in _piece_buttons():
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				pieces.add_child(b)
+			col.add_child(pieces)
+		_add_maker_row(col)
+		_add_level_and_expertise(col)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(gap)
+	if plan != null or folding:
+		var next := Button.new()
+		next.text = "Choose materials"
+		next.custom_minimum_size = Vector2(350, 46)
+		_dress_style_button(next)
+		next.add_theme_font_size_override("font_size", 20)
+		next.pressed.connect(go_to.bind(Stage.MATERIALS))
+		col.add_child(next)
+	return col
+
+func _no_styles_label() -> Label:
+	var none := _label("You know no styles for this station yet. Style recipes drop from monsters: right-click one in your inventory to learn it.", 14, AetherStyle.TEXT_DIM)
+	none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return none
 
 func _progress() -> CraftingProgress:
 	return GameState.crafting
@@ -93,6 +296,9 @@ func rebuild() -> void:
 	if plan == null and not styles.is_empty() and not folding:
 		select_style(styles[0])
 		return
+	if staged():
+		_build_stages(styles)
+		return
 	add_child(_styles_column(styles))
 	if folding:
 		add_child(_fold_blueprint_column())
@@ -107,9 +313,7 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 	var col := _column(250)
 	col.add_child(_heading(_word("Styles")))
 	if styles.is_empty():
-		var none := _label("You know no styles for this station yet. Style recipes drop from monsters: right-click one in your inventory to learn it.", 14, AetherStyle.TEXT_DIM)
-		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(none)
+		col.add_child(_no_styles_label())
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(250, 430)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -158,13 +362,16 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 			button.add_child(sigil)
 			_dress_style_button(button)
 			list.add_child(button)
-	if plan == null or folding:
-		return col
+	if plan != null and not folding:
+		_add_level_and_expertise(col)
+	return col
+
+func _add_level_and_expertise(col: Control) -> void:
 	col.add_child(_spacer(10))
 	col.add_child(_heading("Item level"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	var top := maxi(GameState.player_level, plan.style.min_level)
+	var top := _top_level(plan.style)
 	row.add_child(_step_button("−", plan.level > plan.style.min_level, func() -> void: _set_level(plan.level - 1)))
 	var value := _label(str(plan.level), 22, AetherStyle.GOLD_BRIGHT)
 	value.add_theme_font_override("font", AetherStyle.numbers())
@@ -186,7 +393,6 @@ func _styles_column(styles: Array[StyleDef]) -> Control:
 	col.add_child(expertise_row)
 	col.add_child(_meter(_expertise_fraction(profession, level), "%d / %d" % [level, Constants.EXPERTISE_MAX_LEVEL]))
 	col.add_child(_small("Lowers the failure chance. Each tier asks for a level; short levels add failure."))
-	return col
 
 ## Category -> open; a category opens by default when it holds the
 ## selected style.
@@ -270,11 +476,20 @@ func _makes_text(def: StyleDef) -> String:
 func _blueprint_heading() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	var title := _heading(_word("%s blueprint") % StyleText.style_name(plan.style.id))
+	var title := _heading(_word("%s blueprint") % (_plan_name() if staged() else StyleText.style_name(plan.style.id)))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
+	if staged():
+		return row
 	if plan.style.max_grade() > 0:
 		row.add_child(_grade_label())
+	for b in _piece_buttons():
+		row.add_child(b)
+	return row
+
+## A button per piece an armour family makes.
+func _piece_buttons() -> Array[Button]:
+	var result: Array[Button] = []
 	for piece: int in plan.style.pieces:
 		var b := Button.new()
 		b.text = StyleText.piece_name(piece)
@@ -285,8 +500,8 @@ func _blueprint_heading() -> Control:
 		b.add_theme_font_size_override("font_size", 14)
 		_dress_style_button(b)
 		b.pressed.connect(func() -> void: select_piece(piece))
-		row.add_child(b)
-	return row
+		result.append(b)
+	return result
 
 ## The style's grade and how many additions this craft can take.
 func _grade_label() -> Label:
@@ -418,6 +633,8 @@ func _picker() -> Control:
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(grid)
+	if staged():
+		grid.columns = 2
 	if _is_optional(active_slot) and _current(active_slot) != &"":
 		var clear := MaterialTile.new()
 		clear.detail = "Leave empty"
@@ -697,7 +914,11 @@ func _result_column() -> Control:
 	var bar := _new_score_bar()
 	bar.set_score(score)
 	col.add_child(bar)
-	col.add_child(_small("Benefits ×%.2f from the materials' rarity." % RarityScore.multiplier(score)))
+	var benefits := "Benefits ×%.2f from the materials' rarity." % RarityScore.multiplier(score)
+	if staged():
+		bar.tooltip_text = benefits
+	else:
+		col.add_child(_small(benefits))
 	var choice := _pairing_choice()
 	if choice:
 		col.add_child(choice)
@@ -739,9 +960,13 @@ func _result_column() -> Control:
 			parts.append("%d %s" % [lost[key], MaterialCatalog.name_of(key)])
 		var scope := CraftResolver.loss_scope(CraftResolver.tier(plan))
 		var text := "On failure you lose %s: %s." % ["everything" if scope >= 1.0 else "half of each stack", ", ".join(parts)]
-		var loss := _label(text, 14, AetherStyle.TEXT)
-		loss.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(loss)
+		if staged():
+			risk.mouse_filter = Control.MOUSE_FILTER_STOP
+			risk.tooltip_text = text
+		else:
+			var loss := _label(text, 14, AetherStyle.TEXT)
+			loss.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			col.add_child(loss)
 	var why := CraftResolver.error(plan, _progress(), MaterialSource.player())
 	if why != "":
 		var err := _label(why, 14, AetherStyle.DANGER)

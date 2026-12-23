@@ -126,6 +126,11 @@ static func corner_frame(ci: CanvasItem, rect: Rect2, color: Color, reach := 0.2
 		ci.draw_line(p, p + Vector2(w * corner[1], 0), color, width)
 		ci.draw_line(p, p + Vector2(0, h * corner[2]), color, width)
 
+## A material's colour lifted until it reads as text on the dark panels.
+static func readable(c: Color, least := 0.55) -> Color:
+	var lum := c.get_luminance()
+	return c if lum >= least else c.lerp(Color(1, 1, 1, c.a), (least - lum) / (1.0 - lum))
+
 static func text_width(font: Font, s: String, size_px: int) -> float:
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 

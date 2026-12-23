@@ -44,7 +44,7 @@ func _draw() -> void:
 	var px := 14
 	while px > 11 and font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > tw:
 		px -= 1
-	AetherStyle.text(self, font, Vector2(x, 36), _fit(font, name, px, tw), px, (title_color if title_text != "" else (MaterialCatalog.color_of(key).lightened(0.2) if key != &"" else AetherStyle.TEXT_DIM)), HORIZONTAL_ALIGNMENT_LEFT, tw)
+	AetherStyle.text(self, font, Vector2(x, 36), _fit(font, name, px, tw), px, (title_color if title_text != "" else (AetherStyle.readable(MaterialCatalog.color_of(key).lightened(0.2)) if key != &"" else AetherStyle.TEXT_DIM)), HORIZONTAL_ALIGNMENT_LEFT, tw)
 	if detail != "":
 		AetherStyle.text(self, AetherStyle.numbers(), Vector2(x, 54), detail, 13, detail_color, HORIZONTAL_ALIGNMENT_LEFT, tw)
 	if dimmed:

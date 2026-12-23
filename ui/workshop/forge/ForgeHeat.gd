@@ -11,7 +11,7 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var bar := Rect2(0, 24, size.x, 16)
+	var bar := Rect2(4, 24, size.x - 8, 16)
 	draw_rect(bar.grow(3.0), Color(0.03, 0.028, 0.025))
 	var bands := Constants.RARITY_BANDS
 	var pulse := 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.003)
@@ -39,4 +39,4 @@ func _draw() -> void:
 	AetherStyle.text_outlined(self, AetherStyle.serif(), Vector2(0, 15), "%s  ·  score %.1f" % [RarityText.crafted_name(t).to_upper(), score], 15, tint)
 	var next := t + 1
 	if next < bands.size():
-		AetherStyle.text(self, AetherStyle.numbers(), Vector2(0, 15), "%.1f to %s" % [bands[next] - score, RarityText.crafted_name(next)], 12, AetherStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT, size.x)
+		AetherStyle.text(self, AetherStyle.numbers(), Vector2(0, 15), "%.1f to %s" % [bands[next] - score, RarityText.crafted_name(next)], 12, AetherStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 4)

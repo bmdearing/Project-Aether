@@ -7,6 +7,27 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Aether Rifts in the Campaign world
+
+- **Asked for:** keep the rifts on Figment league sites and also use them in the overworld for the Campaign.
+- **Built:** six rifts in the walkable world, each fought once, with quest hooks and a "?" on the World Map until opened. Alt+click in the map editor adds or removes one.
+- **Changed on the way:** the first version flagged landmarks as rifts. The user said landmarks have a different intent, so rifts have their own list and marker, and landmarks are untouched.
+- **Judgment calls:** a rift takes the player's level when it first opens, and stays closed for good once beaten. The six spots are a starter set.
+- **Also:** loot left on the ground now stays where it fell when you warp.
+
+## 2026-12-23 — The Forge crafts in three stages
+
+- **Asked for:** a friend found the crafting screen showed everything at once and suggested tabs or stages (user agreed to stages, Forge first).
+- **Pattern:** a grid of drawn pattern cards, with the armour piece, item level and expertise beside it. Clicking the chosen card again, or Choose materials, moves on.
+- **Materials:** the drawing with only the pattern's own slots, a picker about twice as tall, and the result.
+- **Finishing:** fuel, additions and sockets, all optional; Strike works without opening it.
+- The stages can be opened in any order. The Forge reopens on Materials with the last pattern and picks, until the game closes.
+- What a failure costs moved to a tooltip on the chance to crack, and the rarity multiplier to one on the rarity bar.
+- **Fixed:** dark material names were nearly invisible at every station; the Forge's rarity bar was cut off at its right edge.
+- The other stations keep the old layout until the Forge has been played.
+
+---
+
 ## 2026-12-22 — First building models
 
 - **Asked for:** models for Holdings and houses, starting with one house and the Mine.

@@ -14,6 +14,9 @@ var nonce: int = 0
 ## held: holding both of a pairing teaches it.
 var pairings: Array[StringName] = []
 var seen_materials: Array[StringName] = []
+## Station -> {plan, top}: the last plan there, so the screen reopens on it
+## (CraftView). Not saved.
+var last_plans: Dictionary = {}
 
 func pairing_found(id: StringName) -> bool:
 	return pairings.has(id)

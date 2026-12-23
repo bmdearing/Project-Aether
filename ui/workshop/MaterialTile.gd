@@ -56,7 +56,7 @@ func _draw() -> void:
 		AetherStyle.text(self, AetherStyle.serif(), Vector2(x, y), heading.to_upper(), 11, heading_color, HORIZONTAL_ALIGNMENT_LEFT, w)
 		y += 17.0
 	var name := MaterialCatalog.name_of(key) if key != &"" else "Empty"
-	AetherStyle.text(self, font, Vector2(x, y), _fit(font, name, 14, w), 14, tint if key != &"" else AetherStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT, w)
+	AetherStyle.text(self, font, Vector2(x, y), _fit(font, name, 14, w), 14, AetherStyle.readable(tint) if key != &"" else AetherStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT, w)
 	y += 17.0
 	if detail != "":
 		AetherStyle.text(self, AetherStyle.numbers(), Vector2(x, y), detail, 13, detail_color, HORIZONTAL_ALIGNMENT_LEFT, w)
