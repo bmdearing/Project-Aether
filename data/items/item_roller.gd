@@ -1,12 +1,11 @@
 extends RefCounted
 class_name ItemRoller
-## Picks a real base item for a drop or a shop (Enemy.gd, GearShop): the
-## generated tiered catalogue (tools/generate_base_types.gd, tagged item_level
-## + base_line_id) plus hand-authored singles. Gear has no rolled modifiers:
-## a base keeps its own implicits, and Phase B onward builds stats from
-## materials. power_level is the target item level: _pick_base_item() takes
-## each line's best tier at or under it, then rolls uniformly among those and
-## the singles. Also holds the socket rules and the tier maths Lens and Slate
+## Picks a plain item for a drop or a shop (Enemy.gd, GearShop): one file per
+## line (base_line_id), scaled to the item level by its level_curve, plus
+## hand-authored singles. Gear has no rolled modifiers: it keeps its own
+## implicits, and crafting builds stats from materials. _pick_base_item()
+## rolls uniformly among the lines and singles unlocked at power_level.
+## Also holds the socket rules and the tier maths Lens and Slate
 ## modifier pools share.
 
 const BASE_ITEM_DIRS := [
@@ -25,7 +24,7 @@ const EXCLUDED_ITEM_TYPES := ["infusion_grenade"]
 ## tarnished_ring (+4 Agility) was the weakest accessory by far: pure vendor fodder.
 const EXCLUDED_BASE_IDS := ["iron_ring", "swift_ring", "ward_ring", "tarnished_ring"]
 ## The untiered starter weapons and armour (Worn Dagger, Battered Helm...)
-## stop dropping past this item level; their tiered lines replace them.
+## stop dropping past this item level; their lines replace them.
 const STARTER_DROP_MAX_LEVEL := 12
 
 static func _is_excluded_line(base_line_id: String) -> bool:
@@ -150,74 +149,84 @@ static func weapon_kind(weapon: Weapon) -> String:
 
 static var _candidate_meta_cache: Dictionary = {}
 
-## base_line_id -> its [item_level, path] pairs, so base_for_line doesn't scan every base.
+## base_line_id -> path, so base_for_line doesn't scan every file.
 static var _line_index: Dictionary = {}
 
-## The best tier of a base line at or under level (crafting styles), or null.
-## A line id that is a res:// path loads that base directly (craft-only bases
-## outside BASE_ITEM_DIRS, so they never drop).
-static func base_for_line(line_id: String, level: int) -> Item:
-	if line_id == "":
-		return null
-	if line_id.begins_with("res://"):
-		return load(line_id) as Item if ResourceLoader.exists(line_id) else null
+static var _levelled: Dictionary = {}
+
+## The base at an item level: its curve's numbers, and its late implicits when
+## reached. Shared and cached, so duplicate it before changing it. A base with
+## no curve comes back as it is.
+static func at_level(base: Item, level: int) -> Item:
+	if base == null or (base.level_curve.is_empty() and base.late_affixes.is_empty()):
+		return base
+	level = maxi(level, 1)
+	var key := "%s|%d" % [base.base_line_id, level]
+	if _levelled.has(key):
+		return _levelled[key]
+	var item: Item = base.duplicate(true)
+	item.item_level = level
+	item.level_curve = {}
+	item.late_affixes = []
+	for prop: String in base.level_curve:
+		var value := curve_value(base.level_curve[prop], level)
+		if prop == "implicit":
+			_scale_implicit(item, value)
+		else:
+			item.set(prop, snappedf(value, 0.01) if prop == "block_chance" else roundf(value))
+	if level >= base.late_level:
+		for affix in base.late_affixes:
+			item.affixes.append(affix.duplicate())
+	_levelled[key] = item
+	return item
+
+## A level curve at a level: straight between its points, flat past the last.
+static func curve_value(points: PackedVector2Array, level: int) -> float:
+	for i in range(1, points.size()):
+		if level < points[i].x:
+			return lerpf(points[i - 1].y, points[i].y, (level - points[i - 1].x) / (points[i].x - points[i - 1].x))
+	return points[-1].y
+
+static func _scale_implicit(item: Item, value: float) -> void:
+	var affix: ItemAffix = item.affixes[0].duplicate()
+	affix.description = affix.description.replace(str(roundi(affix.value)), str(roundi(value)))
+	affix.value = roundf(value)
+	affix.value_min = affix.value
+	affix.value_max = affix.value
+	item.affixes[0] = affix
+
+## A line's file (its numbers at item level 1), or null.
+static func line_base(line_id: String) -> Item:
 	if _candidate_meta_cache.is_empty():
 		_build_candidate_meta_cache()
 	if _line_index.is_empty():
 		for path in _candidate_meta_cache:
-			var meta: Dictionary = _candidate_meta_cache[path]
-			_line_index.get_or_add(String(meta["base_line_id"]), []).append([int(meta["item_level"]), String(path)])
-	var best_path := ""
-	var best_level := -1
-	var lowest_path := ""
-	var lowest_level := 1 << 30
-	for pair: Array in _line_index.get(line_id, []):
-		var item_level: int = pair[0]
-		if item_level <= level and item_level > best_level:
-			best_level = item_level
-			best_path = pair[1]
-		if item_level < lowest_level:
-			lowest_level = item_level
-			lowest_path = pair[1]
-	var path := best_path if best_path != "" else lowest_path
-	return load(path) as Item if path != "" else null
+			_line_index[_candidate_meta_cache[path]["base_line_id"]] = path
+	return load(_line_index[line_id]) as Item if line_id != "" and _line_index.has(line_id) else null
+
+## A line at an item level (crafting styles), or null. A line id that is a
+## res:// path loads that base directly (craft-only bases outside
+## BASE_ITEM_DIRS, so they never drop).
+static func base_for_line(line_id: String, level: int) -> Item:
+	if line_id.begins_with("res://"):
+		return load(line_id) as Item if ResourceLoader.exists(line_id) else null
+	return at_level(line_base(line_id), level)
 
 static func _pick_base_item(target_item_level: int, base_filter: Callable = Callable()) -> Item:
 	if _candidate_meta_cache.is_empty():
 		_build_candidate_meta_cache()
-	if _candidate_meta_cache.is_empty():
-		return null
-
-	# Group tiered-line candidates (base_line_id != "") down to just the
-	# single highest-item_level tier still <= target_item_level per line -
-	# "always drop the current-tier base this level has unlocked," the
-	# same ilvl-gated-base principle PoE-style tiered bases follow.
-	# Standalone hand-authored items (base_line_id == "", every pre-
-	# Section-25 base) are never grouped - always their own candidate,
-	# gated only by their own item_level (1 by default, i.e. always in).
-	# Each line (or standalone base) also waits for its BaseUnlocks Area Level.
-	var best_per_line: Dictionary = {}  # base_line_id -> {"path": String, "item_level": int}
+	# Each line or single waits for its item level and its BaseUnlocks Area Level.
 	var pool: Array[String] = []
 	for path in _candidate_meta_cache:
 		var meta: Dictionary = _candidate_meta_cache[path]
-		var item_level: int = meta["item_level"]
-		if item_level > target_item_level or int(meta["unlock"]) > target_item_level:
+		if maxi(meta["item_level"], meta["unlock"]) > target_item_level or (meta["starter"] and target_item_level > STARTER_DROP_MAX_LEVEL):
 			continue
-		var line_id: String = meta["base_line_id"]
-		if line_id == "":
-			if not (meta["starter"] and target_item_level > STARTER_DROP_MAX_LEVEL):
-				pool.append(path)
-			continue
-		var current: Dictionary = best_per_line.get(line_id, {})
-		if current.is_empty() or item_level > int(current["item_level"]):
-			best_per_line[line_id] = {"path": path, "item_level": item_level}
-	for entry in best_per_line.values():
-		pool.append(entry["path"])
+		pool.append(path)
 	if base_filter.is_valid():
-		pool = pool.filter(func(path: String) -> bool: return base_filter.call(load(path) as Item))
+		pool = pool.filter(func(path: String) -> bool: return base_filter.call(at_level(load(path) as Item, target_item_level)))
 	if pool.is_empty():
 		return null
-	return load(pool[randi() % pool.size()]) as Item
+	return at_level(load(pool[randi() % pool.size()]) as Item, target_item_level)
 
 static func _build_candidate_meta_cache() -> void:
 	for dir_path in BASE_ITEM_DIRS:

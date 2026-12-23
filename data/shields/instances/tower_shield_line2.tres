@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Shield" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_6aay0"]
+[ext_resource type="Script" path="res://data/shields/shield.gd" id="2_r0r3m"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_r0r3m"]
+
+[sub_resource type="Resource" id="Resource_bhllu"]
+script = ExtResource("1_6aay0")
+description = "+13% Armor"
+stat_key = "increased_armor"
+value = 13.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_r0r3m")
+block_chance = 0.15
+armor_value = 67.0
+item_id = "tower_shield_line2"
+display_name = "Fortified Tower Shield"
+equip_slot = 6
+max_sockets = 3
+late_affixes = Array[ExtResource("1_6aay0")]([SubResource("Resource_bhllu")])
+flavor_text = "Armor + Block"
+base_line_id = "tower_shield_line2"
+level_curve = {
+"armor_value": PackedVector2Array(1, 67, 16, 84, 31, 111, 46, 156, 61, 221, 76, 314, 91, 447),
+"block_chance": PackedVector2Array(1, 0.15, 16, 0.17, 31, 0.19, 46, 0.21, 61, 0.24, 76, 0.28, 91, 0.28)
+}
+late_level = 91

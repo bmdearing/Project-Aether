@@ -227,13 +227,11 @@ func _test_bases() -> void:
 	gear.free()
 	ItemRoller._build_candidate_meta_cache()
 	_check(not ItemRoller._candidate_meta_cache.has("res://data/items/instances/iron_ring.tres") and ItemRoller._candidate_meta_cache.has("res://data/items/instances/prism_ring.tres"), "retired rings stop dropping; new rings drop")
-	var vest := load("res://data/armor/instances/gen_body_armour_specters_carapace.tres") as Armor
+	var vest := ItemRoller.base_for_line("body_armour_line3", 91) as Armor
 	_check(vest.evasion_value > 100.0, "high-level evasion armours have their defence (%d)" % vest.evasion_value)
-	_check(not vest.affixes.is_empty(), "final armour tiers carry their implicit")
-	var dagger := load("res://data/weapons/instances/gen_dagger_voidfang.tres") as Weapon
+	_check(not vest.affixes.is_empty(), "armour carries its late implicit at item level 91")
+	var dagger := ItemRoller.base_for_line("dagger_line1", 91) as Weapon
 	_check(dagger and dagger.affixes.any(func(a): return a.key() == "local_increased_crit_chance"), "weapon lines carry their implicit throughout")
-	for path in ["res://data/weapons/instances/gen_battle_rifle_sundering_battle_rifle.tres", "res://data/armor/instances/gen_body_armour_bastion_warplate.tres", "res://data/weapons/instances/gen_bolt_action_rifle_field_bolt_rifle.tres"]:
-		_check(ResourceLoader.exists(path), "%s was restored" % path.get_file())
 	_check(not ItemRoller._is_excluded_line("throwing_knives_line1") and ItemRoller._is_excluded_line("infusion_grenade_line1"), "Throwing weapons drop; retired Infusion Grenades don't")
 	_finished += 1
 
@@ -367,7 +365,7 @@ func _test_card_lines() -> void:
 	var only_hybrid := _sword()
 	only_hybrid.affixes.append(w.affixes[0])
 	_check(card._merged_explicit_lines(only_hybrid).size() == 2, "a lone hybrid shows as two lines")
-	var base := load("res://data/armor/instances/gen_body_armour_shadow_vest.tres") as Item
+	var base := ItemRoller.base_for_line("body_armour_line3", 45)
 	card.display_item(base)
 	_check(not _card_text(card).contains("Maximum Evasion"), "base line names don't show as flavour")
 	card.free()
@@ -375,8 +373,7 @@ func _test_card_lines() -> void:
 
 ## Gear needs only character level; no stat requirements.
 func _test_requirements() -> void:
-	var barrier := load("res://data/shields/instances/gen_warded_barrier_iron_warded_barrier.tres") as Item
-	barrier.item_level = 60
+	var barrier := ItemRoller.base_for_line("warded_barrier_line1", 60)
 	var req := ItemRequirements.of(barrier)
 	_check(req.keys() == ["level"] and req["level"] > 1, "only a level requirement: %s" % req)
 	var card: ItemCard = load("res://ui/item_card/ItemCard.tscn").instantiate()
@@ -384,7 +381,7 @@ func _test_requirements() -> void:
 	var text := _card_text(card)
 	_check(text.contains(" Ward"), "the shield card shows its Ward")
 	_check(not text.contains("Intellect"), "no stat requirement on the card")
-	var saber := load("res://data/weapons/instances/gen_saber_hussars_blade.tres") as Item
+	var saber := ItemRoller.base_for_line("saber_line2", 1)
 	if saber:
 		card.display_item(saber)
 		_check(not _card_text(card).contains("Duelist"), "implicits read as sentences, not line labels: %s" % _card_text(card))

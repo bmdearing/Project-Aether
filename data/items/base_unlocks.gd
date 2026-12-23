@@ -2,7 +2,7 @@ extends RefCounted
 class_name BaseUnlocks
 ## The Area Level each base type starts dropping at, so new types keep
 ## turning up as the game goes on instead of all dropping from the first
-## zone. A tier of a line drops from max(its item level, the line's unlock).
+## zone.
 ##
 ## Weapons and offhands: TYPE_LEVELS for the type's first line; each later
 ## line (dagger_line2, ...) unlocks LINE_STEP levels after the one before.
@@ -63,6 +63,6 @@ static func line_level(base_line_id: String, item_id: String = "") -> int:
 	var index := maxi(base_line_id.substr(cut + 5).to_int(), 1)
 	return int(TYPE_LEVELS.get(type, 1)) + (index - 1) * LINE_STEP
 
-## Area Level this exact base (one tier of a line) starts dropping at.
+## Area Level this exact base starts dropping at.
 static func area_level(base: Item) -> int:
 	return maxi(base.item_level, line_level(base.base_line_id, base.item_id))

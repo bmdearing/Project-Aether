@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Armor" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_g1olv"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_e00pu"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_e00pu"]
+
+[sub_resource type="Resource" id="Resource_v1odm"]
+script = ExtResource("1_g1olv")
+description = "+12% increased Movement Speed"
+stat_key = "move_speed"
+value = 12.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_e00pu")
+evasion_value = 36.0
+item_id = "boots_line4"
+display_name = "Strider's Boots"
+equip_slot = 3
+max_sockets = 2
+late_affixes = Array[ExtResource("1_g1olv")]([SubResource("Resource_v1odm")])
+flavor_text = "Movement Speed"
+base_line_id = "boots_line4"
+level_curve = {
+"evasion_value": PackedVector2Array(1, 36, 14, 61, 27, 73, 40, 107, 53, 148, 66, 215, 79, 306, 91, 427)
+}
+late_level = 91

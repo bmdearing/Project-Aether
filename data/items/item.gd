@@ -71,21 +71,19 @@ func uses_crafted_rarity() -> bool:
 enum Mark { NONE, TRASH, FAVORED, SALVAGE }
 @export var mark: Mark = Mark.NONE
 
-## Section 25's real per-tier data (user request 2026-08-30: build the
-## actual tiered base-type system, not just one representative item per
-## type). item_level is the tier's authored "Level" column - the
-## character/area level at which this exact base becomes the best
-## available. base_line_id groups every tier of one doc "Line" (e.g.
-## "rapier_line1") so ItemRoller can pick the single highest-item_level
-## tier within a line that's still <= the roll's target level, instead of
-## treating all ~750 generated tiers as independent candidates. Empty
-## string (every hand-authored pre-existing base item) means "not part of
-## a tiered line" - always its own standalone candidate, gated only by
-## its own item_level (which defaults to 1, i.e. always available).
+## A line's file in the instances folders holds its numbers at item level 1;
+## level_curve takes them up from there (ItemRoller.at_level). base_line_id is
+## the line ("rapier_line1"), "" for hand-authored singles, which don't scale.
 @export var item_level: int = 1
 @export var base_line_id: String = ""
-## A rolled item's base tier level, which sets its requirements; item_level
-## is then the level it dropped at. 0 = same as item_level (bases, old saves).
+## Property -> (item level, value) points, straight lines between them.
+## "implicit" scales the first implicit. Empty on items made from the line.
+@export var level_curve: Dictionary = {}
+## Implicits added from late_level up.
+@export var late_affixes: Array[ItemAffix] = []
+@export var late_level: int = 0
+## Sets the level requirement when it differs from item_level: gear from
+## before lines were merged kept its base tier's. 0 = item_level.
 @export var base_level: int = 0
 
 func requirement_level() -> int:

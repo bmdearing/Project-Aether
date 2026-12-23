@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_x0fop"]
+[ext_resource type="Script" path="res://data/weapons/weapon.gd" id="2_428tk"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_428tk"]
+
+[sub_resource type="Resource" id="Resource_xweh3"]
+script = ExtResource("1_x0fop")
+description = "+22% increased Electrocute duration"
+stat_key = "increased_ailment_duration_electrocute"
+value = 22.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_428tk")
+weapon_type = "Shock Lance"
+base_damage_min = 5.0
+base_damage_max = 8.0
+native_damage_type = 5
+is_two_handed = true
+item_id = "shock_lance_line2"
+display_name = "Stunning Lance"
+equip_slot = 4
+max_sockets = 5
+affixes = Array[ExtResource("1_x0fop")]([SubResource("Resource_xweh3")])
+flavor_text = "Electrocute/Stagger"
+base_line_id = "shock_lance_line2"
+level_curve = {
+"base_damage_min": PackedVector2Array(1, 5, 16, 12, 31, 20, 46, 31, 61, 42, 76, 56, 91, 71),
+"base_damage_max": PackedVector2Array(1, 8, 16, 17, 31, 29, 46, 42, 61, 59, 76, 77, 91, 98)
+}

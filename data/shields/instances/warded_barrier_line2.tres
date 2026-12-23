@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Shield" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_4yq1h"]
+[ext_resource type="Script" path="res://data/shields/shield.gd" id="2_t5jki"]
+
+[resource]
+script = ExtResource("2_t5jki")
+block_chance = 0.15
+armor_value = 43.0
+ward_value = 18.0
+item_id = "warded_barrier_line2"
+display_name = "Sigil Barrier"
+equip_slot = 6
+max_sockets = 3
+flavor_text = "Ward/Armor Hybrid"
+base_line_id = "warded_barrier_line2"
+level_curve = {
+"armor_value": PackedVector2Array(1, 43, 14, 59, 27, 81, 40, 112, 53, 154, 66, 211, 79, 290, 91, 388),
+"ward_value": PackedVector2Array(1, 18, 14, 26, 27, 39, 40, 57, 53, 84, 66, 123, 79, 181, 91, 257),
+"block_chance": PackedVector2Array(1, 0.15, 14, 0.15, 27, 0.17, 40, 0.19, 53, 0.21, 66, 0.24, 79, 0.28, 91, 0.28)
+}

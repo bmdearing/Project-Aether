@@ -2,8 +2,7 @@ extends Node
 class_name BasePreloader
 ## Loads every base item .tres (ItemRoller.BASE_ITEM_DIRS) on background
 ## threads at boot and keeps them loaded, so the first loot roll, Stone of
-## Vharos or Wiki Modifiers page doesn't stall for a second loading ~1000
-## files on the main thread. GameState adds one to the tree at startup.
+## Vharos or Wiki Modifiers page doesn't stall loading them on the main thread. GameState adds one to the tree at startup.
 
 static var _held: Array[Resource] = []
 var _pending: Array[String] = []

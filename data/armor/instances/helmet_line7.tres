@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Armor" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_5o8fx"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_pt5nk"]
+
+[resource]
+script = ExtResource("2_pt5nk")
+armor_value = 26.0
+ward_value = 11.0
+item_id = "helmet_line7"
+display_name = "Runic Helm"
+max_sockets = 3
+flavor_text = "Ward/Armor Hybrid"
+base_line_id = "helmet_line7"
+level_curve = {
+"armor_value": PackedVector2Array(1, 26, 14, 35, 27, 49, 40, 67, 53, 92, 66, 126, 79, 173, 91, 232),
+"ward_value": PackedVector2Array(1, 11, 14, 16, 27, 23, 40, 34, 53, 50, 66, 74, 79, 108, 91, 154)
+}

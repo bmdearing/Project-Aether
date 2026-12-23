@@ -1,6 +1,6 @@
 # Item level and tier
 
-2026-12-23. **Ruled** is something you decided. **Default** is my pick, used unless you change it. Step 1 is built (see the end); merging bases into styles is not. All numbers are provisional.
+2026-12-23. **Ruled** is something you decided. **Default** is my pick, used unless you change it. Both steps are built (see the end). All numbers are provisional.
 
 - **Ruled:** bases are only styles. There is no separate base concept.
 - **Ruled:** Grand means a weaker version of gear in general, not early gear. Item level and tier share the power.
@@ -90,3 +90,23 @@ Plate body armour, Armour from its lines, with the same materials before and aft
 - **Basic and Grand** are now about a fifth of monster loot at Area Level 90, up from none.
 - Alt on an item shows the level multiplier beside part and rarity.
 - **To shift the balance:** `LEVEL_MULT_MAX` in Constants for level, `GROWTH` in `tools/crafting/material_parts.py` and `RARITY_MULT_CURVE` for tier.
+
+## Step 2, built 2026-12-23
+
+The 1,126 generated base files are now 149, one per kind of weapon, armour, shield, quiver and pouch. Each has one smooth curve over item level.
+
+Greatsword damage:
+
+| Item level | 1 | 11 | 12 | 40 | 90 | 91 and up |
+|---|---|---|---|---|---|---|
+| Before | 10-15 | 10-15 | 21-29 | 48-66 | 123-167 | 147-199 |
+| Now | 10-15 | 20-28 | 21-29 | 57-78 | 145-196 | 147-199 |
+
+- **No item level got weaker.** The numbers match exactly at each level where an old step began. Between steps, gear is now stronger: about 20% on average over all lines and levels.
+- **The Breaker Hatchet had a hole:** it stayed at 11-18 damage from level 14 to 65, then jumped to 59-74. It now climbs evenly.
+- **Crafted names** come from the make, the main material and the kind: "Grand Iron Stiletto".
+- **The kinds use the approved names** where one fits (Stiletto, Gut Hook, Uchigatana, Warplate, Greathelm). Kinds with no approved name got a plain one (Volt Lance, Resonant Wand). **Default**, yours to rename.
+- **Approved names with no kind of their own yet** (Shiv, Poignard, Tachi, Cudgel, Court Rapier, Splitting Axe and others) wait for a style that plays differently.
+- **Some armour still gains its bonus line only at level 91**, as before (+11% increased Armor on Warplate).
+- **Gear you own** keeps its name and numbers.
+- **To tune a kind:** edit the `level_curve` points in its file.

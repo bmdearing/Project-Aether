@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Weapon" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_b4dgl"]
+[ext_resource type="Script" path="res://data/weapons/weapon.gd" id="2_gjrmk"]
+
+[sub_resource type="Resource" id="Resource_b4dgl"]
+script = ExtResource("1_b4dgl")
+description = "+9% Physical Damage"
+stat_key = "increased_physical_damage"
+value = 9.0
+is_implicit = true
+display_name = "Physical Damage"
+
+[resource]
+script = ExtResource("2_gjrmk")
+weapon_type = "Saber"
+base_damage_min = 8.0
+base_damage_max = 11.0
+item_id = "saber_line1"
+display_name = "Officer's Saber"
+equip_slot = 4
+max_sockets = 3
+affixes = Array[ExtResource("1_b4dgl")]([SubResource("Resource_b4dgl")])
+flavor_text = "Slashing"
+base_line_id = "saber_line1"
+level_curve = {
+"base_damage_min": PackedVector2Array(1, 8, 12, 16, 23, 26, 34, 38, 45, 52, 56, 67, 67, 84, 79, 103, 91, 124),
+"base_damage_max": PackedVector2Array(1, 11, 12, 23, 23, 37, 34, 53, 45, 71, 56, 92, 67, 115, 79, 140, 91, 169)
+}

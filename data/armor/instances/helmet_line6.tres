@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Armor" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_5o8fx"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_pt5nk"]
+
+[resource]
+script = ExtResource("2_pt5nk")
+evasion_value = 39.0
+ward_value = 11.0
+item_id = "helmet_line6"
+display_name = "Cowl"
+max_sockets = 3
+flavor_text = "Evasion/Ward Hybrid"
+base_line_id = "helmet_line6"
+level_curve = {
+"evasion_value": PackedVector2Array(1, 39, 14, 53, 27, 73, 40, 100, 53, 138, 66, 189, 79, 260, 91, 348),
+"ward_value": PackedVector2Array(1, 11, 14, 16, 27, 23, 40, 34, 53, 50, 66, 74, 79, 108, 91, 154)
+}

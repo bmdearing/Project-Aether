@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Shield" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_61x1a"]
+[ext_resource type="Script" path="res://data/shields/shield.gd" id="2_6ag0c"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_6ag0c"]
+
+[sub_resource type="Resource" id="Resource_g1eam"]
+script = ExtResource("1_61x1a")
+description = "+14% increased Critical Strike Chance"
+stat_key = "crit_chance_increased"
+value = 14.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_6ag0c")
+block_chance = 0.15
+armor_value = 31.0
+item_id = "spiked_shield_line2"
+display_name = "Duelist's Spiked Shield"
+equip_slot = 6
+max_sockets = 3
+late_affixes = Array[ExtResource("1_61x1a")]([SubResource("Resource_g1eam")])
+flavor_text = "Critical Strike"
+base_line_id = "spiked_shield_line2"
+level_curve = {
+"armor_value": PackedVector2Array(1, 31, 16, 45, 31, 65, 46, 91, 61, 126, 76, 180, 91, 256),
+"block_chance": PackedVector2Array(1, 0.15, 16, 0.17, 31, 0.19, 46, 0.21, 61, 0.24, 76, 0.28, 91, 0.28)
+}
+late_level = 91

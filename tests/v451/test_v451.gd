@@ -151,7 +151,7 @@ func _test_dps_balance() -> void:
 	var best := {}
 	for f in DirAccess.get_files_at("res://data/weapons/instances/"):
 		f = f.trim_suffix(".remap")
-		var w := load("res://data/weapons/instances/" + f) as Weapon if f.ends_with(".tres") else null
+		var w := ItemRoller.at_level(load("res://data/weapons/instances/" + f) as Item, 91) as Weapon if f.ends_with(".tres") else null
 		if w == null or not w.weapon_type in ["Machine Gun", "Submachine Gun", "Service Pistol", "Greatsword", "Saber"]:
 			continue
 		var cur: Weapon = best.get(w.weapon_type)

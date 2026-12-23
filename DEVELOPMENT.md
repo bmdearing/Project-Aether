@@ -249,6 +249,21 @@ dir-scanned `data/stance/instances/`. Only `rapier_stance.tres` exists
 to a hardcoded 0.75x move speed and an unwidened parry window, per the
 brief's own explicit scope (no other weapon types get one yet).
 
+**Gear lines** (2026-12-23): each weapon, armour, shield, quiver and pouch
+line is one file, `data/<weapons|armor|shields|items>/instances/<line>.tres`
+(`greatsword_line1.tres`), holding its numbers at item level 1.
+`Item.level_curve` (property -> (item level, value) points) takes damage,
+defences, block and a quiver's implicit up from there in straight lines, and
+`late_affixes` join from `late_level` (91 on the finest armour).
+`ItemRoller.base_for_line(line, level)` / `at_level(base, level)` return the
+item at a level; results are cached and shared, so duplicate before changing
+one. To tune a line, edit its curve points. There are no per-tier files:
+gear saved with an old `gen_*` id keeps its own numbers and finds its line by
+`base_line_id`. Crafts are named by tier, main material and kind
+(`CraftResolver.item_name`, "Grand Iron Stiletto"). The line generators in
+`tools/generate_*_line*.gd` and `generate_base_types.gd` still write the old
+tier files: don't run them.
+
 **Weapon base types** (`data/weapons/instances/*.tres`, dynamically
 scanned by `ItemRoller.BASE_ITEM_DIRS` for loot drops/Gear Shop stock -
 no other registration needed to make a new one obtainable): Greatsword
@@ -1269,8 +1284,8 @@ is refused.
   `Trophies.roll_grade` with `TROPHY_LEVEL_BIAS`. New faction names are in
   `data/world/faction_text.tres`; enemies keep their old faction ids.
 - **Styles and crafting** (Phase D): `StyleDef` (`data/styles/<id>.tres`;
-  `StyleCatalog.IDS`) = a base line (`item_kind`, best tier at or under the
-  craft level via `ItemRoller.base_for_line`), slots
+  `StyleCatalog.IDS`) = a gear line (`item_kind`, at the craft level via
+  `ItemRoller.base_for_line`), slots
   `{role, allowed_categories, share, count_rule}` (main ingots
   `1 + ceil(level / 9)`), a fuel slot (its share is the bonus added to
   compatible materials), sockets (-1 = the base's socket rules), station and
@@ -1670,8 +1685,8 @@ is refused.
   The run ends on death or when a new map is entered.
 - **Throwing weapons** (v5.12) are main-hand weapons, not the old Secondary
   slot: Throwing Knife, Throwing Axe, Javelin and Grenade (the doc's
-  Throwables tables, `data/weapons/instances/gen_throwing_knives_*`,
-  `gen_impact_hatchet_*`, `gen_pressure_javelin_*`, `gen_grenade_*`).
+  Throwables tables, `data/weapons/instances/throwing_knives_line*`,
+  `impact_hatchet_line*`, `pressure_javelin_line*`, `grenade_line*`).
   `Weapon.is_throwing()`; they're `is_ranged` with `AmmoType.THROWN`, a small
   magazine (6/4/3/2) and a reload, no stance, never dual wielded. Knives and
   axes fly straight (Kinetic), javelins arc and pierce 3 enemies (Piercing),
@@ -1683,10 +1698,10 @@ is refused.
   (`ItemRoller.EXCLUDED_ITEM_TYPES`: bases kept for saves, never roll); `ThrowableStack.gd`
   and its HUD hooks remain unused.
 - **Quivers and pouches** (v5.12): offhand items (`Item.item_type` `quiver` /
-  `pouch`, `data/items/instances/gen_quiver_*`, `gen_pouch_*`) that sit
+  `pouch`, `data/items/instances/quiver_line*`, `pouch_line*`) that sit
   beside even a two-handed ranged weapon. A quiver fits a bow or crossbow, a
   pouch any gun (`Item.fits_weapon()`); equipping a weapon they don't fit
-  unequips them. Two lines of four tiers each with an implicit (Bleed
+  unequips them. Two lines each with an implicit that grows with item level (Bleed
   chance / Projectile Speed; Reload Speed / Critical Strike Damage); they
   roll from `ItemRoller.QUIVER_MODIFIERS` / `POUCH_MODIFIERS`.
 - **Ammo is unlimited** (v5.12): `PlayerRangedAttack` keeps a fixed huge reserve, so magazines and reloads are the only limit. No ammo drops or store.

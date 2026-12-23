@@ -42,10 +42,11 @@ func _ready() -> void:
 	inv.add(_old_item("shard_of_tharsis"))
 	_check(inv.count_of(&"shard_of_tharsis") == 4, "a Stone as an Item joins the currency stack")
 	_check(inv.get_entries().size() == 1, "shards share one stack")
-	var buckler := (load("res://data/shields/instances/gen_buckler_crude_buckler.tres") as Item).duplicate(true)
-	buckler.item_id = "gen_buckler_crude_buckler_rolled_42"
+	var buckler := ItemRoller.base_for_line("buckler_line1", 30).duplicate(true)
+	buckler.item_id = "buckler_line1_rolled_42"
 	var reloaded := ItemSerializer.from_dict(ItemSerializer.to_dict(buckler)) as Shield
 	_check(reloaded != null and reloaded.base_line_id == buckler.base_line_id and reloaded.evasion_value == buckler.evasion_value, "a saved shield keeps its base line and defences")
+	_test_lines()
 
 	# Selling
 	var sold := Item.new()
@@ -76,3 +77,30 @@ func _ready() -> void:
 
 	print("item tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
+
+## One file per line: its numbers rise with item level without falling back,
+## and gear saved when lines had tier files still loads whole.
+func _test_lines() -> void:
+	ItemRoller._build_candidate_meta_cache()
+	var seen := {}
+	for path: String in ItemRoller._candidate_meta_cache:
+		var line: String = ItemRoller._candidate_meta_cache[path]["base_line_id"]
+		if line == "":
+			continue
+		_check(not seen.has(line) and path.get_file() == line + ".tres", "%s has one file" % line)
+		seen[line] = true
+		var base := ItemRoller.line_base(line)
+		for prop: String in base.level_curve:
+			var last := -1.0
+			for level in range(1, 101):
+				var item := ItemRoller.at_level(base, level)
+				var value: float = item.affixes[0].value if prop == "implicit" else item.get(prop)
+				if value < last or item.item_level != level:
+					_check(false, "%s %s never falls (level %d)" % [line, prop, level])
+				last = value
+	var low := ItemRoller.base_for_line("greatsword_line1", 40) as Weapon
+	_check(low.base_damage_min > 48.0 and low.base_damage_min < 64.0, "a level 40 Greatsword sits between the old steps (%d)" % low.base_damage_min)
+	_check(ItemRoller.base_for_line("quiver_line1", 100).affixes[0].description == "+25% chance to cause Bleed", "a quiver's implicit grows, text and all")
+	var old := {"class": "Weapon", "item_id": "gen_wand_adept_wand_rolled_7", "display_name": "Adept Wand", "base_line_id": "wand_line1", "item_level": 20, "base_level": 16, "weapon_type": "Wand", "base_damage_min": 17.0, "base_damage_max": 25.0, "equip_slot": Constants.EquipmentSlot.PRIMARY_WEAPON, "is_ranged": true}
+	var wand := ItemSerializer.from_dict(old) as Weapon
+	_check(wand.is_conduit and wand.base_damage_max == 25.0 and wand.display_name == "Adept Wand" and wand.requirement_level() == 16, "old gear keeps its name and numbers and finds its line")

@@ -102,25 +102,29 @@ static func to_dict(item: Item) -> Dictionary:
 	return d
 
 ## A rolled item's id is "<base id>_rolled_<n>" (ItemRoller.roll()). Its
-## base supplies every field this file doesn't save, such as requirements.
-static func _base_for(item_id: String) -> Item:
+## base supplies every field this file doesn't save. Gear made when each line
+## had a file per tier finds its base by line.
+static func _base_for(item_id: String, line_id: String) -> Item:
 	var cut := item_id.find("_rolled_")
 	var base_id := item_id.substr(0, cut) if cut != -1 else item_id
-	if base_id == "":
-		return null
-	for dir_path in ItemRoller.BASE_ITEM_DIRS + [ItemRoller.CRAFTED_BASE_DIR]:
-		var path: String = dir_path + base_id + ".tres"
-		if ResourceLoader.exists(path):
-			return load(path) as Item
+	for id: String in [base_id, line_id]:
+		if id == "" or id.contains("/"):
+			continue
+		for dir_path in ItemRoller.BASE_ITEM_DIRS + [ItemRoller.CRAFTED_BASE_DIR]:
+			var path: String = dir_path + id + ".tres"
+			if ResourceLoader.exists(path):
+				return load(path) as Item
 	return null
 
 static func from_dict(d: Dictionary) -> Item:
 	if d.is_empty():
 		return null
 	var item: Item
-	var base := _base_for(d.get("item_id", ""))
+	var base := _base_for(d.get("item_id", ""), d.get("base_line_id", ""))
 	if base != null and _class_tag(base) == d.get("class", "Item"):
 		item = base.duplicate(true)
+		item.level_curve = {}
+		item.late_affixes = []
 	else:
 		item = _new_of_class(d.get("class", "Item"))
 

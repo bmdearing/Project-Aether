@@ -18,8 +18,7 @@ const ADDITIONS := {
 
 @export var id: StringName
 @export var equipment_slot: Constants.EquipmentSlot = Constants.EquipmentSlot.BODY_ARMOUR
-## The base line (Item.base_line_id) the style makes; the best tier at or
-## under the craft level is used.
+## The base line (Item.base_line_id) the style makes, at the craft level.
 @export var item_kind: String = ""
 ## Armour families: EquipmentSlot -> base line, for every piece the style can
 ## make (CraftPlan.piece picks one). Empty for styles that make one item.

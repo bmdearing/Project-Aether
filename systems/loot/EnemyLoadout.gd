@@ -51,8 +51,7 @@ static func build_piece(piece: Dictionary, definition: EnemyDefinition, level: i
 		item.set_meta(&"drop_weight", float(piece["weight"]))
 	return item
 
-## A line whose first tier this level has reached (random among them), else
-## the line that unlocks earliest.
+## A line this level has reached (random among them), else the earliest.
 static func pick_line(lines: Array[String], level: int, rng: RandomNumberGenerator) -> String:
 	var open: Array[String] = []
 	var earliest := ""

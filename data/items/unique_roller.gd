@@ -94,7 +94,8 @@ static func base_level(def: Dictionary) -> int:
 	var base := _base(def["base_item"])
 	return base.item_level if base else 1
 
-## Highest-level base of the type the level allows, else its lowest.
+## A base of the type at the item level: the highest-level one it allows,
+## else the lowest.
 static func base_for(base_type: String, item_level: int) -> Item:
 	if ItemRoller._candidate_meta_cache.is_empty():
 		ItemRoller._build_candidate_meta_cache()
@@ -114,7 +115,7 @@ static func base_for(base_type: String, item_level: int) -> Item:
 			lowest_level = level
 			lowest_path = path
 	var chosen := best_path if best_path != "" else lowest_path
-	return _base(chosen) if chosen != "" else null
+	return ItemRoller.at_level(_base(chosen), item_level) if chosen != "" else null
 
 ## A catalog modifier as text with its roll range: "(40-50)% more Ward".
 static func range_text(mod: Array) -> String:

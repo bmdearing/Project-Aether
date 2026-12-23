@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Weapon" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_ixo6i"]
+[ext_resource type="Script" path="res://data/weapons/weapon.gd" id="2_3c7t2"]
+
+[resource]
+script = ExtResource("2_3c7t2")
+weapon_type = "Shortbow"
+base_damage_min = 7.0
+base_damage_max = 11.0
+native_damage_type = 1
+is_two_handed = true
+is_ranged = true
+item_id = "shortbow_line1"
+display_name = "Shortbow"
+equip_slot = 4
+max_sockets = 6
+flavor_text = "Rapid Fire"
+base_line_id = "shortbow_line1"
+ammo_type = 6
+magazine_size = 0
+fire_mode = 0
+pellet_count = 1
+pellet_spread_degrees = 1
+fire_rate = 0
+cycle_time = 0
+reload_time = 0
+reload_per_shell = false
+level_curve = {
+"base_damage_min": PackedVector2Array(1, 7, 12, 13, 23, 21, 34, 30, 46, 42, 58, 55, 72, 70, 84, 87),
+"base_damage_max": PackedVector2Array(1, 11, 12, 19, 23, 29, 34, 42, 46, 57, 58, 75, 72, 96, 84, 120)
+}

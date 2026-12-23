@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Shield" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_mhvwh"]
+[ext_resource type="Script" path="res://data/shields/shield.gd" id="2_dgkh5"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_dgkh5"]
+
+[sub_resource type="Resource" id="Resource_tk7qt"]
+script = ExtResource("1_mhvwh")
+description = "+20% increased Ward Threshold"
+stat_key = "increased_ward"
+value = 20.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_dgkh5")
+block_chance = 0.15
+ward_value = 30.0
+item_id = "warded_barrier_line1"
+display_name = "Warded Barrier"
+equip_slot = 6
+max_sockets = 3
+late_affixes = Array[ExtResource("1_mhvwh")]([SubResource("Resource_tk7qt")])
+flavor_text = "Maximum Ward"
+base_line_id = "warded_barrier_line1"
+level_curve = {
+"ward_value": PackedVector2Array(1, 30, 14, 44, 27, 65, 40, 95, 53, 140, 66, 205, 79, 301, 91, 429),
+"block_chance": PackedVector2Array(1, 0.15, 14, 0.15, 27, 0.17, 40, 0.19, 53, 0.21, 66, 0.24, 79, 0.28, 91, 0.28)
+}
+late_level = 91

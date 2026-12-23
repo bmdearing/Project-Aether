@@ -10,9 +10,9 @@ const NAME_MAX := 20
 const NAME_MIN := 2
 ## [label, weapon resource, one-line pitch].
 const STARTER_WEAPONS := [
-	["Sword", "res://data/weapons/instances/gen_shortsword_crude_blade.tres", "Quick one-handed blade. Leaves a hand free for a shield or focus."],
+	["Sword", "res://data/weapons/instances/shortsword_line1.tres", "Quick one-handed blade. Leaves a hand free for a shield or focus."],
 	["Great Sword", "res://data/weapons/instances/crude_greatsword.tres", "Slow, heavy two-handed swings that cleave through packs."],
-	["Short Bow", "res://data/weapons/instances/gen_shortbow_crude_shortbow.tres", "Fire arrows from range and keep moving."],
+	["Short Bow", "res://data/weapons/instances/shortbow_line1.tres", "Fire arrows from range and keep moving."],
 	["Staff", "res://data/weapons/instances/worn_staff.tres", "A caster's weapon that strengthens your spells."],
 ]
 

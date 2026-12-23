@@ -24,8 +24,8 @@ const UNIT_IDS := [
 ]
 const UNIT_SCENES := ["res://entities/enemies/units/MeleeUnit.tscn", "res://entities/enemies/units/RangedUnit.tscn"]
 const MAP_RUNS := 20
-const PISTOL_WEAPON := "res://data/weapons/instances/gen_machine_pistol_assault_machine_pistol.tres"
-const SHOTGUN_WEAPON := "res://data/weapons/instances/gen_loaded_shotgun_breaker_shotgun.tres"
+const PISTOL_WEAPON := "res://data/weapons/instances/machine_pistol_line1.tres"
+const SHOTGUN_WEAPON := "res://data/weapons/instances/loaded_shotgun_line2.tres"
 
 var _checks := 0
 var _failures := 0

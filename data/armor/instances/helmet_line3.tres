@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Armor" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_fcqml"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_p6t8k"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_p6t8k"]
+
+[sub_resource type="Resource" id="Resource_iyqlh"]
+script = ExtResource("1_fcqml")
+description = "+13% increased Evasion"
+stat_key = "increased_evasion"
+value = 13.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_p6t8k")
+evasion_value = 65.0
+item_id = "helmet_line3"
+display_name = "Scout's Hood"
+max_sockets = 3
+late_affixes = Array[ExtResource("1_fcqml")]([SubResource("Resource_iyqlh")])
+flavor_text = "Maximum Evasion"
+base_line_id = "helmet_line3"
+level_curve = {
+"evasion_value": PackedVector2Array(1, 65, 12, 84, 23, 110, 34, 144, 45, 189, 56, 247, 67, 323, 79, 433, 91, 580)
+}
+late_level = 91

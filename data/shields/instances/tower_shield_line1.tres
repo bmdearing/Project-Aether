@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Shield" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_he7dm"]
+[ext_resource type="Script" path="res://data/shields/shield.gd" id="2_ljadm"]
+
+[resource]
+script = ExtResource("2_ljadm")
+block_chance = 0.15
+armor_value = 57.0
+item_id = "tower_shield_line1"
+display_name = "Tower Shield"
+equip_slot = 6
+max_sockets = 3
+flavor_text = "Maximum Block Chance"
+base_line_id = "tower_shield_line1"
+level_curve = {
+"armor_value": PackedVector2Array(1, 57, 14, 74, 27, 101, 40, 141, 53, 191, 66, 266, 79, 358, 91, 487),
+"block_chance": PackedVector2Array(1, 0.15, 14, 0.15, 27, 0.17, 40, 0.19, 53, 0.21, 66, 0.24, 79, 0.28, 91, 0.28)
+}

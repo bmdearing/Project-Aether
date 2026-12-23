@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Armor" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_si06q"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_eb5q5"]
+
+[resource]
+script = ExtResource("2_eb5q5")
+evasion_value = 30.0
+ward_value = 8.0
+item_id = "gloves_line5"
+display_name = "Shadow Grips"
+equip_slot = 2
+max_sockets = 2
+flavor_text = "Evasion/Ward Hybrid"
+base_line_id = "gloves_line5"
+level_curve = {
+"evasion_value": PackedVector2Array(1, 30, 14, 41, 27, 57, 40, 78, 53, 107, 66, 147, 79, 201, 91, 270),
+"ward_value": PackedVector2Array(1, 8, 14, 12, 27, 18, 40, 27, 53, 39, 66, 57, 79, 84, 91, 120)
+}

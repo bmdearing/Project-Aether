@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Shield" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_pq33e"]
+[ext_resource type="Script" path="res://data/shields/shield.gd" id="2_nfy6x"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_nfy6x"]
+
+[sub_resource type="Resource" id="Resource_5udj0"]
+script = ExtResource("1_pq33e")
+description = "+14% increased Riposte damage"
+stat_key = "increased_riposte_damage"
+value = 14.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_nfy6x")
+block_chance = 0.15
+evasion_value = 44.0
+item_id = "buckler_line2"
+display_name = "Parrying Buckler"
+equip_slot = 6
+max_sockets = 3
+late_affixes = Array[ExtResource("1_pq33e")]([SubResource("Resource_5udj0")])
+flavor_text = "Riposte/Parry"
+base_line_id = "buckler_line2"
+level_curve = {
+"evasion_value": PackedVector2Array(1, 44, 16, 65, 31, 88, 46, 129, 61, 188, 76, 269, 91, 385),
+"block_chance": PackedVector2Array(1, 0.15, 16, 0.17, 31, 0.19, 46, 0.21, 61, 0.24, 76, 0.28, 91, 0.28)
+}
+late_level = 91

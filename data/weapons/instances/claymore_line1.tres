@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_d3cq5"]
+[ext_resource type="Script" path="res://data/weapons/weapon.gd" id="2_0x5pb"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_0x5pb"]
+
+[sub_resource type="Resource" id="Resource_tdgo6"]
+script = ExtResource("1_d3cq5")
+description = "+12% increased Physical damage"
+stat_key = "increased_physical_damage"
+value = 12.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_0x5pb")
+weapon_type = "Claymore"
+base_damage_min = 11.0
+base_damage_max = 17.0
+is_two_handed = true
+item_id = "claymore_line1"
+display_name = "Claymore"
+equip_slot = 4
+max_sockets = 6
+affixes = Array[ExtResource("1_d3cq5")]([SubResource("Resource_tdgo6")])
+flavor_text = "High Damage"
+base_line_id = "claymore_line1"
+level_curve = {
+"base_damage_min": PackedVector2Array(1, 11, 14, 22, 27, 35, 40, 50, 53, 66, 66, 84, 79, 103, 91, 125),
+"base_damage_max": PackedVector2Array(1, 17, 14, 32, 27, 49, 40, 68, 53, 90, 66, 114, 79, 141, 91, 171)
+}

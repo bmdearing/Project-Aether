@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="Weapon" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_1rst7"]
+[ext_resource type="Script" path="res://data/weapons/weapon.gd" id="2_pvnas"]
+
+[sub_resource type="Resource" id="Resource_1rst7"]
+script = ExtResource("1_1rst7")
+description = "+20% Bleed Damage"
+stat_key = "increased_bleed_damage"
+value = 20.0
+is_implicit = true
+display_name = "Bleed Damage"
+
+[resource]
+script = ExtResource("2_pvnas")
+weapon_type = "Spear"
+base_damage_min = 6.0
+base_damage_max = 10.0
+native_damage_type = 1
+is_two_handed = true
+item_id = "spear_line2"
+display_name = "Barbed Spear"
+equip_slot = 4
+max_sockets = 6
+affixes = Array[ExtResource("1_1rst7")]([SubResource("Resource_1rst7")])
+flavor_text = "Bleed"
+base_line_id = "spear_line2"
+level_curve = {
+"base_damage_min": PackedVector2Array(1, 6, 14, 14, 27, 23, 40, 34, 53, 47, 66, 62, 79, 78, 91, 96),
+"base_damage_max": PackedVector2Array(1, 10, 14, 20, 27, 33, 40, 48, 53, 65, 66, 84, 79, 106, 91, 132)
+}

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Armor" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_b0t3a"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_p62s3"]
+
+[resource]
+script = ExtResource("2_p62s3")
+armor_value = 55.0
+ward_value = 24.0
+item_id = "body_armour_line8"
+display_name = "Runic Plate"
+equip_slot = 1
+max_sockets = 3
+flavor_text = "Ward/Armor Hybrid"
+base_line_id = "body_armour_line8"
+level_curve = {
+"armor_value": PackedVector2Array(1, 55, 14, 70, 27, 96, 40, 124, 53, 169, 66, 230, 79, 381, 91, 509),
+"ward_value": PackedVector2Array(1, 24, 14, 35, 27, 52, 40, 76, 53, 112, 66, 164, 79, 241, 91, 344)
+}

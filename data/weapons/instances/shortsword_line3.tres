@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_md1eg"]
+[ext_resource type="Script" path="res://data/weapons/weapon.gd" id="2_oxn64"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_oxn64"]
+
+[sub_resource type="Resource" id="Resource_mdbkf"]
+script = ExtResource("1_md1eg")
+description = "+13% increased Evasion while wielding"
+stat_key = "increased_evasion"
+value = 13.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_oxn64")
+weapon_type = "Shortsword"
+base_damage_min = 4.0
+base_damage_max = 6.0
+native_damage_type = 1
+item_id = "shortsword_line3"
+display_name = "Light Blade"
+equip_slot = 4
+max_sockets = 3
+affixes = Array[ExtResource("1_md1eg")]([SubResource("Resource_mdbkf")])
+flavor_text = "Evasion Line"
+base_line_id = "shortsword_line3"
+level_curve = {
+"base_damage_min": PackedVector2Array(1, 4, 16, 10, 31, 17, 46, 27, 61, 38, 76, 51, 91, 65),
+"base_damage_max": PackedVector2Array(1, 6, 16, 14, 31, 25, 46, 37, 61, 52, 76, 69, 91, 89)
+}

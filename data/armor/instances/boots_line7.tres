@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Armor" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_5my5v"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_538lh"]
+
+[resource]
+script = ExtResource("2_538lh")
+armor_value = 20.0
+ward_value = 8.0
+item_id = "boots_line7"
+display_name = "Runic Sabatons"
+equip_slot = 3
+max_sockets = 2
+flavor_text = "Ward/Armor Hybrid"
+base_line_id = "boots_line7"
+level_curve = {
+"armor_value": PackedVector2Array(1, 20, 14, 28, 27, 38, 40, 52, 53, 71, 66, 98, 79, 135, 91, 181),
+"ward_value": PackedVector2Array(1, 8, 14, 12, 27, 18, 40, 27, 53, 39, 66, 57, 79, 84, 91, 120)
+}

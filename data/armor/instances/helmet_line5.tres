@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Armor" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_x70gv"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_fdi6c"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_fdi6c"]
+
+[sub_resource type="Resource" id="Resource_l0ebx"]
+script = ExtResource("1_x70gv")
+description = "+9% Armor"
+stat_key = "increased_armor"
+value = 9.0
+is_implicit = true
+
+[sub_resource type="Resource" id="Resource_7wdcb"]
+script = ExtResource("1_x70gv")
+description = "+9% Evasion"
+stat_key = "increased_evasion"
+value = 9.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_fdi6c")
+armor_value = 24.0
+evasion_value = 36.0
+item_id = "helmet_line5"
+display_name = "Ranger's Cap"
+max_sockets = 3
+late_affixes = Array[ExtResource("1_x70gv")]([SubResource("Resource_l0ebx"), SubResource("Resource_7wdcb")])
+flavor_text = "Armor/Evasion Hybrid"
+base_line_id = "helmet_line5"
+level_curve = {
+"armor_value": PackedVector2Array(1, 24, 14, 30, 27, 45, 40, 56, 53, 75, 66, 105, 79, 174, 91, 231),
+"evasion_value": PackedVector2Array(1, 36, 14, 53, 27, 67, 40, 83, 53, 112, 66, 158, 79, 261, 91, 346)
+}
+late_level = 91

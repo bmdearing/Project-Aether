@@ -9,7 +9,6 @@ var _arena: Node3D
 var _player: Player
 var _cast_failures: Array[String] = []
 const START := Vector3(0, 0.05, 0)
-const WEAPONS_DIR := "res://data/weapons/instances/"
 
 func _ready() -> void:
 	_run.call_deferred()
@@ -72,13 +71,7 @@ func _clear() -> void:
 
 ## First instance of a conduit line from the item data.
 func _conduit(line_id: String) -> Weapon:
-	var dir := DirAccess.open(WEAPONS_DIR)
-	for file in dir.get_files():
-		if file.ends_with(".tres") and file.begins_with("gen_"):
-			var w := load(WEAPONS_DIR + file) as Weapon
-			if w and w.base_line_id == line_id:
-				return w.duplicate() as Weapon
-	return null
+	return ItemRoller.line_base(line_id).duplicate() as Weapon
 
 func _spell(id: String) -> Ability:
 	var a := load("res://data/abilities/instances/%s.tres" % id) as Ability

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Shield" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_0icm3"]
+[ext_resource type="Script" path="res://data/shields/shield.gd" id="2_ttemx"]
+
+[resource]
+script = ExtResource("2_ttemx")
+block_chance = 0.15
+evasion_value = 35.0
+ward_value = 14.0
+item_id = "buckler_line3"
+display_name = "Mystic Buckler"
+equip_slot = 6
+max_sockets = 3
+flavor_text = "Evasion/Ward Hybrid"
+base_line_id = "buckler_line3"
+level_curve = {
+"evasion_value": PackedVector2Array(1, 35, 14, 48, 27, 66, 40, 90, 53, 124, 66, 170, 79, 233, 91, 313),
+"ward_value": PackedVector2Array(1, 14, 14, 20, 27, 29, 40, 43, 53, 63, 66, 92, 79, 135, 91, 193),
+"block_chance": PackedVector2Array(1, 0.15, 14, 0.15, 27, 0.17, 40, 0.19, 53, 0.21, 66, 0.24, 79, 0.28, 91, 0.28)
+}

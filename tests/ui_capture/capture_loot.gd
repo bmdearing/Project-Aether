@@ -96,8 +96,8 @@ func _slate(cells: Array[Vector2i], tag: int, secondary: int, rarity: int, socke
 	return s
 
 const EQUIPMENT := [
-	"res://data/armor/instances/gen_body_armour_aegis_plate.tres",
-	"res://data/armor/instances/gen_body_armour_aetherial_coat.tres",
+	"res://data/armor/instances/body_armour_line8.tres",
+	"res://data/armor/instances/body_armour_line5.tres",
 	"res://data/armor/instances/padded_coat.tres",
 	"res://data/items/instances/iron_belt.tres",
 	"res://data/items/instances/leather_belt.tres",
@@ -106,8 +106,8 @@ const EQUIPMENT := [
 	"res://data/items/instances/vitality_pendant.tres",
 	"res://data/items/instances/aetheric_conduit.tres",
 	"res://data/armor/instances/battered_helm.tres",
-	"res://data/armor/instances/gen_gloves_aegis_gauntlets.tres",
-	"res://data/armor/instances/gen_boots_battle_boots.tres",
+	"res://data/armor/instances/gloves_line6.tres",
+	"res://data/armor/instances/boots_line1.tres",
 ]
 
 ## A copy named the way ItemRoller names rolled items.

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Armor" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_xp6dx"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_cumcu"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_cumcu"]
+
+[sub_resource type="Resource" id="Resource_7y0gx"]
+script = ExtResource("1_xp6dx")
+description = "+11% increased Armor"
+stat_key = "increased_armor"
+value = 11.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_cumcu")
+armor_value = 43.0
+item_id = "helmet_line1"
+display_name = "Greathelm"
+max_sockets = 3
+late_affixes = Array[ExtResource("1_xp6dx")]([SubResource("Resource_7y0gx")])
+flavor_text = "Maximum Armor"
+base_line_id = "helmet_line1"
+level_curve = {
+"armor_value": PackedVector2Array(1, 43, 12, 56, 23, 74, 34, 96, 45, 126, 56, 165, 67, 215, 79, 288, 91, 387)
+}
+late_level = 91

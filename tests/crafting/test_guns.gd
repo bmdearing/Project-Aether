@@ -53,7 +53,7 @@ func _test_every_gun() -> void:
 			continue
 		var plan := _plan(id, &"ironvale")
 		var w := _build(plan)
-		_check(w != null and w.is_ranged and w.gun_maker == &"ironvale" and w.display_name.begins_with("Ironvale "), "%s builds an Ironvale gun (%s)" % [id, w.display_name if w else "null"])
+		_check(w != null and w.is_ranged and w.gun_maker == &"ironvale" and w.display_name.contains(" Ironvale "), "%s builds an Ironvale gun (%s)" % [id, w.display_name if w else "null"])
 		if w == null:
 			continue
 		_check(w.magazine_size >= 1 and w.base_damage_max > 0.0, "%s keeps a magazine and damage" % id)

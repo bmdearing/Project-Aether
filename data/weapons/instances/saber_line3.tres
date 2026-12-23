@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Weapon" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_ykof5"]
+[ext_resource type="Script" path="res://data/weapons/weapon.gd" id="2_6qwp7"]
+
+[sub_resource type="Resource" id="Resource_ykof5"]
+script = ExtResource("1_ykof5")
+description = "+11% Riposte Damage"
+stat_key = "increased_riposte_damage"
+value = 11.0
+is_implicit = true
+display_name = "Riposte Damage"
+
+[resource]
+script = ExtResource("2_6qwp7")
+weapon_type = "Saber"
+base_damage_min = 5.0
+base_damage_max = 8.0
+item_id = "saber_line3"
+display_name = "Dueling Saber"
+equip_slot = 4
+max_sockets = 3
+affixes = Array[ExtResource("1_ykof5")]([SubResource("Resource_ykof5")])
+flavor_text = "Riposte"
+base_line_id = "saber_line3"
+level_curve = {
+"base_damage_min": PackedVector2Array(1, 5, 16, 12, 31, 20, 46, 31, 61, 42, 76, 56, 91, 71),
+"base_damage_max": PackedVector2Array(1, 8, 16, 17, 31, 29, 46, 42, 61, 59, 76, 77, 91, 98)
+}

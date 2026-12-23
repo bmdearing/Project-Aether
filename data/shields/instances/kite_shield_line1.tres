@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="Shield" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_v4lrs"]
+[ext_resource type="Script" path="res://data/shields/shield.gd" id="2_nepbw"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_nepbw"]
+
+[sub_resource type="Resource" id="Resource_5vehn"]
+script = ExtResource("1_v4lrs")
+description = "+10% increased Armor"
+stat_key = "increased_armor"
+value = 10.0
+is_implicit = true
+
+[sub_resource type="Resource" id="Resource_omxow"]
+script = ExtResource("1_v4lrs")
+description = "+10% increased Evasion"
+stat_key = "increased_evasion"
+value = 10.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_nepbw")
+block_chance = 0.15
+armor_value = 46.0
+evasion_value = 36.0
+item_id = "kite_shield_line1"
+display_name = "Kite Shield"
+equip_slot = 6
+max_sockets = 3
+late_affixes = Array[ExtResource("1_v4lrs")]([SubResource("Resource_5vehn"), SubResource("Resource_omxow")])
+flavor_text = "Balanced"
+base_line_id = "kite_shield_line1"
+level_curve = {
+"armor_value": PackedVector2Array(1, 46, 14, 59, 27, 80, 40, 111, 53, 156, 66, 211, 79, 289, 91, 391),
+"evasion_value": PackedVector2Array(1, 36, 14, 43, 27, 66, 40, 90, 53, 122, 66, 171, 79, 232, 91, 310),
+"block_chance": PackedVector2Array(1, 0.15, 14, 0.15, 27, 0.17, 40, 0.19, 53, 0.21, 66, 0.24, 79, 0.28, 91, 0.28)
+}
+late_level = 91

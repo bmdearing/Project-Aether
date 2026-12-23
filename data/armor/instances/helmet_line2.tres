@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Armor" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_k0nss"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_h20g4"]
+
+[resource]
+script = ExtResource("2_h20g4")
+armor_value = 33.0
+item_id = "helmet_line2"
+display_name = "Guardian's Helm"
+max_sockets = 3
+flavor_text = "Armor + Life"
+base_line_id = "helmet_line2"
+level_curve = {
+"armor_value": PackedVector2Array(1, 33, 14, 51, 27, 60, 40, 81, 53, 105, 66, 145, 79, 199, 91, 276)
+}

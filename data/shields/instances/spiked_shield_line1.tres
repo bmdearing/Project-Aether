@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Shield" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_4cyth"]
+[ext_resource type="Script" path="res://data/shields/shield.gd" id="2_rg15w"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_rg15w"]
+
+[sub_resource type="Resource" id="Resource_un6hy"]
+script = ExtResource("1_4cyth")
+description = "+20% increased Retaliation damage"
+stat_key = "increased_retaliation_damage"
+value = 20.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_rg15w")
+block_chance = 0.15
+armor_value = 41.0
+item_id = "spiked_shield_line1"
+display_name = "Spiked Shield"
+equip_slot = 6
+max_sockets = 3
+late_affixes = Array[ExtResource("1_4cyth")]([SubResource("Resource_un6hy")])
+flavor_text = "Offensive/Retaliation"
+base_line_id = "spiked_shield_line1"
+level_curve = {
+"armor_value": PackedVector2Array(1, 41, 14, 54, 27, 70, 40, 91, 53, 115, 66, 151, 79, 199, 91, 256),
+"block_chance": PackedVector2Array(1, 0.15, 14, 0.15, 27, 0.17, 40, 0.19, 53, 0.21, 66, 0.24, 79, 0.28, 91, 0.28)
+}
+late_level = 91

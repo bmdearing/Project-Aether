@@ -71,7 +71,7 @@ func show_type(type: String) -> void:
 		child.queue_free()
 	shown.clear()
 	var bases: Array = WikiCatalog.bases_in(current_group).get(type, [])
-	_list.add_child(ModifierWiki._text("%s  ·  %d bases" % [type, bases.size()], 18, GROUP_COLOR))
+	_list.add_child(ModifierWiki._text("%s  ·  %d kinds" % [type, bases.size()], 18, GROUP_COLOR))
 	for base in bases:
 		shown.append(base.display_name)
 		_list.add_child(_row(base))
@@ -96,7 +96,10 @@ func _row(base: Item) -> PanelContainer:
 	if base.max_sockets > 0:
 		head.add_child(ModifierWiki._text("%d sockets" % base.max_sockets, 13, ModifierWiki.MUTED))
 	var details: Array[String] = WikiCatalog.base_stat_parts(base)
-	var implicit := WikiCatalog.base_implicit_text(base)
+	var top := ItemRoller.at_level(base, 100)
+	if top != base:
+		details = ["Item level 1: %s" % ", ".join(details), "Item level 100: %s" % ", ".join(WikiCatalog.base_stat_parts(top))]
+	var implicit := WikiCatalog.base_implicit_text(top)
 	if implicit != "":
 		details.append(implicit)
 	if base.flavor_text != "":

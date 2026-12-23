@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Armor" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_1w6vu"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_qmvad"]
+
+[resource]
+script = ExtResource("2_qmvad")
+armor_value = 80.0
+item_id = "body_armour_line2"
+display_name = "Guardian's Plate"
+equip_slot = 1
+max_sockets = 3
+flavor_text = "Armor + Life"
+base_line_id = "body_armour_line2"
+level_curve = {
+"armor_value": PackedVector2Array(1, 80, 14, 100, 27, 131, 40, 173, 53, 239, 66, 330, 79, 462, 91, 639)
+}

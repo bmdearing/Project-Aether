@@ -323,6 +323,7 @@ func _test_recipes_and_saves() -> void:
 	var p2 := CraftingProgress.from_dict(JSON.parse_string(JSON.stringify(progress.to_dict())))
 	_check(p2.knows(recipe.style_id) and p2.expertise(&"tailor") == progress.expertise(&"tailor") and p2.has_upgrade(&"loom"), "crafting progress survives a save")
 	var item := CraftResolver.build_item(_plate(20))
+	_check(item.display_name == "Basic Iron Warplate", "a craft is named by tier, material and kind (%s)" % item.display_name)
 	var item_copy := ItemSerializer.from_dict(ItemSerializer.to_dict(item))
 	_check(item_copy.crafted_style == &"plate" and int(item_copy.craft_materials.get(&"iron", 0)) == 4, "crafted fields survive a save")
 

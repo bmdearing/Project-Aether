@@ -108,7 +108,7 @@ func _test_spell_math() -> void:
 	card.queue_free()
 
 	# Conduits carry no flat spell power any more.
-	var rod := load("res://data/weapons/instances/gen_rod_adept_rod.tres") as Weapon
+	var rod := load("res://data/weapons/instances/rod_line1.tres") as Weapon
 	_check(not ("spell_power_min" in rod), "Conduit has no spell power field")
 	_finished += 1
 

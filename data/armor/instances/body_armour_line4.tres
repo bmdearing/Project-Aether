@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Armor" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_wcclh"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_1qvsa"]
+
+[resource]
+script = ExtResource("2_1qvsa")
+evasion_value = 128.0
+item_id = "body_armour_line4"
+display_name = "Ranger's Coat"
+equip_slot = 1
+max_sockets = 3
+flavor_text = "Evasion + Deflection"
+base_line_id = "body_armour_line4"
+level_curve = {
+"evasion_value": PackedVector2Array(1, 128, 14, 165, 27, 226, 40, 297, 53, 403, 66, 548, 79, 745, 91, 1004)
+}

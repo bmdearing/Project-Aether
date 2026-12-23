@@ -43,7 +43,7 @@ func _test_strongest_ailment() -> void:
 	enemy.queue_free()
 
 func _test_launcher() -> void:
-	var w := load("res://data/weapons/instances/gen_grenade_launcher_heavy_launcher.tres") as Weapon
+	var w := load("res://data/weapons/instances/grenade_launcher_line1.tres") as Weapon
 	_check(w != null and w.weapon_type == PlayerRangedAttack.LAUNCHER, "the launcher base loads")
 	if w == null:
 		return

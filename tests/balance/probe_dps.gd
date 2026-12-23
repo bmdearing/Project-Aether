@@ -13,7 +13,7 @@ func _run() -> void:
 		f = f.trim_suffix(".remap")
 		if not f.ends_with(".tres"):
 			continue
-		var w := load("res://data/weapons/instances/" + f) as Weapon
+		var w := ItemRoller.at_level(load("res://data/weapons/instances/" + f) as Item, 91) as Weapon
 		if w == null or w.is_conduit:
 			continue
 		var avg := (w.base_damage_min + w.base_damage_max) / 2.0

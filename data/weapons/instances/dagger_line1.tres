@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Weapon" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_7eblg"]
+[ext_resource type="Script" path="res://data/weapons/weapon.gd" id="2_t7wux"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_t7wux"]
+
+[sub_resource type="Resource" id="Resource_84rme"]
+script = ExtResource("1_7eblg")
+description = "+15% increased Critical Strike Chance"
+stat_key = "local_increased_crit_chance"
+value = 15.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_t7wux")
+weapon_type = "Dagger"
+base_damage_min = 4.0
+base_damage_max = 6.0
+native_damage_type = 1
+item_id = "dagger_line1"
+display_name = "Stiletto"
+equip_slot = 4
+max_sockets = 3
+affixes = Array[ExtResource("1_7eblg")]([SubResource("Resource_84rme")])
+flavor_text = "Assassination (Crit)"
+base_line_id = "dagger_line1"
+level_curve = {
+"base_damage_min": PackedVector2Array(1, 4, 11, 9, 21, 16, 31, 23, 41, 31, 51, 42, 61, 53, 71, 67, 81, 82, 91, 99),
+"base_damage_max": PackedVector2Array(1, 6, 11, 14, 21, 22, 31, 32, 41, 44, 51, 57, 61, 74, 71, 92, 81, 113, 91, 136)
+}

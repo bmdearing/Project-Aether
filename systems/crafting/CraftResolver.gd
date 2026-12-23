@@ -335,6 +335,7 @@ static func build_item(plan: CraftPlan, rng: RandomNumberGenerator = null) -> It
 	item.sockets = 0
 	item.quality = 0
 	item.rarity = Constants.ItemRarity.COMMON
+	item.display_name = item_name(plan, base)
 	var affixes: Array[ItemAffix] = item.affixes.filter(func(a: ItemAffix) -> bool: return a.is_implicit)
 	var item_parts := parts(plan)
 	var totals := sum_parts(item_parts)
@@ -367,6 +368,15 @@ static func build_item(plan: CraftPlan, rng: RandomNumberGenerator = null) -> It
 		if GunParts.is_gun(plan.style):
 			GunParts.apply(weapon, plan, rng if rng else RandomNumberGenerator.new())
 	return item
+
+## "Grand Iron Stiletto": the tier, the material that makes most of it (a
+## jewel's setting, else its band) and what it is.
+static func item_name(plan: CraftPlan, base: Item) -> String:
+	var key: StringName = plan.picks.get(MAIN, plan.picks.get(&"setting", plan.picks.get(&"band", &"")))
+	if key == &"":
+		key = plan.picks.get(&"band", &"")
+	var material := "Damascus" if Damascus.is_billet(key) else MaterialCatalog.name_of(key) if key != &"" else ""
+	return " ".join([RarityText.crafted_name(tier(plan)), material, base.display_name.trim_prefix("Wrought ")].filter(func(s: String) -> bool: return s != ""))
 
 ## Scales the material lines by the item's PIECE_SHARE; the card's Alt
 ## breakdown shows it as a "piece" factor.

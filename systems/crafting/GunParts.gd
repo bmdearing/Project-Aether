@@ -178,7 +178,8 @@ static func apply(weapon: Weapon, plan: CraftPlan, rng: RandomNumberGenerator) -
 	if not maker.is_empty():
 		_add_lean(lean, maker["lean"])
 		added.append(maker["affix"])
-		weapon.display_name = "%s %s" % [maker["short"], weapon.display_name]
+		var make := RarityText.crafted_name(CraftResolver.tier(plan)) + " "
+		weapon.display_name = make + "%s %s" % [maker["short"], weapon.display_name.trim_prefix(make)]
 	weapon.gun_maker = plan.maker
 	var perks: Array[StringName] = []
 	for p in roll_perks(plan, rng):

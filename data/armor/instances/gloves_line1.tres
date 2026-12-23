@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Armor" format=3]
+
+[ext_resource type="Script" path="res://data/items/item_affix.gd" id="1_4tytg"]
+[ext_resource type="Script" path="res://data/armor/armor.gd" id="2_eaqho"]
+[ext_resource type="Script" path="res://data/items/item.gd" id="3_eaqho"]
+
+[sub_resource type="Resource" id="Resource_nu37c"]
+script = ExtResource("1_4tytg")
+description = "+11% increased Armor"
+stat_key = "increased_armor"
+value = 11.0
+is_implicit = true
+
+[resource]
+script = ExtResource("2_eaqho")
+armor_value = 34.0
+item_id = "gloves_line1"
+display_name = "Gauntlets"
+equip_slot = 2
+max_sockets = 2
+late_affixes = Array[ExtResource("1_4tytg")]([SubResource("Resource_nu37c")])
+flavor_text = "Maximum Armor"
+base_line_id = "gloves_line1"
+level_curve = {
+"armor_value": PackedVector2Array(1, 34, 14, 46, 27, 63, 40, 87, 53, 119, 66, 164, 79, 225, 91, 301)
+}
+late_level = 91
