@@ -12,7 +12,7 @@ const RECIPES := {
 	&"adamantium": {"station": &"smelter", "inputs": [[&"mithril", 1], [&"titanium", 1], [&"fluxed_coal", 1], [&"orichalcum", 1]], "output": [&"adamantium", 1]},
 	&"rugged_leather": {"station": &"tannery", "profession": &"tanner", "inputs": [[&"hide", 1], [&"salt", 1]], "output": [&"rugged_leather", 1]},
 	&"fine_leather": {"station": &"tannery", "profession": &"tanner", "inputs": [[&"hide", 1], [&"salt", 1], [&"@herb", 1]], "output": [&"fine_leather", 1]},
-	&"pristine_leather": {"station": &"tannery", "profession": &"tanner", "master": true, "inputs": [[&"hide", 1], [&"salt", 1], [&"@herb", 1]], "output": [&"pristine_leather", 1]},
+	&"pristine_leather": {"station": &"tannery", "profession": &"tanner", "master": true, "inputs": [[&"hide", 3], [&"salt", 1], [&"@herb", 1]], "output": [&"pristine_leather", 1]},
 	&"refined_naphtha": {"station": &"refinery", "inputs": [[&"crude_oil", 1]], "output": [&"refined_naphtha", 1], "byproduct": [&"rime_tar", 1, StyleCatalog.CONDENSER]},
 	## Materials pouches: "pouch" is the grade it makes. One at a time, each
 	## needs the grade below carried, and it replaces that pouch.

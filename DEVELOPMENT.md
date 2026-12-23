@@ -1361,7 +1361,7 @@ is refused.
   `loot_<id>#<tier>` (Materials tab), dropped by `Enemy._maybe_drop_monster_loot`
   (`LOOT_DROP_CHANCE`, bosses `LOOT_BOSS_COUNT`), tier centred on Area Level
   (`LOOT_TIER_PER_LEVEL`), then thinned by `MonsterLoot.scarcity_step`
-  (`LOOT_TIER_KEEP`: Heroic and up keep their tier 60% down to 6% at Divine,
+  (`LOOT_TIER_KEEP`: Heroic and up keep their tier 40% down to 2% at Divine,
   else step down a tier and check again; Item Rarity multiplies the chance up
   to `LOOT_KEEP_RARITY_MAX`), so
   top tiers stay rare in their own zones. Sells to the Gear Shop by the stack
@@ -1550,7 +1550,10 @@ is refused.
   Holdings produce; test_drops `sources` checks all of it.
   **Rarer materials are scarcer** (user, 2026-12-22): a pick weighs each tier
   by `MATERIAL_TIER_WEIGHT`, shared by the tier's materials, and
-  `TROPHY_LIFT_MAX` keeps Trophy grades in order. Check any change with
+  `TROPHY_LIFT_MAX` keeps Trophy grades in order. A faction palette with only
+  rare fits for a part mostly falls back to ordinary materials
+  (`EnemyLoadout._keeps_palette`), so no faction wears Epic by default. Pristine
+  Leather (Arcana) takes three hides. Check any change with
   `tests/balance/probe_material_drops`; coverage gaps are listed in
   `documents/reports/Material_Review.md`.
   The material level gate is hard: an item level 5 enemy never carries

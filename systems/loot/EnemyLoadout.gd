@@ -155,6 +155,18 @@ static func build(style: StyleDef, definition: EnemyDefinition, level: int, lean
 	plan.gems = gems
 	return CraftResolver.build_item(plan, rng)
 
+## A palette whose cheapest fit is a rarer tier than the open pool's is kept
+## only as often as that tier is weighted, so no faction wears Epic by default.
+static func _keeps_palette(own: Array, pool: Array[MaterialDef], rng: RandomNumberGenerator) -> bool:
+	var share := _lowest_tier_weight(own) / _lowest_tier_weight(pool)
+	return share >= 1.0 or rng.randf() < share
+
+static func _lowest_tier_weight(defs: Array) -> float:
+	var lowest: float = Constants.RARITY_SCORE_MAX
+	for def: MaterialDef in defs:
+		lowest = minf(lowest, def.rarity_value)
+	return Constants.MATERIAL_TIER_WEIGHT[RarityScore.tier_for(lowest)]
+
 static func material_level(def: MaterialDef) -> int:
 	return floori(def.rarity_value * Constants.MATERIAL_LEVEL_PER_VALUE)
 
@@ -163,7 +175,7 @@ static func material_level(def: MaterialDef) -> int:
 ## lean tilts back toward higher values.
 ## With a style, the role is checked through its slot (jewellery's band etc.).
 ## A palette {ids, stray} keeps to its ids where one fits, except at the stray
-## chance (the open pool then).
+## chance, or when all it has there is rare (_keeps_palette): the open pool then.
 static func pick_material(allowed: Array, level: int, lean: float, rng: RandomNumberGenerator, role: StringName = &"", style: StyleDef = null, palette: Dictionary = {}) -> StringName:
 	var pool: Array[MaterialDef] = []
 	var fallback: Array[MaterialDef] = []
@@ -181,7 +193,7 @@ static func pick_material(allowed: Array, level: int, lean: float, rng: RandomNu
 	var ids: Array = palette.get("ids", [])
 	if not ids.is_empty() and rng.randf() >= float(palette.get("stray", 0.0)):
 		var own := pool.filter(func(d: MaterialDef) -> bool: return ids.has(d.id))
-		if not own.is_empty():
+		if not own.is_empty() and _keeps_palette(own, pool, rng):
 			pool.assign(own)
 	if pool.is_empty():
 		return &""

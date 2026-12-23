@@ -289,12 +289,12 @@ func _test_monster_loot() -> void:
 	for i in 200:
 		low += MonsterLoot.roll_tier(5, 1.0, rng)
 		high += MonsterLoot.roll_tier(95, 1.0, rng)
-	_check(low / 200.0 < 0.6 and high / 200.0 > 3.0, "loot tier follows Area Level (%.1f at 5, %.1f at 95)" % [low / 200.0, high / 200.0])
+	_check(low / 200.0 < 0.6 and high / 200.0 > 2.5, "loot tier follows Area Level (%.1f at 5, %.1f at 95)" % [low / 200.0, high / 200.0])
 	var kept := 0
-	for i in 400:
+	for i in 2000:
 		if MonsterLoot.scarcity_step(Constants.CraftedRarity.DIVINE, 1.0, rng) == Constants.CraftedRarity.DIVINE:
 			kept += 1
-	_check(kept > 8 and kept < 48, "Divine loot keeps its tier about 6%% of the time (%d/400)" % kept)
+	_check(kept > 15 and kept < 70, "Divine loot keeps its tier about 2%% of the time (%d/2000)" % kept)
 	var ok := true
 	for id in MonsterLoot.DEFS:
 		for t in 8:
@@ -329,6 +329,12 @@ func _test_scarcity() -> void:
 		var t := MaterialCatalog.tier_of(EnemyLoadout.pick_material([&"leather"], 100, 0.0, rng))
 		picks[t] = int(picks.get(t, 0)) + 1
 	_check(int(picks.get(Constants.CraftedRarity.CELESTIAL, 0)) < int(picks.get(Constants.CraftedRarity.ARCANA, 0)), "many Celestial leathers don't make the tier common (%s)" % picks)
+	for faction in ["karvis_legion", "refined_aetherial"]:
+		var rare := 0
+		for i in 600:
+			if MaterialCatalog.tier_of(EnemyLoadout.pick_material([&"metal", &"alloy"], 100, 0.0, rng, &"", null, MonsterArmoury.FACTION_MATERIALS[faction])) >= Constants.CraftedRarity.EPIC:
+				rare += 1
+		_check(rare < 150, "%s metal is rarely Epic or better (%d/600)" % [faction, rare])
 	for rarity in [1.0, 2.0, 6.0]:
 		var loot: Array[int] = []
 		loot.resize(8)

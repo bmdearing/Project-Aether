@@ -282,8 +282,8 @@ const LOOT_BOSS_COUNT := 3
 ## it a tier and checks again, so top tiers stay rare in their own zones.
 ## Item Rarity multiplies the chance, counted up to LOOT_KEEP_RARITY_MAX: past
 ## that Divine would outnumber Celestial.
-const LOOT_TIER_KEEP: Array[float] = [1.0, 1.0, 1.0, 0.6, 0.45, 0.25, 0.12, 0.06]
-const LOOT_KEEP_RARITY_MAX := 2.5
+const LOOT_TIER_KEEP: Array[float] = [1.0, 1.0, 1.0, 0.4, 0.18, 0.08, 0.04, 0.02]
+const LOOT_KEEP_RARITY_MAX := 2.0
 const LOOT_TIER_SELL_MULT: Array[float] = [1.0, 3.0, 8.0, 18.0, 35.0, 60.0, 100.0, 160.0]
 const LOOT_SALVAGE_CHANCE := 0.35
 ## Loot tier centre = the band of Area Level x this; Item Rarity lifts the roll.
@@ -309,7 +309,7 @@ const MARKET_OVER_TIER_MULT := 0.85
 const MARKET_PLENTIFUL_MULT := 0.6
 const MARKET_SCARCE_MULT := 1.4
 ## Trophy grade (CraftedRarity index) weights at monster level 0.
-const TROPHY_GRADE_WEIGHTS: Array[float] = [500.0, 250.0, 120.0, 60.0, 30.0, 12.0, 5.0, 1.0]
+const TROPHY_GRADE_WEIGHTS: Array[float] = [500.0, 250.0, 120.0, 60.0, 24.0, 8.0, 2.5, 0.4]
 ## Each grade's weight is scaled by (1 + bias * level) ^ grade.
 const TROPHY_LEVEL_BIAS := 0.004
 ## A Trophy's rarity value by grade: the middle of each rarity band.
@@ -415,10 +415,10 @@ const MATERIAL_LEVEL_PER_VALUE := 0.8
 ## Trophy grade lift from Item Rarity: x (1 + bias x (rarity mult - 1)).
 const TROPHY_RARITY_BIAS := 0.3
 ## Cap on the whole grade lift; under 2 every grade stays rarer than the one below.
-const TROPHY_LIFT_MAX := 1.8
+const TROPHY_LIFT_MAX := 1.6
 ## Weight of each material tier when enemy gear picks a material, shared by the
 ## tier's materials in the pool, so a tier with many isn't more common.
-const MATERIAL_TIER_WEIGHT: Array[float] = [1.0, 0.9, 0.8, 0.5, 0.28, 0.14, 0.06, 0.02]
+const MATERIAL_TIER_WEIGHT: Array[float] = [1.0, 0.9, 0.8, 0.35, 0.1, 0.03, 0.01, 0.004]
 ## Every MonsterInfrequent.DROP_CHANCE rate is scaled by this.
 const MI_RARITY_SCALE := 0.5
 const EXTRACT_COST := 500

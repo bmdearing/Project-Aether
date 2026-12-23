@@ -1,0 +1,53 @@
+# Item level and tier
+
+2026-12-23. **Ruled** is something you decided. **Default** is my pick, used unless you change it. Nothing here is built yet, and all numbers are provisional.
+
+- **Ruled:** bases are only styles. There is no separate base concept.
+- **Leaning (you said "maybe"):** Grand means a weaker version of gear in general, not early gear. Item level still plays a part.
+
+This would replace the 2026-12-18 pick that material tier alone decides how big an item's lines are.
+
+## How it works today
+
+- **Material tier sets the lines.** A Divine flat line (Life, Armour) is about 17 times a Basic one, at any item level.
+- **Hidden base tiers set the weapon damage.** A greatsword style is really nine bases, from Crude Greatsword (level 1, 10-15 damage) to Apocalypse Blade (level 91, 147-199). Item level picks one, so damage jumps every 11 levels or so.
+- **So Grand reads as early gear.** Its lines are the same size at level 5 and level 95.
+
+## The change
+
+**Item level says how strong gear is for where you are. Tier says how good a make it is.**
+
+1. **A style is the whole item.** The nine greatswords become one Greatsword. The tier names (Crude, Apocalypse) go. The name comes from the materials and the style.
+2. **Weapon damage and base defence follow item level smoothly.** Default: a line drawn through today's numbers, so level 91 stays at 147-199 and the jumps disappear.
+3. **Material lines gain an item level factor, and tier counts for less.** Default: level and tier each carry about half of today's growth. A level 100 Divine item stays as strong as it is now.
+4. **Basic and Grand materials keep dropping at every level.** Today monster loot stops giving them around Area Level 40.
+5. **Tiers still open up with level.** An Area Level 5 enemy still can't carry Epic.
+
+Flat lines, compared with a level 1 Basic item:
+
+| | Level 1 | Level 30 | Level 60 | Level 100 |
+|---|---|---|---|---|
+| Grand | 1.2 | 2.4 | 3.5 | 5.1 |
+| Rare | 1.5 | 2.9 | 4.4 | 6.3 |
+| Epic | - | - | 6.6 | 9.5 |
+| Divine | - | - | - | 17.5 |
+
+Today those are 1.5, 2.2, 5.1 and 17.5 at every level.
+
+- **How it plays:** a level 100 Grand sword beats a level 30 Rare one. At the same level, the better make always wins.
+- **Why it suits scarcer materials:** you keep up by crafting at your level from common materials, so Epic and above can be a real prize instead of something you need to keep pace.
+
+## What it touches
+
+- About 1,100 generated base files, which every style, enemy kit, drop, 3D model link and saved item points at.
+- Gear you already own. **Default:** it keeps its current numbers, and only new items use the new rules.
+- Monster balance, which was fitted to today's gear. It needs measuring again afterwards.
+
+## Order of work
+
+1. The level factor, the weaker tier growth and low tiers at every level. This is small, and you can feel it in play.
+2. Merging the base tiers into styles. This is the big one, and it's easier once the numbers feel right.
+
+## Your call
+
+Is an even split between level and tier right? Leaning on level makes old gear go stale faster. Leaning on tier makes rare materials matter more.
