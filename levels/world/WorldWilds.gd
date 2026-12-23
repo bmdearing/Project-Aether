@@ -8,10 +8,9 @@ extends Node
 ##
 ## A range near the player gets its den (WorldSetPieces) and its creatures
 ## (CreatureBand). Kills are remembered in GameState.world_wilds, id ->
-## {"dead": [posts], "level", "at"}; RETURN_AFTER seconds of world time after
+## {"dead": [posts], "at"}; RETURN_AFTER seconds of world time after
 ## the last kill something has moved back in.
-## There are no area levels in the world yet: a range is the player's level
-## when its first creature falls, and keeps it until it is empty again.
+## Creatures are the Area Level of the region they live in, never the player's.
 
 const CELL := 640.0
 ## Share of cells where something lives, before the ground has its say.
@@ -260,8 +259,7 @@ func _settle(info: Dictionary) -> void:
 	if not saved.is_empty() and host.sim.clock - float(saved.get("at", 0.0)) > RETURN_AFTER:
 		GameState.world_wilds.erase(info.id)
 		saved = {}
-	var level := int(saved.get("level", clampi(GameState.player_level, 1, WorldRifts.MAX_LEVEL)))
-	var b := CreatureBand.new(host, info.at, group.range, group.way, level, posts_of(info), saved.get("dead", []))
+	var b := CreatureBand.new(host, info.at, group.range, group.way, host.area_level_at(info.at), posts_of(info), saved.get("dead", []))
 	b.died.connect(_on_died.bind(info.id))
 	_bands[info.id] = b
 	pieces.stand(info.id, info.at, info.turn, group.den)
@@ -269,7 +267,6 @@ func _settle(info: Dictionary) -> void:
 func _on_died(post: int, id: String) -> void:
 	var saved: Dictionary = GameState.world_wilds.get(id, {"dead": []})
 	(saved.dead as Array).append(post)
-	saved["level"] = (_bands[id] as CreatureBand).level
 	saved["at"] = host.sim.clock
 	GameState.world_wilds[id] = saved
 

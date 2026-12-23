@@ -1,6 +1,6 @@
 extends Node
 ## Aether Rifts in the Campaign world, at a spot this test sets in memory:
-## one stands there near the player, opens at the player's level, keeps its
+## one stands there near the player, opens at its region's Area Level, keeps its
 ## foes on the ground through an origin shift, shuts with its kills when you
 ## leave, and closes for good. Never saves (game_started stays false).
 ## Run: Godot --headless --path . res://tests/world/test_world_rifts.tscn --quit-after 60000
@@ -71,7 +71,7 @@ func _run() -> void:
 		_life(w)
 		await get_tree().physics_frame
 	var foes := r.living()
-	_check(foes.size() >= 5 and foes.all(func(e: Enemy) -> bool: return e.level == 7), "Aetherials of your level came out (%d)" % foes.size())
+	_check(foes.size() >= 5 and foes.all(func(e: Enemy) -> bool: return e.level == w.rifts.rift(ID).level and e.level == AreaLevel.current()), "Aetherials of the area's level came out (%d)" % foes.size())
 	if foes.size() < 3:
 		get_tree().quit(1)
 		return
@@ -106,7 +106,7 @@ func _run() -> void:
 	_check(w.find_children("*", "LootPickup", false, false).size() >= 3, "it leaves loot")
 	# What a save file would hold.
 	GameState.world_rifts = JSON.parse_string(JSON.stringify(GameState.world_rifts))
-	_check(WorldRifts.is_closed(ID) and int(GameState.world_rifts[ID]["level"]) == 7, "its record survives JSON")
+	_check(WorldRifts.is_closed(ID), "its record survives JSON")
 	_stand(w, n, 400.0)
 	await _frames(30)
 	_check(w.rifts.rift(ID) == null, "it is taken down far away")

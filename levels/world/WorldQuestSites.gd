@@ -16,9 +16,9 @@ extends Node
 ## A site may name its own "unit" (which dragon holds a roost). Sites with one
 ## of the last materials (LastOf) get a LastSource at their goal.
 ## Once cleared a site stays clear. State is GameState.world_sites, id ->
-## {"seen", "dead": [posts], "cleared", "level", "quiet",
-## "taken"}. Guards take the
-## player's level at first sight, as rifts do.
+## {"seen", "dead": [posts], "cleared", "quiet", "taken"}.
+## Guards are the Area Level of their region, or the site's own "level" if it
+## names one; one of the last materials is never held by less than LAST_OF_LEVEL.
 
 signal arrived(id: String)
 signal cleared(id: String)
@@ -28,6 +28,8 @@ const LOAD_RADIUS := 420.0
 const UNLOAD_RADIUS := 500.0
 const GUARD_RADIUS := 200.0
 const TICK := 0.4
+## Placeholder.
+const LAST_OF_LEVEL := 60
 
 var host: CampaignWorld
 var pieces: WorldSetPieces
@@ -90,6 +92,13 @@ func sites_of(kind: String) -> Array[Dictionary]:
 func place(s: Dictionary) -> Vector2:
 	return Vector2(float(s.x), float(s.z)) - host.world.size_m() * 0.5
 
+## Area Level of a site.
+func level_of(s: Dictionary) -> int:
+	if s.has("level"):
+		return maxi(int(s.level), 1)
+	var level := host.area_level_at(place(s))
+	return level if LastOf.at_site(str(s.id)).is_empty() else maxi(level, LAST_OF_LEVEL)
+
 func spots(id: String) -> Array:
 	return (QuestSiteKinds.KINDS[site(id).kind].spots as Dictionary).keys()
 
@@ -114,7 +123,6 @@ func refill(id: String) -> void:
 	var st := _state(id)
 	st["dead"] = []
 	st["cleared"] = false
-	st.erase("level")
 	_dismiss(id)
 
 func guards(id: String) -> CreatureBand:
@@ -198,8 +206,7 @@ func _post_guards(s: Dictionary, kind: Dictionary) -> void:
 			post["unit"] = str(s.unit)
 		post["at"] = WorldSetPieces.turned(f.at, float(s.get("turn", 0.0)))
 		posts.append(post)
-	var level := int(st.get("level", clampi(GameState.player_level, 1, WorldRifts.MAX_LEVEL)))
-	var b := CreatureBand.new(host, place(s), kind.range, kind.way, level, posts, st.get("dead", []))
+	var b := CreatureBand.new(host, place(s), kind.range, kind.way, level_of(s), posts, st.get("dead", []))
 	b.died.connect(_on_died.bind(id))
 	b.emptied.connect(_on_emptied.bind(id))
 	_bands[id] = b
@@ -207,7 +214,6 @@ func _post_guards(s: Dictionary, kind: Dictionary) -> void:
 func _on_died(post: int, id: String) -> void:
 	var st := _state(id)
 	(st.dead as Array).append(post)
-	st["level"] = (_bands[id] as CreatureBand).level
 
 func _on_emptied(id: String) -> void:
 	_state(id)["cleared"] = true

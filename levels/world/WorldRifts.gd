@@ -10,9 +10,8 @@ extends Node
 ## a fight (LEAVE_RADIUS, a warp, death, quitting) and it shuts, keeping its
 ## kills; the rest come out next time.
 ##
-## Progress is GameState.world_rifts: id -> {"killed", "closed", "level"},
-## first written when the rift opens. The world has no area levels yet, so a
-## rift takes the player's level as it first opens and keeps it.
+## Progress is GameState.world_rifts: id -> {"killed", "closed"},
+## first written when the rift opens. Its foes are the Area Level of its region.
 ## Quests listen to rift_opened / rift_closed or ask is_closed().
 
 signal rift_opened(id: String)
@@ -23,7 +22,6 @@ const LOAD_RADIUS := 220.0
 const UNLOAD_RADIUS := 280.0
 ## Ground only collides about 40 m out from the player for certain (WorldCollision).
 const LEAVE_RADIUS := 60.0
-const MAX_LEVEL := AreaLevel.ENDGAME_BASE
 const TICK := 0.25
 ## No trees this close (metres) to a rift.
 const CLEARING := 16.0
@@ -116,7 +114,7 @@ func _raise(s: Dictionary) -> void:
 	var saved: Dictionary = GameState.world_rifts.get(id, {})
 	var r := AetherRift.new()
 	r.beacon = true
-	r.level = int(saved.get("level", 0))
+	r.level = host.area_level_at(Vector2(at.x + d.x, at.z + d.y))
 	# A direct child of the world, so the floating origin carries it along.
 	host.add_child(r)
 	r.global_position = host.player.global_position + Vector3(d.x, 0.0, d.y)
@@ -127,9 +125,6 @@ func _raise(s: Dictionary) -> void:
 	_rifts[id] = r
 
 func _on_opened(id: String) -> void:
-	var r: AetherRift = _rifts[id]
-	if r.level <= 0:
-		r.level = clampi(GameState.player_level, 1, MAX_LEVEL)
 	_store(id)
 	rift_opened.emit(id)
 
@@ -140,8 +135,7 @@ func _on_closed(id: String) -> void:
 
 func _store(id: String) -> void:
 	var r: AetherRift = _rifts[id]
-	if r.level > 0:
-		GameState.world_rifts[id] = {"killed": r.killed, "closed": r.stage == AetherRift.Stage.CLOSED, "level": r.level}
+	GameState.world_rifts[id] = {"killed": r.killed, "closed": r.stage == AetherRift.Stage.CLOSED}
 
 func _remove(id: String) -> void:
 	var r: AetherRift = _rifts[id]

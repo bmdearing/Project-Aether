@@ -408,6 +408,8 @@ func _region_fields() -> void:
 			r.name = t
 			painted.dirty = true)
 		row.add_child(name_edit)
+		if kind == "region":
+			row.add_child(_level_box(painted, r))
 		var rm := Button.new()
 		rm.text = "x"
 		rm.tooltip_text = "Remove the %s and clear its painting" % kind
@@ -428,7 +430,21 @@ func _region_fields() -> void:
 		region_layer.sync()
 		refresh.call_deferred())
 	_box.add_child(add)
-	_hint("Nodes take the region painted under them when you save." if kind == "region" else "The region banner names the country you stand in.")
+	_hint("The number is the region's Area Level. Nodes take the region painted under them when you save." if kind == "region" else "The region banner names the country you stand in.")
+
+## Area Level of a region: its creatures, rifts and quest areas.
+func _level_box(painted: WorldRegions, r: Dictionary) -> SpinBox:
+	var box := SpinBox.new()
+	box.min_value = 1
+	box.max_value = AreaLevel.ENDGAME_BASE
+	box.value = WorldRegions.level_of(r)
+	box.tooltip_text = "Area Level"
+	box.get_line_edit().add_theme_constant_override("minimum_character_width", 2)
+	box.value_changed.connect(func(v: float) -> void:
+		painted.checkpoint()
+		r["level"] = int(v)
+		painted.dirty = true)
+	return box
 
 # --- Widgets ---------------------------------------------------------------
 

@@ -2157,8 +2157,16 @@ the Hub (`GameState.WORLD_SCENE`).
   or Maw things, by ground style (`TABLE`), with more game near Hunting
   Grounds. None near roads or places, none in The Spine. `CreatureBand` runs the
   foes: roaming, grazing, camping or standing still, with a leash. Dead ones stay
-  dead for 45 minutes (`GameState.world_wilds`). Levels follow the player's level at
-  the first kill.
+  dead for 45 minutes (`GameState.world_wilds`).
+- **World Area Levels** (user, 2026-12-23): nothing in the world follows the player's
+  level. Each region has one Area Level (`level` in `regions.json`, 1-68, set in the map
+  editor's Regions mode); unpainted land takes the nearest region's
+  (`WorldRegions.level_at`). Creatures, rifts and quest areas ask
+  `CampaignWorld.area_level_at()`; `AreaLevel.current()` is the player's spot. A quest
+  area may name its own `level`, and one holding a last material (every dragon) is at
+  least `WorldQuestSites.LAST_OF_LEVEL` (60). The World Map's Area levels button (V) tints
+  and labels the regions. Which region has which level is a placeholder, rising outward
+  from Melagarba.
 - **Quest areas**: `WorldQuestSites` stands the 32 places in
   `data/world/quest_sites.json`, four each of eight kinds (`QuestSiteKinds`: convoy,
   bandit_camp, ruin, stones, airship, den, dig, roost). Quests use `spot(id, "giver")`,

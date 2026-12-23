@@ -349,7 +349,7 @@ func collapse() -> void:
 ## ---- Loot ---------------------------------------------------------------------
 
 func _drop_loot() -> void:
-	var area := AreaLevel.current() if AreaLevel.current() > 0 else level
+	var area := level if level > 0 else AreaLevel.current()
 	var loot_level := AreaLevel.drop_level(area if area > 0 else maxi(GameState.player_level, 1))
 	var rarity: float = Loot.multipliers()["rarity"] + RARITY_BONUS
 	for i in CURRENCY_DROPS:

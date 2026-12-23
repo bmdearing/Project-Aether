@@ -5,7 +5,8 @@ extends CanvasLayer
 ## your marker and the hover readout over the 3D view. Joins "map_screen" so the pause menu's
 ## M key and tab open it. WorldMapNodeLayer draws the Connections nodes; in
 ## Dev mode the Map editor button (or F6) turns on editing them, and its
-## Regions mode (WorldMapRegionLayer) paints and names regions.
+## Regions mode (WorldMapRegionLayer) paints and names regions. The Area
+## levels button (or V) tints the map by each region's Area Level.
 
 const OPEN_DIST := 700.0
 
@@ -22,6 +23,7 @@ var _region_data: WorldRegions
 var _country_data: WorldRegions
 var _panel: NodeEditorPanel
 var _edit_btn: Button
+var _levels_btn: Button
 var _info: NodeInfoPanel
 ## The road bake running after a save, or -1.
 var _bake := -1
@@ -119,6 +121,17 @@ func _ready() -> void:
 	_edit_btn.offset_bottom = -6
 	_edit_btn.toggled.connect(set_editing)
 	add_child(_edit_btn)
+	_levels_btn = Button.new()
+	_levels_btn.text = "Area levels  (V)"
+	_levels_btn.toggle_mode = true
+	_levels_btn.focus_mode = Control.FOCUS_NONE
+	_levels_btn.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_levels_btn.offset_left = 40
+	_levels_btn.offset_right = 230
+	_levels_btn.offset_top = 100
+	_levels_btn.offset_bottom = 134
+	_levels_btn.toggled.connect(func(on: bool) -> void: _regions.set_levels(on))
+	add_child(_levels_btn)
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 16)
 	_status.add_theme_color_override("font_color", TerminalStyle.TEXT_DIM)
@@ -182,6 +195,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if key.physical_keycode == KEY_F6 and Dev.enabled:
 		_edit_btn.button_pressed = not _nodes.editing
+	elif key.physical_keycode == KEY_V and not key.ctrl_pressed:
+		_levels_btn.button_pressed = not _levels_btn.button_pressed
 	elif not _nodes.editing:
 		return
 	elif key.physical_keycode == KEY_DELETE and not _regions.active:
@@ -390,6 +405,8 @@ class _Overlay extends Control:
 			var country: Dictionary = screen.countries().region_at(px) if screen.countries() != null else {}
 			if not country.is_empty() and str(country.name) != "":
 				place = "%s   ·   %s" % [country.name, place]
+			if not wet and screen.regions() != null:
+				place += "   ·   Area Level %d" % screen.regions().level_at(px)
 			screen.set_status("%s   ·   %d m   ·   %s      %s" % [
 				place, 0 if wet and g > 0.0 else roundi(g),
 				"" if screen.editing() else ("can't warp here" if wet else "click to warp here"), hint])

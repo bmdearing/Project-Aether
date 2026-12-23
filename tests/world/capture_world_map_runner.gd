@@ -59,6 +59,13 @@ func _run() -> void:
 	await _shot("map_9_secret_islands.png")
 	var sp := v.pick(Vector2(601, 527))
 	print("speck at ", sp, " painted_water ", v.painted_water(sp), " ground ", v.world.coarse_ground_px(sp), " water ", v.world.coarse_water_px(sp))
+	screen._levels_btn.button_pressed = true
+	v.look_at_pixel(Vector2(2000, 1000), WorldMapView.MAX_DIST)
+	await _shot("map_10_levels.png")
+	v.look_at_pixel(Vector2(1900, 600), 1500.0)
+	await _shot("map_11_levels_start.png")
+	screen._levels_btn.button_pressed = false
+	await _shot("map_12_levels_off.png")
 	var hit := v.pick(v.size * 0.5)
 	print("pick centre -> ", hit, "  target pixel ", v.to_pixel(v.target))
 	get_tree().quit()

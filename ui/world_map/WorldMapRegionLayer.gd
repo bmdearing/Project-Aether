@@ -9,12 +9,16 @@ extends Control
 ## Wheel zoom, right-drag turn and WASD pan still move the map.
 ## The Factions view (`factions`) instead tints faction territory worked out
 ## from node owners (FactionTerritory), redone whenever the nodes change.
+## Outside the editor too, `levels` tints regions by Area Level and writes it
+## under their names.
 
 signal data_changed
 signal brush_changed
 signal territory_changed
 
 const TINT := 0.45
+## How visible the nodes stay behind Area Levels.
+const NODE_FADE := 0.4
 const MIN_KM := 0.5
 const MAX_KM := 20.0
 
@@ -26,6 +30,9 @@ var brush := 0
 var brush_km := 4.0
 ## Show faction territory instead of regions (no painting).
 var factions := false
+## Show Area Levels (the map's "Area levels" button). Painting and the
+## Factions view come before it.
+var levels := false
 ## Read for the Factions view.
 var nodes: WorldNodes
 var node_layer: WorldMapNodeLayer
@@ -50,8 +57,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _process(delta: float) -> void:
-	if is_visible_in_tree() and active:
+	if is_visible_in_tree() and (active or levels):
 		queue_redraw()
+	# Levels read over the nodes, which fade back.
+	var on_top := levels and not active and not factions
+	z_index = 1 if on_top else 0
+	if node_layer != null:
+		node_layer.modulate.a = NODE_FADE if on_top and not node_layer.editing else 1.0
 	if is_visible_in_tree() and factions and nodes != null:
 		_fac_wait -= delta
 		# Not mid-drag: a node being moved updates the territory when dropped.
@@ -68,6 +80,12 @@ func set_factions(on: bool) -> void:
 	_fac_sig = "-"
 	_fac_wait = 0.0
 	sync()
+
+## Shows or hides Area Levels.
+func set_levels(on: bool) -> void:
+	levels = on
+	sync(true)
+	queue_redraw()
 
 ## Works out the territory now and puts it on the map.
 func _upload_factions() -> void:
@@ -107,12 +125,13 @@ func sync(centres := false) -> void:
 		_mask_tex = ImageTexture.create_from_image(img)
 	else:
 		_mask_tex.update(img)
-	var pal := data.palette_image()
+	var show_levels := levels and not active
+	var pal := data.level_palette_image() if show_levels else data.palette_image()
 	if _pal_tex == null:
 		_pal_tex = ImageTexture.create_from_image(pal)
 	else:
 		_pal_tex.update(pal)
-	view.set_regions(_mask_tex, _pal_tex, TINT if active else 0.0)
+	view.set_regions(_mask_tex, _pal_tex, TINT if active or show_levels else 0.0)
 	if centres:
 		_centres = data.centres()
 
@@ -122,9 +141,12 @@ func brush_radius_px() -> float:
 # --- Drawing ---------------------------------------------------------------
 
 func _draw() -> void:
-	if not active or view == null or view.camera == null or data == null:
+	if not (active or (levels and not factions)) or view == null or view.camera == null or data == null:
 		return
 	var serif := AetherStyle.serif()
+	if not active:
+		_draw_levels(serif)
+		return
 	for index in _centres:
 		var r := data.by_index(index)
 		if r.is_empty():
@@ -135,6 +157,9 @@ func _draw() -> void:
 		var label: String = r.name if r.name != "" else r.id
 		var wpx := AetherStyle.text_width(serif, label, 20)
 		AetherStyle.text_outlined(self, serif, at - Vector2(wpx * 0.5, 0.0), label, 20, (r.color as Color).lightened(0.55))
+		if data.kind == "region":
+			var lv := "Level %d" % WorldRegions.level_of(r)
+			AetherStyle.text_outlined(self, serif, at + Vector2(-AetherStyle.text_width(serif, lv, 24) * 0.5, 26.0), lv, 24, WorldRegions.level_color(WorldRegions.level_of(r)).lightened(0.45))
 	var mouse := get_local_mouse_position()
 	if not Rect2(Vector2.ZERO, size).has_point(mouse):
 		return
@@ -154,6 +179,39 @@ func _draw() -> void:
 		c = (data.by_index(brush).get("color", Color.WHITE) as Color).lightened(0.4)
 	draw_polyline(pts, Color(0, 0, 0, 0.6), 4.0, true)
 	draw_polyline(pts, c, 2.0, true)
+
+## Each region's name and Area Level on a dark plate, moved down off any
+## plate already there.
+func _draw_levels(font: Font) -> void:
+	var taken: Array[Rect2] = []
+	for index in _centres:
+		var r := data.by_index(index)
+		if r.is_empty():
+			continue
+		var at := view.screen_of(_centres[index])
+		if at == Vector2.INF or not Rect2(Vector2.ZERO, size).has_point(at):
+			continue
+		var title: String = r.name if r.name != "" else r.id
+		var level := WorldRegions.level_of(r)
+		var lv := "Level %d" % level
+		var name_w := AetherStyle.text_width(font, title, 17)
+		var lv_w := AetherStyle.text_width(font, lv, 22)
+		var plate := Rect2(at - Vector2(maxf(name_w, lv_w) * 0.5 + 9.0, 25.0), Vector2(maxf(name_w, lv_w) + 18.0, 51.0))
+		plate.position.x = clampf(plate.position.x, 0.0, maxf(size.x - plate.size.x, 0.0))
+		var moved := true
+		while moved:
+			moved = false
+			for other in taken:
+				if plate.intersects(other):
+					plate.position.y = other.end.y + 3.0
+					moved = true
+		taken.append(plate)
+		var c := WorldRegions.level_color(level)
+		draw_rect(plate, Color(0.05, 0.045, 0.04, 0.82))
+		draw_rect(plate, c, false, 1.5)
+		var mid := plate.get_center().x
+		AetherStyle.text_outlined(self, font, Vector2(mid - name_w * 0.5, plate.position.y + 19.0), title, 17, AetherStyle.TEXT)
+		AetherStyle.text_outlined(self, font, Vector2(mid - lv_w * 0.5, plate.position.y + 43.0), lv, 22, c.lightened(0.35))
 
 # --- Painting --------------------------------------------------------------
 

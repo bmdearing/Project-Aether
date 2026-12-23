@@ -233,6 +233,7 @@ func _spawn_ui() -> void:
 	add_child(WorldMapScreen.new(self))
 	places = WorldPlaceTracker.new(self)
 	add_child(places)
+	_update_area_level()
 	rifts = WorldRifts.new(self)
 	add_child(rifts)
 	add_child(set_pieces)
@@ -273,6 +274,14 @@ func _set_offset(o: Vector2i) -> void:
 	bridges.set_offset(o)
 	holdings.set_offset(o)
 	_refresh_holes()
+
+## Area Level at a spot (world metres): its painted region's (WorldRegions).
+func area_level_at(p: Vector2) -> int:
+	return places.regions.level_at(world.to_pixel(Vector3(p.x, 0.0, p.y)))
+
+func _update_area_level() -> void:
+	var a := player_world_position()
+	AreaLevel.world_level = area_level_at(Vector2(a.x, a.z))
 
 ## Where the player is in world metres.
 func player_world_position() -> Vector3:
@@ -325,6 +334,7 @@ func _physics_process(delta: float) -> void:
 	if _spot_timer <= 0.0:
 		_spot_timer = 1.0
 		_store_spot()
+		_update_area_level()
 
 ## Moves the floating origin under the player (and wraps east-west).
 func _recentre() -> void:
@@ -366,6 +376,7 @@ func _store_spot() -> void:
 		GameState.world_sim = sim.save_state()
 
 func _exit_tree() -> void:
+	AreaLevel.world_level = 0
 	if WaterBuilder.open_world == self:
 		WaterBuilder.open_world = null
 	if player and world:
@@ -409,6 +420,7 @@ func warp_to_pixel(px: Vector2) -> void:
 	player.velocity = Vector3.ZERO
 	_last_safe = local
 	_store_spot()
+	_update_area_level()
 	SaveManager.save_game()
 	var back := create_tween()
 	back.tween_interval(0.2)

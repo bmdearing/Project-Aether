@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Area Levels in the open world
+
+- **Asked for:** creatures in the world should not scale to the player; the area sets their level. A toggle shows area levels on the World Map.
+- **Changed:** each region has one Area Level, from 1 in Melagarba (the start) to 66 in God's Eye. Creatures, rifts, quest area guards and their drops use it. Levels kept in older saves are ignored.
+- **World Map:** the Area levels button (V) tints regions by level and labels them; pointing at land also gives its level. The map editor's Regions mode sets them.
+- **Judgment calls:** which region has which level, and at least level 60 for every dragon and any place holding a last material.
+
+---
+
 ## 2026-12-23 — Stray pools removed from the open world
 
 - **Reported:** water that looked wrong, humped at its far edge and covered in foam (by the bridges south of Vyskaren).

@@ -1868,8 +1868,11 @@ func item_level_offset() -> int:
 			return 1
 	return 0
 
-## Area Level for drops; the monster's own level outside an area.
+## Area Level for drops; the monster's own level outside an area, and in the
+## open world, where it may come from another region or a harder quest area.
 func drop_area_level() -> int:
+	if AreaLevel.world_level > 0 and AreaLevel.current() == AreaLevel.world_level:
+		return AreaLevel.drop_level(level)
 	return AreaLevel.drop_level(AreaLevel.current() if AreaLevel.current() > 0 else level)
 
 ## Never moves, falls or gets pushed: it hovers where it was placed.

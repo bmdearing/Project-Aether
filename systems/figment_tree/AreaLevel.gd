@@ -9,6 +9,7 @@ class_name AreaLevel
 ## stage. Both then share the endgame: Tier N is Area Level 68 + N (T1 = 69,
 ## T21 = 89), and Pinnacle bosses are 90 unless Pinnacle.area_level says
 ## otherwise.
+## In the Campaign's open world each region has its own (WorldRegions).
 
 const DEPTHS := 23
 const LEVELS_PER_DEPTH := 3
@@ -54,14 +55,17 @@ static func of_figment(figment: FigmentItem) -> int:
 		level = clampi(figment.depth, 1, DEPTHS) * LEVELS_PER_DEPTH - (LEVELS_PER_DEPTH - 1)
 	return clampi(level + figment.area_level_bonus(), 1, MAX_AREA_LEVEL)
 
-## The current area's level: the active Figment, a Pinnacle arena, or 0
-## (Hub, test scenes: monsters keep their definition's own level).
+## Area Level where the player stands in the open world (CampaignWorld), or 0.
+static var world_level := 0
+
+## The current area's level: the active Figment, a Pinnacle arena, the open
+## world's region, or 0 (Hub, test scenes: monsters keep their definition's own level).
 static func current() -> int:
 	if GameState.active_map:
 		return of_figment(GameState.active_map)
 	if GameState.in_pinnacle:
 		return clampi(Pinnacle.area_level, 1, MAX_AREA_LEVEL)
-	return 0
+	return world_level
 
 ## Item level a drop at `level` rolls at (capped at ITEM_LEVEL_CAP).
 static func drop_level(level: int) -> int:

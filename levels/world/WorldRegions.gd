@@ -2,7 +2,8 @@ class_name WorldRegions
 extends RefCounted
 ## Painted regions of the campaign world. The mask is one byte per CELL x CELL
 ## map pixels (0 = no region, else a region's index), stored deflated in
-## regions.bin; the region list (index, id, name, colour) is regions.json.
+## regions.bin; the region list (index, id, name, colour, Area Level) is
+## regions.json.
 ## The user paints and names regions with the World Map editor (Dev mode).
 ## Faction territory isn't stored: it comes from who owns the nodes.
 
@@ -21,11 +22,13 @@ const PALETTE: Array[Color] = [
 	Color("#40a070"), Color("#b04040"),
 ]
 
+const LEVEL_RAMP: Array[Color] = [Color("#3fae54"), Color("#d9c93c"), Color("#e08a2e"), Color("#cf3b30"), Color("#8a3fc4")]
+
 var w := 0
 var h := 0
 ## The mask, w * h bytes, row by row from the north-west corner.
 var cells := PackedByteArray()
-## [{index, id, name, color: Color}]
+## [{index, id, name, color: Color, level: Area Level (regions only)}]
 var regions: Array[Dictionary] = []
 var dirty := false
 ## Where load_file read from; save() writes back there.
@@ -80,7 +83,10 @@ func save(to_json := "", to_mask := "") -> Error:
 func _list_out() -> Array:
 	var out: Array = []
 	for r in regions:
-		out.append({"index": r.index, "id": r.id, "name": r.name, "color": "#" + (r.color as Color).to_html(false)})
+		var e := {"index": r.index, "id": r.id, "name": r.name, "color": "#" + (r.color as Color).to_html(false)}
+		if kind == "region":
+			e["level"] = level_of(r)
+		out.append(e)
 	return out
 
 func _list_from(raw: Array) -> void:
@@ -88,7 +94,7 @@ func _list_from(raw: Array) -> void:
 	for e in raw:
 		if e is Dictionary and int(e.get("index", 0)) in range(1, 256):
 			regions.append({"index": int(e.index), "id": str(e.get("id", "")), "name": str(e.get("name", "")),
-				"color": Color.from_string(str(e.get("color", "#ffffff")), Color.WHITE)})
+				"color": Color.from_string(str(e.get("color", "#ffffff")), Color.WHITE), "level": int(e.get("level", 1))})
 
 # --- Queries ---------------------------------------------------------------
 
@@ -108,6 +114,45 @@ func index_at(pixel: Vector2) -> int:
 func region_at(pixel: Vector2) -> Dictionary:
 	var i := index_at(pixel)
 	return by_index(i) if i > 0 else {}
+
+static func level_of(r: Dictionary) -> int:
+	return clampi(int(r.get("level", 1)), 1, AreaLevel.ENDGAME_BASE)
+
+## Area Level at a map pixel: its region's, or the nearest region's where none
+## is painted. 1 in a world without regions.
+func level_at(pixel: Vector2) -> int:
+	if w == 0 or regions.is_empty():
+		return 1
+	var cx := posmod(floori(pixel.x / CELL), w)
+	var cy := clampi(floori(pixel.y / CELL), 0, h - 1)
+	for r in maxi(w, h):
+		var best := INF
+		var found := 0
+		for dy in range(-r, r + 1):
+			if cy + dy < 0 or cy + dy >= h:
+				continue
+			# Only the rim of the square; the inside was searched already.
+			for dx in range(-r, r + 1, 1 if absi(dy) == r else maxi(2 * r, 1)):
+				var i := cells[(cy + dy) * w + posmod(cx + dx, w)]
+				if i > 0 and dx * dx + dy * dy < best:
+					best = dx * dx + dy * dy
+					found = i
+		if found > 0:
+			return level_of(by_index(found))
+	return 1
+
+## Colour of an Area Level on the map: green, yellow, orange, red, violet.
+static func level_color(level: int) -> Color:
+	var t := clampf((level - 1) / float(AreaLevel.ENDGAME_BASE - 1), 0.0, 1.0) * (LEVEL_RAMP.size() - 1)
+	var i := mini(floori(t), LEVEL_RAMP.size() - 2)
+	return LEVEL_RAMP[i].lerp(LEVEL_RAMP[i + 1], t - i)
+
+## palette_image() by Area Level instead of the regions' own colours.
+func level_palette_image() -> Image:
+	var img := Image.create(256, 1, false, Image.FORMAT_RGBA8)
+	for r in regions:
+		img.set_pixel(r.index, 0, level_color(level_of(r)))
+	return img
 
 ## The mask as an R8 image, for the map shader.
 func image() -> Image:

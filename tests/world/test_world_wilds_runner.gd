@@ -98,7 +98,7 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 	await _full(w, b)
-	_check(b.members.size() == b.posts.size() and b.living().all(func(e: Enemy) -> bool: return e.level == 9), "all %d wolves, at your level" % b.members.size())
+	_check(b.members.size() == b.posts.size() and b.living().all(func(e: Enemy) -> bool: return e.level == w.area_level_at(pack.at)), "all %d wolves, at the area's level" % b.members.size())
 	_check(w.set_pieces.ready_for(pack.id), "its den stands")
 	var before := b.living().map(func(e: Enemy) -> Vector3: return e.global_position)
 	var moved := false
@@ -144,6 +144,9 @@ func _run() -> void:
 	await _frames(60, w)
 	_check(w.wilds.band(pack.id).size() == b.posts.size(), "later the pack is whole again")
 
+	_check(w.places.regions.level_at(Vector2(w.world.start_pixel)) == 1 and AreaLevel.current() == w.area_level_at(Vector2(w.player_world_position().x, w.player_world_position().z)), "the world starts at level 1 and tells you where you stand")
+	for s in w.quest_sites.sites_of("roost"):
+		_check(w.quest_sites.level_of(s) >= WorldQuestSites.LAST_OF_LEVEL, "%s is level %d" % [s.unit, w.quest_sites.level_of(s)])
 	# A quest area.
 	w.wilds.enabled = false
 	var camp: Dictionary = w.quest_sites.sites_of("bandit_camp")[0]
