@@ -16,8 +16,8 @@ TAIL = sorted(b for b in NAMES if b.startswith("tail_"))
 WINGS = "wing_arm_l" in NAMES
 LEGS = {"hand_l": ("upperarm_l", "lowerarm_l"), "hand_r": ("upperarm_r", "lowerarm_r"), "foot_l": ("thigh_l", "calf_l"), "foot_r": ("thigh_r", "calf_r")}
 S = D.st[D.hip][2]                                   # hip height, the measure for moves
-WYRM = D.name == "elder_wyrm"
-LOW_DOWN = 0.42 if D.name == "drake" else 1.0        # a low head has less room to dip
+WYRM = False                                         # a wingless crawler; none of the four is now
+LOW_DOWN = 1.0                                       # less than 1 for a low head with little room to dip
 _belly = min(s[2] - s[5] for s in D.st[D.hip:D.hip + len(SPINE) + 2])
 kf.plant([(u, l, e, True) for e, (u, l) in LEGS.items()], {})
 
@@ -115,7 +115,7 @@ RUN = {"hand_l": 0.0, "foot_r": 0.08, "hand_r": 0.5, "foot_l": 0.58}
 
 # --- bite: neck drawn back into an S, then the whole neck thrown out ---
 BITE_COIL = merge(READY, body(-3, at=(0, 0.16, -0.07)), spine(-5), neck(-44), head(34, 0, 0, 14), tail(-10))
-BITE_OUT = merge(READY, body(4, at=(0, -0.24, -0.08)), spine(8), neck(46), head(-34, 0, 0, 44), tail(14))
+BITE_OUT = merge(READY, body(4, at=(0, -0.24, -0.08)), spine(12), neck(66), head(-66, 0, 0, 44), tail(14))
 BITE_SHUT = merge(BITE_OUT, head(12, 10, 6, -46), neck(6, 0, 8))
 BITE_TEAR = merge(BITE_SHUT, neck(-10, 0, -22), head(-6, -18, -12))
 
@@ -129,7 +129,7 @@ TAIL_LASH = merge(READY, body(0, -5, -26, (0, 0, -0.10)), spine(0, 0, -18), neck
 
 # --- breath: a deep draw with the head high, then the stream, swept side to side ---
 DRAW = merge(READY, body(-6, at=(0, 0.10, 0.02)), spine(-12), neck(-40), head(30, 0, 0, 10), tail(-12), {})
-POUR = merge(READY, body(3, at=(0, -0.05, -0.06)), spine(6), neck(20), head(-12, 0, 0, ROAR_JAW), tail(8))
+POUR = merge(READY, body(3, at=(0, -0.05, -0.06)), spine(6), neck(34), head(-36, 0, 0, ROAR_JAW), tail(8))
 POUR_L, POUR_R = merge(POUR, neck(4, 0, 30), head(0, 0, 8)), merge(POUR, neck(4, 0, -30), head(0, 0, -8))
 
 ROAR_UP = merge(READY, body(-5, at=(0, 0.04, 0.02)), spine(-10), neck(-26), head(-14, 0, 0, ROAR_JAW), tail(-22))
@@ -159,7 +159,7 @@ def opened(pose, w):
 
 def build_actions():
     E, B = "EASE_IN_OUT", "SINE"
-    slow = 1.0 if D.name == "drake" else (1.15 if D.name == "young_dragon" else 1.45)
+    slow = {"drake": 1.05, "young_dragon": 1.2, "adult_dragon": 1.5}.get(D.name, 1.7)
 
     def t(f):
         return 1 + (f - 1) * slow

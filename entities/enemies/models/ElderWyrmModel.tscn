@@ -9,3 +9,15 @@
 
 [node name="AnimationTree" parent="." instance=ExtResource("2")]
 anim_player = NodePath("../Model/AnimationPlayer")
+
+[node name="Heart" type="BoneAttachment3D" parent="."]
+bone_name = "spine_02"
+use_external_skeleton = true
+external_skeleton = NodePath("../Model/elder_wyrm_Rig/Skeleton3D")
+
+[node name="Glow" type="OmniLight3D" parent="Heart"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.491, -3.09)
+light_color = Color(0.6, 0.45, 1, 1)
+light_energy = 4.1
+omni_range = 11.5
+omni_attenuation = 1.4

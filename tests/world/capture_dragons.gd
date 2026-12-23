@@ -4,7 +4,7 @@ extends Node3D
 ## the standing views. The figure is 1.8 m tall.
 
 const NAMES := ["drake", "young_dragon", "adult_dragon", "elder_wyrm"]
-const VIEWS := {"front": Vector3(-0.75, 0.32, 1.0), "side": Vector3(1.0, 0.18, 0.12), "back": Vector3(0.7, 0.55, -1.0), "head": Vector3(-0.8, 0.12, 0.75)}
+const VIEWS := {"front": Vector3(-0.75, 0.32, 1.0), "side": Vector3(1.0, 0.18, 0.12), "back": Vector3(0.7, 0.55, -1.0), "head": Vector3(-0.8, 0.12, 0.75), "heart": Vector3(-0.12, -0.05, 1.0)}
 ## Clip and share of its length.
 const POSES := [["Walk", 0.2], ["Run", 0.2], ["Bite", 0.4], ["Claw", 0.32], ["TailSwipe", 0.46], ["Breath", 0.35], ["Roar", 0.4], ["Buffet", 0.23], ["Stagger", 0.3], ["Death01", 1.0]]
 

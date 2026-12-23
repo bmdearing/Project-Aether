@@ -2126,6 +2126,11 @@ the Hub (`GameState.WORLD_SCENE`).
   live in the wilds and a Young Dragon guards each Dragon Roost; the two big ones are
   not placed. Stats are placeholders. Breath, tail and wing attacks exist only as
   animation clips, and dragons drop no dragonhide yet. Pictures: `capture_dragons`.
+- **Dragon look**: modelled on the feel of Dragon's Dogma (user, 2026-12-23): heavy,
+  plated, four legs and two wings, with a burning heart showing through the ribs and
+  cracks of light up the throat. All four share the `BREED` plan through `grown()`; the
+  Elder's heart is Aether, its wings torn. Each model scene carries a `Heart` light on
+  `spine_02`. The heart is only a look so far, not a weak spot. Triangle limit 32,000.
 - **Levelled ground**: `WorldData.set_pads()` flattens a 30 m disc under every
   Holding with buildings (not Hunting Grounds), easing into the land over
   18-200 m. `ground_at()` includes it, `raw_ground_at()` doesn't. The shaders

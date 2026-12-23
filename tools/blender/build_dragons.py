@@ -5,7 +5,8 @@ Writes assets/models/creatures/dragon_<name>.glb with rig and clips (clips_drago
 import_script/path = res://tools/building_post_import.gd, which swaps in the shared materials.
 
 Each is a plan: stations (x, y, z, half width, height above, depth below) from the tail's tip to the skull,
-joints for the legs and wings, a head and colours. Metres, facing -Y, left is +X, feet on z 0. Skins are tiled
+joints for the legs and wings, a head and colours. All four are one breed at four ages, grown() from one plan:
+raised plates over the hide, a horned wedge of a head, and a heart burning in the open breast. Metres, facing -Y, left is +X, feet on z 0. Skins are tiled
 textures (dragon_textures.py) coloured by the mesh, so one set serves every size.
 """
 import math
@@ -55,6 +56,7 @@ class Dragon:
         self.name, self.P = name, plan
         self.rnd = random.Random(plan["seed"])
         self.co, self.w, self.faces = [], [], []     # faces: (indices, material, uvs, colours)
+        self.flat = set()                            # faces that keep their edges
         self.st = [list(map(float, s)) for s in plan["body"]]
         self.hip = plan["hip"]
         self.spines = plan.get("spines", 2)          # spine bones after the pelvis
@@ -237,6 +239,8 @@ class Dragon:
         plates = {j for j in range(n) if math.cos(TAU * (j + 0.5) / n) < -0.72}
 
         def mat(i, j):
+            if self.in_heart((us[i] + us[min(i + 1, steps)]) / 2, TAU * (j + 0.5) / n):
+                return P.get("glow", "molten")
             return "dragonbelly" if j in plates and us[i] > 1.2 else "dragonscale"
 
         def colour(i, j):
@@ -244,12 +248,109 @@ class Dragon:
                 return P["belly"]
             return self.hide(ys[i], cos[j])
         self.loft(mat, rings, ws, colour, wrap=P.get("wrap", 3))
+        for q in self.faces:
+            if q[1] == P.get("glow", "molten"):
+                q[3][:] = [(1, 1, 1)] * len(q[3])
         # Belly plates take the texture straight across instead of round.
         lo, hi = min(plates), max(plates) + 1
         for q in self.faces:
             if q[1] == "dragonbelly":
                 q[2][:] = [((uv[0] / P.get("wrap", 3) * n - lo) / (hi - lo), uv[1] * 0.55) for uv in q[2]]
         self.crest()
+        self.plates()
+        self.heart()
+
+    # ------------------------------------------------------------ plates
+
+    def skin(self, u, a):
+        """Point on the trunk at u, turned a from the spine, and the way out of it."""
+        s, d = self.trunk(u)
+        side = d.cross(UP).normalized()
+        up = side.cross(d).normalized()
+        h = s[4] if math.cos(a) > 0 else s[5]
+        n = (side * (math.sin(a) / max(s[3], 1e-3)) + up * (math.cos(a) / max(h, 1e-3))).normalized()
+        return Vector(s[:3]) + side * math.sin(a) * s[3] + up * math.cos(a) * h, n, d
+
+    def plate(self, p, n, back, width, length, lift, w, c):
+        """One raised kite of horn: sunk at the front, its keel and tip standing off the hide."""
+        back = (back - n * back.dot(n)).normalized()
+        t = back.cross(n).normalized() * width * 0.5
+        chip = t * self.rnd.uniform(-0.35, 0.35)
+        pts = [p - back * length * 0.45 - n * lift * 0.2, p - t + back * length * 0.05 - n * lift * 0.1, p + t + back * length * 0.05 - n * lift * 0.1, p + n * lift * 0.75,
+               p - t * 0.55 + back * length * 0.40 + n * lift * 0.7, p + chip + back * length * 0.55 + n * lift, p + t * 0.55 + back * length * 0.40 + n * lift * 0.7]
+        ids = [self.v(q, w) for q in pts]
+        dark, mid, pale = tone(c, 0.40), c, blend(tone(c, 1.1), self.P["edge"], 0.42)
+        cols = [dark, dark, dark, mid, blend(mid, pale, 0.6), pale, blend(mid, pale, 0.6)]
+        o = self.rnd.random()
+        uv = [(o, 0.10), (o - 0.05, 0.05), (o + 0.05, 0.05), (o, 0.05), (o - 0.03, 0.02), (o, 0.0), (o + 0.03, 0.02)]
+        for tri, out in (((0, 1, 3), 1), ((0, 3, 2), 1), ((3, 1, 4), 1), ((3, 4, 5), 1), ((3, 5, 6), 1), ((3, 6, 2), 1), ((1, 2, 5), -1)):
+            a, b, e = (pts[k] for k in tri)
+            if (b - a).cross(e - a).dot(n) * out < 0:
+                tri = tri[::-1]
+            self.flat.add(len(self.faces))
+            self.f([ids[k] for k in tri], "dragonscale", [uv[k] for k in tri], [cols[k] if out > 0 else dark for k in tri])
+
+    def plates(self):
+        """Rows of plates over back and flanks, tail to skull, each lapping the row behind it."""
+        P = self.P
+        nc, amax = P.get("plate_cols", 9), 2.12
+        u, row, end = 0.45, 0, len(self.st) - 1.05
+        while u < end:
+            s, d = self.trunk(u)
+            r = (s[3] + (s[4] + s[5]) / 2) / 2
+            wide = 2 * amax * r / nc
+            k = nc + row % 2
+            for c in range(k):
+                a = (c - (k - 1) / 2) * 2 * amax / nc
+                if abs(a) > amax + 0.05 or self.in_heart(u, a % TAU, 1.35):
+                    continue
+                p, n, _ = self.skin(u, a)
+                m = (1.2 - 0.4 * abs(a) / amax) * self.rnd.uniform(0.86, 1.14)
+                self.plate(p, n, -d, wide * 1.10 * m, wide * 1.42 * m, wide * 0.27 * m, self.trunk_w(u), self.hide(s[1] + self.rnd.uniform(-0.1, 0.1), math.cos(a)))
+            speed = (self.trunk(min(end, u + 0.05))[0][1] - self.trunk(u - 0.05)[0][1], self.trunk(min(end, u + 0.05))[0][2] - self.trunk(u - 0.05)[0][2])
+            u += wide * 0.88 / max(0.05, math.hypot(*speed) / 0.1)
+            row += 1
+
+    # ------------------------------------------------------------ heart
+
+    def in_heart(self, u, a, grow=1.0):
+        """Whether a spot on the trunk lies in the open breast."""
+        uh, ru, ra = self.P["heart"]
+        return ((u - uh) / (ru * grow)) ** 2 + (((a - math.pi + math.pi) % TAU - math.pi) / (ra * grow)) ** 2 < 1
+
+    def heart(self):
+        """The hollow's rim of horn, dark ribs across it, the heart itself, and heat cracking up the throat."""
+        P = self.P
+        uh, ru, ra = P["heart"]
+        k = P["size"] / 3.0
+        glow, c = P.get("glow", "molten"), P["back"]
+        for i in range(18):
+            t = TAU * i / 18
+            u, a = uh + ru * 1.12 * math.cos(t), math.pi + ra * 1.12 * math.sin(t)
+            p, n, d = self.skin(u, a)
+            q = self.skin(uh, math.pi)[0]
+            self.plate(p, n, q - p, 0.42 * k, 0.62 * k * self.rnd.uniform(0.8, 1.2), 0.17 * k, self.trunk_w(u), tone(c, 0.8))
+        for q in (1, -1):
+            for i in range(4):
+                u = uh + ru * (-0.62 + 0.42 * i)
+                pts = [self.skin(u + 0.05 * j, math.pi + q * ra * f)[0] + self.skin(u, math.pi + q * ra * f)[1] * 0.05 * k for j, f in enumerate((1.15, 0.75, 0.4, 0.14))]
+                self.tube("dragonscale", pts, [0.12 * k, 0.095 * k, 0.065 * k, 0.012 * k], self.trunk_w(u), (tone(c, 0.7), tone(c, 0.25)), 6)
+        p, n, d = self.skin(uh - 0.05 * ru, math.pi)
+        self.tube(glow, [p - d * 0.42 * k, p - d * 0.26 * k + n * 0.05 * k, p + n * 0.09 * k, p + d * 0.3 * k + n * 0.05 * k, p + d * 0.5 * k], [0.03 * k, 0.22 * k, 0.30 * k, 0.21 * k, 0.03 * k], self.trunk_w(uh), (1, 1, 1), 9)
+        # Cracks: each wanders off its own way and thins out.
+        for q, a0, a1, du in ((1, 0.12, 0.34, 2.2), (-1, 0.10, 0.16, 1.5), (-1, 0.42, 0.62, 1.1), (1, 0.55, 0.95, 1.2), (1, 0.8, 1.35, 0.3), (-1, 0.75, 1.3, 0.5), (1, 0.7, 1.25, -0.8), (-1, 0.7, 1.2, -1.0)):
+            m = 8
+            pts, ws = [], []
+            for i in range(m + 1):
+                f = i / m
+                u = uh + (ru * 0.8 * (1 if du > 0 else -1) if abs(du) > 0.6 else 0) + du * f
+                x, nn, _ = self.skin(u, math.pi + q * lerp(a0, a1, f) + self.rnd.uniform(-0.10, 0.10) * (0 < i))
+                pts.append(x + nn * 0.004 * k)
+                ws.append(self.trunk_w(u))
+            seen = len(self.faces)
+            self.tube(glow, pts, [k * lerp(0.050, 0.006, f / m) * self.rnd.uniform(0.7, 1.3) for f in range(m + 1)], ws, (1, 1, 1), 4)
+            for face in self.faces[seen:]:
+                face[2][:] = [P.get("eye_uv", (0.5, 0.5))] * len(face[2])      # one hot colour, no crust
 
     def crest(self):
         """Fins or spikes down the back: (from u, to u, count, height, kind)."""
@@ -325,6 +426,20 @@ class Dragon:
             x = (rings[i][j].x - zs[i][0]) * q
             return tone(blend(c, P["foot"], smooth((i / steps - 0.62) / 0.36)), 1.0 if x > -0.02 else 0.82)
         self.loft("dragonscale", rings, ws, colour, wrap=2)
+        # Plates down the outside.
+        for i in range(1, int(steps * 0.92)):
+            c = zs[i]
+            d = (Vector(zs[i + 1][:3]) - Vector(zs[i - 1][:3])).normalized()
+            ox = Vector((q, 0, 0))
+            ox = (ox - d * ox.dot(d)).normalized()
+            oy = d.cross(ox)
+            u = 6.0 * i / steps
+            deep = 1.0 + 0.38 * max(0.0, 1 - max(0.0, u - 1) / 2.2)
+            for b in ((-1.45, -0.75, 0.0, 0.75, 1.45) if i % 2 else (-1.1, -0.38, 0.38, 1.1)):
+                p = Vector(c[:3]) + ox * math.cos(b) * c[3] * (0.80 if u < 3 else 0.92) + oy * math.sin(b) * c[3] * deep
+                n = (ox * math.cos(b) + oy * math.sin(b) / deep).normalized()
+                m = self.rnd.uniform(0.85, 1.15)
+                self.plate(p, n, d, c[3] * 0.80 * m, max(c[3] * 0.72, 0.085 * P["size"]) * m, c[3] * 0.13 * m, ws[i], tone(colour(i, 0), 1.05))
         # Toes, each with a claw; one points back.
         ball, r = Vector(J[3][:3]), J[3][3]
         foot = names[2]
@@ -338,6 +453,11 @@ class Dragon:
             pts[0].z = r * 0.9
             self.tube("dragonscale", pts, [r * 0.8, r1, r1 * 0.72], foot, (P["foot"], tone(P["foot"], 0.8)), 7)
             self.spike(pts[2] + d * r1 * 0.35, d + UP * 0.10, tl * 0.62, r1 * 0.55, foot, bend=(0, 0, -0.32 * (pts[2].z / max(0.01, tl * 0.62)) - 0.1), n=6)
+        if L.get("thumb"):
+            d = Vector((-0.86 * q, -0.45, 0)).normalized()
+            pts = [ball - d * r * 0.2 + UP * r * 0.6, ball + d * tl * 0.5 + UP * r * 0.55, ball + d * tl * 0.85 + UP * r * 0.25 - Vector((0, tl * 0.15, 0))]
+            self.tube("dragonscale", pts, [r * 0.7, r * 0.55, r * 0.42], foot, (P["foot"], tone(P["foot"], 0.8)), 7)
+            self.spike(pts[2], d * 0.6 + Vector((0, -0.8, 0)), tl * 0.55, r * 0.32, foot, bend=(0, 0, -0.25), n=6)
         back = Vector((0, 1, 0))
         self.spike(ball + back * r * 0.8 + UP * r * 0.25, back + UP * 0.1, tl * 0.5, r * 0.36, foot, bend=(0, 0, -0.35))
         # A spur at the elbow or hock.
@@ -355,6 +475,7 @@ class Dragon:
     def hp(self, t, x, z):
         """Head point: t along the skull (0 back, 1 nose), x and z in head lengths."""
         c, f, L = self.head_frame()
+        t = t if t < 0.39 else 0.39 + (t - 0.39) * self.P["head"].get("muzzle", 0.74)
         u = Vector((1, 0, 0)).cross(f) * -1.0
         if u.z < 0:
             u = -u
@@ -366,8 +487,8 @@ class Dragon:
         wd, ht = H.get("wide", 1.0), H.get("tall", 1.0)
         n = 14
         #        t     half w  top    bottom  squareness
-        skull = [(-0.16, 0.13, 0.10, 0.10), (0.0, 0.205, 0.17, 0.13), (0.14, 0.235, 0.20, 0.12), (0.30, 0.215, 0.205, 0.10), (0.42, 0.165, 0.165, 0.085),
-                 (0.56, 0.130, 0.115, 0.075), (0.74, 0.118, 0.100, 0.070), (0.88, 0.112, 0.105, 0.070), (0.97, 0.085, 0.080, 0.055), (1.02, 0.040, 0.035, 0.030)]
+        skull = [(-0.20, 0.15, 0.13, 0.13), (-0.02, 0.225, 0.205, 0.17), (0.12, 0.262, 0.250, 0.16), (0.26, 0.245, 0.240, 0.13), (0.39, 0.185, 0.190, 0.10), (0.54, 0.142, 0.150, 0.085),
+                 (0.70, 0.118, 0.130, 0.075), (0.84, 0.100, 0.112, 0.072), (0.95, 0.074, 0.078, 0.080), (1.03, 0.030, 0.020, 0.095)]
         snout = H.get("snout", 1.0)
         rings, rows = [], []
         for t, w, top, bot in skull:
@@ -393,8 +514,25 @@ class Dragon:
             c = self.hide(self.head_frame()[0].y - rows[i] * L, cos[j] * 0.7 + 0.3)
             return blend(c, P["mask"], H.get("mask", 0.5) * smooth((rows[i] - 0.25) / 0.5))
         self.loft(mat, rings, ["Head"] * len(rings), colour, wrap=3)
+        # Small plates over crown, cheeks and muzzle.
+        f0 = self.head_frame()[1]
+        for i in range(11):
+            t = -0.10 + i * 0.088
+            lo = max(k for k in range(len(skull)) if skull[k][0] <= t)
+            a, b = skull[lo], skull[lo + 1]
+            g = (t - a[0]) / (b[0] - a[0])
+            w1, h1 = lerp(a[1], b[1], g) * wd * (snout if t > 0.5 else 1.0), lerp(a[2], b[2], g) * ht
+            m = 7 if t < 0.35 else 5
+            for j in range(m + i % 2):
+                an = (j - (m - 1 + i % 2) / 2) * 2.7 / m
+                if abs(an) > 1.5 or (0.24 < t < 0.44 and 0.75 < abs(an) < 1.35):
+                    continue
+                p = self.hp(t, math.copysign(abs(math.sin(an)) ** 0.72, an) * w1, math.cos(an) ** 0.85 * h1)
+                n = (p - self.hp(t, 0, 0)).normalized()
+                z = L * (0.115 if t < 0.4 else 0.082) * self.rnd.uniform(0.85, 1.15)
+                self.plate(p, n, -f0, z, z * 1.45, z * 0.36, "Head", blend(self.hide(self.head_frame()[0].y - t * L, math.cos(an)), P["mask"], H.get("mask", 0.5)))
         # Lower jaw, a shallow trough hinged under the cheek.
-        jaw = [(0.02, 0.17, 0.05, 0.09), (0.18, 0.185, 0.03, 0.10), (0.36, 0.15, 0.015, 0.085), (0.56, 0.115, 0.01, 0.068), (0.76, 0.105, 0.012, 0.062), (0.90, 0.085, 0.015, 0.058), (0.97, 0.045, 0.01, 0.035)]
+        jaw = [(0.02, 0.18, 0.05, 0.13), (0.18, 0.195, 0.03, 0.14), (0.36, 0.155, 0.015, 0.105), (0.56, 0.115, 0.01, 0.068), (0.76, 0.105, 0.012, 0.062), (0.90, 0.085, 0.015, 0.058), (0.97, 0.045, 0.01, 0.035)]
         rings = []
         for t, w, top, bot in jaw:
             k = wd * (snout if t > 0.5 else 1.0)
@@ -408,6 +546,13 @@ class Dragon:
         self.loft(lambda i, j: "dragonwing" if math.cos(TAU * (j + 0.5) / 10) > 0.6 else ("dragonbelly" if math.cos(TAU * (j + 0.5) / 10) < -0.7 else "dragonscale"), rings, ["jaw"] * len(rings),
                   lambda i, j: gum if jc[j] > 0.7 else (P["belly"] if jc[j] < -0.7 else blend(self.hide(0, 0.1), P["mask"], 0.4)), wrap=2)
         self.tube("dragonwing", [self.hp(0.15, 0, -0.085), self.hp(0.45, 0, -0.07), self.hp(0.72, 0, -0.075), self.hp(0.84, 0, -0.085)], [0.05 * L, 0.05 * L, 0.035 * L, 0.008 * L], "jaw", tone(gum, 1.5), 6, 1.6)
+        # The beak's hook, and spikes along the jaw.
+        self.spike(self.hp(1.0, 0, -0.045), self.hp(1, 0, -1) - self.hp(1, 0, 0), 0.10 * L, 0.036 * L, "Head", bend=-0.35 * self.head_frame()[1], n=6)
+        for q in (1, -1):
+            for t, x, z, l in ((0.02, 0.205, -0.03, 0.26), (0.10, 0.225, -0.10, 0.22), (0.0, 0.19, 0.08, 0.22)):
+                self.spike(self.hp(t, q * x * wd, z), Vector((q * 0.75, 0, 0)) - self.head_frame()[1] * 0.9, l * L, 0.034 * L, "Head", bend=-0.25 * self.head_frame()[1])
+            for i in range(4):
+                self.spike(self.hp(0.12 + 0.14 * i, q * (0.165 - 0.022 * i) * wd, -0.205 + 0.012 * i), Vector((q * 0.35, 0, -0.7)) - self.head_frame()[1] * 0.7, (0.13 - 0.018 * i) * L, 0.024 * L, "jaw")
         # Teeth.
         tooth = H.get("tooth", 1.0) * L
         f = self.head_frame()[1]
@@ -421,12 +566,15 @@ class Dragon:
                 self.spike(self.hp(t, q * w, -0.105), u + Vector((q * 0.18, 0, 0)), big * tooth, big * tooth * 0.24, "jaw", (0.9, 0.85, 0.72), n=4)
             # Eye under a heavy brow.
             e = H.get("eye", 1.0)
-            c = self.hp(0.37, q * 0.208 * wd, 0.066 * ht)
-            self.tube(P["eye"], [c - f * 0.062 * L * e, c - f * 0.030 * L * e, c + f * 0.03 * L * e, c + f * 0.062 * L * e], [0.006 * L, 0.044 * L * e, 0.044 * L * e, 0.006 * L], "Head", P.get("eye_tint", (1, 1, 1)), 8, 0.8)
-            self.tube("bone", [c - f * 0.004 * L + Vector((q * 0.036 * L * e, 0, 0)) - u * 0.040 * L * e, c - f * 0.004 * L + Vector((q * 0.036 * L * e, 0, 0)) + u * 0.040 * L * e], [0.009 * L * e, 0.009 * L * e], "Head", (0.03, 0.02, 0.02), 4)
+            c = self.hp(0.375, q * 0.192 * wd, 0.062 * ht)
+            seen = len(self.faces)
+            self.tube(P["eye"], [c - f * 0.062 * L * e, c - f * 0.030 * L * e, c + f * 0.03 * L * e, c + f * 0.062 * L * e], [0.006 * L, 0.034 * L * e, 0.034 * L * e, 0.006 * L], "Head", P.get("eye_tint", (1, 1, 1)), 8, 0.8)
+            for face in self.faces[seen:]:
+                face[2][:] = [P.get("eye_uv", (0.5, 0.5))] * len(face[2])
+            self.tube("bone", [c - f * 0.004 * L + Vector((q * 0.028 * L * e, 0, 0)) - u * 0.030 * L * e, c - f * 0.004 * L + Vector((q * 0.028 * L * e, 0, 0)) + u * 0.030 * L * e], [0.007 * L * e, 0.009 * L * e], "Head", (0.03, 0.02, 0.02), 4)
             brow = P["mask"]
-            self.tube("dragonscale", [self.hp(0.10, q * 0.20 * wd, 0.15 * ht), self.hp(0.26, q * 0.205 * wd, 0.158 * ht), self.hp(0.40, q * 0.180 * wd, 0.135 * ht), self.hp(0.53, q * 0.115 * wd, 0.098 * ht)],
-                      [0.03 * L, 0.052 * L, 0.044 * L, 0.012 * L], "Head", (tone(brow, 0.8), brow), 7)
+            self.tube("dragonscale", [self.hp(0.08, q * 0.235 * wd, 0.17 * ht), self.hp(0.26, q * 0.232 * wd, 0.150 * ht), self.hp(0.41, q * 0.200 * wd, 0.112 * ht), self.hp(0.56, q * 0.125 * wd, 0.090 * ht)],
+                      [0.03 * L, 0.062 * L, 0.050 * L, 0.014 * L], "Head", (tone(brow, 0.8), brow), 7)
             # Nostril on a small rise.
             nn = self.hp(0.90, q * 0.062 * wd * snout, 0.090)
             self.tube("dragonscale", [nn - f * 0.09 * L, nn, nn + f * 0.045 * L], [0.01 * L, 0.034 * L, 0.024 * L], "Head", tone(brow, 0.9), 7)
@@ -463,6 +611,16 @@ class Dragon:
         self.tube("dragonscale", [J["E"], J["E"].lerp(J["W"], 0.35), J["W"]], [r * 0.95, r * 1.0, r * 0.62], [{arm: 0.5, fore: 0.5}, fore, fore], limb, 9, wrap=2)
         self.spike(J["W"], (0.25 * q, -0.75, 0.65), r * 3.6, r * 0.5, fore, bend=(0, -0.1, -0.35))
         self.spike(J["E"], (0.1 * q, 0.9, 0.5), r * 1.9, r * 0.4, fore)
+        for a, b, r0, r1, bone in ((J["S"], J["E"], 1.7, 0.95, arm), (J["E"], J["W"], 1.0, 0.65, fore)):
+            d = (b - a).normalized()
+            n0 = (UP - d * UP.dot(d)).normalized()
+            m = int((b - a).length / (r * 1.1))
+            for i in range(m):
+                g = (i + 0.5) / m
+                rr = r * lerp(r0, r1, g)
+                for h in (-0.8, 0.0, 0.8):
+                    n = n0 * math.cos(h) + d.cross(n0) * math.sin(h)
+                    self.plate(a.lerp(b, g) + n * rr, n, d, rr * 0.95, r * 1.7, rr * 0.22, bone, limb)
         sag = W.get("sag", 0.06)
 
         def finger(i, t):
@@ -471,7 +629,7 @@ class Dragon:
             return a.lerp(b, t) + UP * (b - a).length * 0.07 * math.sin(math.pi * t)
         for i in range(1, 5):
             self.tube("dragonscale", [finger(i, t) for t in (0, 0.25, 0.5, 0.75, 1.0)], [r * 0.5, r * 0.36, r * 0.27, r * 0.18, r * 0.05], "wing_f%d" % i + s, (limb, tone(limb, 0.7)), 5)
-            self.spike(finger(i, 0.99), J["F%d" % i] - J["W"], r * 1.1, r * 0.12, "wing_f%d" % i + s, n=4)
+            self.spike(finger(i, 0.99), J["F%d" % i] - J["W"], r * 2.0, r * 0.15, "wing_f%d" % i + s, bend=(0, 0.1, -0.25), n=4)
         rows, cols = 8, 6
         inner, outer = P["skin"], P["skin_edge"]
         tears = W.get("tears", 0.0)
@@ -556,7 +714,7 @@ class Dragon:
         uv, col = me.uv_layers["UVMap"], me.color_attributes["paint"]
         for p, (idx, m, uvs, cols) in zip(me.polygons, self.faces):
             p.material_index = names.index(m)
-            p.use_smooth = m != "aether"
+            p.use_smooth = m != "aether" and p.index not in self.flat
             for li, t, c in zip(p.loop_indices, uvs, cols):
                 uv.data[li].uv = t
                 col.data[li].color_srgb = (*[min(1.0, x) for x in c], 1.0)
@@ -599,58 +757,12 @@ class Dragon:
 
 # ---------------------------------------------------------------- the four
 
-def frill(d):
-    """The drake's neck fan: spines with skin between, either side of the skull."""
-    L = d.P["head"]["length"]
-    for q in (1, -1):
-        root = [d.hp(0.02, q * 0.17, 0.12 - 0.085 * i) for i in range(5)]
-        tips = [d.hp(-0.40 - 0.05 * math.sin(i * 1.1), q * (0.36 + 0.13 * math.sin(math.pi * (i + 0.6) / 5)), 0.48 - 0.205 * i) for i in range(5)]
-        for a, b in zip(root, tips):
-            d.tube("bone", [a, a.lerp(b, 0.5), b], [0.028 * L, 0.02 * L, 0.004], "Head", (tone(d.P["horn"], 0.6), d.P["horn"]), 5)
-        for i in range(4):
-            for side in (1, -1):
-                pts = [root[i], root[i + 1], tips[i + 1].lerp(root[i + 1], 0.08), (tips[i] + tips[i + 1]) / 2 * 0.86 + (root[i] + root[i + 1]) / 2 * 0.14, tips[i].lerp(root[i], 0.08)]
-                off = Vector((0, 0.004 * side, 0))
-                ids = [d.v(p + off, "Head") for p in pts]
-                cc = [d.P["skin"], d.P["skin"], d.P["skin_edge"], d.P["skin_edge"], d.P["skin_edge"]]
-                uv = [(0, 0), (0.25, 0), (0.25, 0.5), (0.12, 0.45), (0, 0.5)]
-                if side * q > 0:
-                    ids, cc, uv = ids[::-1], cc[::-1], uv[::-1]
-                d.f(ids, "dragonwing", uv, cc)
-
-
-def embers(d):
-    """Heat showing between the adult's throat and chest plates."""
-    for u in (6.35, 6.7, 7.05, 7.4, 7.75, 8.1):
-        s, dr = d.trunk(u)
-        up = (UP - dr * UP.dot(dr)).normalized()
-        side = dr.cross(up).normalized()
-        w = d.trunk_w(u)
-        for q in (1, -1):
-            row = []
-            for a in (2.02, 2.25, 2.48):
-                row.append(Vector(s[:3]) + side * q * math.sin(a) * s[3] * 1.0 + up * math.cos(a) * s[5] * 1.0)
-            c = Vector(s[:3])
-            for p0, p1 in zip(row, row[1:]):
-                n = ((p0 + p1) / 2 - c).normalized() * 0.018
-                t = dr * 0.055 * (1 if p0 is row[0] else 0.6)
-                ids = [p0 + n - t, p1 + n - t, p1 + n + t, p0 + n + t]
-                nn = (ids[1] - ids[0]).cross(ids[2] - ids[0])
-                if nn.dot(n) < 0:
-                    ids = ids[::-1]
-                d.f([d.v(p, w) for p in ids], "molten", [(0, 0), (0.2, 0), (0.2, 0.2), (0, 0.2)], [(1, 1, 1)] * 4)
-
-
 def elder(d):
-    """Beard, whiskers and antlers of Aether; old steel still in the hide."""
+    """Aether in its seams, and old steel still in the hide."""
     P = d.P
     rnd = d.rnd
-    for q in (1, -1):
-        d.horn({"pts": [(0.90, 0.08, 0.02), (0.95, 0.40, 0.02), (0.62, 0.72, -0.18), (0.22, 0.95, -0.42)], "r": 0.022, "mat": "dragonwing", "col": P["skin_edge"], "steps": 9, "n": 5}, q)
-        for t, x, z, l in ((0.10, 0.12, -0.16, 0.42), (0.24, 0.12, -0.17, 0.52), (0.40, 0.09, -0.165, 0.46), (0.56, 0.07, -0.155, 0.36), (0.72, 0.05, -0.15, 0.27)):
-            d.horn({"pts": [(t, x, z), (t - 0.08, x * 1.35, z - l * 0.5), (t - 0.24, x * 1.1, z - l)], "r": 0.03, "mat": "dragonwing", "col": P["skin_edge"], "steps": 4, "n": 5, "bone": "jaw"}, q)
     # Broken harpoons.
-    for u, a, l in ((6.4, 0.75, 1.9), (7.35, -0.6, 1.5), (5.2, -0.8, 1.3)):
+    for u, a, l in ((7.2, 0.95, 2.4), (8.3, -0.9, 1.9), (5.4, -0.8, 1.7)):
         s, dr = d.trunk(u)
         up = (UP - dr * UP.dot(dr)).normalized()
         side = dr.cross(up).normalized()
@@ -662,7 +774,7 @@ def elder(d):
         d.tube("metal", [p + n * l * 0.9, p + n * (l * 0.9 + 0.12)], [0.11, 0.11], w, (0.72, 0.52, 0.27), 8)
     # Aether running in the seams of the flank.
     for i in range(26):
-        u = rnd.uniform(3.4, 11.6)
+        u = rnd.uniform(4.0, 11.6)
         s, dr = d.trunk(u)
         up = (UP - dr * UP.dot(dr)).normalized()
         side = dr.cross(up).normalized() * rnd.choice((1, -1))
@@ -673,7 +785,7 @@ def elder(d):
             aa, uu = a + 0.16 * k, u - 0.07 * k + rnd.uniform(-0.03, 0.03)
             s2, _ = d.trunk(uu)
             h = s2[4] if math.cos(aa) > 0 else s2[5]
-            pts.append(Vector(s2[:3]) + side * math.sin(aa) * s2[3] * 1.012 + up * math.cos(aa) * h * 1.012)
+            pts.append(Vector(s2[:3]) + side * math.sin(aa) * s2[3] * 1.04 + up * math.cos(aa) * h * 1.04)
         d.tube("aether", pts, [0.008, 0.032, 0.028, 0.006], w, (1, 1, 1), 4)
 
 
@@ -686,63 +798,84 @@ def antler(t0, x0, k=1.0):
             {"pts": [(t0 - 0.40, x0 + 0.27 * k, 0.60 * k), (t0 - 0.34, x0 + 0.40 * k, 0.86 * k), (t0 - 0.38, x0 + 0.44 * k, 1.06 * k)], "r": 0.028, "steps": 4, "mat": "aether", "col": (1, 1, 1), "n": 5}]
 
 
+BREED = {
+    "hip": 6, "spines": 2,
+    "body": [(0, 12.6, .55, .05, .06, .05), (0, 10.8, .62, .17, .19, .16), (0, 8.8, .92, .31, .34, .29), (0, 6.8, 1.45, .47, .50, .44), (0, 4.9, 2.05, .66, .66, .60), (0, 3.2, 2.62, .86, .80, .80), (0, 1.8, 2.95, .95, .86, .92),
+             (0, .3, 3.20, .92, .86, 1.0), (0, -1.15, 3.80, 1.14, 1.10, 1.35), (0, -2.25, 4.75, 1.02, .98, 1.12), (0, -2.95, 5.85, .78, .78, .82), (0, -3.35, 6.95, .63, .66, .65), (0, -3.90, 7.85, .54, .56, .53), (0, -4.80, 8.35, .46, .50, .45)],
+    "hind": {"joints": [(.86, 1.9, 2.85, 1.05), (1.62, .60, 2.0, .56), (1.52, 2.15, 1.08, .37), (1.62, 1.55, .22, .34)], "toe": .86, "toes": 3, "spur": .5},
+    "front": {"joints": [(1.02, -1.55, 3.90, .88), (1.98, -.70, 2.45, .60), (1.76, -1.95, 1.12, .39), (1.84, -2.45, .22, .35)], "toe": .92, "toes": 3, "spur": .6, "thumb": True},
+    "wing": {"S": (.80, -1.0, 4.75), "E": (3.3, .35, 6.9), "W": (5.3, -1.7, 8.2), "F1": (13.2, -1.2, 7.9), "F2": (12.7, 3.0, 7.0), "F3": (10.2, 6.2, 6.0), "F4": (6.3, 7.2, 5.0), "H": (.62, 2.3, 3.55)},
+    "heart": (8.75, .62, .62),
+}
+
+
+def grown(k, neck=1.0, tail=1.0, bulk=1.0, legs=1.0, wing=1.0, **more):
+    """The breed's plan at another age: k scales the whole, the rest its parts."""
+    drop = BREED["body"][BREED["hip"]][2] * (legs - 1)
+    c, h = Vector(BREED["body"][9][:3]), Vector(BREED["body"][BREED["hip"]][:3])
+    body = []
+    for i, st in enumerate(BREED["body"]):
+        p = Vector(st[:3])
+        if i > 9:
+            p = c + (p - c) * neck
+        elif i < BREED["hip"]:
+            p.y = h.y + (p.y - h.y) * tail
+        thick = lerp(bulk, 1.0, 0.5 if i > 10 else 0.0)
+        body.append((0, p.y * k, (p.z + drop * min(1.0, i / BREED["hip"])) * k, *[v * k * thick for v in st[3:]]))
+    out = {"size": 3.0 * k, "hip": BREED["hip"], "spines": BREED["spines"], "body": body, "heart": BREED["heart"], "sides": 18, "rings": 60, "wrap": 4}
+    for part in ("hind", "front"):
+        L = dict(BREED[part])
+        L["joints"] = [(x * k * lerp(1, bulk, .5), y * k, (z + drop * f) * k, r * k * bulk) for (x, y, z, r), f in zip(L["joints"], (1, .7, .35, 0))]
+        L["toe"], L["spur"] = L["toe"] * k, L["spur"] * k
+        out[part] = L
+    S = Vector(BREED["wing"]["S"])
+    J = {}
+    for n, p in BREED["wing"].items():
+        v = Vector(p)
+        if n not in ("S", "H"):
+            v = S + (v - S) * wing
+        J[n] = tuple(((v + Vector((0, 0, drop))) * k))
+    out["wing"] = {"joints": J, "r": .25 * k, "scallop": .26, **more.pop("wings", {})}
+    out.update(more)
+    return out
+
+
+def horns(*sets):
+    return [{"pts": p, "r": r, "steps": n} for p, r, n in sets]
+
+
+GREAT = [(.12, .13, .20), (-.08, .19, .42), (-.36, .27, .58), (-.72, .27, .74), (-1.02, .18, 1.02)]
+SECOND = [(.04, .20, .12), (-.20, .33, .20), (-.46, .38, .32), (-.62, .35, .46)]
+BROWS = [(.30, .19, .17), (.20, .24, .27), (.06, .25, .33)]
+
 PLANS = {
-    # Low, broad, wingless; all jaw and frill.
-    "drake": {
-        "seed": 11, "size": 1.0, "hip": 4, "wrap": 3, "rings": 34, "sides": 14,
-        "body": [(0, 3.55, .20, .03, .03, .03), (0, 2.85, .27, .10, .11, .09), (0, 2.1, .45, .18, .19, .16), (0, 1.45, .66, .28, .29, .25), (0, .85, .84, .42, .36, .36), (0, .1, .86, .52, .36, .44),
-                 (0, -.65, .93, .50, .42, .44), (0, -1.15, 1.02, .34, .34, .33), (0, -1.55, 1.13, .25, .26, .24), (0, -1.9, 1.20, .22, .22, .20)],
-        "hind": {"joints": [(.34, .85, .86, .31), (.66, .48, .62, .19), (.66, .95, .30, .105), (.68, .74, .075, .095)], "toe": .25, "toes": 3, "spur": .16},
-        "front": {"joints": [(.36, -.75, .92, .27), (.72, -.48, .62, .16), (.70, -.78, .27, .105), (.72, -.92, .075, .095)], "toe": .24, "toes": 3, "spur": .2},
-        "head": {"length": 1.0, "pitch": 12, "wide": 1.22, "tall": .92, "snout": 1.25, "tooth": 1.15, "mask": .55,
-                 "horns": [{"pts": [(.06, .17, .13), (-.16, .27, .22), (-.38, .30, .20)], "r": .05}, {"pts": [(.98, .07, .07), (1.02, .08, .16), (.96, .08, .23)], "r": .03, "steps": 4}],
-                 "mid_horns": [{"pts": [(.84, 0, .09), (.86, 0, .22), (.78, 0, .32)], "r": .045, "steps": 5}]},
-        "crest": [(.7, 7.3, 22, .17, "spike")], "band": (6.0, .55),
-        "back": (.54, .37, .21), "flank": (.80, .60, .35), "stripe": (.17, .11, .08), "belly": (.80, .68, .48), "foot": (.40, .28, .19), "mask": (.34, .20, .12), "horn": (.82, .74, .60),
-        "skin": (.62, .20, .10), "skin_edge": (.93, .52, .14), "fin": (.8, .4, .15), "mouth": (.45, .12, .11), "eye": "molten", "extra": frill},
-    # Long-legged and slight, wings it has not grown into.
-    "young_dragon": {
-        "seed": 12, "size": 1.6, "hip": 5, "wrap": 3, "rings": 44, "sides": 14,
-        "body": [(0, 5.1, .95, .03, .03, .03), (0, 4.2, .88, .08, .09, .08), (0, 3.2, 1.0, .13, .14, .12), (0, 2.3, 1.25, .19, .20, .18), (0, 1.5, 1.52, .28, .28, .26), (0, .85, 1.70, .37, .34, .35), (0, .15, 1.74, .37, .33, .39),
-                 (0, -.60, 1.84, .43, .38, .52), (0, -1.12, 2.06, .31, .32, .38), (0, -1.55, 2.42, .22, .23, .24), (0, -1.86, 2.88, .175, .185, .18), (0, -2.22, 3.22, .155, .165, .155), (0, -2.62, 3.32, .145, .155, .14)],
-        "hind": {"joints": [(.30, .85, 1.60, .35), (.52, .32, 1.16, .185), (.50, .98, .62, .095), (.52, .72, .085, .09)], "toe": .30, "toes": 3, "spur": .18},
-        "front": {"joints": [(.32, -.68, 1.66, .28), (.52, -.36, 1.18, .14), (.50, -.70, .60, .085), (.52, -.88, .08, .08)], "toe": .27, "toes": 3, "spur": .16},
-        "wing": {"joints": {"S": (.26, -.62, 2.14), "E": (1.35, -.15, 2.95), "W": (2.15, -.95, 3.40), "F1": (5.0, -.75, 3.35), "F2": (4.9, .95, 3.05), "F3": (3.95, 2.2, 2.75), "F4": (2.5, 2.7, 2.45), "H": (.22, .95, 1.95)}, "r": .095},
-        "head": {"length": .86, "pitch": 14, "wide": .95, "tall": 1.0, "eye": 1.35, "tooth": .8, "mask": .5,
-                 "horns": [{"pts": [(.05, .13, .15), (-.18, .19, .25), (-.42, .20, .27), (-.60, .17, .36)], "r": .048}, {"pts": [(.02, .20, 0), (-.14, .28, .0), (-.28, .31, .05)], "r": .026, "steps": 4},
-                           {"pts": [(.06, .18, -.12), (-.08, .25, -.17), (-.2, .27, -.16)], "r": .022, "steps": 4}]},
-        "crest": [(.5, 11.3, 32, .24, "fin")], "band": (5.0, .45),
-        "back": (.14, .42, .42), "flank": (.32, .66, .57), "stripe": (.05, .15, .19), "belly": (.86, .82, .60), "foot": (.15, .30, .31), "mask": (.10, .30, .34), "horn": (.70, .66, .56),
-        "skin": (.16, .42, .42), "skin_edge": (.72, .58, .26), "fin": (.80, .60, .22), "mouth": (.50, .20, .20), "eye": "molten"},
-    # The classic, grown heavy: deep chest, a crown of horns, heat in its throat.
-    "adult_dragon": {
-        "seed": 13, "size": 3.0, "hip": 5, "wrap": 4, "rings": 52, "sides": 18,
-        "body": [(0, 9.2, 1.0, .05, .05, .05), (0, 7.6, 1.0, .17, .18, .16), (0, 6.0, 1.28, .30, .32, .28), (0, 4.4, 1.80, .48, .50, .46), (0, 3.0, 2.42, .70, .68, .68), (0, 1.8, 2.85, .95, .86, .92), (0, .35, 2.92, 1.00, .84, 1.05),
-                 (0, -1.25, 3.12, 1.16, 1.02, 1.36), (0, -2.35, 3.62, .86, .86, 1.0), (0, -3.10, 4.40, .60, .62, .64), (0, -3.60, 5.30, .47, .50, .49), (0, -4.25, 6.02, .41, .44, .41), (0, -5.05, 6.22, .38, .40, .36)],
-        "hind": {"joints": [(.78, 1.8, 2.72, .92), (1.36, .65, 1.98, .50), (1.30, 2.10, 1.05, .26), (1.36, 1.55, .20, .25)], "toe": .78, "toes": 3, "spur": .5},
-        "front": {"joints": [(.86, -1.40, 2.85, .78), (1.40, -.60, 1.98, .42), (1.34, -1.40, 1.0, .25), (1.40, -1.76, .18, .235)], "toe": .72, "toes": 4, "spur": .55},
-        "wing": {"joints": {"S": (.72, -1.35, 3.95), "E": (3.0, -.15, 5.7), "W": (4.8, -2.0, 6.7), "F1": (11.4, -1.7, 6.6), "F2": (11.0, 2.0, 6.0), "F3": (9.0, 4.9, 5.4), "F4": (5.7, 5.9, 4.7), "H": (.62, 2.1, 3.45)}, "r": .23, "scallop": .2},
-        "head": {"length": 1.95, "pitch": 16, "wide": 1.0, "tall": 1.0, "eye": .85, "tooth": 1.05, "mask": .6,
-                 "horns": [{"pts": [(.06, .14, .16), (-.20, .24, .30), (-.52, .30, .33), (-.84, .26, .52)], "r": .070, "steps": 8}, {"pts": [(.02, .19, .07), (-.22, .33, .10), (-.46, .38, .16)], "r": .042},
-                           {"pts": [(.03, .20, -.04), (-.16, .32, -.08), (-.34, .36, -.05)], "r": .034, "steps": 4}, {"pts": [(.08, .18, -.13), (-.06, .26, -.22), (-.20, .28, -.25)], "r": .028, "steps": 4},
-                           {"pts": [(.30, .19, .16), (.20, .23, .25), (.08, .23, .30)], "r": .026, "steps": 4}],
-                 "mid_horns": [{"pts": [(.90, 0, .10), (.90, 0, .18), (.83, 0, .25)], "r": .032, "steps": 4}, {"pts": [(.12, 0, -.19), (.04, 0, -.32), (-.08, 0, -.38)], "r": .03, "steps": 4, "bone": "jaw"}]},
-        "crest": [(.6, 5.2, 16, .62, "spike"), (5.4, 11.7, 21, .72, "spike")], "band": (4.2, .5),
-        "back": (.42, .10, .075), "flank": (.72, .20, .12), "stripe": (.17, .06, .055), "belly": (.88, .64, .40), "foot": (.26, .11, .09), "mask": (.30, .085, .07), "horn": (.56, .48, .40),
-        "skin": (.78, .22, .11), "skin_edge": (.40, .10, .07), "fin": (.4, .1, .06), "mouth": (.42, .09, .07), "eye": "molten", "extra": embers},
-    # No wings any more: thirty metres of it, grown into the world it slept under.
-    "elder_wyrm": {
-        "seed": 14, "size": 4.2, "hip": 6, "spines": 3, "wrap": 4, "rings": 72, "sides": 18,
-        "body": [(-2.6, 17.0, .30, .07, .07, .07), (-1.3, 15.0, .42, .27, .28, .26), (1.0, 13.0, .62, .46, .47, .45), (2.1, 10.6, .84, .66, .68, .64), (1.3, 8.2, 1.08, .86, .88, .82), (.2, 6.1, 1.36, 1.02, 1.02, .98),
-                 (0, 4.1, 1.66, 1.18, 1.12, 1.10), (0, 2.0, 1.84, 1.24, 1.16, 1.18), (0, -.1, 1.92, 1.24, 1.16, 1.20), (0, -2.1, 2.10, 1.30, 1.24, 1.32), (0, -3.6, 2.75, 1.10, 1.12, 1.18), (0, -4.6, 3.95, .88, .92, .92),
-                 (0, -5.0, 5.35, .76, .80, .78), (0, -5.5, 6.65, .68, .72, .69), (0, -6.5, 7.45, .62, .66, .62), (0, -7.6, 7.6, .57, .60, .55)],
-        "hind": {"joints": [(.95, 4.1, 1.70, .84), (1.95, 3.5, 1.45, .50), (1.95, 4.5, .74, .32), (2.05, 3.95, .20, .30)], "toe": .85, "toes": 4, "spur": .5},
-        "front": {"joints": [(1.0, -2.0, 2.05, .88), (2.05, -1.5, 1.62, .52), (2.0, -2.35, .82, .32), (2.10, -2.75, .20, .30)], "toe": .88, "toes": 4, "spur": .6},
-        "head": {"length": 2.9, "pitch": 14, "wide": .92, "tall": .95, "snout": .95, "eye": .8, "tooth": .85, "mask": .45,
-                 "horns": antler(.10, .13) + [{"pts": [(.03, .20, -.02), (-.18, .33, -.05), (-.36, .36, .02)], "r": .034, "steps": 5}, {"pts": [(.30, .18, .15), (.14, .25, .27), (-.05, .27, .36)], "r": .028, "steps": 4}]},
-        "crest": [(.8, 6.0, 15, .85, "spike"), (6.2, 10.2, 9, 1.5, "crystal"), (10.6, 14.6, 12, .95, "spike")], "band": (3.0, .4),
-        "back": (.44, .50, .44), "flank": (.70, .73, .62), "stripe": (.15, .20, .17), "belly": (.72, .69, .58), "foot": (.40, .42, .36), "mask": (.60, .60, .52), "horn": (.66, .62, .52),
-        "skin": (.35, .30, .42), "skin_edge": (.70, .68, .62), "fin": (.5, .5, .5), "mouth": (.28, .14, .30), "eye": "aether", "extra": elder},
+    # The common kind: squat, thick-necked, short in the wing, bronze under old mud.
+    "drake": grown(.44, neck=.80, tail=.88, bulk=1.12, legs=.94, wing=.80, seed=11, plate_cols=8,
+        head={"length": 1.02, "pitch": 24, "wide": 1.14, "tall": .96, "tooth": 1.15, "eye": 1.1, "mask": .35,
+              "horns": horns(([(.10, .14, .18), (-.12, .22, .32), (-.38, .27, .38), (-.58, .24, .52)], .075, 7), (SECOND[:3], .042, 5), (BROWS, .028, 4))},
+        crest=[(.6, 8.6, 18, .22, "spike"), (9.0, 12.6, 9, .20, "spike")], band=(4.2, .55),
+        back=(.33, .22, .13), flank=(.58, .40, .23), stripe=(.14, .09, .06), belly=(.66, .50, .32), foot=(.24, .16, .11), mask=(.30, .19, .11), horn=(.74, .66, .50), edge=(.93, .80, .56),
+        skin=(.72, .32, .18), skin_edge=(.44, .22, .13), mouth=(.42, .10, .08), eye="molten"),
+    # Rangy and quick, all neck and wing, still in its green.
+    "young_dragon": grown(.62, neck=1.10, tail=1.0, bulk=.86, legs=1.06, wing=1.02, seed=12, plate_cols=9,
+        head={"length": 1.18, "pitch": 26, "wide": .94, "tall": .96, "tooth": 1.0, "eye": 1.1, "mask": .4,
+              "horns": horns(([(.12, .13, .19), (-.10, .18, .36), (-.38, .22, .48), (-.70, .20, .62)], .060, 7), (SECOND[:3], .034, 5), (BROWS[:2], .024, 3))},
+        crest=[(.6, 8.8, 22, .30, "spike"), (9.2, 12.7, 12, .28, "spike")], band=(4.6, .5),
+        back=(.13, .25, .22), flank=(.27, .42, .33), stripe=(.05, .10, .10), belly=(.62, .58, .40), foot=(.11, .17, .16), mask=(.10, .20, .18), horn=(.60, .56, .46), edge=(.72, .82, .62),
+        skin=(.56, .48, .26), skin_edge=(.24, .32, .25), mouth=(.45, .14, .12), eye="molten"),
+    # The one in the stories: red, reared up, its heart lighting the ground before it.
+    "adult_dragon": grown(1.0, seed=13, plate_cols=10,
+        head={"length": 2.05, "pitch": 26, "wide": 1.0, "tall": 1.0, "tooth": 1.05, "eye": .9, "mask": .45, "horns": horns((GREAT, .078, 10), (SECOND, .045, 6), (BROWS, .028, 4))},
+        crest=[(.5, 8.8, 26, .62, "spike"), (9.1, 12.8, 14, .58, "spike")], band=(4.2, .45),
+        back=(.28, .065, .045), flank=(.55, .15, .085), stripe=(.12, .04, .035), belly=(.60, .30, .17), foot=(.17, .06, .05), mask=(.24, .06, .045), horn=(.60, .50, .36), edge=(.95, .55, .32),
+        skin=(.70, .19, .11), skin_edge=(.36, .10, .075), mouth=(.42, .09, .07), eye="molten"),
+    # Older than the roads: black, torn in the wing, and its heart has gone over to Aether.
+    "elder_wyrm": grown(1.42, neck=1.16, tail=1.22, bulk=1.02, wing=.96, seed=14, plate_cols=11, wings={"tears": .30, "scallop": .30}, glow="aether",
+        head={"length": 3.05, "pitch": 26, "wide": 1.0, "tall": 1.02, "tooth": .95, "eye": .85, "mask": .4,
+              "horns": antler(.12, .13) + horns((SECOND, .048, 6), (BROWS, .030, 4), ([(.0, .20, .0), (-.22, .36, -.02), (-.50, .42, .06), (-.72, .38, .20)], .040, 6))},
+        crest=[(.5, 6.6, 20, .95, "spike"), (6.8, 9.2, 8, 1.35, "crystal"), (9.5, 12.8, 13, .85, "spike")], band=(3.0, .4),
+        back=(.10, .095, .12), flank=(.23, .21, .25), stripe=(.04, .04, .06), belly=(.34, .31, .34), foot=(.09, .085, .10), mask=(.17, .16, .19), horn=(.52, .48, .44), edge=(.72, .68, .74),
+        skin=(.36, .24, .42), skin_edge=(.18, .16, .22), mouth=(.28, .14, .30), eye="aether", extra=elder),
 }
 
 
