@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — Sources for fuels and herbs, Holding-only crops
+
+- **Seven new monster loot items** give the 11 fuels, Sour Grass, Bitter Lovage and Cucorel, which nothing dropped before: Dented Fuel Can, Sooty Coal Sack, Cracked Power Cell, Weeping Vial, Grave Lamp, Pallid Flask and Foraged Bundle. One that holds several gives fewer of the rarer ones.
+- **Crops are Holding-only** (user: some may need to be exclusive to Holdings): `MaterialDef.holding_only`, shown on cards and in the wiki. They can't be obtained until Holdings produce.
+- **Judgment calls** (unconfirmed): which materials are Holding-only, the items' names, prices, factions and amounts.
+
+---
+
 ## 2026-12-22 — Armour families: six styles, four pieces each
 
 - **Asked for:** step 1 of the armour style plan. Plate, Brigandine (was Gambeson), Runeplate, Leathers, Nightweave and Robe each make a helmet, body armour, gloves or boots from one recipe, with piece buttons above the blueprint and a drawing per piece. Before this, only body armour could be crafted.

@@ -32,6 +32,9 @@ const ROLES: Array[StringName] = [&"main", &"secondary", &"liner", &"trim"]
 ## Fuels: the material categories (or &"magical") they boost.
 @export var fuel_compatible: Array[StringName] = []
 @export var is_catalyst: bool = false
+## Only a Holding of this kind (WorldNodes.HOLDING_KINDS) produces it: no
+## enemy, loot or gear ever gives it. &"" for materials that also drop.
+@export var holding_only: StringName = &""
 @export var icon_color: Color = Color(0.7, 0.7, 0.7)
 
 func category_key() -> StringName:

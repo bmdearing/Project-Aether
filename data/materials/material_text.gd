@@ -10,6 +10,7 @@ const PATH := "res://data/materials/material_text.tres"
 @export var families: Dictionary = {}
 @export var trophy_source: String = "Taken from %s."
 @export var steers: String = "Steers toward %s."
+@export var holding_only: String = "Only from Holdings: %s."
 
 static var _instance: MaterialText
 
@@ -25,6 +26,10 @@ static func name_of(id: StringName) -> String:
 
 static func category_name(key: StringName) -> String:
 	return get_instance().categories.get(String(key), String(key))
+
+## "Only from Holdings: Farm.", or "" for a material that also drops.
+static func holding_line(def: MaterialDef) -> String:
+	return "" if def.holding_only == &"" else get_instance().holding_only % WorldNodes.KIND_NAMES.get(String(def.holding_only), String(def.holding_only))
 
 static func family_name(family: StringName) -> String:
 	return get_instance().families.get(String(family), String(family))

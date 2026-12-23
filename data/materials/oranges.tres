@@ -11,4 +11,5 @@ line = 4
 rarity_value = 15.2
 broad_lean = 5
 affinity = &""
+holding_only = &"farm"
 icon_color = Color(0.941, 0.565, 0.188, 1)

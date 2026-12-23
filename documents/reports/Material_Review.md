@@ -50,6 +50,12 @@ Three things to know:
 - The World Map has 65 worked Holdings and 5 Hunting Grounds, but no Holding has a resource site filled in, so none of them yields anything.
 - Wood only comes from salvaging gear.
 
+**Update, same day: sources added.**
+
+- **Fuels and the 3 herbs** come from seven new monster loot items, broken down at the Salvage Station: Dented Fuel Can, Sooty Coal Sack, Cracked Power Cell, Weeping Vial, Grave Lamp, Pallid Flask and Foraged Bundle. An item with several fuels gives fewer of the rarer ones.
+- **All 6 crops are Holding-only** (your call that some should be). Their cards and the wiki say "Only from Holdings: Farm", and nothing drops them. They stay unobtainable until Holdings produce.
+- **No recipe needs a Holding-only material**, and a test keeps it that way.
+
 ## Do nothing, or less than they say
 
 - **Herbs** only feed two leather recipes. The elixir idea from the last review is still open.

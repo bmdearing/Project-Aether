@@ -168,7 +168,7 @@ static func pick_material(allowed: Array, level: int, lean: float, rng: RandomNu
 	var pool: Array[MaterialDef] = []
 	var fallback: Array[MaterialDef] = []
 	for def in MaterialCatalog.all():
-		if def.is_trophy() or not allowed.has(def.category_key()) or (role != &"" and not (style.allows(role, def) if style else def.fits_part(role))):
+		if def.is_trophy() or def.holding_only != &"" or not allowed.has(def.category_key()) or (role != &"" and not (style.allows(role, def) if style else def.fits_part(role))):
 			continue
 		if material_level(def) <= level:
 			pool.append(def)

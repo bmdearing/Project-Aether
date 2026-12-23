@@ -20,7 +20,7 @@ func _run() -> void:
 	var sections := {
 		"loadout": _test_loadout, "drop_matches": _test_drop_matches, "item_rarity": _test_item_rarity,
 		"infrequents": _test_infrequents, "extractor": _test_extractor, "slates": _test_slates, "lenses": _test_lenses,
-		"monster_loot": _test_monster_loot, "scarcity": _test_scarcity, "town_market": _test_town_market,
+		"monster_loot": _test_monster_loot, "scarcity": _test_scarcity, "sources": _test_sources, "town_market": _test_town_market,
 		"low_level_1": _test_low_level_materials.bind(0), "low_level_2": _test_low_level_materials.bind(1),
 		"low_level_3": _test_low_level_materials.bind(2),
 	}
@@ -338,6 +338,45 @@ func _test_scarcity() -> void:
 			grades[Trophies.roll_grade(100, rng, rarity)] += 1
 		_check(loot[7] < loot[6] and loot[6] < loot[5], "level 100 loot at x%.0f Rarity: Divine < Celestial < Arcana (%s)" % [rarity, loot])
 		_check(grades[7] < grades[6] and grades[6] < grades[5] and grades[5] < grades[4], "level 100 Trophies at x%.0f Rarity: rarer grades are scarcer (%s)" % [rarity, grades])
+
+## Every material has a source: monster loot, salvaged enemy gear, or (marked
+## holding_only) a Holding. Holding-only ones never drop.
+func _test_sources() -> void:
+	var from_loot := {}
+	for id in MonsterLoot.DEFS:
+		for t in 8:
+			for mat in MonsterLoot.yields(MonsterLoot.key(id, t)):
+				from_loot[mat] = true
+	for id in [&"fuel_can", &"coal_sack", &"foraged_bundle"]:
+		for t in 8:
+			var y := MonsterLoot.yields(MonsterLoot.key(id, t))
+			var mats := y.keys()
+			for i in range(1, mats.size()):
+				_check(MaterialCatalog.value_of(mats[i]) > MaterialCatalog.value_of(mats[i - 1]) and int(y[mats[i]]) < int(y[mats[i - 1]]), "%s tier %d gives fewer of the rarer (%s)" % [id, t, y])
+	var styles := {}
+	for key in MonsterArmoury.KITS:
+		for piece: Dictionary in MonsterArmoury.KITS[key]:
+			var base: Variant = piece["base"][0] if piece["base"] is Array else piece["base"]
+			var style := MonsterArmoury.style_for(piece, MonsterArmoury.lines_for(String(base))[0])
+			styles[style.id] = style
+	var missing: Array[StringName] = []
+	for def in MaterialCatalog.all():
+		if def.is_trophy():
+			continue
+		if def.holding_only != &"":
+			_check(WorldNodes.HOLDING_KINDS.has(String(def.holding_only)) and not from_loot.has(def.id), "%s comes only from a real Holding kind" % def.id)
+			continue
+		var found := from_loot.has(def.id)
+		for id in styles:
+			for slot in (styles[id] as StyleDef).material_slots():
+				found = found or (styles[id] as StyleDef).allows(slot["role"], def)
+		if not found:
+			missing.append(def.id)
+	_check(missing.is_empty(), "every material has a source (missing %s)" % [missing])
+	for id in ProcessingRecipes.RECIPES:
+		for input in ProcessingRecipes.RECIPES[id]["inputs"]:
+			var def := MaterialCatalog.get_def(input[0]) if not String(input[0]).begins_with("@") else null
+			_check(def == null or def.holding_only == &"", "recipe %s needs no Holding-only material" % id)
 
 func _test_town_market() -> void:
 	GameState.markets = {}

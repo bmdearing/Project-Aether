@@ -1506,6 +1506,10 @@ is refused.
   bosses). Drop order is weighted by slot (weapon first most often).
   `MonsterArmoury.validate()` (run by test_drops) checks the table; add a kit
   when a new humanoid gets a model. Generated at first ask, usually death.
+  **Every material has a source** (2026-12-22): gear, monster loot, or a
+  Holding when `MaterialDef.holding_only` names its kind (the crops: Farm).
+  Holding-only materials never drop, and no recipe may need one until
+  Holdings produce; test_drops `sources` checks all of it.
   **Rarer materials are scarcer** (user, 2026-12-22): a pick weighs each tier
   by `MATERIAL_TIER_WEIGHT`, shared by the tier's materials, and
   `TROPHY_LIFT_MAX` keeps Trophy grades in order. Check any change with

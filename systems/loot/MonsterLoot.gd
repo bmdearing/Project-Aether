@@ -6,7 +6,10 @@ class_name MonsterLoot
 ## the Salvage Station into materials of its tier at the salvage rate.
 
 ## yields: [category or material id, units]; a category picks one material
-## of it at the loot's tier (the closest below when it has none).
+## of it at the loot's tier (the closest below when it has none). An Array of
+## material ids, cheapest first, gives all of them at or under the loot's
+## tier: the rarest gives the units, each cheaper one a unit more, so the
+## rarer stays scarcer at any level. Nothing when all are above the tier.
 const DEFS := {
 	&"cutpurse_pouch": {"name": "Cutpurse's Pouch", "desc": "A bandit's take, mostly bent coins and buttons.", "factions": ["unchartered", "aether_touched"], "sell": 6, "yields": [[&"metal", 1], [&"leather", 1]], "art": "pouch", "color": Color(0.55, 0.4, 0.26)},
 	&"tarred_rope": {"name": "Tarred Rope Coil", "desc": "Ship's rope, stiff with pitch.", "factions": ["unchartered"], "sell": 3, "yields": [[&"fabric", 2]], "art": "cloth", "color": Color(0.36, 0.3, 0.22)},
@@ -25,6 +28,13 @@ const DEFS := {
 	&"aether_cluster": {"name": "Aether Shard Cluster", "desc": "Crystal grown where the Aether runs thick.", "factions": ["refined_aetherial", "aether_touched"], "sell": 8, "yields": [[&"gem", 1], [&"mineral", 1]], "art": "crystal", "color": Color(0.62, 0.5, 0.95)},
 	&"gizzard_stones": {"name": "Gizzard Stones", "desc": "Smooth pebbles from a beast's gut.", "factions": ["beasts"], "sell": 2, "yields": [[&"stone", 2]], "art": "crystal", "color": Color(0.6, 0.56, 0.5)},
 	&"burr_matted_tuft": {"name": "Burr-Matted Tuft", "desc": "Fur and thistle, good for felting.", "factions": ["beasts"], "sell": 2, "yields": [[&"fabric", 1], [&"herb", 1]], "art": "cloth", "color": Color(0.5, 0.42, 0.3)},
+	&"fuel_can": {"name": "Dented Fuel Can", "desc": "Half full and leaking. Smells of the motor pool.", "factions": ["directorate", "freeholds"], "sell": 5, "yields": [[[&"crude_oil", &"coal_coke", &"refined_naphtha", &"frost_cordite", &"rime_tar"], 1]], "art": "scrap", "color": Color(0.6, 0.3, 0.2)},
+	&"coal_sack": {"name": "Sooty Coal Sack", "desc": "Fuel for a camp forge.", "factions": ["unchartered", "orcs", "karvis_legion", "freeholds"], "sell": 3, "yields": [[[&"coal", &"coal_coke", &"fluxed_coal"], 1]], "art": "pouch", "color": Color(0.24, 0.22, 0.22)},
+	&"power_cell": {"name": "Cracked Power Cell", "desc": "Still sparks if you shake it.", "factions": ["directorate", "synod"], "sell": 7, "yields": [[&"metal", 1], [[&"voltaic_slurry"], 1]], "art": "scrap", "color": Color(0.35, 0.62, 0.78)},
+	&"weeping_vial": {"name": "Weeping Vial", "desc": "Liquid Aether beads through the glass.", "factions": ["refined_aetherial", "aether_touched"], "sell": 8, "yields": [[&"gem", 1], [[&"aether_distillate"], 1]], "art": "crystal", "color": Color(0.5, 0.6, 0.98)},
+	&"grave_lamp": {"name": "Grave Lamp", "desc": "The pitch inside burns without light.", "factions": ["hollowed"], "sell": 5, "yields": [[&"metal", 1], [[&"grave_pitch"], 1]], "art": "trinket", "color": Color(0.32, 0.36, 0.3)},
+	&"pallid_flask": {"name": "Pallid Flask", "desc": "White fumes, cold to breathe.", "factions": ["hollowed", "maw"], "sell": 5, "yields": [[&"herb", 1], [[&"pallid_ether"], 1]], "art": "pouch", "color": Color(0.86, 0.88, 0.84)},
+	&"foraged_bundle": {"name": "Foraged Bundle", "desc": "Wild herbs, gathered or grazed.", "factions": ["beasts", "unchartered", "orcs"], "sell": 3, "yields": [[[&"sour_grass", &"bitter_lovage", &"cucorel"], 1]], "art": "cloth", "color": Color(0.4, 0.56, 0.3)},
 	&"tarnished_trinket": {"name": "Tarnished Trinket", "desc": "Some small, dull keepsake.", "factions": [], "sell": 3, "yields": [[&"metal", 1]], "art": "trinket", "color": Color(0.66, 0.6, 0.48)},
 }
 
@@ -109,6 +119,11 @@ static func yields(k) -> Dictionary:
 	var result := {}
 	var tier := tier_of(k)
 	for y in def_of(k).get("yields", []):
+		if y[0] is Array:
+			var open: Array = (y[0] as Array).filter(func(m: StringName) -> bool: return MaterialCatalog.tier_of(m) <= tier)
+			for i in open.size():
+				result[open[i]] = int(result.get(open[i], 0)) + int(y[1]) + open.size() - 1 - i
+			continue
 		var id := _material_for(StringName(y[0]), tier, String(k))
 		if id != &"":
 			result[id] = int(result.get(id, 0)) + int(y[1])
@@ -122,13 +137,13 @@ static func _material_for(want: StringName, tier: int, salt: String) -> StringNa
 		return want
 	var lowest := Constants.CraftedRarity.DIVINE
 	for def in MaterialCatalog.all():
-		if not def.is_trophy() and def.category_key() == want:
+		if not def.is_trophy() and def.holding_only == &"" and def.category_key() == want:
 			lowest = mini(lowest, MaterialCatalog.tier_of(def.id))
 	tier = maxi(tier, lowest)
 	var best: Array[StringName] = []
 	var best_tier := -1
 	for def in MaterialCatalog.all():
-		if def.is_trophy() or def.category_key() != want:
+		if def.is_trophy() or def.holding_only != &"" or def.category_key() != want:
 			continue
 		var t := MaterialCatalog.tier_of(def.id)
 		if t > tier or t < best_tier:
