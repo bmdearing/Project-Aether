@@ -141,7 +141,7 @@ func _cave_material(ground: Dictionary) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/world_cave.gdshader")
 	mat.set_shader_parameter("ground_albedo", ground["albedo"])
-	mat.set_shader_parameter("rock_layer", ground["params"]["rock_layer"])
+	mat.set_shader_parameter("rock_layer", ground["rock_layer"])
 	return mat
 
 func _on_piece(piece: RefCounted, loaded: bool) -> void:

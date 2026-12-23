@@ -2065,6 +2065,13 @@ the Hub (`GameState.WORLD_SCENE`).
   the horizon. Heights are a B-spline plus value-noise detail, matched on CPU
   (`WorldData`) and GPU (`shaders/world_height.gdshaderinc`). Floor-kit ground
   layers come per biome.
+- **Ground look** (2026-12-23, look awaiting the user's verdict): `world_terrain.gdshader`
+  with sheets from `WorldGround`. Where layers meet, the higher parts of each sheet
+  show through (`ground_height`). Slopes past about 40 degrees turn to that style's
+  own wall sheet, projected from the side, and to a five times larger copy with
+  distance; snow stays on flatter ground and rock ledges. Parallax to 14 m and fine
+  grit to 9 m. Sheet sizes must divide `WorldClipmap.TEX_PERIOD`. Costs about
+  1-1.5 ms more GPU time at 1440p on an RTX 2070 Super, and about 55 MB.
 - **Collision and streaming:** collision is streamed `HeightMapShape3D`
   (`WorldCollision`) under a floating origin. Deep water can't be waded into.
   `WorldSim` runs simulated travellers.

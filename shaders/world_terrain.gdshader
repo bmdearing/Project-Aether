@@ -5,8 +5,11 @@ shader_type spatial;
 // level's grid so the two meet without cracks, and the coarser level discards
 // what the finer one already covers.
 // Texturing: the surface map's ground layer per map pixel picks a floor-kit
-// sheet from ground_albedo; neighbouring pixels blend across a noisy border.
-// Steep ground turns to rock, the snow channel lays snow on flat ground.
+// sheet from ground_albedo; neighbouring pixels meet along a noisy border where
+// the higher parts of each sheet win (ground_height). Steep ground turns to that
+// region's own rock, projected from the side; the snow channel lays snow on flatter
+// ground and rock ledges. Near the camera the sheets get parallax and fine grit.
+// Bumps are gathered as a world-space tilt, since each projection has its own axes.
 // Roads (WorldRoadNet) are worn into it, and past the last drawn trees the
 // ground takes the colour of its forest.
 render_mode cull_back, depth_draw_opaque;
@@ -27,12 +30,22 @@ uniform sampler2DArray ground_normal : hint_normal, filter_linear_mipmap_anisotr
 uniform int layer_slot[24];
 uniform vec4 layer_tint[24];
 uniform float layer_metres[24];
-// Slots of the cliff rock and the snow sheet.
-uniform int rock_layer = 21;
+// Height sheets in the same slots: 1 = highest.
+uniform sampler2DArray ground_height : filter_linear_mipmap_anisotropic, repeat_enable;
+// Slot of each ground layer's cliff rock, and of the snow sheet.
+uniform int layer_rock[24];
 uniform int snow_layer = 7;
 uniform float snow_metres = 8.0;
+// Rock sheet size near the camera and far off, where the small one would repeat.
+// Both, like every sheet size, divide WorldClipmap.TEX_PERIOD.
 uniform float rock_metres = 10.0;
-uniform vec4 rock_tint : source_color = vec4(0.62, 0.6, 0.58, 1.0);
+uniform float rock_metres_far = 50.0;
+uniform vec4 rock_tint : source_color = vec4(0.9, 0.9, 0.9, 1.0);
+uniform float parallax_depth = 0.04;
+uniform float parallax_fade = 14.0;
+uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float detail_strength = 0.5;
+uniform float detail_fade = 9.0;
 uniform vec4 sea_floor_tint : source_color = vec4(0.55, 0.6, 0.58, 1.0);
 
 // Cave mouths (CaveSystem.hole()): the ground is cut away inside each mouth
@@ -78,24 +91,65 @@ void vertex() {
 	v_abs = xz;
 	v_normal = n;
 	NORMAL = (VIEW_MATRIX * vec4(n, 0.0)).xyz;
-	vec3 t = normalize(vec3(2.0 * e, hx, 0.0));
-	vec3 b = normalize(cross(n, t));
-	TANGENT = (VIEW_MATRIX * vec4(t, 0.0)).xyz;
-	BINORMAL = (VIEW_MATRIX * vec4(-b, 0.0)).xyz;
 }
 
 float vn(vec2 p) {
 	return world_vnoise(p);
 }
 
-void layer_sample(int idx, vec2 xz, inout vec3 col, inout vec3 nrm, float w) {
+// A normal map texel as a slope along +u and up the sheet (-v).
+vec2 tilt_of(vec2 rg) {
+	vec2 t = rg * 2.0 - 1.0;
+	return t / sqrt(max(1.0 - dot(t, t), 0.1));
+}
+
+void layer_sample(int idx, vec2 xz, vec2 dx, vec2 dy, inout vec3 col, inout vec3 tilt, float w) {
 	if (w <= 0.001) {
 		return;
 	}
-	vec2 uv = xz / layer_metres[idx];
-	float slot = float(layer_slot[idx]);
-	col += texture(ground_albedo, vec3(uv, slot)).rgb * layer_tint[idx].rgb * w;
-	nrm += texture(ground_normal, vec3(uv, slot)).rgb * w;
+	float m = layer_metres[idx];
+	vec3 uv = vec3(xz / m, float(layer_slot[idx]));
+	col += textureGrad(ground_albedo, uv, dx / m, dy / m).rgb * layer_tint[idx].rgb * w;
+	vec2 t = tilt_of(textureGrad(ground_normal, uv, dx / m, dy / m).rg);
+	tilt += vec3(t.x, 0.0, -t.y) * w;
+}
+
+float layer_height(int idx, vec2 xz, vec2 dx, vec2 dy) {
+	float m = layer_metres[idx];
+	return textureGrad(ground_height, vec3(xz / m, float(layer_slot[idx])), dx / m, dy / m).r;
+}
+
+// One rock sheet seen from the side: p = along the face, down. `along` is the world
+// direction of the first.
+void rock_side(float slot, vec2 p, vec2 dx, vec2 dy, vec3 along, float m, float w, inout vec3 col, inout vec3 tilt, inout float h) {
+	if (w <= 0.01) {
+		return;
+	}
+	vec3 uv = vec3(p / m, slot);
+	col += textureGrad(ground_albedo, uv, dx / m, dy / m).rgb * w;
+	vec2 t = tilt_of(textureGrad(ground_normal, uv, dx / m, dy / m).rg);
+	tilt += (along * t.x + vec3(0.0, t.y, 0.0)) * w;
+	h += textureGrad(ground_height, uv, dx / m, dy / m).r * w;
+}
+
+// How far the ground sheet shifts under the view ray `v`, in metres (steep parallax
+// with a linear refine).
+vec2 ground_parallax(int idx, vec2 xz, vec2 dx, vec2 dy, vec3 v, float facing, float depth_m) {
+	float layers = mix(18.0, 7.0, facing);
+	float stride = 1.0 / layers;
+	vec2 delta = v.xz / max(facing, 0.12) * depth_m * stride;
+	float depth = 0.0;
+	vec2 p = xz;
+	float surface = 1.0 - layer_height(idx, p, dx, dy);
+	float before = surface;
+	for (int i = 0; i < 18 && depth < surface; i++) {
+		before = surface - depth;
+		p -= delta;
+		depth += stride;
+		surface = 1.0 - layer_height(idx, p, dx, dy);
+	}
+	float after = surface - depth;
+	return p + delta * clamp(after / min(after - before, -0.0001), 0.0, 1.0) - xz;
 }
 
 // Metres to the nearest road, up to about 40; far away otherwise.
@@ -125,6 +179,8 @@ float road_distance(vec2 xz) {
 void fragment() {
 	vec2 xz = v_abs;
 	vec2 tuv = v_world.xz + tex_offset;
+	vec3 pdx = dFdx(v_world);
+	vec3 pdy = dFdy(v_world);
 	if (has_inner) {
 		vec2 d = abs(v_world.xz - inner_center);
 		if (max(d.x, d.y) < inner_half - 0.02) {
@@ -149,8 +205,6 @@ void fragment() {
 	int l10 = int(texelFetch(world_surface, world_wrap(ii + ivec2(1, 0)), 0).r * 255.0 + 0.5);
 	int l01 = int(texelFetch(world_surface, world_wrap(ii + ivec2(0, 1)), 0).r * 255.0 + 0.5);
 	int l11 = int(texelFetch(world_surface, world_wrap(ii + ivec2(1, 1)), 0).r * 255.0 + 0.5);
-	vec3 col = vec3(0.0);
-	vec3 nrm = vec3(0.0);
 	float w00 = (1.0 - t.x) * (1.0 - t.y);
 	float w10 = t.x * (1.0 - t.y);
 	float w01 = (1.0 - t.x) * t.y;
@@ -162,34 +216,108 @@ void fragment() {
 	if (l01 == l10) { w10 += w01; w01 = 0.0; }
 	if (l11 == l10) { w10 += w11; w11 = 0.0; }
 	if (l11 == l01) { w01 += w11; w11 = 0.0; }
-	layer_sample(l00, tuv, col, nrm, w00);
-	layer_sample(l10, tuv, col, nrm, w10);
-	layer_sample(l01, tuv, col, nrm, w01);
-	layer_sample(l11, tuv, col, nrm, w11);
+	float cam = length(VERTEX);
+	vec3 n = normalize(v_normal);
+	int ids[4] = { l00, l10, l01, l11 };
+	float ws[4] = { w00, w10, w01, w11 };
+	int main_layer = l00;
+	float main_w = w00;
+	for (int k = 1; k < 4; k++) {
+		if (ws[k] > main_w) {
+			main_w = ws[k];
+			main_layer = ids[k];
+		}
+	}
+	// Relief underfoot, from the strongest sheet.
+	vec2 guv = tuv;
+	float near = 1.0 - smoothstep(parallax_fade * 0.5, parallax_fade, cam);
+	if (near > 0.0 && n.y > 0.7) {
+		vec3 v = normalize(CAMERA_POSITION_WORLD - v_world);
+		float facing = dot(v, n);
+		if (facing > 0.02) {
+			guv += ground_parallax(main_layer, tuv, pdx.xz, pdy.xz, v, facing, parallax_depth * near * smoothstep(0.7, 0.8, n.y));
+		}
+	}
+	// Where sheets meet, the higher parts of each show through.
+	float gh = 0.5;
+	if (main_w < 0.999) {
+		float hs[4];
+		float top = 0.0;
+		for (int k = 0; k < 4; k++) {
+			hs[k] = 0.0;
+			if (ws[k] > 0.001) {
+				hs[k] = layer_height(ids[k], guv, pdx.xz, pdy.xz);
+				top = max(top, ws[k] + hs[k] * 0.6 * min(ws[k] * 5.0, 1.0));
+			}
+		}
+		float sum = 0.0;
+		for (int k = 0; k < 4; k++) {
+			if (ws[k] > 0.001) {
+				ws[k] = max(ws[k] + hs[k] * 0.6 * min(ws[k] * 5.0, 1.0) - top + 0.18, 0.0);
+				sum += ws[k];
+			}
+		}
+		gh = 0.0;
+		for (int k = 0; k < 4; k++) {
+			ws[k] /= sum;
+			gh += hs[k] * ws[k];
+		}
+	} else {
+		gh = layer_height(main_layer, guv, pdx.xz, pdy.xz);
+	}
+	vec4 surf = world_surface_bilinear(xz);
+	// Steep ground is rock, its edge following the bumps of both.
+	float rock = smoothstep(0.78, 0.66, n.y + (vn(xz / 7.0) - 0.5) * 0.12);
+	vec3 rc = vec3(0.0);
+	vec3 rt = vec3(0.0);
+	float rh = 0.0;
+	if (rock > 0.001) {
+		vec2 ax = pow(abs(n.xz), vec2(4.0));
+		ax /= max(ax.x + ax.y, 0.0001);
+		vec2 px = vec2(tuv.y, -v_world.y);
+		vec2 pz = vec2(tuv.x, -v_world.y);
+		vec2 dxx = vec2(pdx.z, -pdx.y);
+		vec2 dyx = vec2(pdy.z, -pdy.y);
+		vec2 dxz = vec2(pdx.x, -pdx.y);
+		vec2 dyz = vec2(pdy.x, -pdy.y);
+		float far = smoothstep(25.0, 90.0, cam);
+		for (int k = 0; k < 4; k++) {
+			float slot = float(layer_rock[ids[k]]);
+			float a = ws[k] * (1.0 - far);
+			float b = ws[k] * far;
+			rock_side(slot, px, dxx, dyx, vec3(0.0, 0.0, 1.0), rock_metres, a * ax.x, rc, rt, rh);
+			rock_side(slot, pz, dxz, dyz, vec3(1.0, 0.0, 0.0), rock_metres, a * ax.y, rc, rt, rh);
+			rock_side(slot, px, dxx, dyx, vec3(0.0, 0.0, 1.0), rock_metres_far, b * ax.x, rc, rt, rh);
+			rock_side(slot, pz, dxz, dyz, vec3(1.0, 0.0, 0.0), rock_metres_far, b * ax.y, rc, rt, rh);
+		}
+		// Beds of lighter and darker stone, too broad for the sheet to repeat.
+		rc *= 0.74 + 0.36 * vn(vec2(dot(xz, vec2(0.7)) / 140.0, v_world.y / 7.0)) + 0.16 * vn(vec2(dot(xz, vec2(0.7, -0.7)) / 40.0, v_world.y / 2.3));
+		rock = smoothstep(0.3, 0.7, rock + (rh - gh) * 2.0 * rock * (1.0 - rock));
+	}
+	vec3 col = vec3(0.0);
+	vec3 tilt = vec3(0.0);
+	if (rock < 0.999) {
+		for (int k = 0; k < 4; k++) {
+			layer_sample(ids[k], guv, pdx.xz, pdy.xz, col, tilt, ws[k]);
+		}
+	}
+	col = mix(col, rc * rock_tint.rgb, rock);
+	tilt = mix(tilt, rt, rock);
 	// Broad light/dark drifts so the sheets don't read as repeating.
 	col *= 0.86 + 0.28 * (vn(xz / 61.0) * 0.65 + vn(xz / 9.0) * 0.35);
-
-	vec4 surf = world_surface_bilinear(xz);
-	vec3 n = normalize(v_normal);
-	// Rock on steep ground, projected along the slope's facing.
-	float rock = smoothstep(0.78, 0.62, n.y + (vn(xz / 7.0) - 0.5) * 0.12);
-	if (rock > 0.001) {
-		vec2 ax = abs(n.xz) / max(abs(n.x) + abs(n.z), 0.001);
-		vec3 rc = texture(ground_albedo, vec3(vec2(tuv.y, v_world.y) / rock_metres, float(rock_layer))).rgb * ax.x
-				+ texture(ground_albedo, vec3(vec2(tuv.x, v_world.y) / rock_metres, float(rock_layer))).rgb * ax.y;
-		vec3 rn = texture(ground_normal, vec3(vec2(tuv.y, v_world.y) / rock_metres, float(rock_layer))).rgb * ax.x
-				+ texture(ground_normal, vec3(vec2(tuv.x, v_world.y) / rock_metres, float(rock_layer))).rgb * ax.y;
-		col = mix(col, rc * rock_tint.rgb, rock);
-		nrm = mix(nrm, rn, rock);
-	}
-	// Snow settles on flatter ground.
-	float snow = smoothstep(0.25, 0.6, surf.g + (vn(xz / 11.0) - 0.5) * 0.3) * smoothstep(0.55, 0.8, n.y);
+	// Snow lies on flatter ground and on ledges of the rock, filling hollows first.
+	float snow = smoothstep(0.25, 0.6, surf.g + (vn(xz / 11.0) - 0.5) * 0.3);
 	if (snow > 0.001) {
-		vec2 suv = tuv / snow_metres;
-		col = mix(col, texture(ground_albedo, vec3(suv, float(snow_layer))).rgb * vec3(1.02, 1.04, 1.08), snow);
-		nrm = mix(nrm, texture(ground_normal, vec3(suv, float(snow_layer))).rgb, snow);
+		float up = mix(n.y, normalize(n + tilt).y, 0.6) + (vn(xz / 7.0) - 0.5) * 0.1;
+		snow *= smoothstep(0.64, 0.8, up);
+		snow = smoothstep(0.3, 0.7, snow + (0.5 - mix(gh, rh, rock)) * 1.6 * snow * (1.0 - snow));
 	}
-	float cam = length(VERTEX);
+	if (snow > 0.001) {
+		vec3 suv = vec3(guv / snow_metres, float(snow_layer));
+		vec2 st = tilt_of(textureGrad(ground_normal, suv, pdx.xz / snow_metres, pdy.xz / snow_metres).rg);
+		col = mix(col, textureGrad(ground_albedo, suv, pdx.xz / snow_metres, pdy.xz / snow_metres).rgb * vec3(1.02, 1.04, 1.08), snow);
+		tilt = mix(tilt, vec3(st.x, 0.0, -st.y), snow);
+	}
 	// Forest seen from beyond the last drawn trees.
 	vec4 wood = layer_forest[l00] * w00 + layer_forest[l10] * w10 + layer_forest[l01] * w01 + layer_forest[l11] * w11;
 	float cover = wood.a * smoothstep(forest_far * 0.72, forest_far, cam) * (1.0 - rock) * (1.0 - smoothstep(0.4, 0.75, surf.g))
@@ -204,13 +332,24 @@ void fragment() {
 		float wide = max(road_half, cam * 0.0016);
 		float bed = 1.0 - smoothstep(wide - 0.5, wide + 0.7, rd);
 		if (bed > 0.001) {
-			vec3 earth = texture(road_albedo, tuv / 5.0).rgb * vec3(0.95, 0.86, 0.74);
+			vec3 earth = textureGrad(road_albedo, tuv / 5.0, pdx.xz / 5.0, pdy.xz / 5.0).rgb * vec3(0.95, 0.86, 0.74);
 			float rut = 1.0 - smoothstep(0.25, 0.7, abs(rd - 1.35));
 			earth *= (0.85 + 0.3 * vn(xz / 5.7)) * (1.0 - 0.28 * rut * (1.0 - smoothstep(60.0, 160.0, cam)));
 			float k = bed * (1.0 - snow * 0.45);
 			col = mix(col, earth, k);
-			nrm = mix(nrm, texture(road_normal, tuv / 5.0).rgb, k);
+			vec2 rt2 = tilt_of(textureGrad(road_normal, tuv / 5.0, pdx.xz / 5.0, pdy.xz / 5.0).rg);
+			tilt = mix(tilt, vec3(rt2.x, 0.0, -rt2.y), k);
 		}
+	}
+	// Grit too fine for the sheets.
+	float grit = detail_strength * (1.0 - smoothstep(detail_fade * 0.4, detail_fade, cam));
+	if (grit > 0.0) {
+		bool x_face = abs(n.x) > abs(n.z);
+		vec2 gt = rock < 0.5 ? tuv : vec2(x_face ? tuv.y : tuv.x, -v_world.y);
+		vec2 gx = rock < 0.5 ? pdx.xz : vec2(x_face ? pdx.z : pdx.x, -pdx.y);
+		vec2 gy = rock < 0.5 ? pdy.xz : vec2(x_face ? pdy.z : pdy.x, -pdy.y);
+		vec2 d = tilt_of(textureGrad(detail_normal, gt, gx, gy).rg) * grit;
+		tilt += rock < 0.5 ? vec3(d.x, 0.0, -d.y) : vec3(x_face ? 0.0 : d.x, d.y, x_face ? d.x : 0.0);
 	}
 	// River banks read wet; the sea floor is darker and greener.
 	col *= 1.0 - smoothstep(0.05, 0.5, surf.a) * 0.35;
@@ -218,8 +357,7 @@ void fragment() {
 		col *= sea_floor_tint.rgb;
 	}
 	ALBEDO = col;
-	NORMAL_MAP = nrm;
-	NORMAL_MAP_DEPTH = 1.0;
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + tilt), 0.0)).xyz);
 	ROUGHNESS = 0.92 - snow * 0.25;
 	SPECULAR = 0.3;
 }
