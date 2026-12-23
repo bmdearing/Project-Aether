@@ -4,8 +4,8 @@ extends Node3D
 ## water drawn by WorldClipmap, walkable ground from WorldCollision around the
 ## player, and the world map on M for warping. Roads are worn into the ground
 ## (WorldRoadNet), WorldBridges carries them over water and WorldFlora grows
-## the forests. WorldHoldings stands the Holdings' buildings on their yards and
-## WorldRifts Aether Rifts at their own spots. WorldWilds fills the country with
+## the forests and WorldGrass the grass round the player. WorldHoldings stands
+## the Holdings' buildings on their yards and WorldRifts Aether Rifts at their own spots. WorldWilds fills the country with
 ## creatures, WorldQuestSites stands the quest areas and WorldTowns the towns
 ## built so far.
 ##
@@ -17,6 +17,7 @@ const PLAYER_SCENE := preload("res://entities/player/Player.tscn")
 const PAUSE_MENU := preload("res://ui/pause_menu/PauseMenu.tscn")
 const MapAtmosphere := preload("res://levels/generated_map/MapAtmosphere.gd")
 const WAKES := preload("res://levels/generated_map/WaterWakes.gd")
+const GRASS := preload("res://levels/world/WorldGrass.gd")
 const UI_SCENES: Array[PackedScene] = [
 	preload("res://ui/debug/DebugOverlay.tscn"),
 	preload("res://ui/fate_board_editor/FateBoardEditor.tscn"),
@@ -55,6 +56,7 @@ var player: Player
 var atmosphere: MapAtmosphere
 var streamer: WorldStreamer
 var flora: WorldFlora
+var grass: GRASS
 var bridges: WorldBridges
 var holdings: WorldHoldings
 var towns: WorldTowns
@@ -83,6 +85,8 @@ func _ready() -> void:
 	var ground := WorldGround.build(world)
 	clipmap = WorldClipmap.new()
 	clipmap.name = "Clipmap"
+	grass = GRASS.new()
+	clipmap.riders.append(grass.field_material)
 	add_child(clipmap)
 	clipmap.setup(world, ground["albedo"], ground["normal"], ground["params"])
 	var net := WorldRoadNet.get_net(world)
@@ -95,6 +99,8 @@ func _ready() -> void:
 	quest_sites = WorldQuestSites.new(self, set_pieces)
 	flora.wilds = wilds
 	add_child(flora)
+	grass.setup(world, flora, ground)
+	add_child(grass)
 	bridges = WorldBridges.new(world, net)
 	add_child(bridges)
 	holdings = WorldHoldings.new(world, net, nodes)
@@ -139,6 +145,7 @@ func _ready() -> void:
 ## Trees, bridges and buildings around a spot, before it shows.
 func _load_around(abs_p: Vector3) -> void:
 	flora.load_now(abs_p)
+	grass.follow(abs_p - _offset3())
 	bridges.update(abs_p, 0.0, true)
 	holdings.update(abs_p, 0.0, true)
 	towns.update(abs_p, true)
@@ -149,6 +156,7 @@ func apply_road_net(net: WorldRoadNet) -> void:
 	bridges.reset(net)
 	holdings.reset(net, WorldNodes.load_file())
 	flora.reset(net)
+	grass.refresh()
 
 func _cave_material(ground: Dictionary) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -276,6 +284,7 @@ func _set_offset(o: Vector2i) -> void:
 	streamer.set_offset(o)
 	sim.set_offset(o)
 	flora.set_offset(o)
+	grass.set_offset(o)
 	bridges.set_offset(o)
 	holdings.set_offset(o)
 	towns.set_offset(o)
@@ -327,6 +336,7 @@ func _physics_process(delta: float) -> void:
 	if not streamer.providers.is_empty():
 		streamer.update(abs_p)
 	flora.update(abs_p)
+	grass.follow(player.global_position)
 	bridges.update(abs_p, delta)
 	holdings.update(abs_p, delta)
 	towns.update(abs_p)
@@ -362,7 +372,7 @@ func _recentre() -> void:
 ## Moves everything that stands loose in the scene (the player, rifts, foes, loot).
 func _shift_loose(moved: Vector3) -> void:
 	for child in get_children():
-		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and child != flora and child != bridges and child != holdings and child != towns and not child is DirectionalLight3D and child != atmosphere:
+		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and child != flora and child != grass and child != bridges and child != holdings and child != towns and not child is DirectionalLight3D and child != atmosphere:
 			(child as Node3D).global_position -= moved
 
 ## Height of the water over a local point, or NAN out of it (WaterWakes).

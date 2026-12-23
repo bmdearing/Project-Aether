@@ -48,26 +48,27 @@ const UNDER_SHADOW := ["bush_a", "bush_b", "bush_small", "thorns_a"]
 const BROAD := ["broadleaf_a", "broadleaf_b", "broadleaf_c"]
 const PINES := ["pine_a", "pine_b", "pine_a", "pine_b", "pine_small"]
 const PALMS := ["palm_a", "palm_b", "palm_short"]
-const MEADOW := ["grass_short", "grass_medium", "grass_short", "grass_medium", "flowers_a", "bush_small", "flowers_b"]
-const WOODS := ["fern_a", "fern_b", "bush_a", "bush_b", "bush_small", "grass_medium", "grass_short", "fern_a"]
-## Per ground style. giants, trees, under, rocks: chance per grid cell.
+const MEADOW := ["bush_small", "bush_small", "bush_a", "fern_a"]
+const WOODS := ["fern_a", "fern_b", "bush_a", "bush_b", "bush_small", "fern_a"]
+## Per ground style. giants, trees, under, rocks: chance per grid cell. The grass
+## between them is WorldGrass's.
 const TABLE := {
-	"forest_plains": {"trees": 0.14, "tree": BROAD, "giants": 0.015, "under": 0.3, "plant": MEADOW, "rocks": 0.05},
-	"forest_hills": {"trees": 0.4, "tree": BROAD, "giants": 0.1, "under": 0.32, "plant": WOODS, "rocks": 0.12},
-	"forest_river_valley": {"trees": 0.12, "tree": BROAD, "giants": 0.8, "under": 0.4,
-		"plant": ["fern_a", "fern_b", "fern_a", "fern_b", "bush_a", "grass_medium", "mushrooms_violet", "flowers_b", "bush_small"], "rocks": 0.08},
-	"forest_aspen": {"trees": 0.5, "tree": BROAD, "under": 0.3, "plant": WOODS, "rocks": 0.08},
-	"snow_tundra": {"trees": 0.05, "tree": PINES, "under": 0.04, "plant": ["grass_short", "thorns_a", "grass_short"], "rocks": 0.12},
-	"snow_taiga": {"trees": 0.6, "tree": PINES, "under": 0.15, "plant": ["fern_b", "bush_small", "grass_short", "mushrooms_brown"], "rocks": 0.12},
-	"snow_frostwood": {"trees": 0.5, "tree": PINES, "under": 0.06, "plant": ["bush_small", "grass_short"], "rocks": 0.12},
-	"wilds_scrubland": {"trees": 0.08, "tree": ["dead_tree_a", "dead_tree_b", "acacia_a"], "under": 0.16, "plant": ["thorns_a", "grass_medium", "grass_short", "bush_small"], "rocks": 0.12},
-	"wilds_savannah": {"trees": 0.08, "tree": ["acacia_a", "acacia_b"], "under": 0.4, "plant": ["grass_tall", "grass_medium", "grass_tall", "grass_short"], "rocks": 0.06},
-	"desert_plateau": {"trees": 0.02, "tree": ["acacia_a", "cactus_a"], "under": 0.03, "plant": ["thorns_a", "grass_short"], "rocks": 0.15},
-	"desert_mesa": {"trees": 0.02, "tree": ["dead_tree_b", "cactus_a"], "under": 0.03, "plant": ["thorns_a", "grass_short"], "rocks": 0.18},
-	"desert_badlands": {"trees": 0.02, "tree": ["dead_tree_a", "cactus_a"], "under": 0.03, "plant": ["thorns_a", "grass_short"], "rocks": 0.2},
-	"wetland_jungle": {"trees": 0.5, "tree": ["broadleaf_b", "broadleaf_c", "palm_a", "palm_b", "palm_short"], "giants": 0.3, "under": 0.45, "plant": ["fern_a", "fern_b", "bush_a", "bush_b", "grass_tall"], "rocks": 0.05},
-	"wetland_bayou": {"trees": 0.3, "tree": ["broadleaf_a", "broadleaf_b", "dead_tree_a"], "giants": 0.2, "under": 0.35, "plant": ["grass_tall", "fern_a", "bush_b", "mushrooms_brown"], "rocks": 0.03},
-	"coast_beach": {"trees": 0.05, "tree": PALMS, "under": 0.03, "plant": ["grass_short"], "rocks": 0.06},
+	"forest_plains": {"trees": 0.14, "tree": BROAD, "giants": 0.015, "under": 0.07, "plant": MEADOW, "rocks": 0.05},
+	"forest_hills": {"trees": 0.4, "tree": BROAD, "giants": 0.1, "under": 0.24, "plant": WOODS, "rocks": 0.12},
+	"forest_river_valley": {"trees": 0.12, "tree": BROAD, "giants": 0.8, "under": 0.32,
+		"plant": ["fern_a", "fern_b", "fern_a", "fern_b", "bush_a", "mushrooms_violet", "bush_small"], "rocks": 0.08},
+	"forest_aspen": {"trees": 0.5, "tree": BROAD, "under": 0.22, "plant": WOODS, "rocks": 0.08},
+	"snow_tundra": {"trees": 0.05, "tree": PINES, "under": 0.015, "plant": ["thorns_a"], "rocks": 0.12},
+	"snow_taiga": {"trees": 0.6, "tree": PINES, "under": 0.11, "plant": ["fern_b", "bush_small", "mushrooms_brown"], "rocks": 0.12},
+	"snow_frostwood": {"trees": 0.5, "tree": PINES, "under": 0.03, "plant": ["bush_small"], "rocks": 0.12},
+	"wilds_scrubland": {"trees": 0.08, "tree": ["dead_tree_a", "dead_tree_b", "acacia_a"], "under": 0.08, "plant": ["thorns_a", "bush_small"], "rocks": 0.12},
+	"wilds_savannah": {"trees": 0.08, "tree": ["acacia_a", "acacia_b"], "under": 0.03, "plant": ["bush_small", "thorns_a"], "rocks": 0.06},
+	"desert_plateau": {"trees": 0.02, "tree": ["acacia_a", "cactus_a"], "under": 0.015, "plant": ["thorns_a"], "rocks": 0.15},
+	"desert_mesa": {"trees": 0.02, "tree": ["dead_tree_b", "cactus_a"], "under": 0.015, "plant": ["thorns_a"], "rocks": 0.18},
+	"desert_badlands": {"trees": 0.02, "tree": ["dead_tree_a", "cactus_a"], "under": 0.015, "plant": ["thorns_a"], "rocks": 0.2},
+	"wetland_jungle": {"trees": 0.5, "tree": ["broadleaf_b", "broadleaf_c", "palm_a", "palm_b", "palm_short"], "giants": 0.3, "under": 0.36, "plant": ["fern_a", "fern_b", "bush_a", "bush_b"], "rocks": 0.05},
+	"wetland_bayou": {"trees": 0.3, "tree": ["broadleaf_a", "broadleaf_b", "dead_tree_a"], "giants": 0.2, "under": 0.26, "plant": ["fern_a", "bush_b", "mushrooms_brown"], "rocks": 0.03},
+	"coast_beach": {"trees": 0.05, "tree": PALMS, "under": 0.01, "plant": ["bush_small"], "rocks": 0.06},
 }
 const GIANTS := ["greatwood_a", "greatwood_b"]
 const ROCKS := [RockMesh.Type.BOULDER, RockMesh.Type.BLOCK, RockMesh.Type.CRAGGY, RockMesh.Type.WEATHERED, RockMesh.Type.WEDGE, RockMesh.Type.STACK]

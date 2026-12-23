@@ -2117,6 +2117,17 @@ the Hub (`GameState.WORLD_SCENE`).
   ground shader tints forests. Trunks and boulders near the player are solid.
   Roads, settlements and cave entrances stay clear. River valley forests grow
   greatwoods: 40 m trees with a closed violet canopy (`greatwood.tres`).
+- **Grass** (2026-12-23, look awaiting the user's verdict): `WorldGrass` keeps a field
+  of blades round the player out to 110 m. `KINDS` are the grasses (17: meadow, fescue,
+  timothy, savannah, rushes, marram and so on: height, width, lean, colour, seed heads or
+  blooms) and `MIXES` says which grow on each ground style and how thickly; each kind
+  grows in drifts. Nothing is streamed: `world_grass_field.gdshader` draws a 256 m map of
+  height, cover and ground layer when the player crosses an 8 m tile, and
+  `world_grass.gdshader` stands every blade from it. Roads, paving, yards, camps, steep
+  rock, deep snow and the tide line stay bare; rushes line fresh water. It sways in gusts,
+  parts round the player, casts no shadows and is not on the minimap. A material that
+  needs the terrain's own maps goes in `WorldClipmap.riders`.
+  `tests/world/capture_grass.tscn` saves every biome and the edges, and times it.
 - **Roads and bridges** (2026-12-22): `tools/lay_roads.gd` turns the World
   Map's roads into `data/world/road_net.bin` (`WorldRoadNet`: line segments, a
   nearest-segment index per map pixel, and bridges where a road crosses

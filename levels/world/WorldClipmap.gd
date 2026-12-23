@@ -24,9 +24,15 @@ var _wcentres: Array[Vector2] = []
 var _offset := Vector2.ZERO
 var _pads_from := Vector2(INF, INF)
 var _town: TownGround
+## Other materials that stand on this ground (WorldGrass): they get the same maps,
+## offset, levelled spots, town and roads. Add them before setup().
+var riders: Array[ShaderMaterial] = []
 
 func setup(data: WorldData, albedo: Texture2DArray, normal: Texture2DArray, layer_params: Dictionary) -> void:
 	world = data
+	for mat in riders:
+		_world_params(mat)
+		mat.set_shader_parameter("world_surface", data.surface_tex)
 	for k in LEVELS:
 		var s := BASE * pow(2.0, k)
 		var mesh := _grid_mesh(GRID, s, 0.0 if k == 0 else (GRID / 4.0 - 1.0) * s)
@@ -69,8 +75,7 @@ const TEX_PERIOD := 4000.0
 func set_offset(offset: Vector2) -> void:
 	_offset = offset
 	var tex := Vector2(fposmod(offset.x, TEX_PERIOD), fposmod(offset.y, TEX_PERIOD))
-	for mi in _terrain + _water:
-		var mat := mi.material_override as ShaderMaterial
+	for mat in _all_materials():
 		mat.set_shader_parameter("world_offset", offset)
 		mat.set_shader_parameter("tex_offset", tex)
 
@@ -78,14 +83,23 @@ func set_offset(offset: Vector2) -> void:
 func set_roads(net: WorldRoadNet) -> void:
 	var tex := net.textures()
 	var sheet := MapTileset.load_style(WorldGround.ROCK_STYLE)
-	for mi in _terrain:
-		var mat := mi.material_override as ShaderMaterial
+	for mat in _materials(_terrain) + riders:
 		mat.set_shader_parameter("road_index", tex[0])
 		mat.set_shader_parameter("road_segments", tex[1])
 		mat.set_shader_parameter("road_albedo", sheet.patch_albedo)
 		mat.set_shader_parameter("road_normal", sheet.patch_normal)
 		mat.set_shader_parameter("road_half", WorldRoadNet.HALF_WIDTH)
 		mat.set_shader_parameter("has_roads", not net.segments.is_empty())
+
+func _materials(levels: Array[MeshInstance3D]) -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for mi in levels:
+		out.append(mi.material_override)
+	return out
+
+## Everything that stands on or in this ground.
+func _all_materials() -> Array[ShaderMaterial]:
+	return _materials(_terrain) + _materials(_water) + riders
 
 func set_forest(tints: Array[Vector4], far: float) -> void:
 	for mi in _terrain:
@@ -208,8 +222,7 @@ func _pick_pads(at: Vector2) -> void:
 	var n := ids.size()
 	spots.resize(MAX_PADS)
 	tops.resize(MAX_PADS)
-	for mi in _terrain + _water:
-		var mat := mi.material_override as ShaderMaterial
+	for mat in _all_materials():
 		mat.set_shader_parameter("pad_count", n)
 		mat.set_shader_parameter("pad_at", spots)
 		mat.set_shader_parameter("pad_height", tops)
@@ -227,8 +240,7 @@ func _pick_town(at: Vector2, w: float) -> void:
 	if best == _town:
 		return
 	_town = best
-	for mi in _terrain + _water:
-		var mat := mi.material_override as ShaderMaterial
+	for mat in _all_materials():
 		mat.set_shader_parameter("town_size", best.size if best else Vector2i.ZERO)
 		if best:
 			mat.set_shader_parameter("town_at", best.origin)

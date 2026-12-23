@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Grass across the open world
+
+- **Asked for:** grass, and different grass types, so the flora feels fuller.
+- **New:** 17 grasses in a dense field round the player, mixed per ground style: meadow, timothy, daisies and clover on the plains, sedge and violet moonblade under the greatwoods, tall gold and red grass on the savannah, tussocks in the snow, marram on beaches, rushes along rivers and lakes. It sways in gusts and parts as you walk.
+- **Kept clear:** roads, paving, Holding yards, camps and dens, steep rock, deep snow and the tide line.
+- **Replaced:** the scattered grass and flower tuft models in `WorldFlora`. Bushes, ferns and thorns stay.
+- **Cost:** about 2 to 3 ms of GPU time at 1440p on an RTX 2070 Super. The first version cost 26 ms because every blade vertex worked out the ground itself; a small map drawn once per tile now does it.
+- **Judgment calls:** which grass grows where, heights (savannah about 1 m, most others knee high or less), and no shadows from grass.
+
+---
+
 ## 2026-12-23 — Area Levels in the open world
 
 - **Asked for:** creatures in the world should not scale to the player; the area sets their level. A toggle shows area levels on the World Map.
