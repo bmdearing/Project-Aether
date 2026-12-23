@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — Forests, roads and bridges in the open world
+
+- **Trees and plants** grow by ground type across the world, much bigger than before. River valley forests get a giant violet canopy you walk under, about 40 m tall (asked for: like Ashenvale in classic Warcraft 3).
+- **Roads** from the World Map are worn into the ground, and **bridges** carry them over water: arched stone over rivers, timber over the sea. The stone ones were raised after the first look (user).
+- **World Map:** bigger trees, giant canopies, and a bridge at each crossing.
+- **Caves and dungeons will be separate zones** (user): the caves that streamed into the world are off. The entrances, the loading and the marker for them are not built yet.
+- **Judgment calls:** violet giants only in river valley forests; tree sizes and density.
+
+---
+
 ## 2026-12-22 — Crafting stations draw the item being made
 
 - **Asked for:** an outline of the style in the middle of the crafting screen, with parts coloured in as materials are added, on every station it suits. The Forge, Loom, Engineering Bench and Gem Bench now draw the chosen style's own item: dashed outlines for empty slots, the material's colour once picked, gems in the sockets.
