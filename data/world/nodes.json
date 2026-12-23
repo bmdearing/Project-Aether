@@ -1,0 +1,4523 @@
+{
+	"version": 1,
+	"nodes": [
+		{
+			"id": "Praxis Hunting Grounds",
+			"name": "Praxis Hunting Grounds",
+			"type": "holding",
+			"x": 20544.0,
+			"z": 13312.0,
+			"level": 4,
+			"owner": "",
+			"region": "region_002",
+			"notes": "",
+			"flags": [],
+			"kind": "hunting_ground",
+			"family": "beasts"
+		},
+		{
+			"id": "settlement_003",
+			"name": "Motuarikinui",
+			"type": "settlement",
+			"x": 39884.0,
+			"z": 25164.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_005",
+			"name": "Ao",
+			"type": "settlement",
+			"x": 41575.0,
+			"z": 26667.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "village"
+		},
+		{
+			"id": "settlement_007",
+			"name": "Paekura",
+			"type": "settlement",
+			"x": 43427.0,
+			"z": 22955.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "village"
+		},
+		{
+			"id": "settlement_006",
+			"name": "Aotai",
+			"type": "settlement",
+			"x": 43256.0,
+			"z": 25999.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "town"
+		},
+		{
+			"id": "holding_002",
+			"name": "The Lord's Grounds",
+			"type": "holding",
+			"x": 40590.0,
+			"z": 23455.0,
+			"level": 2,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [],
+			"kind": "hunting_ground",
+			"family": ""
+		},
+		{
+			"id": "settlement_004",
+			"name": "Ilhuicatenco",
+			"type": "settlement",
+			"x": 48843.0,
+			"z": 33624.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_008",
+			"name": "Tezca",
+			"type": "settlement",
+			"x": 49401.0,
+			"z": 31139.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "settlement_009",
+			"name": "Metztenco",
+			"type": "settlement",
+			"x": 44967.0,
+			"z": 29438.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "city"
+		},
+		{
+			"id": "holding_003",
+			"name": "Coatl Lumber Camp",
+			"type": "holding",
+			"x": 47286.0,
+			"z": 28403.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [],
+			"kind": "lumber_camp",
+			"sites": [
+				{
+					"flag": "timber",
+					"yields": []
+				},
+				{
+					"flag": "hide",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_004",
+			"name": "Poaxa Farms",
+			"type": "holding",
+			"x": 47749.0,
+			"z": 32322.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				},
+				{
+					"flag": "fibre",
+					"yields": []
+				},
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "outpost_001",
+			"name": "Catlani Watch",
+			"type": "outpost",
+			"x": 47781.0,
+			"z": 30362.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "settlement_010",
+			"name": "Wendmoor",
+			"type": "settlement",
+			"x": 116713.0,
+			"z": 23287.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_011",
+			"name": "Galehkar",
+			"type": "settlement",
+			"x": 119655.0,
+			"z": 23059.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_012",
+			"name": "Piravento",
+			"type": "settlement",
+			"x": 119085.0,
+			"z": 24335.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_013",
+			"name": "Vrangor",
+			"type": "settlement",
+			"x": 121285.0,
+			"z": 23648.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_014",
+			"name": "Zahrabad",
+			"type": "settlement",
+			"x": 120365.0,
+			"z": 26928.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_015",
+			"name": "Hollowmere",
+			"type": "settlement",
+			"x": 125817.0,
+			"z": 25194.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_016",
+			"name": "Karrera",
+			"type": "settlement",
+			"x": 124177.0,
+			"z": 39975.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_017",
+			"name": "Lumarra",
+			"type": "settlement",
+			"x": 4340.0,
+			"z": 34825.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_018",
+			"name": "Trevinstir",
+			"type": "settlement",
+			"x": 111147.0,
+			"z": 41166.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_019",
+			"name": "Valdrava",
+			"type": "settlement",
+			"x": 108582.0,
+			"z": 38162.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_020",
+			"name": "Varnhold",
+			"type": "settlement",
+			"x": 92817.0,
+			"z": 29355.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_021",
+			"name": "Kolara",
+			"type": "settlement",
+			"x": 88206.0,
+			"z": 28165.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_022",
+			"name": "Skjaldvik",
+			"type": "settlement",
+			"x": 108551.0,
+			"z": 15931.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_016",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_023",
+			"name": "Tressport",
+			"type": "settlement",
+			"x": 77897.0,
+			"z": 27846.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_004",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_024",
+			"name": "Ispari",
+			"type": "settlement",
+			"x": 84520.0,
+			"z": 14615.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_017",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_025",
+			"name": "Calderhaven",
+			"type": "settlement",
+			"x": 35076.0,
+			"z": 50157.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_009",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_026",
+			"name": "Gorrakh",
+			"type": "settlement",
+			"x": 24114.0,
+			"z": 38476.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_010",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_027",
+			"name": "Sopeshar",
+			"type": "settlement",
+			"x": 9200.0,
+			"z": 36094.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_012",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_028",
+			"name": "Temoc",
+			"type": "settlement",
+			"x": 36533.0,
+			"z": 31999.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_029",
+			"name": "Ourathanos",
+			"type": "settlement",
+			"x": 85871.0,
+			"z": 42988.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_030",
+			"name": "Antor",
+			"type": "settlement",
+			"x": 103595.0,
+			"z": 44692.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_031",
+			"name": "Korvinia",
+			"type": "settlement",
+			"x": 111724.0,
+			"z": 30124.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_001",
+			"name": "Vistora",
+			"type": "settlement",
+			"x": 121652.0,
+			"z": 32181.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "city"
+		},
+		{
+			"id": "settlement_002",
+			"name": "Solvenza",
+			"type": "settlement",
+			"x": 121128.0,
+			"z": 38769.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "city"
+		},
+		{
+			"id": "settlement_032",
+			"name": "Seravento",
+			"type": "settlement",
+			"x": 125104.0,
+			"z": 45766.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "settlement_033",
+			"name": "Stannerley",
+			"type": "settlement",
+			"x": 119336.0,
+			"z": 44761.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "settlement_034",
+			"name": "Castellara",
+			"type": "settlement",
+			"x": 118436.0,
+			"z": 35073.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "settlement_035",
+			"name": "Cindervale",
+			"type": "settlement",
+			"x": 124883.0,
+			"z": 30970.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "holding_001",
+			"name": "Bramblecot Farm",
+			"type": "holding",
+			"x": 126719.0,
+			"z": 35853.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				},
+				{
+					"flag": "timber",
+					"yields": []
+				},
+				{
+					"flag": "hide",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_005",
+			"name": "Puddlestone Farm",
+			"type": "holding",
+			"x": 117555.0,
+			"z": 40946.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				},
+				{
+					"flag": "hide",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_006",
+			"name": "Honeyrill Farm",
+			"type": "holding",
+			"x": 123331.0,
+			"z": 43074.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_007",
+			"name": "Clovermead Farm",
+			"type": "holding",
+			"x": 122359.0,
+			"z": 46945.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_008",
+			"name": "Wytch Quarry",
+			"type": "holding",
+			"x": 115672.0,
+			"z": 45738.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				},
+				{
+					"flag": "timber",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_009",
+			"name": "Velmira Farms",
+			"type": "holding",
+			"x": 114564.0,
+			"z": 39113.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				},
+				{
+					"flag": "timber",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_010",
+			"name": "Dravosk Quarry",
+			"type": "holding",
+			"x": 114866.0,
+			"z": 29148.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_011",
+			"name": "Jarnholt Mine",
+			"type": "holding",
+			"x": 108420.0,
+			"z": 27294.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_016",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_012",
+			"name": "Ashqara Quarry",
+			"type": "holding",
+			"x": 111481.0,
+			"z": 23612.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_016",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_013",
+			"name": "Ulfsten Quarry",
+			"type": "holding",
+			"x": 105989.0,
+			"z": 20753.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_016",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_014",
+			"name": "Gallowsend Quarry",
+			"type": "holding",
+			"x": 126477.0,
+			"z": 33957.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_015",
+			"name": "Cindervale Mine",
+			"type": "holding",
+			"x": 123042.0,
+			"z": 30116.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_016",
+			"name": "Krovnik Mine",
+			"type": "holding",
+			"x": 115814.0,
+			"z": 33851.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				},
+				{
+					"flag": "stone",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_017",
+			"name": "Strasa Mine",
+			"type": "holding",
+			"x": 110473.0,
+			"z": 37436.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				},
+				{
+					"flag": "stone",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_018",
+			"name": "Zhurgat Mine",
+			"type": "holding",
+			"x": 103959.0,
+			"z": 35692.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_019",
+			"name": "Throkk Mine",
+			"type": "holding",
+			"x": 101094.0,
+			"z": 37053.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_020",
+			"name": "Drekhal Mine",
+			"type": "holding",
+			"x": 91690.0,
+			"z": 36167.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_021",
+			"name": "Gnathos Mine",
+			"type": "holding",
+			"x": 89234.0,
+			"z": 37175.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_022",
+			"name": "Kragmaw Quarry",
+			"type": "holding",
+			"x": 94276.0,
+			"z": 35785.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "outpost_002",
+			"name": "Pathis Watch",
+			"type": "outpost",
+			"x": 91202.0,
+			"z": 38865.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "outpost_003",
+			"name": "Tarac Watch",
+			"type": "outpost",
+			"x": 88935.0,
+			"z": 33490.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "outpost_004",
+			"name": "Jolin Watch",
+			"type": "outpost",
+			"x": 95228.0,
+			"z": 33206.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "outpost_005",
+			"name": "Trabis Watch",
+			"type": "outpost",
+			"x": 94772.0,
+			"z": 38513.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "settlement_036",
+			"name": "Athos",
+			"type": "settlement",
+			"x": 84293.0,
+			"z": 40355.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "town"
+		},
+		{
+			"id": "settlement_037",
+			"name": "Megara",
+			"type": "settlement",
+			"x": 93542.0,
+			"z": 42240.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "settlement_038",
+			"name": "Opharos",
+			"type": "settlement",
+			"x": 89602.0,
+			"z": 45075.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "city"
+		},
+		{
+			"id": "settlement_039",
+			"name": "Kuzjarat",
+			"type": "settlement",
+			"x": 90567.0,
+			"z": 21555.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "city"
+		},
+		{
+			"id": "settlement_040",
+			"name": "Qa'at",
+			"type": "settlement",
+			"x": 96708.0,
+			"z": 23194.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "settlement_041",
+			"name": "Bedestan",
+			"type": "settlement",
+			"x": 94446.0,
+			"z": 28544.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "settlement_042",
+			"name": "Halan",
+			"type": "settlement",
+			"x": 96981.0,
+			"z": 28823.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [],
+			"size": "city"
+		},
+		{
+			"id": "settlement_043",
+			"name": "Kettlewick",
+			"type": "settlement",
+			"x": 122488.0,
+			"z": 36310.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "settlement_044",
+			"name": "Thornhaven",
+			"type": "settlement",
+			"x": 125415.0,
+			"z": 38176.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "settlement_045",
+			"name": "Holtwick",
+			"type": "settlement",
+			"x": 121679.0,
+			"z": 41006.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "settlement_046",
+			"name": "Rookhurst",
+			"type": "settlement",
+			"x": 122128.0,
+			"z": 44997.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "settlement_047",
+			"name": "Wytch",
+			"type": "settlement",
+			"x": 114777.0,
+			"z": 43320.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "settlement_048",
+			"name": "Brezhava",
+			"type": "settlement",
+			"x": 115363.0,
+			"z": 36845.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "settlement_049",
+			"name": "Merriwick",
+			"type": "settlement",
+			"x": 118245.0,
+			"z": 39087.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "holding_023",
+			"name": "Kettlewick Greenhouses",
+			"type": "holding",
+			"x": 124257.0,
+			"z": 35151.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_003",
+			"notes": "",
+			"flags": [],
+			"kind": "greenhouse",
+			"sites": [
+				{
+					"flag": "herb",
+					"yields": []
+				},
+				{
+					"flag": "timber",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_024",
+			"name": "Khruuth Mine",
+			"type": "holding",
+			"x": 21958.0,
+			"z": 42095.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_010",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_025",
+			"name": "Brakhul Quarry",
+			"type": "holding",
+			"x": 25193.0,
+			"z": 43981.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_010",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "settlement_050",
+			"name": "Maratowe",
+			"type": "settlement",
+			"x": 111722.0,
+			"z": 46410.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "city"
+		},
+		{
+			"id": "holding_026",
+			"name": "Storrvald Lumber Camp",
+			"type": "holding",
+			"x": 114511.0,
+			"z": 11356.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_016",
+			"notes": "",
+			"flags": [],
+			"kind": "lumber_camp",
+			"sites": [
+				{
+					"flag": "timber",
+					"yields": []
+				},
+				{
+					"flag": "hide",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_027",
+			"name": "Hrimvald Lumber Camp",
+			"type": "holding",
+			"x": 99170.0,
+			"z": 10907.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_016",
+			"notes": "",
+			"flags": [],
+			"kind": "lumber_camp",
+			"sites": [
+				{
+					"flag": "timber",
+					"yields": []
+				},
+				{
+					"flag": "hide",
+					"yields": []
+				},
+				{
+					"flag": "timber",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_028",
+			"name": "Wolfshead Hunting Grounds",
+			"type": "holding",
+			"x": 117341.0,
+			"z": 15377.0,
+			"level": 4,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "hunting_ground",
+			"family": "beasts"
+		},
+		{
+			"id": "settlement_051",
+			"name": "Tolof",
+			"type": "settlement",
+			"x": 98311.0,
+			"z": 39750.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"size": "camp"
+		},
+		{
+			"id": "settlement_052",
+			"name": "Muger",
+			"type": "settlement",
+			"x": 102761.0,
+			"z": 38300.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"size": "camp"
+		},
+		{
+			"id": "settlement_053",
+			"name": "Pathis",
+			"type": "settlement",
+			"x": 89109.0,
+			"z": 40959.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "holding_029",
+			"name": "Kallistor Hunting Grounds",
+			"type": "holding",
+			"x": 91975.0,
+			"z": 41472.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "hunting_ground",
+			"family": ""
+		},
+		{
+			"id": "holding_030",
+			"name": "Tarac Quarry",
+			"type": "holding",
+			"x": 87340.0,
+			"z": 39160.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				},
+				{
+					"flag": "timber",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_031",
+			"name": "Pathenos Farms",
+			"type": "holding",
+			"x": 86636.0,
+			"z": 41346.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_032",
+			"name": "Opharia Farms",
+			"type": "holding",
+			"x": 88184.0,
+			"z": 43434.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_033",
+			"name": "Exalonia Farms",
+			"type": "holding",
+			"x": 91158.0,
+			"z": 42708.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_034",
+			"name": "Trabis Greenhouses",
+			"type": "holding",
+			"x": 93372.0,
+			"z": 40147.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "greenhouse",
+			"sites": [
+				{
+					"flag": "herb",
+					"yields": []
+				},
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_035",
+			"name": "Exalos Greenhouses",
+			"type": "holding",
+			"x": 87745.0,
+			"z": 45720.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "greenhouse",
+			"sites": [
+				{
+					"flag": "herb",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "outpost_006",
+			"name": "Tupin Watch",
+			"type": "outpost",
+			"x": 99692.0,
+			"z": 32975.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "outpost_007",
+			"name": "Sivvi Watch",
+			"type": "outpost",
+			"x": 104070.0,
+			"z": 31771.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "holding_036",
+			"name": "Doravia Lumber Camp",
+			"type": "holding",
+			"x": 2432.0,
+			"z": 31825.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "lumber_camp",
+			"sites": [
+				{
+					"flag": "timber",
+					"yields": []
+				},
+				{
+					"flag": "herb",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_037",
+			"name": "Orsavio Lumber Camp",
+			"type": "holding",
+			"x": 2103.0,
+			"z": 24239.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "lumber_camp",
+			"sites": [
+				{
+					"flag": "timber",
+					"yields": []
+				},
+				{
+					"flag": "herb",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "settlement_054",
+			"name": "Piro",
+			"type": "settlement",
+			"x": 124397.0,
+			"z": 15305.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "village"
+		},
+		{
+			"id": "settlement_055",
+			"name": "Calvessa",
+			"type": "settlement",
+			"x": 126609.0,
+			"z": 17540.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "village"
+		},
+		{
+			"id": "settlement_056",
+			"name": "Delmara",
+			"type": "settlement",
+			"x": 3999.0,
+			"z": 25746.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "city"
+		},
+		{
+			"id": "holding_038",
+			"name": "Vistori Quarry",
+			"type": "holding",
+			"x": 142.0,
+			"z": 29628.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "settlement_057",
+			"name": "Imar",
+			"type": "settlement",
+			"x": 86458.0,
+			"z": 24179.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "village"
+		},
+		{
+			"id": "holding_039",
+			"name": "Thassar Hunting Grounds",
+			"type": "holding",
+			"x": 90979.0,
+			"z": 24707.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [],
+			"kind": "hunting_ground",
+			"family": ""
+		},
+		{
+			"id": "holding_040",
+			"name": "Jalvesh Farms",
+			"type": "holding",
+			"x": 85830.0,
+			"z": 27074.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_041",
+			"name": "Imot Farms",
+			"type": "holding",
+			"x": 89457.0,
+			"z": 29264.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				},
+				{
+					"flag": "hide",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "landmark_001",
+			"name": "The Left Man",
+			"type": "landmark",
+			"x": 111006.0,
+			"z": 44218.0,
+			"region": "region_015",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "landmark_002",
+			"name": "The Right Man",
+			"type": "landmark",
+			"x": 112284.0,
+			"z": 43582.0,
+			"region": "region_003",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "landmark_003",
+			"name": "The Obsidian Portal",
+			"type": "landmark",
+			"x": 89028.0,
+			"z": 26319.0,
+			"region": "region_007",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "landmark_004",
+			"name": "The Pyramid",
+			"type": "landmark",
+			"x": 102507.0,
+			"z": 25959.0,
+			"region": "",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "landmark_005",
+			"name": "The Gardens of Loran",
+			"type": "landmark",
+			"x": 35094.0,
+			"z": 32441.0,
+			"region": "region_005",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "landmark_006",
+			"name": "The Tower",
+			"type": "landmark",
+			"x": 20215.0,
+			"z": 13239.0,
+			"region": "region_002",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "settlement_058",
+			"name": "Durgkath",
+			"type": "settlement",
+			"x": 91481.0,
+			"z": 35580.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_059",
+			"name": "Limesa",
+			"type": "settlement",
+			"x": 97121.0,
+			"z": 41547.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_060",
+			"name": "Laronia",
+			"type": "settlement",
+			"x": 97833.0,
+			"z": 41057.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_061",
+			"name": "Trafhuun",
+			"type": "settlement",
+			"x": 95360.0,
+			"z": 42151.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_062",
+			"name": "Prets",
+			"type": "settlement",
+			"x": 96701.0,
+			"z": 39752.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_063",
+			"name": "Muaria",
+			"type": "settlement",
+			"x": 104653.0,
+			"z": 36617.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"size": "capital"
+		},
+		{
+			"id": "settlement_064",
+			"name": "Greymarch",
+			"type": "settlement",
+			"x": 68176.0,
+			"z": 22096.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_004",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "settlement_065",
+			"name": "Tolofshire",
+			"type": "settlement",
+			"x": 73616.0,
+			"z": 20816.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_004",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "holding_042",
+			"name": "Tressport Farms",
+			"type": "holding",
+			"x": 75216.0,
+			"z": 26576.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_004",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_043",
+			"name": "Greymarch Quarry",
+			"type": "holding",
+			"x": 70096.0,
+			"z": 25296.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_004",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_044",
+			"name": "Tolofshire Hunting Lodge",
+			"type": "holding",
+			"x": 76496.0,
+			"z": 19216.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_004",
+			"notes": "",
+			"flags": [],
+			"kind": "hunting_lodge",
+			"sites": [
+				{
+					"flag": "hide",
+					"yields": []
+				},
+				{
+					"flag": "timber",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "settlement_066",
+			"name": "Ventimara",
+			"type": "settlement",
+			"x": 84816.0,
+			"z": 19856.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_017",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "settlement_067",
+			"name": "Portanza",
+			"type": "settlement",
+			"x": 83920.0,
+			"z": 23856.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_017",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "village"
+		},
+		{
+			"id": "holding_045",
+			"name": "Ventimara Farms",
+			"type": "holding",
+			"x": 84176.0,
+			"z": 17936.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_017",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_046",
+			"name": "Ispari Mine",
+			"type": "holding",
+			"x": 81776.0,
+			"z": 17456.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_017",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				},
+				{
+					"flag": "stone",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_047",
+			"name": "Ispari Lumber Camp",
+			"type": "holding",
+			"x": 81456.0,
+			"z": 13776.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_017",
+			"notes": "",
+			"flags": [],
+			"kind": "lumber_camp",
+			"sites": [
+				{
+					"flag": "timber",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "settlement_068",
+			"name": "Venthia",
+			"type": "settlement",
+			"x": 107216.0,
+			"z": 42576.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "holding_048",
+			"name": "Antor Farms",
+			"type": "holding",
+			"x": 104336.0,
+			"z": 43696.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_049",
+			"name": "Venthia Lumber Camp",
+			"type": "holding",
+			"x": 106256.0,
+			"z": 39056.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "lumber_camp",
+			"sites": [
+				{
+					"flag": "timber",
+					"yields": []
+				},
+				{
+					"flag": "hide",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "settlement_069",
+			"name": "Morvenya",
+			"type": "settlement",
+			"x": 36016.0,
+			"z": 44816.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_009",
+			"notes": "",
+			"flags": [],
+			"size": "city"
+		},
+		{
+			"id": "settlement_070",
+			"name": "Ostrogal",
+			"type": "settlement",
+			"x": 30736.0,
+			"z": 34256.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_009",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "town"
+		},
+		{
+			"id": "settlement_071",
+			"name": "Hrastova",
+			"type": "settlement",
+			"x": 42576.0,
+			"z": 45776.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_008",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "settlement_072",
+			"name": "Vyskaren",
+			"type": "settlement",
+			"x": 30736.0,
+			"z": 41296.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_009",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "holding_050",
+			"name": "Morvenya Farms",
+			"type": "holding",
+			"x": 32336.0,
+			"z": 44816.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_009",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				},
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_051",
+			"name": "Vyskaren Quarry",
+			"type": "holding",
+			"x": 28816.0,
+			"z": 39696.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_009",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				},
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_052",
+			"name": "Hrastova Lumber Camp",
+			"type": "holding",
+			"x": 39376.0,
+			"z": 42576.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_008",
+			"notes": "",
+			"flags": [],
+			"kind": "lumber_camp",
+			"sites": [
+				{
+					"flag": "timber",
+					"yields": []
+				},
+				{
+					"flag": "hide",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_053",
+			"name": "Calderhaven Greenhouses",
+			"type": "holding",
+			"x": 34736.0,
+			"z": 48016.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_009",
+			"notes": "",
+			"flags": [],
+			"kind": "greenhouse",
+			"sites": [
+				{
+					"flag": "herb",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "outpost_008",
+			"name": "Zarekov Watch",
+			"type": "outpost",
+			"x": 33936.0,
+			"z": 37776.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_009",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "settlement_073",
+			"name": "Ollossa",
+			"type": "settlement",
+			"x": 18896.0,
+			"z": 34256.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_012",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "town"
+		},
+		{
+			"id": "settlement_074",
+			"name": "Ysmarra",
+			"type": "settlement",
+			"x": 16816.0,
+			"z": 42320.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_012",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "holding_054",
+			"name": "Ollossa Quarry",
+			"type": "holding",
+			"x": 15056.0,
+			"z": 36176.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_012",
+			"notes": "",
+			"flags": [],
+			"kind": "quarry",
+			"sites": [
+				{
+					"flag": "stone",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_055",
+			"name": "Ysmarra Farms",
+			"type": "holding",
+			"x": 11056.0,
+			"z": 38896.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_012",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				},
+				{
+					"flag": "hide",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "settlement_075",
+			"name": "Ughrak",
+			"type": "settlement",
+			"x": 27536.0,
+			"z": 46416.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_010",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "town"
+		},
+		{
+			"id": "holding_056",
+			"name": "Vrang Hunting Lodge",
+			"type": "holding",
+			"x": 17936.0,
+			"z": 41296.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_010",
+			"notes": "",
+			"flags": [],
+			"kind": "hunting_lodge",
+			"sites": [
+				{
+					"flag": "hide",
+					"yields": []
+				},
+				{
+					"flag": "timber",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "settlement_076",
+			"name": "Teocalco",
+			"type": "settlement",
+			"x": 38896.0,
+			"z": 37296.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_008",
+			"notes": "",
+			"flags": [],
+			"size": "town"
+		},
+		{
+			"id": "holding_057",
+			"name": "Temoc Lumber Camp",
+			"type": "holding",
+			"x": 37296.0,
+			"z": 34256.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [],
+			"kind": "lumber_camp",
+			"sites": [
+				{
+					"flag": "timber",
+					"yields": []
+				},
+				{
+					"flag": "herb",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_058",
+			"name": "Aotai Farms",
+			"type": "holding",
+			"x": 43088.0,
+			"z": 25200.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_005",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "settlement_077",
+			"name": "Thrandvik",
+			"type": "settlement",
+			"x": 118576.0,
+			"z": 13136.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "town"
+		},
+		{
+			"id": "settlement_078",
+			"name": "Kaldvik",
+			"type": "settlement",
+			"x": 97616.0,
+			"z": 11376.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_016",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "town"
+		},
+		{
+			"id": "settlement_079",
+			"name": "Ulfsten",
+			"type": "settlement",
+			"x": 113936.0,
+			"z": 19856.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_016",
+			"notes": "",
+			"flags": [],
+			"size": "village"
+		},
+		{
+			"id": "holding_059",
+			"name": "Thrandvik Farms",
+			"type": "holding",
+			"x": 118416.0,
+			"z": 17296.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				},
+				{
+					"flag": "hide",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "outpost_009",
+			"name": "Yorgen Watch",
+			"type": "outpost",
+			"x": 103376.0,
+			"z": 13456.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_016",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "outpost_010",
+			"name": "Tarnmark Watch",
+			"type": "outpost",
+			"x": 113936.0,
+			"z": 15056.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_016",
+			"notes": "",
+			"flags": []
+		},
+		{
+			"id": "holding_060",
+			"name": "Wendmoor Mine",
+			"type": "holding",
+			"x": 115216.0,
+			"z": 23536.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_061",
+			"name": "Zahrabad Farms",
+			"type": "holding",
+			"x": 121296.0,
+			"z": 25616.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_062",
+			"name": "Hollowmere Farms",
+			"type": "holding",
+			"x": 123856.0,
+			"z": 25296.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				},
+				{
+					"flag": "herb",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_063",
+			"name": "Kharazet Mine",
+			"type": "holding",
+			"x": 93456.0,
+			"z": 24656.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [],
+			"kind": "mine",
+			"sites": [
+				{
+					"flag": "ore",
+					"yields": []
+				},
+				{
+					"flag": "stone",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_064",
+			"name": "Halanvale Farms",
+			"type": "holding",
+			"x": 98256.0,
+			"z": 29616.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				},
+				{
+					"flag": "herb",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_065",
+			"name": "Tupindale Hunting Lodge",
+			"type": "holding",
+			"x": 101456.0,
+			"z": 30736.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_007",
+			"notes": "",
+			"flags": [],
+			"kind": "hunting_lodge",
+			"sites": [
+				{
+					"flag": "hide",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_066",
+			"name": "Delmara Farms",
+			"type": "holding",
+			"x": 3056.0,
+			"z": 27216.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_067",
+			"name": "Lumarra Greenhouses",
+			"type": "holding",
+			"x": 2736.0,
+			"z": 33936.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": [],
+			"kind": "greenhouse",
+			"sites": [
+				{
+					"flag": "herb",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_068",
+			"name": "Prets Farms",
+			"type": "holding",
+			"x": 96112.0,
+			"z": 40592.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "farm",
+			"sites": [
+				{
+					"flag": "fibre",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "holding_069",
+			"name": "Trafh Hunting Lodge",
+			"type": "holding",
+			"x": 101456.0,
+			"z": 40336.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_015",
+			"notes": "",
+			"flags": [],
+			"kind": "hunting_lodge",
+			"sites": [
+				{
+					"flag": "hide",
+					"yields": []
+				},
+				{
+					"flag": "herb",
+					"yields": []
+				}
+			]
+		},
+		{
+			"id": "settlement_080",
+			"name": "Yaric",
+			"type": "settlement",
+			"x": 17936.0,
+			"z": 16016.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_001",
+			"notes": "",
+			"flags": [
+				"port"
+			],
+			"size": "camp"
+		},
+		{
+			"id": "outpost_011",
+			"name": "Veyl Watch",
+			"type": "outpost",
+			"x": 976.0,
+			"z": 18896.0,
+			"level": 1,
+			"owner": "",
+			"region": "region_013",
+			"notes": "",
+			"flags": []
+		}
+	],
+	"links": [
+		{
+			"a": "settlement_005",
+			"b": "settlement_003",
+			"sea": false
+		},
+		{
+			"a": "settlement_004",
+			"b": "settlement_008",
+			"sea": false
+		},
+		{
+			"a": "outpost_001",
+			"b": "settlement_004",
+			"sea": false
+		},
+		{
+			"a": "outpost_001",
+			"b": "settlement_009",
+			"sea": false
+		},
+		{
+			"a": "settlement_012",
+			"b": "settlement_010",
+			"sea": false
+		},
+		{
+			"a": "settlement_079",
+			"b": "settlement_010",
+			"sea": false
+		},
+		{
+			"a": "settlement_011",
+			"b": "settlement_012",
+			"sea": false
+		},
+		{
+			"a": "settlement_012",
+			"b": "settlement_013",
+			"sea": false
+		},
+		{
+			"a": "settlement_013",
+			"b": "settlement_014",
+			"sea": false
+		},
+		{
+			"a": "settlement_015",
+			"b": "settlement_013",
+			"sea": false
+		},
+		{
+			"a": "settlement_001",
+			"b": "settlement_014",
+			"sea": false
+		},
+		{
+			"a": "settlement_016",
+			"b": "settlement_044",
+			"sea": false
+		},
+		{
+			"a": "settlement_045",
+			"b": "settlement_016",
+			"sea": false
+		},
+		{
+			"a": "settlement_017",
+			"b": "settlement_044",
+			"sea": false
+		},
+		{
+			"a": "settlement_048",
+			"b": "settlement_018",
+			"sea": false
+		},
+		{
+			"a": "settlement_018",
+			"b": "settlement_068",
+			"sea": false
+		},
+		{
+			"a": "settlement_048",
+			"b": "settlement_019",
+			"sea": false
+		},
+		{
+			"a": "settlement_063",
+			"b": "settlement_019",
+			"sea": false
+		},
+		{
+			"a": "settlement_019",
+			"b": "settlement_068",
+			"sea": false
+		},
+		{
+			"a": "settlement_021",
+			"b": "settlement_020",
+			"sea": false
+		},
+		{
+			"a": "outpost_004",
+			"b": "settlement_020",
+			"sea": false
+		},
+		{
+			"a": "settlement_041",
+			"b": "settlement_020",
+			"sea": false
+		},
+		{
+			"a": "settlement_021",
+			"b": "outpost_003",
+			"sea": false
+		},
+		{
+			"a": "settlement_057",
+			"b": "settlement_021",
+			"sea": false
+		},
+		{
+			"a": "settlement_022",
+			"b": "outpost_009",
+			"sea": false
+		},
+		{
+			"a": "settlement_022",
+			"b": "outpost_010",
+			"sea": false
+		},
+		{
+			"a": "settlement_065",
+			"b": "settlement_023",
+			"sea": false
+		},
+		{
+			"a": "settlement_026",
+			"b": "settlement_072",
+			"sea": false
+		},
+		{
+			"a": "settlement_026",
+			"b": "settlement_073",
+			"sea": false
+		},
+		{
+			"a": "settlement_028",
+			"b": "outpost_008",
+			"sea": false
+		},
+		{
+			"a": "settlement_036",
+			"b": "settlement_029",
+			"sea": false
+		},
+		{
+			"a": "settlement_038",
+			"b": "settlement_029",
+			"sea": false
+		},
+		{
+			"a": "settlement_029",
+			"b": "settlement_053",
+			"sea": false
+		},
+		{
+			"a": "settlement_030",
+			"b": "settlement_052",
+			"sea": false
+		},
+		{
+			"a": "settlement_030",
+			"b": "settlement_068",
+			"sea": false
+		},
+		{
+			"a": "settlement_048",
+			"b": "settlement_031",
+			"sea": false
+		},
+		{
+			"a": "settlement_031",
+			"b": "outpost_007",
+			"sea": false
+		},
+		{
+			"a": "settlement_034",
+			"b": "settlement_001",
+			"sea": false
+		},
+		{
+			"a": "settlement_035",
+			"b": "settlement_001",
+			"sea": false
+		},
+		{
+			"a": "settlement_043",
+			"b": "settlement_001",
+			"sea": false
+		},
+		{
+			"a": "settlement_043",
+			"b": "settlement_002",
+			"sea": false
+		},
+		{
+			"a": "settlement_045",
+			"b": "settlement_002",
+			"sea": false
+		},
+		{
+			"a": "settlement_049",
+			"b": "settlement_002",
+			"sea": false
+		},
+		{
+			"a": "settlement_046",
+			"b": "settlement_032",
+			"sea": false
+		},
+		{
+			"a": "settlement_046",
+			"b": "settlement_033",
+			"sea": false
+		},
+		{
+			"a": "settlement_033",
+			"b": "settlement_047",
+			"sea": false
+		},
+		{
+			"a": "settlement_048",
+			"b": "settlement_034",
+			"sea": false
+		},
+		{
+			"a": "outpost_002",
+			"b": "outpost_005",
+			"sea": false
+		},
+		{
+			"a": "settlement_053",
+			"b": "outpost_002",
+			"sea": false
+		},
+		{
+			"a": "settlement_058",
+			"b": "outpost_002",
+			"sea": false
+		},
+		{
+			"a": "settlement_058",
+			"b": "outpost_003",
+			"sea": false
+		},
+		{
+			"a": "settlement_042",
+			"b": "outpost_004",
+			"sea": false
+		},
+		{
+			"a": "outpost_004",
+			"b": "outpost_006",
+			"sea": false
+		},
+		{
+			"a": "settlement_058",
+			"b": "outpost_004",
+			"sea": false
+		},
+		{
+			"a": "settlement_037",
+			"b": "outpost_005",
+			"sea": false
+		},
+		{
+			"a": "settlement_062",
+			"b": "outpost_005",
+			"sea": false
+		},
+		{
+			"a": "settlement_037",
+			"b": "settlement_061",
+			"sea": false
+		},
+		{
+			"a": "settlement_039",
+			"b": "settlement_040",
+			"sea": false
+		},
+		{
+			"a": "settlement_057",
+			"b": "settlement_039",
+			"sea": false
+		},
+		{
+			"a": "settlement_041",
+			"b": "settlement_040",
+			"sea": false
+		},
+		{
+			"a": "settlement_041",
+			"b": "settlement_042",
+			"sea": false
+		},
+		{
+			"a": "settlement_045",
+			"b": "settlement_046",
+			"sea": false
+		},
+		{
+			"a": "settlement_048",
+			"b": "settlement_049",
+			"sea": false
+		},
+		{
+			"a": "settlement_052",
+			"b": "settlement_051",
+			"sea": false
+		},
+		{
+			"a": "settlement_060",
+			"b": "settlement_051",
+			"sea": false
+		},
+		{
+			"a": "settlement_062",
+			"b": "settlement_051",
+			"sea": false
+		},
+		{
+			"a": "settlement_063",
+			"b": "settlement_052",
+			"sea": false
+		},
+		{
+			"a": "outpost_007",
+			"b": "outpost_006",
+			"sea": false
+		},
+		{
+			"a": "settlement_063",
+			"b": "outpost_007",
+			"sea": false
+		},
+		{
+			"a": "settlement_055",
+			"b": "outpost_011",
+			"sea": false
+		},
+		{
+			"a": "settlement_056",
+			"b": "outpost_011",
+			"sea": false
+		},
+		{
+			"a": "settlement_060",
+			"b": "settlement_059",
+			"sea": false
+		},
+		{
+			"a": "settlement_059",
+			"b": "settlement_061",
+			"sea": false
+		},
+		{
+			"a": "settlement_064",
+			"b": "settlement_065",
+			"sea": false
+		},
+		{
+			"a": "settlement_067",
+			"b": "settlement_066",
+			"sea": false
+		},
+		{
+			"a": "settlement_071",
+			"b": "settlement_069",
+			"sea": false
+		},
+		{
+			"a": "settlement_069",
+			"b": "settlement_072",
+			"sea": false
+		},
+		{
+			"a": "settlement_070",
+			"b": "outpost_008",
+			"sea": false
+		},
+		{
+			"a": "settlement_072",
+			"b": "outpost_008",
+			"sea": false
+		},
+		{
+			"a": "settlement_075",
+			"b": "settlement_072",
+			"sea": false
+		},
+		{
+			"a": "settlement_076",
+			"b": "outpost_008",
+			"sea": false
+		},
+		{
+			"a": "outpost_010",
+			"b": "settlement_077",
+			"sea": false
+		},
+		{
+			"a": "settlement_078",
+			"b": "outpost_009",
+			"sea": false
+		},
+		{
+			"a": "outpost_010",
+			"b": "settlement_079",
+			"sea": false
+		},
+		{
+			"a": "settlement_003",
+			"b": "holding_002",
+			"sea": false
+		},
+		{
+			"a": "outpost_001",
+			"b": "holding_003",
+			"sea": false
+		},
+		{
+			"a": "settlement_004",
+			"b": "holding_004",
+			"sea": false
+		},
+		{
+			"a": "holding_001",
+			"b": "settlement_044",
+			"sea": false
+		},
+		{
+			"a": "settlement_049",
+			"b": "holding_005",
+			"sea": false
+		},
+		{
+			"a": "holding_006",
+			"b": "settlement_046",
+			"sea": false
+		},
+		{
+			"a": "holding_007",
+			"b": "settlement_046",
+			"sea": false
+		},
+		{
+			"a": "settlement_047",
+			"b": "holding_008",
+			"sea": false
+		},
+		{
+			"a": "settlement_048",
+			"b": "holding_009",
+			"sea": false
+		},
+		{
+			"a": "holding_010",
+			"b": "settlement_031",
+			"sea": false
+		},
+		{
+			"a": "holding_011",
+			"b": "settlement_031",
+			"sea": false
+		},
+		{
+			"a": "settlement_079",
+			"b": "holding_013",
+			"sea": false
+		},
+		{
+			"a": "settlement_035",
+			"b": "holding_014",
+			"sea": false
+		},
+		{
+			"a": "settlement_035",
+			"b": "holding_015",
+			"sea": false
+		},
+		{
+			"a": "settlement_048",
+			"b": "holding_016",
+			"sea": false
+		},
+		{
+			"a": "holding_017",
+			"b": "settlement_019",
+			"sea": false
+		},
+		{
+			"a": "settlement_063",
+			"b": "holding_018",
+			"sea": false
+		},
+		{
+			"a": "settlement_052",
+			"b": "holding_019",
+			"sea": false
+		},
+		{
+			"a": "holding_020",
+			"b": "settlement_058",
+			"sea": false
+		},
+		{
+			"a": "settlement_058",
+			"b": "holding_022",
+			"sea": false
+		},
+		{
+			"a": "settlement_043",
+			"b": "holding_023",
+			"sea": false
+		},
+		{
+			"a": "settlement_026",
+			"b": "holding_024",
+			"sea": false
+		},
+		{
+			"a": "holding_025",
+			"b": "settlement_075",
+			"sea": false
+		},
+		{
+			"a": "holding_026",
+			"b": "settlement_077",
+			"sea": false
+		},
+		{
+			"a": "holding_027",
+			"b": "settlement_078",
+			"sea": false
+		},
+		{
+			"a": "settlement_077",
+			"b": "holding_028",
+			"sea": false
+		},
+		{
+			"a": "holding_029",
+			"b": "settlement_037",
+			"sea": false
+		},
+		{
+			"a": "settlement_053",
+			"b": "holding_030",
+			"sea": false
+		},
+		{
+			"a": "settlement_029",
+			"b": "holding_031",
+			"sea": false
+		},
+		{
+			"a": "holding_033",
+			"b": "settlement_053",
+			"sea": false
+		},
+		{
+			"a": "settlement_037",
+			"b": "holding_034",
+			"sea": false
+		},
+		{
+			"a": "holding_035",
+			"b": "settlement_038",
+			"sea": false
+		},
+		{
+			"a": "holding_036",
+			"b": "settlement_017",
+			"sea": false
+		},
+		{
+			"a": "settlement_056",
+			"b": "holding_037",
+			"sea": false
+		},
+		{
+			"a": "settlement_056",
+			"b": "holding_038",
+			"sea": false
+		},
+		{
+			"a": "settlement_039",
+			"b": "holding_039",
+			"sea": false
+		},
+		{
+			"a": "holding_040",
+			"b": "settlement_021",
+			"sea": false
+		},
+		{
+			"a": "holding_041",
+			"b": "settlement_021",
+			"sea": false
+		},
+		{
+			"a": "landmark_001",
+			"b": "settlement_068",
+			"sea": false
+		},
+		{
+			"a": "landmark_002",
+			"b": "settlement_047",
+			"sea": false
+		},
+		{
+			"a": "settlement_021",
+			"b": "landmark_003",
+			"sea": false
+		},
+		{
+			"a": "settlement_042",
+			"b": "landmark_004",
+			"sea": false
+		},
+		{
+			"a": "settlement_028",
+			"b": "landmark_005",
+			"sea": false
+		},
+		{
+			"a": "settlement_023",
+			"b": "holding_042",
+			"sea": false
+		},
+		{
+			"a": "settlement_064",
+			"b": "holding_043",
+			"sea": false
+		},
+		{
+			"a": "settlement_065",
+			"b": "holding_044",
+			"sea": false
+		},
+		{
+			"a": "settlement_066",
+			"b": "holding_045",
+			"sea": false
+		},
+		{
+			"a": "settlement_024",
+			"b": "holding_046",
+			"sea": false
+		},
+		{
+			"a": "settlement_024",
+			"b": "holding_047",
+			"sea": false
+		},
+		{
+			"a": "settlement_030",
+			"b": "holding_048",
+			"sea": false
+		},
+		{
+			"a": "settlement_069",
+			"b": "holding_050",
+			"sea": false
+		},
+		{
+			"a": "settlement_072",
+			"b": "holding_051",
+			"sea": false
+		},
+		{
+			"a": "holding_052",
+			"b": "settlement_069",
+			"sea": false
+		},
+		{
+			"a": "settlement_025",
+			"b": "holding_053",
+			"sea": false
+		},
+		{
+			"a": "settlement_073",
+			"b": "holding_054",
+			"sea": false
+		},
+		{
+			"a": "settlement_027",
+			"b": "holding_055",
+			"sea": false
+		},
+		{
+			"a": "holding_056",
+			"b": "settlement_074",
+			"sea": false
+		},
+		{
+			"a": "settlement_028",
+			"b": "holding_057",
+			"sea": false
+		},
+		{
+			"a": "settlement_006",
+			"b": "holding_058",
+			"sea": false
+		},
+		{
+			"a": "settlement_077",
+			"b": "holding_059",
+			"sea": false
+		},
+		{
+			"a": "settlement_010",
+			"b": "holding_060",
+			"sea": false
+		},
+		{
+			"a": "settlement_014",
+			"b": "holding_061",
+			"sea": false
+		},
+		{
+			"a": "settlement_015",
+			"b": "holding_062",
+			"sea": false
+		},
+		{
+			"a": "holding_063",
+			"b": "settlement_040",
+			"sea": false
+		},
+		{
+			"a": "settlement_042",
+			"b": "holding_064",
+			"sea": false
+		},
+		{
+			"a": "outpost_006",
+			"b": "holding_065",
+			"sea": false
+		},
+		{
+			"a": "settlement_056",
+			"b": "holding_066",
+			"sea": false
+		},
+		{
+			"a": "settlement_062",
+			"b": "holding_068",
+			"sea": false
+		},
+		{
+			"a": "settlement_052",
+			"b": "holding_069",
+			"sea": false
+		},
+		{
+			"a": "Praxis Hunting Grounds",
+			"b": "settlement_080",
+			"sea": true
+		},
+		{
+			"a": "settlement_003",
+			"b": "settlement_007",
+			"sea": true
+		},
+		{
+			"a": "settlement_005",
+			"b": "settlement_006",
+			"sea": true
+		},
+		{
+			"a": "settlement_006",
+			"b": "settlement_007",
+			"sea": true
+		},
+		{
+			"a": "settlement_003",
+			"b": "settlement_028",
+			"sea": true
+		},
+		{
+			"a": "settlement_005",
+			"b": "settlement_009",
+			"sea": true
+		},
+		{
+			"a": "settlement_004",
+			"b": "settlement_028",
+			"sea": true
+		},
+		{
+			"a": "settlement_050",
+			"b": "settlement_018",
+			"sea": true
+		},
+		{
+			"a": "settlement_057",
+			"b": "settlement_067",
+			"sea": true
+		},
+		{
+			"a": "settlement_024",
+			"b": "settlement_078",
+			"sea": true
+		},
+		{
+			"a": "settlement_024",
+			"b": "settlement_039",
+			"sea": true
+		},
+		{
+			"a": "settlement_030",
+			"b": "settlement_059",
+			"sea": true
+		},
+		{
+			"a": "settlement_011",
+			"b": "settlement_054",
+			"sea": true
+		},
+		{
+			"a": "settlement_055",
+			"b": "settlement_054",
+			"sea": true
+		},
+		{
+			"a": "settlement_054",
+			"b": "settlement_077",
+			"sea": true
+		},
+		{
+			"a": "settlement_017",
+			"b": "settlement_027",
+			"sea": true
+		},
+		{
+			"a": "settlement_056",
+			"b": "settlement_073",
+			"sea": true
+		},
+		{
+			"a": "settlement_057",
+			"b": "settlement_023",
+			"sea": true
+		},
+		{
+			"a": "settlement_030",
+			"b": "settlement_038",
+			"sea": true
+		},
+		{
+			"a": "settlement_036",
+			"b": "settlement_023",
+			"sea": true
+		},
+		{
+			"a": "settlement_050",
+			"b": "landmark_001",
+			"sea": true
+		},
+		{
+			"a": "settlement_030",
+			"b": "settlement_050",
+			"sea": true
+		},
+		{
+			"a": "settlement_059",
+			"b": "settlement_038",
+			"sea": true
+		},
+		{
+			"a": "settlement_067",
+			"b": "settlement_023",
+			"sea": true
+		},
+		{
+			"a": "settlement_073",
+			"b": "settlement_070",
+			"sea": true
+		},
+		{
+			"a": "settlement_070",
+			"b": "settlement_028",
+			"sea": true
+		},
+		{
+			"a": "settlement_025",
+			"b": "settlement_075",
+			"sea": true
+		},
+		{
+			"a": "settlement_016",
+			"b": "settlement_017",
+			"sea": true
+		},
+		{
+			"a": "settlement_055",
+			"b": "settlement_015",
+			"sea": true
+		},
+		{
+			"a": "settlement_009",
+			"b": "settlement_028",
+			"sea": true
+		},
+		{
+			"a": "settlement_078",
+			"b": "settlement_039",
+			"sea": true
+		},
+		{
+			"a": "holding_054",
+			"b": "settlement_027",
+			"sea": false
+		},
+		{
+			"a": "settlement_074",
+			"b": "holding_055",
+			"sea": false
+		},
+		{
+			"a": "settlement_025",
+			"b": "settlement_069",
+			"sea": false
+		},
+		{
+			"a": "Praxis Hunting Grounds",
+			"b": "landmark_006",
+			"sea": false
+		},
+		{
+			"a": "settlement_037",
+			"b": "settlement_038",
+			"sea": false
+		},
+		{
+			"a": "holding_032",
+			"b": "settlement_038",
+			"sea": false
+		},
+		{
+			"a": "holding_021",
+			"b": "outpost_002",
+			"sea": false
+		},
+		{
+			"a": "settlement_068",
+			"b": "holding_049",
+			"sea": false
+		},
+		{
+			"a": "settlement_017",
+			"b": "holding_067",
+			"sea": false
+		},
+		{
+			"a": "settlement_049",
+			"b": "settlement_047",
+			"sea": false
+		},
+		{
+			"a": "holding_012",
+			"b": "settlement_010",
+			"sea": false
+		},
+		{
+			"a": "settlement_042",
+			"b": "outpost_006",
+			"sea": false
+		},
+		{
+			"a": "settlement_024",
+			"b": "holding_045",
+			"sea": false
+		},
+		{
+			"a": "settlement_056",
+			"b": "holding_036",
+			"sea": false
+		},
+		{
+			"a": "holding_033",
+			"b": "holding_029",
+			"sea": false
+		},
+		{
+			"a": "settlement_059",
+			"b": "holding_068",
+			"sea": false
+		},
+		{
+			"a": "settlement_013",
+			"b": "holding_061",
+			"sea": false
+		},
+		{
+			"a": "holding_001",
+			"b": "holding_014",
+			"sea": false
+		},
+		{
+			"a": "holding_068",
+			"b": "settlement_061",
+			"sea": false
+		},
+		{
+			"a": "holding_036",
+			"b": "holding_067",
+			"sea": false
+		},
+		{
+			"a": "holding_059",
+			"b": "holding_028",
+			"sea": false
+		},
+		{
+			"a": "settlement_060",
+			"b": "settlement_062",
+			"sea": false
+		},
+		{
+			"a": "settlement_059",
+			"b": "settlement_062",
+			"sea": false
+		},
+		{
+			"a": "holding_035",
+			"b": "holding_032",
+			"sea": false
+		},
+		{
+			"a": "holding_032",
+			"b": "settlement_029",
+			"sea": false
+		},
+		{
+			"a": "outpost_001",
+			"b": "holding_004",
+			"sea": false
+		},
+		{
+			"a": "holding_001",
+			"b": "holding_023",
+			"sea": false
+		},
+		{
+			"a": "holding_034",
+			"b": "outpost_005",
+			"sea": false
+		},
+		{
+			"a": "holding_062",
+			"b": "holding_061",
+			"sea": false
+		},
+		{
+			"a": "holding_014",
+			"b": "holding_023",
+			"sea": false
+		},
+		{
+			"a": "holding_031",
+			"b": "settlement_053",
+			"sea": false
+		},
+		{
+			"a": "holding_032",
+			"b": "holding_031",
+			"sea": false
+		},
+		{
+			"a": "holding_032",
+			"b": "settlement_053",
+			"sea": false
+		},
+		{
+			"a": "holding_004",
+			"b": "settlement_008",
+			"sea": false
+		},
+		{
+			"a": "holding_063",
+			"b": "holding_039",
+			"sea": false
+		},
+		{
+			"a": "holding_033",
+			"b": "settlement_038",
+			"sea": false
+		},
+		{
+			"a": "settlement_045",
+			"b": "holding_006",
+			"sea": false
+		},
+		{
+			"a": "outpost_002",
+			"b": "holding_034",
+			"sea": false
+		},
+		{
+			"a": "settlement_012",
+			"b": "holding_061",
+			"sea": false
+		},
+		{
+			"a": "holding_031",
+			"b": "holding_030",
+			"sea": false
+		},
+		{
+			"a": "holding_033",
+			"b": "settlement_037",
+			"sea": false
+		},
+		{
+			"a": "holding_003",
+			"b": "settlement_009",
+			"sea": false
+		},
+		{
+			"a": "holding_029",
+			"b": "settlement_053",
+			"sea": false
+		},
+		{
+			"a": "settlement_036",
+			"b": "holding_031",
+			"sea": false
+		},
+		{
+			"a": "holding_062",
+			"b": "settlement_013",
+			"sea": false
+		},
+		{
+			"a": "holding_029",
+			"b": "outpost_002",
+			"sea": false
+		},
+		{
+			"a": "holding_039",
+			"b": "landmark_003",
+			"sea": false
+		},
+		{
+			"a": "settlement_011",
+			"b": "settlement_010",
+			"sea": false
+		},
+		{
+			"a": "holding_033",
+			"b": "holding_032",
+			"sea": false
+		},
+		{
+			"a": "settlement_063",
+			"b": "holding_049",
+			"sea": false
+		},
+		{
+			"a": "settlement_034",
+			"b": "holding_016",
+			"sea": false
+		},
+		{
+			"a": "holding_007",
+			"b": "settlement_032",
+			"sea": false
+		},
+		{
+			"a": "holding_006",
+			"b": "settlement_032",
+			"sea": false
+		},
+		{
+			"a": "settlement_011",
+			"b": "holding_061",
+			"sea": false
+		},
+		{
+			"a": "settlement_057",
+			"b": "holding_040",
+			"sea": false
+		},
+		{
+			"a": "settlement_036",
+			"b": "holding_030",
+			"sea": false
+		},
+		{
+			"a": "settlement_058",
+			"b": "holding_021",
+			"sea": false
+		},
+		{
+			"a": "settlement_016",
+			"b": "settlement_002",
+			"sea": false
+		},
+		{
+			"a": "holding_068",
+			"b": "holding_034",
+			"sea": false
+		},
+		{
+			"a": "settlement_012",
+			"b": "settlement_014",
+			"sea": false
+		},
+		{
+			"a": "holding_064",
+			"b": "holding_065",
+			"sea": false
+		},
+		{
+			"a": "holding_015",
+			"b": "settlement_001",
+			"sea": false
+		},
+		{
+			"a": "holding_048",
+			"b": "settlement_068",
+			"sea": false
+		},
+		{
+			"a": "holding_006",
+			"b": "settlement_016",
+			"sea": false
+		},
+		{
+			"a": "outpost_007",
+			"b": "holding_065",
+			"sea": false
+		},
+		{
+			"a": "holding_053",
+			"b": "settlement_069",
+			"sea": false
+		},
+		{
+			"a": "settlement_051",
+			"b": "holding_069",
+			"sea": false
+		},
+		{
+			"a": "settlement_057",
+			"b": "landmark_003",
+			"sea": false
+		},
+		{
+			"a": "settlement_041",
+			"b": "holding_063",
+			"sea": false
+		},
+		{
+			"a": "holding_021",
+			"b": "holding_030",
+			"sea": false
+		},
+		{
+			"a": "holding_050",
+			"b": "settlement_072",
+			"sea": false
+		},
+		{
+			"a": "holding_022",
+			"b": "outpost_005",
+			"sea": false
+		},
+		{
+			"a": "holding_046",
+			"b": "holding_045",
+			"sea": false
+		},
+		{
+			"a": "holding_036",
+			"b": "holding_038",
+			"sea": false
+		},
+		{
+			"a": "settlement_035",
+			"b": "holding_023",
+			"sea": false
+		},
+		{
+			"a": "holding_064",
+			"b": "outpost_006",
+			"sea": false
+		},
+		{
+			"a": "holding_020",
+			"b": "outpost_002",
+			"sea": false
+		},
+		{
+			"a": "settlement_060",
+			"b": "holding_069",
+			"sea": false
+		},
+		{
+			"a": "outpost_010",
+			"b": "holding_028",
+			"sea": false
+		},
+		{
+			"a": "outpost_004",
+			"b": "holding_022",
+			"sea": false
+		},
+		{
+			"a": "settlement_052",
+			"b": "holding_049",
+			"sea": false
+		},
+		{
+			"a": "settlement_045",
+			"b": "settlement_049",
+			"sea": false
+		},
+		{
+			"a": "settlement_049",
+			"b": "holding_009",
+			"sea": false
+		},
+		{
+			"a": "holding_041",
+			"b": "settlement_020",
+			"sea": false
+		},
+		{
+			"a": "settlement_016",
+			"b": "settlement_043",
+			"sea": false
+		},
+		{
+			"a": "holding_026",
+			"b": "outpost_010",
+			"sea": false
+		},
+		{
+			"a": "settlement_079",
+			"b": "holding_060",
+			"sea": false
+		},
+		{
+			"a": "outpost_002",
+			"b": "holding_030",
+			"sea": false
+		},
+		{
+			"a": "holding_066",
+			"b": "holding_038",
+			"sea": false
+		},
+		{
+			"a": "settlement_045",
+			"b": "settlement_033",
+			"sea": false
+		},
+		{
+			"a": "settlement_034",
+			"b": "settlement_049",
+			"sea": false
+		},
+		{
+			"a": "holding_005",
+			"b": "settlement_033",
+			"sea": false
+		},
+		{
+			"a": "holding_057",
+			"b": "settlement_076",
+			"sea": false
+		},
+		{
+			"a": "holding_047",
+			"b": "holding_046",
+			"sea": false
+		},
+		{
+			"a": "holding_005",
+			"b": "settlement_047",
+			"sea": false
+		},
+		{
+			"a": "settlement_033",
+			"b": "holding_008",
+			"sea": false
+		},
+		{
+			"a": "settlement_002",
+			"b": "settlement_044",
+			"sea": false
+		},
+		{
+			"a": "holding_012",
+			"b": "holding_060",
+			"sea": false
+		},
+		{
+			"a": "settlement_034",
+			"b": "settlement_043",
+			"sea": false
+		},
+		{
+			"a": "holding_020",
+			"b": "outpost_005",
+			"sea": false
+		},
+		{
+			"a": "settlement_018",
+			"b": "holding_009",
+			"sea": false
+		},
+		{
+			"a": "outpost_007",
+			"b": "holding_018",
+			"sea": false
+		},
+		{
+			"a": "holding_009",
+			"b": "settlement_047",
+			"sea": false
+		},
+		{
+			"a": "settlement_048",
+			"b": "holding_017",
+			"sea": false
+		},
+		{
+			"a": "holding_041",
+			"b": "outpost_003",
+			"sea": false
+		},
+		{
+			"a": "holding_012",
+			"b": "settlement_079",
+			"sea": false
+		},
+		{
+			"a": "holding_066",
+			"b": "holding_036",
+			"sea": false
+		},
+		{
+			"a": "holding_057",
+			"b": "outpost_008",
+			"sea": false
+		},
+		{
+			"a": "settlement_034",
+			"b": "settlement_002",
+			"sea": false
+		},
+		{
+			"a": "holding_027",
+			"b": "outpost_009",
+			"sea": false
+		},
+		{
+			"a": "landmark_003",
+			"b": "settlement_020",
+			"sea": false
+		},
+		{
+			"a": "holding_014",
+			"b": "settlement_001",
+			"sea": false
+		},
+		{
+			"a": "holding_010",
+			"b": "holding_016",
+			"sea": false
+		},
+		{
+			"a": "outpost_006",
+			"b": "holding_018",
+			"sea": false
+		},
+		{
+			"a": "landmark_005",
+			"b": "outpost_008",
+			"sea": false
+		},
+		{
+			"a": "holding_043",
+			"b": "holding_042",
+			"sea": false
+		},
+		{
+			"a": "holding_059",
+			"b": "settlement_079",
+			"sea": false
+		},
+		{
+			"a": "holding_022",
+			"b": "outpost_002",
+			"sea": false
+		},
+		{
+			"a": "holding_050",
+			"b": "settlement_075",
+			"sea": false
+		},
+		{
+			"a": "holding_021",
+			"b": "outpost_003",
+			"sea": false
+		},
+		{
+			"a": "settlement_041",
+			"b": "landmark_003",
+			"sea": false
+		},
+		{
+			"a": "settlement_071",
+			"b": "holding_052",
+			"sea": false
+		},
+		{
+			"a": "holding_051",
+			"b": "outpost_008",
+			"sea": false
+		},
+		{
+			"a": "holding_019",
+			"b": "outpost_006",
+			"sea": false
+		},
+		{
+			"a": "holding_025",
+			"b": "holding_024",
+			"sea": false
+		},
+		{
+			"a": "settlement_042",
+			"b": "settlement_040",
+			"sea": false
+		},
+		{
+			"a": "holding_054",
+			"b": "holding_055",
+			"sea": false
+		},
+		{
+			"a": "holding_043",
+			"b": "settlement_065",
+			"sea": false
+		},
+		{
+			"a": "settlement_011",
+			"b": "holding_059",
+			"sea": false
+		},
+		{
+			"a": "holding_059",
+			"b": "settlement_010",
+			"sea": false
+		},
+		{
+			"a": "holding_037",
+			"b": "outpost_011",
+			"sea": false
+		},
+		{
+			"a": "settlement_065",
+			"b": "holding_042",
+			"sea": false
+		},
+		{
+			"a": "holding_015",
+			"b": "settlement_014",
+			"sea": false
+		},
+		{
+			"a": "holding_011",
+			"b": "outpost_007",
+			"sea": false
+		},
+		{
+			"a": "holding_017",
+			"b": "holding_049",
+			"sea": false
+		},
+		{
+			"a": "settlement_002",
+			"b": "settlement_001",
+			"sea": false
+		},
+		{
+			"a": "settlement_018",
+			"b": "holding_049",
+			"sea": false
+		},
+		{
+			"a": "settlement_022",
+			"b": "settlement_079",
+			"sea": false
+		},
+		{
+			"a": "settlement_031",
+			"b": "holding_016",
+			"sea": false
+		},
+		{
+			"a": "settlement_015",
+			"b": "holding_038",
+			"sea": false
+		},
+		{
+			"a": "outpost_004",
+			"b": "outpost_003",
+			"sea": false
+		},
+		{
+			"a": "settlement_070",
+			"b": "holding_057",
+			"sea": false
+		},
+		{
+			"a": "settlement_069",
+			"b": "outpost_008",
+			"sea": false
+		},
+		{
+			"a": "outpost_007",
+			"b": "landmark_004",
+			"sea": false
+		},
+		{
+			"a": "holding_012",
+			"b": "holding_013",
+			"sea": false
+		},
+		{
+			"a": "holding_025",
+			"b": "settlement_072",
+			"sea": false
+		},
+		{
+			"a": "holding_062",
+			"b": "holding_037",
+			"sea": false
+		},
+		{
+			"a": "settlement_058",
+			"b": "settlement_020",
+			"sea": false
+		},
+		{
+			"a": "settlement_070",
+			"b": "settlement_072",
+			"sea": false
+		},
+		{
+			"a": "settlement_040",
+			"b": "landmark_004",
+			"sea": false
+		},
+		{
+			"a": "holding_046",
+			"b": "holding_044",
+			"sea": false
+		},
+		{
+			"a": "holding_052",
+			"b": "settlement_076",
+			"sea": false
+		},
+		{
+			"a": "settlement_041",
+			"b": "outpost_006",
+			"sea": false
+		},
+		{
+			"a": "holding_052",
+			"b": "outpost_008",
+			"sea": false
+		},
+		{
+			"a": "settlement_045",
+			"b": "settlement_047",
+			"sea": false
+		},
+		{
+			"a": "holding_010",
+			"b": "settlement_014",
+			"sea": false
+		},
+		{
+			"a": "holding_025",
+			"b": "settlement_026",
+			"sea": false
+		},
+		{
+			"a": "holding_011",
+			"b": "landmark_004",
+			"sea": false
+		},
+		{
+			"a": "settlement_051",
+			"b": "outpost_006",
+			"sea": false
+		},
+		{
+			"a": "settlement_073",
+			"b": "holding_056",
+			"sea": false
+		},
+		{
+			"a": "settlement_026",
+			"b": "holding_056",
+			"sea": false
+		}
+	]
+}

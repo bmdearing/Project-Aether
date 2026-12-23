@@ -125,6 +125,7 @@ func open() -> void:
 	var places: WorldPlaceTracker = world_node.get("places")
 	if _nodes.data == null:
 		_nodes.data = places.nodes if places else WorldNodes.load_file()
+		_nodes.roads = WorldRoads.load_file()
 		_panel.data = _nodes.data
 	if _region_data == null:
 		var w := world_node.world
@@ -235,6 +236,10 @@ func save_nodes() -> void:
 		var err := _nodes.data.save()
 		if err != OK:
 			push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldNodes.PATH, error_string(err)])
+		_nodes.roads.update(_nodes.data, world_node.world)
+		err = _nodes.roads.save()
+		if err != OK:
+			push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldRoads.PATH, error_string(err)])
 	for painted: WorldRegions in [_region_data, _country_data]:
 		if painted.dirty:
 			var err := painted.save()

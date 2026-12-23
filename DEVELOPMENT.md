@@ -2054,7 +2054,9 @@ the Hub (`GameState.WORLD_SCENE`).
   - **Overlay:** `_Overlay` draws your arrow over the 3D view.
   - **Connections nodes** (2026-12-11): `levels/world/WorldNodes.gd` loads
     and saves `data/world/nodes.json` (missing until the first save). The
-    user places every node by hand (no generated nodes). The design is in
+    user places nodes by hand; 2026-12-22 Claude named them all from the
+    user's list, added 49 places and linked them at the user's request.
+    The design is in
     `documents/Overhaul_Connections_Crafting_Trading.md`, Part 9.1.
     - **Types** (2026-12-16, the user's list): Settlement with a tier (camp,
       village, town, city, capital); Holding with a kind (Hunting Ground,
@@ -2084,8 +2086,21 @@ the Hub (`GameState.WORLD_SCENE`).
       are iron diamonds with a watchtower. Landmarks are verdigris shields
       with a standing stone, and a gold pip when flagged Quest. All but
       landmarks have a level badge; ports have a blue dot. The editor panel shows a symbol legend when nothing is
-      selected. `WorldMapNodeLayer.gd` draws them and links that follow the ground (sea links dashed blue).
+      selected. `WorldMapNodeLayer.gd` draws them.
       Settlement names stay visible further out than the others.
+    - **Roads** (2026-12-22): `levels/world/WorldRoads.gd` gives each link a
+      road or sea lane, kept in `data/world/roads.json`. A* over the height
+      map: steep ground and water cost more, and ground already under a road
+      costs less, so roads share trunks and junctions. Sea lanes go round
+      headlands. A road is only used while both ends are where they were when
+      it was laid; the editor lays missing ones when it saves, and until then
+      the link is straight. After changing nodes.json by hand, run
+      `Godot --headless --path . --script res://tools/lay_roads.gd` (`-- all`
+      lays every road again, about 30 s). The map draws them as one mesh
+      (`shaders/world_map_roads.gdshader`), except in the editor. They are
+      only on the map: the walkable world has no road surface yet.
+    - **The Spine** (the land bridge past Karlima) has no nodes or links on
+      purpose: a quest will open it (user, 2026-12-22).
     - **Editor (Dev mode only):** the Map editor button or F6 shows the side
       panel `ui/world_map/NodeEditorPanel.gd`. Ctrl+click on land places a
       node of the chosen type. Click selects, and dragging moves. Shift+click

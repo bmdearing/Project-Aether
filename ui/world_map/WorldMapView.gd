@@ -226,6 +226,10 @@ func look_at_pixel(pixel: Vector2, d: float) -> void:
 	_apply_camera()
 
 ## Map pixel of a map-space point, and back.
+## Adds a 3D node to the map's own scene.
+func add_overlay(node: Node3D) -> void:
+	_viewport.add_child(node)
+
 func to_pixel(p: Vector3) -> Vector2:
 	return Vector2(fposmod(p.x + world.width * 0.5, world.width), p.z + world.height * 0.5)
 
