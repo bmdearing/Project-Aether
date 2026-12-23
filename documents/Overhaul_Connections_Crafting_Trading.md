@@ -167,6 +167,9 @@ experience, and a large Heat drop for that band.
 
 ### 1.7 Opting out **[proposal C14]**
 
+**Superseded in part (user, 2026-12-22):** the top end of each material line comes
+only from Holdings. See `Holdings_Design.md`.
+
 Connections is optional. Nothing that adds raw power is exclusive to it:
 
 - Every material can also be found while playing, through drops, gathering
