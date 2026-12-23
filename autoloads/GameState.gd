@@ -133,6 +133,8 @@ var world_spot: Dictionary = {}
 var world_discovered: Array = []
 ## Campaign: the world's simulated people (WorldSim.save_state()); empty = not populated yet.
 var world_sim: Dictionary = {}
+## Campaign: Aether Rifts fought (WorldRifts), id -> {"killed", "closed", "level"}.
+var world_rifts: Dictionary = {}
 ## Hip lantern (HipLantern): seconds of light left in it, oil flasks carried, lit or not.
 var lantern_oil := 1200.0
 var lantern_flasks := 3
@@ -283,6 +285,7 @@ func reset_to_defaults() -> void:
 	world_spot = {}
 	world_discovered = []
 	world_sim = {}
+	world_rifts = {}
 	lantern_oil = 1200.0
 	lantern_flasks = 3
 	lantern_lit = false

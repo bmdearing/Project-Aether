@@ -7,6 +7,7 @@ class_name AetherRift
 ## and leaves loot behind.
 ## At most MAX_ALIVE stand at once; the rest wait inside. Those already
 ## killed stay dead over a portal trip, the others come through again.
+## Used on Figment league sites and, by WorldRifts, in the Campaign world.
 
 signal opened
 signal closed
@@ -40,8 +41,14 @@ const CENTRE_HEIGHT := 2.4
 const TURN_SPEED := 0.7
 const STEP_OUT_SPEED := 9.0
 const CRYSTALS := 15
+const BEAM_HEIGHT := 60.0
 
 var map: GeneratedMap
+## Level of its Aetherials and loot where there is no Area Level (the Campaign
+## world); 0 uses the area.
+var level := 0
+## A tall faint beam over the shut rift, to find it by in the open world.
+var beacon := false
 var stage: Stage = Stage.DORMANT
 ## Killed so far, and sent through so far (which counts the killed).
 var killed := 0
@@ -59,6 +66,7 @@ var _motes: CPUParticles3D
 var _crystals: MultiMeshInstance3D
 var _flare: Tween
 var _opening: Tween
+var _beam: MeshInstance3D
 ## Loaded as the map builds, so the first arrivals cause no hitch.
 var _loaded: Array[EnemyDefinition] = []
 
@@ -117,6 +125,22 @@ func _build() -> void:
 	_motes.emitting = false
 
 	_build_crystals()
+	if beacon:
+		_build_beam()
+
+func _build_beam() -> void:
+	_beam = MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.4, BEAM_HEIGHT)
+	_beam.mesh = quad
+	var mat := SpellFx.glow_material(Color(VIOLET * 1.6, 0.8), true, BaseMaterial3D.BILLBOARD_DISABLED)
+	mat.vertex_color_use_as_albedo = false
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_fog = true
+	_beam.material_override = mat
+	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beam.position.y = BEAM_HEIGHT * 0.4
+	_face.add_child(_beam)
 
 ## Aether crystal that breaks out of the ground around the foot of the tear
 ## as it opens, thickest close in and leaning outward.
@@ -206,6 +230,7 @@ func tear_open() -> void:
 	if stage != Stage.DORMANT:
 		return
 	stage = Stage.POURING
+	opened.emit()
 	_timer = OPEN_SECONDS
 	var lib := SoundLib.library
 	AudioManager.play_at(SoundLib.pick_random(lib.boss_ice_shatter), global_position, 0.0, 0.7)
@@ -216,11 +241,12 @@ func tear_open() -> void:
 	_crystals.create_tween().tween_property(_crystals, "scale", Vector3.ONE, OPEN_SECONDS * 0.7) \
 		.from(Vector3(0.6, 0.02, 0.6)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_motes.emitting = true
+	if _beam:
+		_beam.create_tween().tween_property(_beam, "scale:x", 0.0, 0.4)
 	var middle := global_position + Vector3.UP * CENTRE_HEIGHT
 	SpellFx.flash(get_parent(), middle, VIOLET, 4.0, 0.35)
 	SpellFx.shards(get_parent(), global_position + Vector3.UP * 0.2, VIOLET, 18)
 	SpellFx.shockwave(get_parent(), global_position + Vector3.UP * 0.05, 5.0, VIOLET, 0.5)
-	opened.emit()
 
 func _pour(delta: float) -> void:
 	for id: int in _alive.keys():
@@ -247,6 +273,7 @@ func _send_one() -> void:
 	else:
 		EnemyRarityComponent.attach_normal(enemy)
 	enemy.pack = members
+	enemy.level_override = level
 	var out := _face.global_basis.z
 	var at := global_position + out * 0.6 + _face.global_basis.x * randf_range(-0.6, 0.6)
 	at.y = _floor_at(at) + 0.05
@@ -284,6 +311,20 @@ func _on_enemy_died(enemy: Node) -> void:
 	if _alive.erase(enemy.get_instance_id()):
 		killed += 1
 
+## The Aetherials standing now.
+func living() -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for e: Variant in _alive.values():
+		if is_instance_valid(e) and (e as Enemy).health.is_alive():
+			out.append(e)
+	return out
+
+## Takes its Aetherials back (the player left); the kills stand.
+func withdraw() -> void:
+	for e in living():
+		e.queue_free()
+	_alive.clear()
+
 ## Caves in to a point, then drops its loot.
 func collapse() -> void:
 	if stage != Stage.POURING:
@@ -308,18 +349,19 @@ func collapse() -> void:
 ## ---- Loot ---------------------------------------------------------------------
 
 func _drop_loot() -> void:
-	var level := AreaLevel.drop_level(AreaLevel.current() if AreaLevel.current() > 0 else maxi(GameState.player_level, 1))
+	var area := AreaLevel.current() if AreaLevel.current() > 0 else level
+	var loot_level := AreaLevel.drop_level(area if area > 0 else maxi(GameState.player_level, 1))
 	var rarity: float = Loot.multipliers()["rarity"] + RARITY_BONUS
 	for i in CURRENCY_DROPS:
 		var pickup: LootPickup = LOOT_PICKUP_SCENE.instantiate()
-		pickup.currency_id = Constants.roll_currency_drop(level)
+		pickup.currency_id = Constants.roll_currency_drop(loot_level)
 		_place(pickup)
 	var cluster: LootPickup = LOOT_PICKUP_SCENE.instantiate()
-	cluster.currency_id = MonsterLoot.key(&"aether_cluster", MonsterLoot.roll_tier(level, rarity))
+	cluster.currency_id = MonsterLoot.key(&"aether_cluster", MonsterLoot.roll_tier(loot_level, rarity))
 	_place(cluster)
 	for i in GEAR_DROPS:
-		var item := ItemRoller.roll(level, rarity)
-		if item == null or Loot.is_culled(item, level):
+		var item := ItemRoller.roll(loot_level, rarity)
+		if item == null or Loot.is_culled(item, loot_level):
 			continue
 		var pickup: LootPickup = LOOT_PICKUP_SCENE.instantiate()
 		pickup.item = item

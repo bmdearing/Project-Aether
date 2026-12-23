@@ -4,7 +4,8 @@ extends Node3D
 ## water drawn by WorldClipmap, walkable ground from WorldCollision around the
 ## player, and the world map on M for warping. Roads are worn into the ground
 ## (WorldRoadNet), WorldBridges carries them over water and WorldFlora grows
-## the forests. No towns or foes yet.
+## the forests. WorldRifts stands Aether Rifts at their own spots; no
+## towns or other foes yet.
 ##
 ## Floating origin: the scene stays near (0, 0, 0) and `offset` (whole metres,
 ## a multiple of SHIFT_STEP) says where that is in the world, so precision
@@ -53,6 +54,7 @@ var bridges: WorldBridges
 var sim: WorldSim
 var lantern: HipLantern
 var places: WorldPlaceTracker
+var rifts: WorldRifts
 var _underground := 0.0
 var _caves: Array = []
 var offset := Vector2i.ZERO
@@ -209,6 +211,8 @@ func _spawn_ui() -> void:
 	add_child(WorldMapScreen.new(self))
 	places = WorldPlaceTracker.new(self)
 	add_child(places)
+	rifts = WorldRifts.new(self)
+	add_child(rifts)
 	var pause := PAUSE_MENU.instantiate()
 	pause.show_return_to_hub = false
 	add_child(pause)
@@ -305,13 +309,17 @@ func _recentre() -> void:
 	if absf(new_offset.x) > world_w * 0.5:
 		new_offset.x -= signi(new_offset.x) * world_w
 	var moved := Vector3(shift.x, 0.0, shift.y)
-	for child in get_children():
-		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and child != flora and child != bridges and not child is DirectionalLight3D and child != atmosphere:
-			(child as Node3D).global_position -= moved
+	_shift_loose(moved)
 	_last_safe -= moved
 	collision.shift(shift, new_offset)
 	_set_offset(new_offset)
 	clipmap.follow(player.global_position)
+
+## Moves everything that stands loose in the scene (the player, rifts, foes, loot).
+func _shift_loose(moved: Vector3) -> void:
+	for child in get_children():
+		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and child != flora and child != bridges and not child is DirectionalLight3D and child != atmosphere:
+			(child as Node3D).global_position -= moved
 
 func _store_spot() -> void:
 	var a := player_world_position()
@@ -346,7 +354,11 @@ func warp_to_pixel(px: Vector2) -> void:
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.25)
 	await tw.finished
-	_set_offset(_shift_for(target))
+	rifts.clear()
+	var new_offset := _shift_for(target)
+	# Loot left lying stays where it fell.
+	_shift_loose(Vector3(new_offset.x - offset.x, 0.0, new_offset.y - offset.y))
+	_set_offset(new_offset)
 	var local := target - _offset3()
 	local.y = world.ground_at(target.x, target.z) + 0.3
 	collision.build_now(local)

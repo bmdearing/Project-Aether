@@ -15,6 +15,7 @@ var _view: WorldMapView
 var _overlay: _Overlay
 var _status: Label
 var _nodes: WorldMapNodeLayer
+var _rifts: WorldMapRiftLayer
 var _regions: WorldMapRegionLayer
 var _region_data: WorldRegions
 var _country_data: WorldRegions
@@ -68,8 +69,14 @@ func _ready() -> void:
 	for side in ["offset_top", "offset_bottom", "offset_left", "offset_right"]:
 		_nodes.set(side, _view.get(side))
 	add_child(_nodes)
+	_rifts = WorldMapRiftLayer.new()
+	_rifts.view = _view
+	_rifts.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["offset_top", "offset_bottom", "offset_left", "offset_right"]:
+		_rifts.set(side, _view.get(side))
+	add_child(_rifts)
 	_view.input_hook = func(event: InputEvent) -> bool:
-		return _regions.handle_input(event) if _regions.active else _nodes.handle_input(event)
+		return _regions.handle_input(event) if _regions.active else (_rifts.handle_input(event) or _nodes.handle_input(event))
 	_panel = NodeEditorPanel.new()
 	_panel.layer = _nodes
 	_panel.region_layer = _regions
@@ -138,6 +145,7 @@ func open() -> void:
 		_panel.countries = _country_data
 		_regions.data = _region_data
 		_regions.sync(true)
+	_rifts.rifts = world_node.get("rifts")
 	_edit_btn.visible = Dev.enabled
 	if not Dev.enabled:
 		set_editing(false)
@@ -196,6 +204,7 @@ func set_editing(on: bool) -> void:
 	if not on:
 		set_mode("nodes")
 	_nodes.editing = on
+	_rifts.editing = on
 	_panel.visible = on
 	_edit_btn.set_pressed_no_signal(on)
 	if not on:
@@ -352,7 +361,7 @@ class _Overlay extends Control:
 		if screen.region_mode():
 			hint = "Drag paint  ·  Shift+drag erase  ·  Ctrl+click fill  ·  Alt+click pick  ·  Ctrl+Z undo  ·  Ctrl+S save  ·  Wheel zoom  ·  WASD pan  ·  right-drag turn"
 		elif screen.editing():
-			hint = "Ctrl+click place  ·  Shift+click link  ·  Del delete  ·  Ctrl+Z undo  ·  Ctrl+S save  ·  " + hint
+			hint = "Ctrl+click place  ·  Alt+click add/remove rift  ·  Shift+click link  ·  Del delete  ·  Ctrl+Z undo  ·  Ctrl+S save  ·  " + hint
 		if px == Vector2.INF or px.y < 0.0 or px.y >= world.height:
 			screen.set_status(hint)
 		else:

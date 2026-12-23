@@ -114,6 +114,8 @@ func _init(data: WorldData, road_net: WorldRoadNet, nodes: WorldNodes) -> void:
 	name = "Flora"
 	for n in nodes.nodes:
 		_clearings.append(Vector3(n.x - world.size_m().x * 0.5, n.z - world.size_m().y * 0.5, CLEARING.get(n.type, 30.0)))
+	for s in WorldRifts.load_sites():
+		_clearings.append(Vector3(float(s.x) - world.size_m().x * 0.5, float(s.z) - world.size_m().y * 0.5, WorldRifts.CLEARING))
 	for style_id in world.layer_styles:
 		var style := MapTileset.load_style(style_id)
 		if PALETTES.has(style_id):
