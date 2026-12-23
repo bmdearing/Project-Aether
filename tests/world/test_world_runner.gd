@@ -274,7 +274,8 @@ func _town(w: CampaignWorld) -> void:
 	var at := w.player_world_position()
 	_check(Vector2(at.x - middle.x, at.z - middle.z).length() < 34.0, "a warp to a town lands in its courtyard")
 	_check(w.player.is_on_floor() and absf(at.y - w.world.ground_at(at.x, at.z)) < 0.3, "the paving holds you where the ground says it is")
-	_check((w.towns._roots[town.id] as Node3D).get_child_count() > 100, "the houses near the courtyard stand on arrival")
+	_check(w.towns.standing(town.id) > 100, "the houses near the courtyard stand on arrival")
+	_check(w.towns.standing(town.id) < town.pieces.size() * 0.6, "the far side of town is only drawn (%d of %d stand)" % [w.towns.standing(town.id), town.pieces.size()])
 	var off := 0
 	for p: Dictionary in town.pieces:
 		if str(p.model).begins_with("buildings/tv_row") and absf(w.world.ground_at(p.x, p.z) - p.y) > 0.6:
@@ -283,6 +284,7 @@ func _town(w: CampaignWorld) -> void:
 	# A pier's deck, out over the sea.
 	var deck: Dictionary = town.pieces.filter(func(p: Dictionary) -> bool: return p.model == "buildings/tv_pier")[3]
 	w.player.global_position += Vector3(deck.x, deck.y + 0.5, deck.z) - w.player_world_position()
+	w.towns.update(Vector3(deck.x, deck.y, deck.z), true)     # nobody walks this far in a frame
 	for i in 90:
 		await get_tree().physics_frame
 	at = w.player_world_position()

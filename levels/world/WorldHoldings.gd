@@ -73,6 +73,8 @@ func update(abs_p: Vector3, delta: float, now := false) -> void:
 			if _built.has(s.id):
 				(_built[s.id] as Node3D).queue_free()
 				_built.erase(s.id)
+				if _built.is_empty():
+					_forget()
 		elif d < LOAD_DIST and _raise(s, now) and not now:
 			return
 
@@ -120,6 +122,12 @@ func _scene(path: String, now: bool) -> PackedScene:
 		_asked[path] = ResourceLoader.load_threaded_get(path)
 		return _asked[path]
 	return null
+
+## No Holding in reach: lets go of the loaded models.
+func _forget() -> void:
+	for path: String in _asked.keys():
+		if _asked[path] is PackedScene:
+			_asked.erase(path)
 
 func built(id: String) -> Node3D:
 	return _built.get(id)

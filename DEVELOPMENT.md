@@ -2124,6 +2124,27 @@ the Hub (`GameState.WORLD_SCENE`).
 - **Collision and streaming:** collision is streamed `HeightMapShape3D`
   (`WorldCollision`) under a floating origin. Deep water can't be waded into.
   `WorldSim` runs simulated travellers.
+- **What stays loaded** (user, 2026-12-23: loading must keep feeling light as the world
+  fills up): nothing is kept that is too far off to be seen, and far things are only drawn.
+  Anything new placed in the world follows the same rules:
+  - Small things load a little past the distance they are drawn to, not with the town or
+    forest they belong to.
+  - Whole models (collision, lamps) stand near the player only. Past that, one MultiMesh
+    per model (`WorldTowns._build_far`, `WorldFlora._dress`).
+  - Work is spread over frames by a time budget, both standing and taking down.
+  - Lamps that have faded out are switched off (`visible`). Each lit lamp is matched to every
+    wall when the floating origin moves: a town's 1,000 lamps cost 0.2 s a time.
+  - `tests/perf/probe_world_streaming.tscn` prints nodes, bodies, memory and frame times at
+    a few spots and in flight, a sprint and far faster. Run it after adding a kind of thing.
+- **Leaves** (2026-12-23, look awaiting the user's verdict): crowns, bushes, palms and
+  ferns are cards of painted leaves round dark cores (`leaf_clump`, `spray`,
+  `frond_strip` in `build_trees.py`), not solid lumps. The sheets in
+  `assets/textures/leaves/` come from `tools/blender/leaf_textures.py`: value in red, a
+  random number per leaf in blue / red. `tree_leaves.gdshader` lights each crown as one
+  soft mass and mixes three hues leaf by leaf: the palette's ramp, `foliage_warm` (sunlit)
+  and `foliage_cool` (shade), by `hue_variety`. `TreeTint.LEAVES` maps materials to sheets.
+  These .glb files import with LODs off. Costs 1-4 ms more GPU time than the old lumps at
+  1440p on an RTX 2070 Super, most under the giants.
 - **Trees and plants** (2026-12-22): `WorldFlora` places them by hash from the
   ground style under them (`TABLE`: models, spacing, size, palette). Chunks are
   planned on worker threads, one MultiMesh per model: full trees to 250 m,
@@ -2165,8 +2186,9 @@ the Hub (`GameState.WORLD_SCENE`).
     own walls, and cranes get one block of cargo and a cart. Pavements stay clear.
     Don't scatter props at random.
   - **In game:** `TownGround` reads the ground and paving for the terrain and shader;
-    `WorldTowns` stands the pieces, nearest first, over several frames. A warp lands in
-    the courtyard. Doors are shut and there are no people yet.
+    `WorldTowns` stands houses whole within 200 m and street pieces within 270 m, nearest
+    first, over several frames; the rest of the town is drawn only, to 2.4 km. A warp lands
+    in the courtyard. Doors are shut and there are no people yet.
   - `tests/world/capture_town.tscn -- <folder> [view name part, "_" = all] [hour 0-1]`
     saves pictures and frame times.
 - **Buildings** (2026-12-23, look approved): `tools/blender/building_kit.py`

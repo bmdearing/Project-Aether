@@ -8,8 +8,9 @@ extends Node3D
 ## Two chunk rings follow the player: TREES out to the far view (full models
 ## near, a few dozen triangles past NEAR_END, nothing past FAR_END, where the
 ## ground shader's forest tint takes over) and UNDER close by. A chunk is
-## planned on a worker thread and becomes one MultiMesh per model. Trunks and
-## boulders near you are solid.
+## planned on a worker thread and becomes one MultiMesh per model. Each model
+## stands only in chunks near enough to draw it (_dress): a forest a kilometre
+## off is far models alone. Trunks and boulders near you are solid.
 
 const GROVE := "res://assets/models/doodads/grove/"
 const NEAR_END := 250.0
@@ -87,6 +88,10 @@ class Chunk:
 	var groups := {}
 	## [offset, radius] of every solid trunk and boulder
 	var solids: Array = []
+	## The groups standing now: same keys -> MultiMeshInstance3D
+	var parts := {}
+	## The player changed chunk since the parts were last checked.
+	var stale := false
 	var node: Node3D
 	var body: StaticBody3D
 
@@ -181,12 +186,16 @@ func _refresh(ring: Ring) -> void:
 		var d := Vector2(_wrap(ring, c - ring.centre)).length()
 		if d * ring.size > ring.radius + ring.size * 2.5:
 			_drop(ring, c)
+		else:
+			(ring.chunks[c] as Chunk).stale = true
 
 func _pump(ring: Ring) -> void:
 	var running := 0
 	var start := Time.get_ticks_usec()
 	for chunk: Chunk in ring.chunks.values():
 		if chunk.task < 0:
+			if chunk.stale and Time.get_ticks_usec() - start < BUILD_MS * 1000.0:
+				_dress(ring, chunk)
 			continue
 		if WorkerThreadPool.is_task_completed(chunk.task):
 			if Time.get_ticks_usec() - start < BUILD_MS * 1000.0:
@@ -224,7 +233,10 @@ func load_now(abs_p: Vector3, reach := 200.0) -> void:
 			ring.queue.erase(c)
 			_start(ring, c)
 		for chunk: Chunk in ring.chunks.values():
-			if chunk.task >= 0 and Vector2(_wrap(ring, chunk.key - ring.centre)).length() * ring.size < reach:
+			if chunk.task < 0:
+				if chunk.stale:
+					_dress(ring, chunk)
+			elif Vector2(_wrap(ring, chunk.key - ring.centre)).length() * ring.size < reach:
 				WorkerThreadPool.wait_for_task_completion(chunk.task)
 				chunk.task = -1
 				_build(ring, chunk)
@@ -411,24 +423,14 @@ func _plan_under(chunk: Chunk) -> void:
 func _build(ring: Ring, chunk: Chunk) -> void:
 	chunk.node = Node3D.new()
 	chunk.node.position = _local(chunk.origin)
-	var under := ring.size == UNDER.chunk
 	# Far copies of the same trees share one MultiMesh per far model.
 	var far := {}
 	for key: Array in chunk.groups:
-		var model: String = key[0]
-		var rock := model.begins_with("rock_")
-		var info: Array = MODELS.get(model, ["", 0.0, 1.0, 1.0])
-		var buf: PackedFloat32Array = chunk.groups[key]
-		var mi := _multi(_mesh_for(model, key[1]), buf)
-		var end := 150.0 if under else (700.0 if rock else (NEAR_END if info[0] != "" else 600.0))
-		mi.visibility_range_end = end
-		if under and not UNDER_SHADOW.has(model):
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		chunk.node.add_child(mi)
-		if not under and info[0] != "":
+		var info: Array = MODELS.get(key[0], ["", 0.0, 1.0, 1.0])
+		if info[0] != "":
 			var fk := [info[0], key[1]]
 			var all: PackedFloat32Array = far.get(fk, PackedFloat32Array())
-			all.append_array(buf)
+			all.append_array(chunk.groups[key])
 			far[fk] = all
 	for key: Array in far:
 		var mi := _multi(_mesh_for(key[0], key[1]), far[key])
@@ -436,8 +438,36 @@ func _build(ring: Ring, chunk: Chunk) -> void:
 		mi.visibility_range_end = FAR_END
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		chunk.node.add_child(mi)
-	chunk.groups = {}
+	_dress(ring, chunk)
 	add_child(chunk.node)
+
+## How far off a model is drawn.
+static func _seen(ring: Ring, model: String) -> float:
+	if ring.size == UNDER.chunk:
+		return 150.0
+	if model.begins_with("rock_"):
+		return 700.0
+	return NEAR_END if MODELS[model][0] != "" else 600.0
+
+## Stands the models near enough to draw and takes the others down. The margin
+## covers where in its chunk the player, and the middle of the trees, can be.
+func _dress(ring: Ring, chunk: Chunk) -> void:
+	chunk.stale = false
+	var away := Vector2(_wrap(ring, chunk.key - ring.centre)).length() * ring.size
+	for key: Array in chunk.groups:
+		var model: String = key[0]
+		var end := _seen(ring, model)
+		if chunk.parts.has(key):
+			if away > end + ring.size * 2.5:
+				(chunk.parts[key] as Node).queue_free()
+				chunk.parts.erase(key)
+		elif away < end + ring.size * 1.5:
+			var mi := _multi(_mesh_for(model, key[1]), chunk.groups[key])
+			mi.visibility_range_end = end
+			if ring.size == UNDER.chunk and not UNDER_SHADOW.has(model):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			chunk.node.add_child(mi)
+			chunk.parts[key] = mi
 
 static func _multi(mesh: Mesh, buf: PackedFloat32Array) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
