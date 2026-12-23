@@ -83,6 +83,7 @@ func select_fold() -> void:
 	rebuild()
 
 func rebuild() -> void:
+	Pairings.scan(_progress(), MaterialSource.player())
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -397,7 +398,16 @@ func _picker() -> Control:
 	col.add_child(_heading("Choose: %s" % _slot_name(active_slot)))
 	var source := MaterialSource.player()
 	var keys := source.material_keys(func(d: MaterialDef) -> bool: return _fits_active(d))
-	keys.sort_custom(func(a: StringName, b: StringName) -> bool: return MaterialCatalog.value_of(a) > MaterialCatalog.value_of(b))
+	# Materials that would complete a found pairing come first, marked.
+	var pairs := {}
+	for key in keys:
+		var id := _completes(key)
+		if id != &"":
+			pairs[key] = id
+	keys.sort_custom(func(a: StringName, b: StringName) -> bool:
+		if pairs.has(a) != pairs.has(b):
+			return pairs.has(a)
+		return MaterialCatalog.value_of(a) > MaterialCatalog.value_of(b))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(0, _picker_height())
@@ -421,6 +431,9 @@ func _picker() -> Control:
 		tile.detail = "Have %d  ·  %s %d" % [source.count(key), RarityText.crafted_name(tier), roundi(MaterialCatalog.value_of(key))]
 		tile.detail_color = Constants.CRAFTED_RARITY_COLOR[tier].lerp(AetherStyle.TEXT_DIM, 0.3)
 		tile.selected = key == _current(active_slot)
+		if pairs.has(key):
+			tile.heading = Pairings.name_of(pairs[key])
+			tile.heading_color = Pairings.COLOR
 		var locked := MaterialCatalog.is_master(key) and not _progress().has_upgrade(station)
 		tile.dimmed = source.count(key) < want or locked
 		tile.hint = "A Master's material: needs this station's Master's workbench." if locked else "Click to use it as %s." % _slot_name(active_slot).to_lower()
@@ -429,6 +442,34 @@ func _picker() -> Control:
 	if keys.is_empty():
 		col.add_child(_small("You have nothing that fits. Materials live in your inventory and the stash's Materials tab."))
 	return col
+
+## The found pairing key would complete from the active slot, or &"".
+func _completes(key: StringName) -> StringName:
+	if folding or plan == null:
+		return &""
+	return Pairings.completes(plan, active_slot, MaterialCatalog.id_of(key), _progress())
+
+## When the materials make several pairings, a button to choose each.
+func _pairing_choice() -> Control:
+	var found := Pairings.matches(plan).filter(func(id: StringName) -> bool: return _progress().pairing_found(id))
+	if found.size() < 2:
+		return null
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.add_child(_label("Pairing", 15, AetherStyle.GOLD))
+	for id: StringName in found:
+		var b := Button.new()
+		b.text = Pairings.name_of(id)
+		b.toggle_mode = true
+		b.button_pressed = Pairings.active(plan) == id
+		b.tooltip_text = Pairings.text_of(id, Pairings.value_at(id, plan.level))
+		b.add_theme_font_size_override("font_size", 14)
+		_dress_style_button(b)
+		b.pressed.connect(func() -> void:
+			plan.pairing = id
+			rebuild())
+		row.add_child(b)
+	return row
 
 func _slot_name(id: StringName) -> String:
 	if id == FOLD_FIRST:
@@ -657,6 +698,9 @@ func _result_column() -> Control:
 	bar.set_score(score)
 	col.add_child(bar)
 	col.add_child(_small("Benefits ×%.2f from the materials' rarity." % RarityScore.multiplier(score)))
+	var choice := _pairing_choice()
+	if choice:
+		col.add_child(choice)
 	var complete := true
 	for slot in plan.style.material_slots():
 		complete = complete and (plan.picks.get(slot["role"], &"") != &"" or bool(slot.get("optional", false)))

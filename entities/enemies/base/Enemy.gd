@@ -1630,6 +1630,8 @@ func take_damage(amount: float, damage_type: Constants.DamageType, is_spell: boo
 	var attacker := _player.stat_sheet if is_instance_valid(_player) else null
 	if attacker:
 		status_multiplier *= CreatureType.damage_multiplier(attacker, definition)
+		if not is_dot and attacker.pairing_effects:
+			status_multiplier *= attacker.pairing_effects.hit_multiplier(self)
 	# The player's damage conversion splits a hit; each part is mitigated as
 	# its own type and the largest part labels the hit.
 	var split: Dictionary = attacker.get_damage_conversion(damage_type) if attacker and not is_dot else {}

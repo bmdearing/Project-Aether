@@ -171,6 +171,7 @@ func apply_equipment_affixes(items: Array[Item]) -> void:
 var unique_effects: UniqueEffects
 
 var perk_effects: PerkEffects
+var pairing_effects: PairingEffects
 
 ## "More" multiplier from equipped Uniques on a hit of damage_type.
 func unique_damage_multiplier(damage_type: int) -> float:

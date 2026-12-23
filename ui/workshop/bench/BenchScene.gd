@@ -20,6 +20,8 @@ var socket_colors: Array[Color] = []
 var style: StyleDef
 ## The armour piece being made (CraftPlan.piece).
 var piece := -1
+## StyleOutline.lit_for: the pairing to light.
+var lit := {}
 ## Rarity colour and 0..1 shine (score fraction).
 var shine_color := Color.WHITE
 var shine := 0.0

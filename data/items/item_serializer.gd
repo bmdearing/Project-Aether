@@ -25,6 +25,7 @@ static func to_dict(item: Item) -> Dictionary:
 		"crafted_rarity": item.crafted_rarity,
 		"rarity_score": item.rarity_score,
 		"crafted_style": String(item.crafted_style),
+		"pairing": String(item.pairing),
 		"craft_materials": item.craft_materials.duplicate(),
 		"craft_parts": _parts_to_data(item.craft_parts),
 		"equip_slot": item.equip_slot,
@@ -132,6 +133,7 @@ static func from_dict(d: Dictionary) -> Item:
 	item.crafted_rarity = int(d.get("crafted_rarity", 0)) as Constants.CraftedRarity
 	item.rarity_score = float(d.get("rarity_score", 0.0))
 	item.crafted_style = StringName(d.get("crafted_style", ""))
+	item.pairing = StringName(d.get("pairing", ""))
 	var used := {}
 	var raw_used: Variant = d.get("craft_materials", {})
 	if raw_used is Dictionary:

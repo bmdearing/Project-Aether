@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — Named material pairings
+
+- **Asked for:** eight named pairings in place of reforging, learned by hints and then discovery (user). Two materials in one crafted item, in any slots, sockets and fuel included, give it one extra effect.
+- **Weapons:** Moonwound (Silver + Bloodstone), Thunderhead (Copper + Topaz), Brimstone (Iron + Sulfur), Cold Quench (Steel + Frost Cordite), Nightfall (Darksteel + Black Dragonhide). **Shield:** Rootbound (Oak + Moss Agate). **Armour:** Burial Shroud (Salt + Linen), Stormsail (Canvas + Stormhide).
+- **Learning:** a material's card hints at its partner. Holding both at any time, or picking up gear that has the pairing, reveals it for that character. The wiki's Materials page lists the ones found.
+- **At the stations:** the picker marks a partner that would complete a found pairing, the paired parts light up on the drawing with the name, and the preview shows the numbers. If the materials make two, buttons choose one.
+- **Nightfall can't be made yet:** Black Dragonhide is Holding-only.
+- **Judgment calls** (unconfirmed): all numbers; strength grows with item level only, and helmets, gloves and boots carry their piece share; two items with the same pairing don't stack (the strongest counts); an enemy missing Ward isn't unhurt for Nightfall; a Damascus billet counts as both its metals; enemy-made gear can carry pairings.
+
+---
+
 ## 2026-12-22 — The top end of each material line no longer drops
 
 - **Holding-only** (user: the top end of each line is too rare for monsters): Starlite, Godseye, Entwood, Bloody Heart, Gold and Black Dragonhide, Temporal Silk. They can't be obtained until Holdings produce.

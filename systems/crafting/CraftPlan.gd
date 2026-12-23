@@ -14,6 +14,8 @@ var fuel: StringName = &""
 var gems: Array[StringName] = []
 ## Guns: the gunmaker (GunParts.MAKERS).
 var maker: StringName = &""
+## The pairing the player picked when the materials make several.
+var pairing: StringName = &""
 var input_item: Item = null
 
 static func make(p_style: StyleDef, p_level: int, p_picks: Dictionary = {}) -> CraftPlan:

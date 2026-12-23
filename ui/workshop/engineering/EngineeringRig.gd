@@ -172,6 +172,7 @@ func _draw_gun() -> void:
 	draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(c - Vector2(190, 130), Vector2(380, 260)), false, Color(shine_color, 0.1 + 0.25 * shine))
 	var shape := StyleOutline.shape_for(style)
 	StyleOutline.draw(self, shape, c, GUN_SCALE, colors, socket_colors, GUN_LINE)
+	StyleOutline.draw_lit(self, shape, c, GUN_SCALE, lit, c + Vector2(0, 96))
 	if color_of(&"fuel").a > 0.0:
 		var flick := 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.02)
 		draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(c + Vector2(-40, -20), Vector2(70, 34)), false, Color(1.0, 0.55, 0.2, 0.35 * flick))

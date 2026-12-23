@@ -776,12 +776,16 @@ func _apply_ignite(source: Node, hit_damage: float) -> void:
 func _takes_hold(effect_id: String, new_dps: float, current_dps: float) -> bool:
 	return not has_effect(effect_id) or new_dps >= current_dps
 
-## "+% increased X duration" from the source's gear.
+## "+% increased X duration" from the source's gear, and the player's Burial
+## Shroud on Ailments it takes.
 func _duration_multiplier(source: Node, effect_id: String) -> float:
+	var taken := 1.0
+	if _owner is Player and _owner.pairing_effects and (is_ailment(effect_id) or effect_id == "freeze"):
+		taken = _owner.pairing_effects.ailment_duration_multiplier()
 	var player := source as Player
 	if player == null or player.stat_sheet == null:
-		return 1.0
-	return 1.0 + player.stat_sheet.get_ailment_duration_bonus(CHANCE_STAT_ALIAS.get(effect_id, effect_id))
+		return taken
+	return taken * (1.0 + player.stat_sheet.get_ailment_duration_bonus(CHANCE_STAT_ALIAS.get(effect_id, effect_id)))
 
 ## "+% increased X damage" and the DoT multiplier from the source's gear.
 func _ailment_damage_multiplier(source: Node, effect_id: String) -> float:

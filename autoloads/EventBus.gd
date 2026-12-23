@@ -50,6 +50,7 @@ signal figment_completed(figment: FigmentItem)
 
 signal loot_dropped(item: Item, at_position: Vector3)
 signal loot_picked_up(item: Item)
+signal pairing_found(id: StringName)  # a named material pairing was learned (Pairings)
 ## A pickup stayed on the ground because the carried inventory had no room.
 signal inventory_full(content: Resource)
 ## The materials pouch was swapped for a bigger one (grade = CraftedRarity).

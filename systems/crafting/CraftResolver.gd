@@ -342,6 +342,7 @@ static func build_item(plan: CraftPlan, rng: RandomNumberGenerator = null) -> It
 	_apply_piece_share(item)
 	RarityScore.apply(item, score(plan))
 	item.crafted_style = plan.style.id
+	item.pairing = Pairings.active(plan)
 	var used := needed(plan)
 	if plan.fuel != &"":
 		used.erase(plan.fuel)

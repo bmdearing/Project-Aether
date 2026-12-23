@@ -48,8 +48,21 @@ func _row(list: Control, text: String, color: Color = AetherStyle.TEXT, size_px:
 
 ## ---- Materials ------------------------------------------------------------
 
+## Only the pairings the character has found.
+func _pairings(list: Control) -> void:
+	Pairings.scan(GameState.crafting, MaterialSource.player())
+	var found := GameState.crafting.pairings
+	_heading(list, "Pairings (%d of %d found)" % [found.size(), Pairings.PAIRS.size()])
+	_row(list, "  Some materials pair up: use both in one item for an extra effect, one pairing per item. A material's card hints at its partner; owning both reveals the pairing.", ModifierWiki.MUTED)
+	for id: StringName in Pairings.PAIRS:
+		if not found.has(id):
+			continue
+		var pair: Dictionary = Pairings.PAIRS[id]
+		_row(list, "  %s: %s + %s, %s. %s at item level %d." % [pair["name"], MaterialText.name_of(pair["materials"][0]), MaterialText.name_of(pair["materials"][1]), Pairings.KIND_TEXT[pair["kind"]], Pairings.text_of(id, Pairings.value_at(id, GameState.player_level)), GameState.player_level], Pairings.COLOR)
+
 func _materials(list: Control) -> void:
 	_intro(list, "Materials go into style slots at the workshop. Their rarity values, weighted by each slot's share, set a craft's rarity score and tier; leans and affinities steer what the item leans toward. Hover a material in the crafting screen for its benefits in each role.")
+	_pairings(list)
 	for c in MaterialDef.Category.values():
 		if c == MaterialDef.Category.TROPHY:
 			continue

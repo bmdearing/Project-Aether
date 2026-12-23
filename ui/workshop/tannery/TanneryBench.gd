@@ -36,7 +36,9 @@ func _draw_backdrop() -> void:
 func _draw_scene() -> void:
 	var c := _center()
 	draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(c - Vector2(170, 130), Vector2(340, 260)), false, Color(shine_color, 0.1 + 0.25 * shine))
-	StyleOutline.draw(self, StyleOutline.shape_for(style, piece), c, 0.95, colors, socket_colors, LINE)
+	var shape := StyleOutline.shape_for(style, piece)
+	StyleOutline.draw(self, shape, c, 0.95, colors, socket_colors, LINE)
+	StyleOutline.draw_lit(self, shape, c, 0.95, lit, c + Vector2(182, 96))
 
 func _draw_set() -> void:
 	var t := set_age()

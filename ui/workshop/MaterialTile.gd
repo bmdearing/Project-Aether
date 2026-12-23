@@ -10,6 +10,7 @@ const SIZE := Vector2(236, 70)
 
 var key: StringName = &""
 var heading: String = ""
+var heading_color: Color = AetherStyle.GOLD
 ## Second line: counts ("7 / 12"), share, or "Optional".
 var detail: String = ""
 var detail_color: Color = AetherStyle.TEXT_DIM
@@ -52,7 +53,7 @@ func _draw() -> void:
 	var w := size.x - x - 4.0
 	var y := 18.0
 	if heading != "":
-		AetherStyle.text(self, AetherStyle.serif(), Vector2(x, y), heading.to_upper(), 11, AetherStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, w)
+		AetherStyle.text(self, AetherStyle.serif(), Vector2(x, y), heading.to_upper(), 11, heading_color, HORIZONTAL_ALIGNMENT_LEFT, w)
 		y += 17.0
 	var name := MaterialCatalog.name_of(key) if key != &"" else "Empty"
 	AetherStyle.text(self, font, Vector2(x, y), _fit(font, name, 14, w), 14, tint if key != &"" else AetherStyle.TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT, w)

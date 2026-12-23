@@ -22,6 +22,8 @@ class_name Item
 @export var craft_materials: Dictionary = {}
 ## Crafted gear: what each part gave (CraftResolver.parts), for the Alt card.
 @export var craft_parts: Array = []
+## Crafted gear: its named material pairing (Pairings), or &"".
+@export var pairing: StringName = &""
 @export var equip_slot: Constants.EquipmentSlot
 ## Socket count and its cap (Constants.MAX_SOCKETS_BY_CATEGORY). Nothing goes
 ## in a socket yet: they become gem enhancement slots with crafting.

@@ -77,6 +77,7 @@ func _blueprint_column() -> Control:
 	var need := CraftResolver.needed(plan)
 	_frame = LoomFrame.new()
 	_frame.outline = StyleOutline.shape_for(plan.style, plan.piece)
+	_frame.lit = StyleOutline.lit_for(plan)
 	col.add_child(_frame)
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]

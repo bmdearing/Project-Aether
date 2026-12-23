@@ -1,7 +1,7 @@
 extends RefCounted
 class_name CraftingProgress
 ## A character's crafting state: known styles and their grades, expertise XP per profession,
-## station upgrades (a station id for its Master's upgrade, or
+## found pairings, station upgrades (a station id for its Master's upgrade, or
 ## StyleCatalog.CONDENSER) and the craft counter that seeds every roll.
 
 var known_styles: Array[StringName] = []
@@ -10,6 +10,31 @@ var style_grades: Dictionary = {}
 var expertise_xp: Dictionary = {}
 var upgrades: Array[StringName] = []
 var nonce: int = 0
+## Pairings the character has learned, and the pairing materials it has ever
+## held: holding both of a pairing teaches it.
+var pairings: Array[StringName] = []
+var seen_materials: Array[StringName] = []
+
+func pairing_found(id: StringName) -> bool:
+	return pairings.has(id)
+
+func find_pairing(id: StringName) -> void:
+	if Pairings.has(id) and not pairings.has(id):
+		pairings.append(id)
+		EventBus.pairing_found.emit(id)
+
+## Records a material the player now holds.
+func note_material(key: StringName) -> void:
+	var material := MaterialCatalog.id_of(key)
+	if seen_materials.has(material):
+		return
+	var pairs := Pairings.with_material(material)
+	if pairs.is_empty():
+		return
+	seen_materials.append(material)
+	for id in pairs:
+		if seen_materials.has(Pairings.partner(id, material)):
+			find_pairing(id)
 
 func knows(style: StringName) -> bool:
 	return known_styles.has(style)
@@ -59,6 +84,8 @@ func to_dict() -> Dictionary:
 		"xp": expertise_xp.duplicate(),
 		"upgrades": upgrades.map(func(s: StringName) -> String: return String(s)),
 		"nonce": nonce,
+		"pairings": pairings.map(func(s: StringName) -> String: return String(s)),
+		"seen_materials": seen_materials.map(func(s: StringName) -> String: return String(s)),
 	}
 
 static func from_dict(d: Dictionary) -> CraftingProgress:
@@ -76,4 +103,9 @@ static func from_dict(d: Dictionary) -> CraftingProgress:
 	for s in d.get("upgrades", []):
 		p.upgrades.append(StringName(s))
 	p.nonce = int(d.get("nonce", 0))
+	for s in d.get("pairings", []):
+		if Pairings.has(StringName(s)):
+			p.pairings.append(StringName(s))
+	for s in d.get("seen_materials", []):
+		p.seen_materials.append(StringName(s))
 	return p

@@ -42,6 +42,39 @@ static func shape_of(id: StringName) -> Dictionary:
 		_cache[id] = _build(id)
 	return _cache[id]
 
+## What to light on the drawing: the plan's pairing, its parts and sockets.
+## {} without a found pairing.
+static func lit_for(plan: CraftPlan) -> Dictionary:
+	var id := Pairings.active(plan) if plan and plan.style else &""
+	if id == &"" or not GameState.crafting.pairing_found(id):
+		return {}
+	var held := Pairings.slots_by_material(plan)
+	var slots: Array = []
+	for m: StringName in Pairings.PAIRS[id]["materials"]:
+		slots.append_array(held[m])
+	return {"slots": slots, "label": Pairings.name_of(id)}
+
+## Rings the parts and sockets of a pairing over a drawn shape, with its name
+## at label_at.
+static func draw_lit(ci: CanvasItem, shape: Dictionary, at: Vector2, scale: float, lit: Dictionary, label_at: Vector2) -> void:
+	if lit.is_empty():
+		return
+	var xf := Transform2D(0.0, Vector2(scale, scale), 0.0, at)
+	var pulse := 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.004)
+	for part: Array in shape.get("parts", []):
+		if (lit["slots"] as Array).has(part[0]):
+			var pts: PackedVector2Array = xf * (part[1] as PackedVector2Array)
+			pts.append(pts[0])
+			ci.draw_polyline(pts, Color(Pairings.COLOR, 0.25 * pulse), 7.0, true)
+			ci.draw_polyline(pts, Color(Pairings.COLOR, pulse), 2.0, true)
+	var spots: Array = shape.get("sockets", [])
+	for i in spots.size():
+		if (lit["slots"] as Array).has(StringName("gem%d" % i)):
+			ci.draw_arc(xf * (spots[i] as Vector2), 11.0, 0.0, TAU, 24, Color(Pairings.COLOR, pulse), 2.5, true)
+	var text: String = lit["label"]
+	var width := AetherStyle.text_width(AetherStyle.serif(), text, 16)
+	AetherStyle.text(ci, AetherStyle.serif(), label_at - Vector2(width * 0.5, 0), text, 16, Pairings.COLOR)
+
 ## Draws the shape. colors: role -> material colour (alpha 0 = empty);
 ## line: the outline colour of empty parts.
 static func draw(ci: CanvasItem, shape: Dictionary, at: Vector2, scale: float, colors: Dictionary, socket_colors: Array[Color], line: Color) -> void:

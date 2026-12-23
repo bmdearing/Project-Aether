@@ -15,6 +15,8 @@ const FELL_Y := 134.0
 
 ## The style's StyleOutline shape and its socket colours.
 var outline := {}
+## StyleOutline.lit_for: the pairing to light.
+var lit := {}
 var socket_colors: Array[Color] = []
 
 var main: Control
@@ -140,6 +142,7 @@ func _draw_cloth(left: float, right: float, bottom: float, t: float) -> void:
 	var pulse := 0.85 + 0.15 * sin(t * 2.0)
 	draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(c - Vector2(190, 110), Vector2(380, 220)), false, Color(sheen_color, (0.15 + sheen * 0.3) * pulse))
 	StyleOutline.draw(self, outline, c, 1.0, colors, socket_colors, LoomView.INDIGO.lightened(0.25))
+	StyleOutline.draw_lit(self, outline, c, 1.0, lit, c + Vector2(-98, -58))
 
 ## The fuel heats a dye pot; lit, it steams and glows, the dye in the main colour.
 func _draw_dye_pot(t: float) -> void:

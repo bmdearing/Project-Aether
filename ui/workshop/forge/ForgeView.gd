@@ -77,6 +77,7 @@ func _blueprint_column() -> Control:
 	var need := CraftResolver.needed(plan)
 	_anvil = ForgeAnvil.new()
 	_anvil.outline = StyleOutline.shape_for(plan.style, plan.piece)
+	_anvil.lit = StyleOutline.lit_for(plan)
 	col.add_child(_anvil)
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]

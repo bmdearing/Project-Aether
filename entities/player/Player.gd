@@ -22,6 +22,7 @@ const FALL_GRAVITY_MULTIPLIER := 1.5
 var unique_effects: UniqueEffects
 var gear_effects: GearEffects
 var perk_effects: PerkEffects
+var pairing_effects: PairingEffects
 var loot_picker: LootPicker
 ## Potions, weapon oils and elixirs (ConsumableEffects).
 var consumables: ConsumableEffects
@@ -259,6 +260,10 @@ func _ready() -> void:
 	perk_effects.name = "PerkEffects"
 	add_child(perk_effects)
 	stat_sheet.perk_effects = perk_effects
+	pairing_effects = PairingEffects.new()
+	pairing_effects.name = "PairingEffects"
+	add_child(pairing_effects)
+	stat_sheet.pairing_effects = pairing_effects
 	loot_picker = LootPicker.new()
 	loot_picker.name = "LootPicker"
 	add_child(loot_picker)
@@ -311,6 +316,8 @@ func _on_equipment_changed() -> void:
 		unique_effects.refresh(equipment.get_all_equipped_items())
 	if perk_effects:
 		perk_effects.refresh(equipment.get_all_equipped_items())
+	if pairing_effects:
+		pairing_effects.refresh(equipment.get_all_equipped_items())
 	_apply_arkanus_spells()
 	stat_sheet.set_equipment_bonus(equipment.compute_stat_bonuses())
 	stat_sheet.set_equipment_resistance(equipment.compute_resistance_bonuses())
@@ -1129,7 +1136,8 @@ func _handle_attack_input(delta: float) -> void:
 		ranged_attack.try_bash()
 
 func get_move_speed_multiplier() -> float:
-	return 1.0 + stat_sheet.get_misc_bonus("move_speed") / 100.0
+	var after_dash := pairing_effects.move_speed_multiplier() if pairing_effects else 1.0
+	return (1.0 + stat_sheet.get_misc_bonus("move_speed") / 100.0) * after_dash
 
 func _effective_speed(base: float) -> float:
 	if is_in_visceral():

@@ -344,6 +344,8 @@ func add_to_inventory(content, count: int = 1) -> bool:
 ## Picks something up: crafting materials fill the pouch first, then the
 ## inventory. Returns how many didn't fit.
 func carry(content, count: int = 1) -> int:
+	if content is StringName:
+		crafting.note_material(content)
 	if pouch and pouch.accepts_content(content):
 		count = pouch.add(content, count)
 		if count == 0:

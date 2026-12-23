@@ -1299,7 +1299,17 @@ is refused.
   material slots: Tower (Armour), Kite (Armour/Evasion) and Sigil Barrier
   (Armour/Ward) at the Forge, Buckler (Evasion) at the Tannery, Mystic Buckler
   (Evasion/Ward) and Rune Shield (Ward) at the Loom. They take the off-hand
-  share, 0.6 (`CraftResolver.piece_share`). Weapons have one placeholder
+  share, 0.6 (`CraftResolver.piece_share`). **Pairings** (2026-12-22):
+  `Pairings.PAIRS` names two materials that give an item one extra effect when
+  both are in it (any slot, socket or fuel). `Pairings.active(plan)` picks the
+  one an item gets (`CraftPlan.pairing` is the player's choice),
+  `CraftResolver.build_item` stores it as `Item.pairing` (saved), and
+  `Pairings.value_of` scales it by item level and piece share.
+  `PairingEffects` (child of Player) runs the effects of equipped gear; copies
+  don't stack. `CraftingProgress` saves what a character has found: `pairings`,
+  and `seen_materials`, the pairing materials it has ever held
+  (`note_material`). Stations light the parts through `StyleOutline.draw_lit`.
+  Test: `tests/pairings/test_pairings.tscn`. Weapons have one placeholder
   per family (blade, hafted, bow, firearm, fist, caster). `CraftPlan` holds
   the picks; `CraftResolver` gives needed units (`slot_count`: the style count
   x `CRAFT_TIER_UNIT_MULT` by result tier, x1.25 Heroic up to x3 Divine; fuel

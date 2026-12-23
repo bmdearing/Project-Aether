@@ -280,6 +280,7 @@ func _render_item(item: Item) -> void:
 	for line: String in merged:
 		_add_mod_line(line, mod_color)
 	_add_gun_lines(item)
+	_add_pairing_lines(item)
 	_add_perk_lines(item)
 	if item is Weapon:
 		_add_stance_lines(item as Weapon, true)
@@ -425,6 +426,7 @@ func _add_material_lines(key: StringName) -> void:
 		_add_mod_line("Master's material: needs a station's Master's workbench to work or use.", AetherStyle.GOLD, SMALL_FONT)
 	if def.is_catalyst:
 		_add_mod_line("Catalyst: needed by some processing recipes.", STAT_LABEL_COLOR, SMALL_FONT)
+	_add_pairing_hints(def.id)
 	if def.category in [MaterialDef.Category.FUEL]:
 		return
 	_add_section_heading("Benefits by part")
@@ -444,6 +446,34 @@ func _add_material_lines(key: StringName) -> void:
 		for role in def.parts():
 			names.append(StyleText.role_name(role))
 		_add_mod_line("Only goes in: %s." % ", ".join(names), STAT_LABEL_COLOR, SMALL_FONT)
+
+## A crafted item's material pairing; an unlearned one keeps its secret.
+func _add_pairing_lines(item: Item) -> void:
+	if not Pairings.has(item.pairing):
+		return
+	_add_separator()
+	if not GameState.crafting.pairing_found(item.pairing):
+		_add_mod_line("Holds a material pairing you haven't found. Pick it up to learn it.", Pairings.COLOR)
+		return
+	var names: Array[String] = []
+	for m: StringName in Pairings.PAIRS[item.pairing]["materials"]:
+		names.append(MaterialText.name_of(m))
+	_add_mod_line("%s (%s)" % [Pairings.name_of(item.pairing), " + ".join(names)], Pairings.COLOR)
+	_add_mod_line(Pairings.text_of(item.pairing, Pairings.value_of(item)), Pairings.COLOR.lightened(0.4))
+
+## A material's pairings: a clue to the partner, or the found pairing with
+## its strength at the player's level.
+func _add_pairing_hints(material: StringName) -> void:
+	var ids := Pairings.with_material(material)
+	if ids.is_empty():
+		return
+	Pairings.scan(GameState.crafting, MaterialSource.player())
+	for id in ids:
+		if GameState.crafting.pairing_found(id):
+			_add_mod_line("%s: with %s, %s." % [Pairings.name_of(id), MaterialText.name_of(Pairings.partner(id, material)), Pairings.KIND_TEXT[Pairings.PAIRS[id]["kind"]]], Pairings.COLOR)
+			_add_mod_line("%s at item level %d." % [Pairings.text_of(id, Pairings.value_at(id, GameState.player_level)), GameState.player_level], Pairings.COLOR.lightened(0.4), SMALL_FONT)
+		else:
+			_add_mod_line(Pairings.clue(id, material), Pairings.COLOR)
 
 ## Monster Infrequent perks: a green section under the modifiers.
 func _add_perk_lines(item: Item) -> void:

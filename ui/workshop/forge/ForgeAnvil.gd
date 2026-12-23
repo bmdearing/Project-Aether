@@ -13,6 +13,8 @@ const OUTLINE_HEIGHT := 404.0
 
 ## The style's StyleOutline shape ({} = none), role and socket colours.
 var outline := {}
+## StyleOutline.lit_for: the pairing to light.
+var lit := {}
 var colors := {}
 var socket_colors: Array[Color] = []
 ## The role of each top slot, in order.
@@ -162,6 +164,7 @@ func _draw() -> void:
 			var from := top[i].position + Vector2(top[i].size.x * 0.5, top[i].size.y)
 			_dashed(from, _work_center() + StyleOutline.anchor(outline, top_roles[i]), AetherStyle.GOLD_FAINT)
 		StyleOutline.draw(self, outline, _work_center(), 1.0, colors, socket_colors, AetherStyle.GOLD)
+		StyleOutline.draw_lit(self, outline, _work_center(), 1.0, lit, _work_center() + Vector2(-210, 74))
 
 func _draw_anvil(cx: float, fy: float) -> void:
 	var iron := Color(0.1, 0.095, 0.09)

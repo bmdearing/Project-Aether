@@ -32,6 +32,7 @@ func _blueprint_column() -> Control:
 	scene = _new_scene()
 	scene.style = plan.style
 	scene.piece = plan.piece
+	scene.lit = StyleOutline.lit_for(plan)
 	col.add_child(scene)
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]
