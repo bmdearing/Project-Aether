@@ -29,6 +29,7 @@ func _run() -> void:
 	_test_weapon()
 	_test_jewellery()
 	_test_armour_families()
+	_test_shields()
 	_test_screen()
 	print("style tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -453,3 +454,26 @@ func _test_armour_families() -> void:
 			for affix: ItemAffix in item.affixes:
 				if affix.affix_id.begins_with("material_"):
 					_check(is_equal_approx(affix.value, float(totals[affix.stat_key]) * share), "%s piece %d carries its share of %s" % [id, piece, affix.stat_key])
+
+## One shield style per armour family's defences, at the off-hand's share.
+func _test_shields() -> void:
+	var mains := {&"tower_shield": &"iron", &"kite_shield": &"iron", &"sigil_barrier": &"iron", &"buckler": &"rugged_leather", &"mystic_buckler": &"linen", &"rune_shield": &"linen"}
+	var seconds := {&"sigil_barrier": &"linen"}
+	var share := float(CraftResolver.PIECE_SHARE[Constants.EquipmentSlot.OFFHAND])
+	for id: StringName in mains:
+		var style := StyleCatalog.get_def(id)
+		var plan := CraftPlan.make(style, 50, {&"main": mains[id], &"secondary": seconds.get(id, &"rugged_leather"), &"liner": &"linen", &"trim": &"granite"})
+		var item := CraftResolver.build_item(plan)
+		_check(item is Shield and item.crafted_style == id, "%s makes a shield" % id)
+		_check(StyleText.get_instance().styles.has(String(id)) and not StyleOutline.shape_of(id).is_empty(), "%s has a name and a drawing" % id)
+		var units := StyleDef.count_for(style.get_slot(&"main"), 50) * float(Constants.CRAFT_TIER_UNIT_MULT[CraftResolver.tier(plan)])
+		_check(CraftResolver.slot_count(plan, style.get_slot(&"main")) == ceili(units * share - 0.001), "%s takes the off-hand share of the main units" % id)
+		if item == null:
+			continue
+		var totals := CraftResolver.stats(plan)
+		_check(not totals.is_empty(), "%s takes stats from its materials" % id)
+		for affix: ItemAffix in item.affixes:
+			if affix.affix_id.begins_with("material_"):
+				_check(is_equal_approx(affix.value, float(totals[affix.stat_key]) * share), "%s carries the off-hand share of %s" % [id, affix.stat_key])
+		var copy := ItemSerializer.from_dict(ItemSerializer.to_dict(item))
+		_check(copy is Shield and copy.crafted_style == id, "%s survives a save" % id)

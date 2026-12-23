@@ -3,7 +3,9 @@ class_name StyleCatalog
 ## Every StyleDef, the hub stations and the StyleRecipe drop roll.
 
 const DIR := "res://data/styles/%s.tres"
-const IDS: Array[StringName] = [&"plate", &"gambeson", &"runeplate", &"leathers", &"nightweave", &"cloth_robe", &"blade", &"whirling_greatsword", &"hafted", &"bow", &"firearm", &"fist", &"caster", &"ring", &"amulet",
+const IDS: Array[StringName] = [&"plate", &"gambeson", &"runeplate", &"leathers", &"nightweave", &"cloth_robe",
+	&"tower_shield", &"kite_shield", &"sigil_barrier", &"buckler", &"mystic_buckler", &"rune_shield",
+	&"blade", &"whirling_greatsword", &"hafted", &"bow", &"firearm", &"fist", &"caster", &"ring", &"amulet",
 	&"revolver", &"machine_pistol", &"smg", &"machine_gun", &"loaded_shotgun", &"pump_shotgun", &"lever_rifle", &"bolt_rifle", &"battle_rifle", &"crossbow"]
 
 ## Station -> {kind, master}: kind is craft, process, salvage, extract or

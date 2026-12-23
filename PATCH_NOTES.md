@@ -15,6 +15,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — Craftable shields
+
+- **Asked for:** the missing armour styles. Helmets, gloves and boots came with the armour families below; this adds the shields. Six recipes, one per family's defences: Tower Shield (Armour), Kite Shield (Armour/Evasion) and Sigil Barrier (Armour/Ward) at the Forge, Buckler (Evasion) at the Tannery, Mystic Buckler (Evasion/Ward) and Rune Shield (Ward) at the Loom. Each has its own drawing.
+- **Enemies** with kite shields and bucklers now make them with these styles, so the Synod Vindicator's buckler is leather instead of metal.
+- **Judgment calls** (unconfirmed): shields take 60% of the material stats and main units (the share enemy shields already used); each recipe drops at 0.35 of a normal style's weight, so six shields don't crowd out the rest.
+
+---
+
 ## 2026-12-22 — Armour families: six styles, four pieces each
 
 - **Asked for:** step 1 of the armour style plan. Plate, Brigandine (was Gambeson), Runeplate, Leathers, Nightweave and Robe each make a helmet, body armour, gloves or boots from one recipe, with piece buttons above the blueprint and a drawing per piece. Before this, only body armour could be crafted.

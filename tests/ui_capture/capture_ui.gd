@@ -712,12 +712,12 @@ func _capture_outlines() -> void:
 	var ids := StyleCatalog.IDS.filter(func(id: StringName) -> bool: return not StyleOutline.shape_of(id).is_empty())
 	sheet.draw.connect(func() -> void:
 		for i in ids.size():
-			var at := Vector2(110 + (i % 3) * 640, 80 + (i / 3) * 150)
+			var at := Vector2(85 + (i % 4) * 478, 75 + (i / 4) * 130)
 			var sets := [{}, {&"main": full[&"main"], &"body": full[&"body"]}, full]
 			var gems: Array[Color] = [Color(0.8, 0.15, 0.2), Color(0, 0, 0, 0)]
 			for k in 3:
-				StyleOutline.draw(sheet, StyleOutline.shape_of(ids[i]), at + Vector2(k * 205, 0), 0.52, sets[k], gems, AetherStyle.GOLD)
-			AetherStyle.text(sheet, AetherStyle.numbers(), at + Vector2(-90, -52), String(ids[i]), 14, AetherStyle.TEXT))
+				StyleOutline.draw(sheet, StyleOutline.shape_of(ids[i]), at + Vector2(k * 155, 0), 0.4, sets[k], gems, AetherStyle.GOLD)
+			AetherStyle.text(sheet, AetherStyle.numbers(), at + Vector2(-75, -46), String(ids[i]), 14, AetherStyle.TEXT))
 
 ## A bench station's stand-in style and picks for captures.
 func _stand_in_style(bench: StringName) -> Dictionary:

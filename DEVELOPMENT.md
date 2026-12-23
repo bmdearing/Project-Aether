@@ -1283,7 +1283,12 @@ is refused.
   `CraftResolver.PIECE_SHARE` of the material lines and main units (helmet
   0.5, gloves and boots 0.4); enemy kits use the same families and share. The
   Tannery both processes and crafts (`StyleCatalog.STATIONS` `crafts`,
-  `WorkshopScreen.set_making`, `TanneryView`). Weapons have one placeholder
+  `WorkshopScreen.set_making`, `TanneryView`). **Shields** (2026-12-22) are
+  six styles of their own (category `shields`), one per family's defences and
+  material slots: Tower (Armour), Kite (Armour/Evasion) and Sigil Barrier
+  (Armour/Ward) at the Forge, Buckler (Evasion) at the Tannery, Mystic Buckler
+  (Evasion/Ward) and Rune Shield (Ward) at the Loom. They take the off-hand
+  share, 0.6 (`CraftResolver.piece_share`). Weapons have one placeholder
   per family (blade, hafted, bow, firearm, fist, caster). `CraftPlan` holds
   the picks; `CraftResolver` gives needed units (`slot_count`: the style count
   x `CRAFT_TIER_UNIT_MULT` by result tier, x1.25 Heroic up to x3 Divine; fuel

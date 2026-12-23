@@ -13,7 +13,7 @@ static var _cache := {}
 ## Styles without a shape of their own use their category's.
 const CATEGORY_SHAPE := {
 	&"blades": &"blade", &"hafted": &"hafted", &"bows": &"bow", &"staves": &"caster",
-	&"fist_weapons": &"fist", &"body_armour": &"plate", &"jewellery": &"ring",
+	&"fist_weapons": &"fist", &"body_armour": &"plate", &"shields": &"tower_shield", &"jewellery": &"ring",
 	&"sidearms": &"firearm", &"rifles": &"battle_rifle", &"shotguns": &"pump_shotgun",
 	&"automatics": &"smg", &"crossbows": &"crossbow",
 }
@@ -232,6 +232,62 @@ static func _build(id: StringName) -> Dictionary:
 			return {"parts": parts,
 				"lines": [_p(&"secondary", [0, 38, 0, 88])],
 				"sockets": [Vector2(-18, 32), Vector2(18, 32), Vector2(0, -53)]}
+		&"tower_shield":
+			var parts := [_p(&"liner", [-72, -86, 72, -86, 78, -76, 78, 78, 0, 94, -78, 78, -78, -76])]
+			parts.append(_p(&"main", [-64, -76, 64, -76, 68, 70, 0, 84, -68, 70]))
+			parts.append(_p(&"secondary", [-68, -14, 68, -14, 68, 14, -68, 14]))
+			parts.append(_p(&"secondary", [-10, -76, 10, -76, 10, 82, 0, 84, -10, 82]))
+			parts.append(_disc(&"trim", 0, 0, 24))
+			parts.append_array(_pair(&"trim", [48, -76, 64, -76, 65, -52, 48, -60]))
+			parts.append_array(_pair(&"trim", [48, 58, 67, 50, 68, 70, 48, 74]))
+			return {"parts": parts,
+				"lines": [_p(&"main", [14, -44, 60, -44]), _p(&"main", [-14, -44, -60, -44]), _p(&"main", [14, 42, 62, 42]), _p(&"main", [-14, 42, -62, 42])],
+				"dots": _dots(&"secondary", 32, 60, 0, 3, 2.6) + _dots(&"secondary", -60, -32, 0, 3, 2.6),
+				"sockets": [Vector2(0, 0), Vector2(0, -52), Vector2(0, 54)]}
+		&"kite_shield":
+			var parts := [_p(&"liner", [-66, -70, -34, -86, 0, -90, 34, -86, 66, -70, 62, -10, 36, 50, 0, 96, -36, 50, -62, -10])]
+			parts.append(_p(&"main", [-56, -64, -30, -76, 0, -80, 30, -76, 56, -64, 52, -10, 30, 44, 0, 82, -30, 44, -52, -10]))
+			parts.append(_p(&"secondary", [-54, -34, 0, -2, 54, -34, 53, -12, 0, 22, -53, -12]))
+			parts.append(_p(&"trim", [-5, -80, 5, -80, 6, 74, 0, 82, -6, 74]))
+			parts.append(_disc(&"trim", 0, 8, 17))
+			return {"parts": parts,
+				"lines": [_p(&"main", [18, 26, 18, 54]), _p(&"main", [-18, 26, -18, 54]), _p(&"main", [22, -68, 44, -58]), _p(&"main", [-22, -68, -44, -58])],
+				"dots": _dots(&"secondary", 30, 44, -16, 2, 2.4) + _dots(&"secondary", -44, -30, -16, 2, 2.4),
+				"sockets": [Vector2(0, 8), Vector2(0, -52), Vector2(0, 50)]}
+		&"sigil_barrier":
+			var parts := [_p(&"liner", [-46, -88, 46, -88, 82, -48, 82, 48, 46, 88, -46, 88, -82, 48, -82, -48])]
+			parts.append(_p(&"main", [-40, -78, 40, -78, 72, -42, 72, 42, 40, 78, -40, 78, -72, 42, -72, -42]))
+			parts.append(_p(&"secondary", [0, -58, 50, 0, 0, 58, -50, 0]))
+			parts.append(_p(&"trim", [0, -30, 26, 0, 0, 30, -26, 0]))
+			parts.append_array(_pair(&"trim", [50, -8, 78, -8, 78, 8, 50, 8]))
+			return {"parts": parts,
+				"lines": [_p(&"main", [30, -70, 62, -36]), _p(&"main", [-30, -70, -62, -36]), _p(&"main", [30, 70, 62, 36]), _p(&"main", [-30, 70, -62, 36]), _p(&"secondary", [0, -52, 0, -34]), _p(&"secondary", [0, 34, 0, 52])],
+				"dots": _dots(&"main", -24, 24, -68, 3, 2.4) + _dots(&"main", -24, 24, 68, 3, 2.4),
+				"sockets": [Vector2(0, 0), Vector2(64, 0), Vector2(-64, 0)]}
+		&"buckler":
+			return {"parts": [
+				_disc(&"liner", 0, 0, 86), _disc(&"trim", 0, 0, 80), _disc(&"main", 0, 0, 68),
+				_box(&"secondary", -68, -8, 68, 8), _box(&"secondary", -8, -68, 8, 68), _disc(&"secondary", 0, 0, 28), _disc(&"trim", 0, 0, 13)],
+				"lines": [_p(&"main", [18, -52, 44, -36, 54, -18]), _p(&"main", [-18, -52, -44, -36, -54, -18]), _p(&"main", [18, 52, 44, 36, 54, 18]), _p(&"main", [-18, 52, -44, 36, -54, 18])],
+				"dots": _dots(&"secondary", 40, 60, 0, 2, 2.6) + _dots(&"secondary", -60, -40, 0, 2, 2.6),
+				"sockets": [Vector2(0, 0), Vector2(0, -50), Vector2(0, 50)]}
+		&"mystic_buckler":
+			return {"parts": [
+				_disc(&"liner", 0, 0, 86), _disc(&"secondary", 0, 0, 80), _disc(&"main", 0, 0, 62),
+				_p(&"trim", [0, -62, 12, -12, 62, 0, 12, 12, 0, 62, -12, 12, -62, 0, -12, -12]), _disc(&"secondary", 0, 0, 16)],
+				"lines": [_p(&"main", [24, -42, 42, -24]), _p(&"main", [-24, -42, -42, -24]), _p(&"main", [24, 42, 42, 24]), _p(&"main", [-24, 42, -42, 24])],
+				"dots": _dots(&"secondary", -20, 20, -68, 3, 2.4) + _dots(&"secondary", -20, 20, 68, 3, 2.4),
+				"sockets": [Vector2(0, 0), Vector2(0, -38), Vector2(0, 38)]}
+		&"rune_shield":
+			var parts := [_p(&"liner", [0, -94, 52, -74, 66, -20, 54, 40, 0, 94, -54, 40, -66, -20, -52, -74])]
+			parts.append(_p(&"secondary", [0, -86, 46, -68, 59, -20, 48, 36, 0, 84, -48, 36, -59, -20, -46, -68]))
+			parts.append(_p(&"main", [0, -70, 34, -56, 45, -18, 37, 28, 0, 64, -37, 28, -45, -18, -34, -56]))
+			parts.append(_strip(&"trim", [0, -48, 24, -14, 0, 20, -24, -14, 0, -48], 7))
+			parts.append(_box(&"trim", -3.5, 18, 3.5, 48))
+			return {"parts": parts,
+				"lines": [_p(&"main", [30, -42, 36, -14, 30, 20]), _p(&"main", [-30, -42, -36, -14, -30, 20])],
+				"dots": [[&"secondary", Vector2(0, -78), 2.6], [&"secondary", Vector2(52, -20), 2.6], [&"secondary", Vector2(-52, -20), 2.6], [&"secondary", Vector2(0, 74), 2.6]],
+				"sockets": [Vector2(0, -14), Vector2(0, -56), Vector2(0, 52)]}
 		&"leathers":
 			var parts := [_p(&"liner", [-22, -84, 22, -84, 14, -54, 0, -44, -14, -54])]
 			parts.append_array(_pair(&"main", [4, -44, 18, -58, 26, -80, 48, -74, 56, -44, 48, -8, 56, 44, 4, 52]))

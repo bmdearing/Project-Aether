@@ -41,11 +41,11 @@ const AETHERIAL := {"body": "body_armour_line5", "helmet": "helmet_line4", "glov
 static var KITS := {
 	# Directorate: drilled, issued gear.
 	"directorate_soldier": [_w("shortsword"), _a(PLATE.body, &"plate"), _a(PLATE.helmet, &"plate"), _a(PLATE.gloves, &"plate", 0.5), _a(PLATE.boots, &"plate", 0.5)],
-	"directorate_legionary": [_w("shortsword"), _a("kite_shield_line1", &"plate"), _a(PLATE.body, &"plate"), _a(PLATE.light_helmet, &"plate")],
+	"directorate_legionary": [_w("shortsword"), _a("kite_shield_line1", &"kite_shield"), _a(PLATE.body, &"plate"), _a(PLATE.light_helmet, &"plate")],
 	"directorate_pikeman": [_w("spear"), _a(BATTLE.body, &"gambeson"), _a(PLATE.light_helmet, &"plate", 0.7)],
 	"directorate_rifleman": [_w("bolt_action_rifle"), _a(BATTLE.body, &"gambeson"), _a(BATTLE.helmet, &"gambeson", 0.6)],
 	"directorate_duelist": [_w("rapier"), _w("rapier", 1.0, 0.6), _a(BATTLE.body, &"gambeson"), _a(BATTLE.helmet, &"gambeson", 0.4)],
-	"directorate_captain": [_w("saber"), _a("kite_shield_line2", &"plate", 0.7), _a(PLATE.heavy_body, &"plate"), _a(PLATE.helmet, &"plate"), _a(PLATE.gloves, &"plate"), _a(PLATE.boots, &"plate")],
+	"directorate_captain": [_w("saber"), _a("kite_shield_line2", &"kite_shield", 0.7), _a(PLATE.heavy_body, &"plate"), _a(PLATE.helmet, &"plate"), _a(PLATE.gloves, &"plate"), _a(PLATE.boots, &"plate")],
 	"directorate_adjudicator": [_w("saber"), _a(AEGIS.body, &"runeplate"), _a(AEGIS.helmet, &"runeplate"), _a(AEGIS.gloves, &"runeplate", 0.6), _a(AEGIS.boots, &"runeplate", 0.6)],
 	"directorate_justicar": [_w("maul"), _a(AEGIS.body, &"runeplate"), _a(AEGIS.helmet, &"runeplate"), _a(AEGIS.gloves, &"runeplate", 0.6), _a(AEGIS.boots, &"runeplate", 0.6)],
 	"maw_touched_soldier": [_w("shortsword"), _a(PLATE.body, &"plate", 0.7), _a(PLATE.helmet, &"plate", 0.6)],
@@ -73,7 +73,7 @@ static var KITS := {
 	"synod_arcanist": [_w("staff"), _a(AETHERIAL.body, &"cloth_robe"), _a(AETHERIAL.helmet, &"cloth_robe", 0.5), _a(AETHERIAL.gloves, &"cloth_robe", 0.4)],
 	"synod_frost_adept": [_w("wand"), _a(AETHERIAL.body, &"cloth_robe"), _a(AETHERIAL.gloves, &"cloth_robe", 0.4)],
 	"synod_exarch": [_w("staff"), _a(MYSTIC.body, &"nightweave"), _a(MYSTIC.helmet, &"nightweave"), _a(MYSTIC.gloves, &"nightweave"), _a(MYSTIC.boots, &"nightweave")],
-	"synod_vindicator": [_w("saber"), _a("buckler_line1", &"plate"), _a(AEGIS.body, &"runeplate"), _a(AEGIS.helmet, &"runeplate")],
+	"synod_vindicator": [_w("saber"), _a("buckler_line1", &"buckler"), _a(AEGIS.body, &"runeplate"), _a(AEGIS.helmet, &"runeplate")],
 	# Karvis Legion officers.
 	"legion_doom_guard": [_w("greatsword"), _a(PLATE.heavy_body, &"plate"), _a(PLATE.helmet, &"plate"), _a(PLATE.gloves, &"plate"), _a(PLATE.boots, &"plate")],
 	"legion_threshold_knight": [_w("claymore"), _a(PLATE.heavy_body, &"plate"), _a(PLATE.helmet, &"plate"), _a(PLATE.gloves, &"plate"), _a(PLATE.boots, &"plate")],

@@ -13,6 +13,10 @@ const PIECE_SHARE := {
 	Constants.EquipmentSlot.BOOTS: 0.4, Constants.EquipmentSlot.OFFHAND: 0.6,
 }
 
+## The PIECE_SHARE of what the plan makes.
+static func piece_share(plan: CraftPlan) -> float:
+	return float(PIECE_SHARE.get(plan.piece if plan.piece >= 0 else int(plan.style.equipment_slot), 1.0))
+
 ## Stack key -> units the plan consumes (fuel included).
 static func needed(plan: CraftPlan) -> Dictionary:
 	var result := {}
@@ -28,11 +32,11 @@ static func needed(plan: CraftPlan) -> Dictionary:
 	return result
 
 ## Units one slot takes: the style's count x the result tier's multiplier.
-## A smaller armour piece takes its share of the ingots.
+## A smaller armour piece or a shield takes its share of the ingots.
 static func slot_count(plan: CraftPlan, slot: Dictionary) -> int:
 	var mult: float = Constants.CRAFT_TIER_UNIT_MULT[tier(plan)]
 	if int(slot.get("count_rule", StyleDef.CountRule.ONE)) == StyleDef.CountRule.INGOTS:
-		mult *= float(PIECE_SHARE.get(plan.piece, 1.0))
+		mult *= piece_share(plan)
 	return ceili(StyleDef.count_for(slot, plan.level) * mult - 0.001)
 
 ## The first Master's material the plan uses, or &"".
