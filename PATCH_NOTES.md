@@ -26,6 +26,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — Spell base damage pass
+
+- **Asked for:** check spell base damage is still in line. Every damaging spell was cast at dummies at level 20 and compared with weapon DPS (280-376 melee, 222-325 ranged, no gear). Full table: `documents/reports/Spell_Damage_Pass.md`.
+- **Thunder Javelin** 25-38 -> 17-25 base (per level 6.7-10.1 -> 4.5-6.7): about 730 -> 470-540 DPS. The steeper level growth had pushed it past its old 492 target.
+- **Blizzard** 9-14 -> 6-9 base (per level 2.4-3.7 -> 1.6-2.4): three storms on a lone enemy did about 700 DPS for 42% of your casting time, now 470. Its pack damage drops by the same third.
+- Every other spell was in range and is unchanged.
+- `tests/balance/probe_spell_dps` now casts the spells instead of dividing one hit by the cast time, so ticking, channelled and multi-bolt spells read correctly.
+
+---
+
 ## 2026-12-21 — Landmark nodes in the Map editor
 
 - **New node type, Landmark** (user: purely landmarks that may have quests or are designed for connections). Place it from the Map editor's list like any other node, or switch an existing node's Type. It has a name, region, notes, flags and links, but no level, owner, workers or structures, so it holds no faction territory. Switching a node to Landmark clears its owner and level (Ctrl+Z restores them).

@@ -1,17 +1,21 @@
 extends Control
 class_name LoomFrame
-## The Loom's blueprint area: a drawn loom whose cloth previews the picks
-## (main = body of the cloth, secondary = weft stripes, trim = selvedges,
-## liner = the hem). The main slot sits on the cloth, the other roles hang
+## The Loom's blueprint area: a drawn loom with the style's garment
+## (StyleOutline) on its warp, each part coloured by its picked material.
+## The main slot sits under it, the other roles hang
 ## above as spools threading down to the warp beam, fuel heats a dye pot
 ## bottom left, sockets run down the right. A weave throws the shuttle; a
 ## failure snaps warp threads.
 
-const HEIGHT := 340.0
+const HEIGHT := 416.0
 ## Side slots (fuel, sockets) are narrower so the loom fits between them.
 const SIDE_W := 172.0
 const BEAM_Y := 100.0
-const FELL_Y := 160.0
+const FELL_Y := 134.0
+
+## The style's StyleOutline shape and its socket colours.
+var outline := {}
+var socket_colors: Array[Color] = []
 
 var main: Control
 var fuel: Control
@@ -53,7 +57,10 @@ func _process(_delta: float) -> void:
 	_fx.queue_redraw()
 
 func _cloth_bottom() -> float:
-	return HEIGHT - 46.0
+	return HEIGHT - 84.0
+
+func _garment_center() -> Vector2:
+	return Vector2(size.x * 0.5, (FELL_Y + _cloth_bottom()) * 0.5 + 1.0)
 
 func _color(role: StringName) -> Color:
 	return colors.get(role, Color(0, 0, 0, 0))
@@ -65,7 +72,7 @@ func _layout() -> void:
 		side.custom_minimum_size.x = SIDE_W
 		side.size = Vector2(SIDE_W, side.size.y)
 	if main:
-		main.position = Vector2(cx - main.size.x * 0.5, FELL_Y + 34.0)
+		main.position = Vector2(cx - main.size.x * 0.5, HEIGHT - main.size.y)
 	if not top.is_empty():
 		var gap := 10.0
 		var w := minf(200.0, (size.x - gap * (top.size() - 1)) / top.size())
@@ -111,7 +118,7 @@ func _draw() -> void:
 	for x in range(int(left), int(right) + 1, 6):
 		draw_line(Vector2(x, BEAM_Y + 12), Vector2(x, FELL_Y), warp, 1.0)
 	# Heddles: the shed opens around the middle of the warp.
-	draw_line(Vector2(left - 12, BEAM_Y + 30), Vector2(right + 12, BEAM_Y + 30), wood.darkened(0.1), 3.0)
+	draw_line(Vector2(left - 12, BEAM_Y + 20), Vector2(right + 12, BEAM_Y + 20), wood.darkened(0.1), 3.0)
 	_draw_cloth(left, right, bottom, t)
 	# Beater (reed) resting at the fell; flashes when a pick is beaten in.
 	var beat := _beat()
@@ -124,47 +131,15 @@ func _draw() -> void:
 	_beam(Rect2(left - 34, BEAM_Y, _half * 2 + 68, 14), wood)
 	_beam(Rect2(left - 34, bottom, _half * 2 + 68, 18), wood)
 
-## The woven part: plain weave in the main colour, weft stripes of the
-## secondary, trim selvedges, a liner hem, and a rarity sheen that drifts.
+## The garment on the bare warp, over a glow in the rarity colour.
 func _draw_cloth(left: float, right: float, bottom: float, t: float) -> void:
-	var base := _color(&"main")
-	var body := base if base.a > 0.0 else Color(0.5, 0.46, 0.38, 0.35)
-	var stripe := _color(&"secondary")
-	var trim := _color(&"trim")
-	var liner := _color(&"liner")
-	# Plain weave: 4px cells, warp-over cells darker than weft-over ones.
-	var row := 0
-	for y in range(int(FELL_Y) + 2, int(bottom), 4):
-		var c := body
-		var r := row % 18
-		if stripe.a > 0.0 and (r == 4 or r == 5 or r == 6 or r == 13):
-			c = stripe
-		draw_rect(Rect2(left, y, right - left, 4), c)
-		draw_line(Vector2(left, y + 0.5), Vector2(right, y + 0.5), Color(c.lightened(0.25), c.a * 0.5), 1.0)
-		var dark := Color(c.darkened(0.16), c.a)
-		for x in range(int(left) + (4 if row % 2 == 1 else 0), int(right) - 3, 8):
-			draw_rect(Rect2(x, y, 4, 4), dark)
-		row += 1
-	if trim.a > 0.0:
-		for x in [left, right - 7]:
-			draw_rect(Rect2(x, FELL_Y + 2, 7, bottom - FELL_Y - 2), trim.darkened(0.15))
-			draw_line(Vector2(x + 3.5, FELL_Y + 2), Vector2(x + 3.5, bottom), trim.lightened(0.3), 1.0)
-	if liner.a > 0.0:
-		draw_rect(Rect2(left, bottom - 9, right - left, 9), liner.darkened(0.1))
-		draw_line(Vector2(left, bottom - 9), Vector2(right, bottom - 9), liner.lightened(0.35), 1.0)
-	# Sheen: a soft diagonal band of the rarity colour crossing the cloth.
-	var sweep := fmod(t * 0.18, 1.6) - 0.3
-	var sx := lerpf(left, right, sweep)
-	var a := 0.06 + 0.16 * sheen
-	for k in 5:
-		var w := 22.0 - k * 4.0
-		var poly := PackedVector2Array([Vector2(sx - w, FELL_Y + 2), Vector2(sx + w, FELL_Y + 2), Vector2(sx + w - 50, bottom), Vector2(sx - w - 50, bottom)])
-		if sx - w - 50 > left and sx + w < right:
-			draw_colored_polygon(poly, Color(sheen_color, a * 0.35))
-	if main:
-		var mc := main.position + main.size * 0.5
-		var pulse := 0.85 + 0.15 * sin(t * 2.0)
-		draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(mc - main.size * 0.95, main.size * 1.9), false, Color(sheen_color, (0.2 + sheen * 0.35) * pulse))
+	draw_rect(Rect2(left, FELL_Y, right - left, bottom - FELL_Y), Color(0.05, 0.045, 0.04, 0.8))
+	for x in range(int(left), int(right) + 1, 6):
+		draw_line(Vector2(x, FELL_Y), Vector2(x, bottom), Color(0.78, 0.72, 0.6, 0.12), 1.0)
+	var c := _garment_center()
+	var pulse := 0.85 + 0.15 * sin(t * 2.0)
+	draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(c - Vector2(190, 110), Vector2(380, 220)), false, Color(sheen_color, (0.15 + sheen * 0.3) * pulse))
+	StyleOutline.draw(self, outline, c, 1.0, colors, socket_colors, LoomView.INDIGO.lightened(0.25))
 
 ## The fuel heats a dye pot; lit, it steams and glows, the dye in the main colour.
 func _draw_dye_pot(t: float) -> void:
@@ -208,7 +183,7 @@ func _draw_weave() -> void:
 	var cx := size.x * 0.5
 	var left := cx - _half - 40.0
 	var right := cx + _half + 40.0
-	var y := FELL_Y - 22.0
+	var y := FELL_Y - 10.0
 	if age < 0.6:
 		var u := clampf(age / 0.45, 0.0, 1.0)
 		u = u * u * (3.0 - 2.0 * u)
@@ -228,7 +203,7 @@ func _draw_weave() -> void:
 		var curl := clampf((age - 0.3) / 0.4, 0.0, 1.0)
 		for i in 6:
 			var x := cx + rng.randf_range(-_half + 20, _half - 20)
-			var snap := rng.randf_range(BEAM_Y + 40, FELL_Y - 10)
+			var snap := rng.randf_range(BEAM_Y + 14, FELL_Y - 4)
 			# The cut: a gap with both ends curling away from it.
 			_fx.draw_line(Vector2(x, snap - 12), Vector2(x, snap + 12), Color(0.05, 0.04, 0.035, a), 3.0)
 			var up := PackedVector2Array([Vector2(x, snap - 12), Vector2(x + 6 * curl, snap - 18 - 6 * curl), Vector2(x + 2 * curl, snap - 26 - 8 * curl)])

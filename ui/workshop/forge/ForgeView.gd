@@ -76,12 +76,14 @@ func _blueprint_column() -> Control:
 	var source := MaterialSource.player()
 	var need := CraftResolver.needed(plan)
 	_anvil = ForgeAnvil.new()
+	_anvil.outline = StyleOutline.shape_for(plan.style)
 	col.add_child(_anvil)
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]
 		var key: StringName = plan.picks.get(role, &"")
 		var tile := _slot_tile(role, StyleText.role_name(role), key, _count_detail(key, need, source, CraftResolver.slot_count(plan, slot)), source, need)
 		_place(tile)
+		_anvil.colors[role] = MaterialCatalog.color_of(key) if key != &"" else Color(0, 0, 0, 0)
 		if role == &"main":
 			var slot_tile := tile as ForgeSlot
 			slot_tile.hot = true
@@ -90,12 +92,14 @@ func _blueprint_column() -> Control:
 			_anvil.main = tile
 		else:
 			_anvil.top.append(tile)
+			_anvil.top_roles.append(role)
 	if not plan.style.fuel_slot().is_empty():
 		_anvil.fuel = _place(_slot_tile(FUEL, "Fuel", plan.fuel, _count_detail(plan.fuel, need, source, 0) if plan.fuel != &"" else "Optional", source, need))
 		_anvil.fuel_lit = plan.fuel != &""
 	for i in CraftResolver.socket_count(plan.style, plan.level):
 		var gem: StringName = plan.gems[i] if i < plan.gems.size() else &""
 		_anvil.sockets.append(_place(_slot_tile(StringName("gem%d" % i), "Socket %d" % (i + 1), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need)))
+		_anvil.socket_colors.append(MaterialCatalog.color_of(gem) if gem != &"" else Color(0, 0, 0, 0))
 	var score := CraftResolver.score(plan)
 	_anvil.heat = clampf(score / Constants.RARITY_SCORE_MAX, 0.0, 1.0)
 	_anvil.heat_color = Constants.CRAFTED_RARITY_COLOR.get(RarityScore.tier_for(score), EMBER)

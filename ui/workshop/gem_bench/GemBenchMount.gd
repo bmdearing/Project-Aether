@@ -5,7 +5,8 @@ class_name GemBenchMount
 ## stone the secondary's, an inlay the trim's; socketed gems sit along the
 ## band. The main slot sits on the bench, the other roles above feeding the
 ## ring, sockets right, extras left. A Set closes the claws with a sparkle;
-## a failure fractures the stone.
+## a failure fractures the stone. Unpicked parts are dashed outlines. An
+## amulet's pendant hangs from its chain instead of the clamp.
 
 const RING_R := 60.0
 const BAND := 15.0
@@ -19,14 +20,18 @@ func _band() -> Color:
 func _stone() -> Color:
 	return color_or(&"setting", color_of(&"secondary"))
 
-## A band with no stone: the ring is plain, no claws.
-func _bare() -> bool:
-	return color_of(&"band").a > 0.0 and color_of(&"setting").a <= 0.0
+func _is_amulet() -> bool:
+	return colors.has(&"chain")
+
+func _line() -> Color:
+	return GemBenchView.AMETHYST.lightened(0.2)
 
 func _ring_center() -> Vector2:
 	return Vector2(size.x * 0.5, 178.0)
 
 func _gem_center() -> Vector2:
+	if _is_amulet():
+		return _ring_center() + Vector2(0, 16)
 	return _ring_center() - Vector2(0, RING_R + GEM_R * 0.55)
 
 func focus() -> Vector2:
@@ -43,25 +48,51 @@ func _draw_scene() -> void:
 	# A lamp's glow behind the ring, in the rarity colour.
 	var pulse := 0.85 + 0.15 * sin(now * 2.0)
 	draw_texture_rect(ForgeAnvil.glow_texture(), Rect2(rc - Vector2(150, 150), Vector2(300, 300)), false, Color(shine_color, (0.12 + 0.28 * shine) * pulse))
-	_draw_chain(rc)
-	_draw_band(rc)
-	_draw_clamp(rc)
-	if not _bare():
+	if _is_amulet():
+		_draw_amulet()
+	else:
+		_draw_band(rc)
+		_draw_clamp(rc)
+	if _stone().a > 0.0:
 		_draw_gem(_gem_center(), now)
+	else:
+		var c := _gem_center()
+		var r := GEM_R
+		StyleOutline.draw_part(self, PackedVector2Array([c + Vector2(-r, -r * 0.15), c + Vector2(-r * 0.55, -r * 0.75), c + Vector2(r * 0.55, -r * 0.75), c + Vector2(r, -r * 0.15), c + Vector2(0, r)]), Color(0, 0, 0, 0), _line())
 
-## An amulet's chain: links looping up from the band's sides.
-func _draw_chain(rc: Vector2) -> void:
+func _dashed_ring(c: Vector2, r: float) -> void:
+	for k in 36:
+		draw_arc(c, r, TAU * k / 36.0, TAU * (k + 0.55) / 36.0, 4, Color(_line(), 0.8), 1.5)
+
+## A pendant: the band is the round frame and bail, the setting its stone,
+## hung from the chain; the Enhancement gem sits at its foot.
+func _draw_amulet() -> void:
+	var c := _gem_center()
 	var chain := color_of(&"chain")
-	if chain.a <= 0.0:
-		return
-	for side in [-1.0, 1.0]:
-		var prev := rc + Vector2(side * RING_R * 0.7, -RING_R * 0.7)
-		for k in 9:
-			var t := (k + 1) / 9.0
-			var p := rc + Vector2(side * (RING_R * 0.7 + 70.0 * t), -RING_R * 0.7 - 120.0 * t * (1.6 - t))
-			draw_line(prev, p, chain.darkened(0.35), 4.0)
-			draw_arc((prev + p) * 0.5, 4.5, 0.0, TAU, 10, chain.lightened(0.15), 1.5)
+	for side: float in [-1.0, 1.0]:
+		var prev := c + Vector2(side * 6.0, -56)
+		for k in range(1, 15):
+			var u := k / 14.0
+			var p := c + Vector2(side * (6.0 + 130.0 * u), -56.0 - 44.0 * u * u)
+			if chain.a > 0.0:
+				draw_line(prev, p, chain.darkened(0.35), 3.0)
+				draw_arc((prev + p) * 0.5, 4.5, 0.0, TAU, 10, chain.lightened(0.25), 1.5)
+			elif k % 2 == 1:
+				draw_arc((prev + p) * 0.5, 4.5, 0.0, TAU, 10, Color(_line(), 0.8), 1.2)
 			prev = p
+	var metal := _band()
+	if metal.a > 0.0:
+		for k in 5:
+			var f := k / 4.0
+			draw_arc(c, 32.0 + 10.0 * f, 0.0, TAU, 64, metal.lightened(0.2).lerp(metal.darkened(0.4), absf(f - 0.4) * 1.5), 3.0)
+		draw_arc(c + Vector2(0, -51), 7.0, 0.0, TAU, 20, metal, 4.0)
+		draw_arc(c, 40.0, PI * 1.15, PI * 1.85, 24, Color(1, 1, 1, 0.35), 1.5)
+	else:
+		_dashed_ring(c, 31.0)
+		_dashed_ring(c, 43.0)
+		draw_arc(c + Vector2(0, -51), 7.0, 0.0, TAU, 20, Color(_line(), 0.8), 1.5)
+	if not socket_colors.is_empty():
+		StyleOutline.draw_socket(self, c + Vector2(0, 37), socket_colors[0], _line())
 
 ## A leather-topped bench along the bottom, under the clamp and main slot.
 func _draw_bench(rc: Vector2) -> void:
@@ -89,7 +120,10 @@ func _draw_clamp(rc: Vector2) -> void:
 func _draw_band(rc: Vector2) -> void:
 	var metal := _band()
 	if metal.a <= 0.0:
-		metal = Color(0.5, 0.48, 0.45)
+		_dashed_ring(rc, RING_R - BAND * 0.5)
+		_dashed_ring(rc, RING_R + BAND * 0.5)
+		_draw_band_sockets(rc)
+		return
 	for k in 5:
 		var f := k / 4.0
 		var c := metal.darkened(0.45).lerp(metal.lightened(0.2), 1.0 - absf(f - 0.35) * 1.4)
@@ -100,7 +134,10 @@ func _draw_band(rc: Vector2) -> void:
 	if trim.a > 0.0:
 		draw_arc(rc, RING_R, PI * 0.15, PI * 0.85, 30, trim.lightened(0.1), 2.5)
 		draw_arc(rc, RING_R, PI * 1.25, PI * 1.75, 20, trim.lightened(0.1), 2.5)
-	# Socketed stones set into the band's sides.
+	_draw_band_sockets(rc)
+
+## Socketed stones set into the band's sides.
+func _draw_band_sockets(rc: Vector2) -> void:
 	var n := socket_colors.size()
 	for i in n:
 		# Alternate right and left side, stacking outward from the middle.
@@ -116,8 +153,6 @@ func _draw_band(rc: Vector2) -> void:
 func _draw_gem(c: Vector2, now: float) -> void:
 	var stone := _stone()
 	var cracked := not set_ok and set_age() > CLOSE and set_age() < 99.0
-	if stone.a <= 0.0:
-		stone = Color(0.8, 0.85, 0.95, 0.55)
 	if cracked:
 		stone = stone.darkened(0.45)
 	var r := GEM_R
@@ -136,6 +171,8 @@ func _draw_gem(c: Vector2, now: float) -> void:
 	draw_line(Vector2(c.x - r, girdle), Vector2(c.x + r, girdle), Color(1, 1, 1, 0.45), 1.0)
 	var tw := 0.5 + 0.5 * sin(now * 3.0)
 	draw_line(c + Vector2(-r * 0.4, -r * 0.55), c + Vector2(-r * 0.05, -r * 0.65), Color(1, 1, 1, 0.6 + 0.3 * tw), 2.0)
+	if _is_amulet():
+		return
 	# Claws: open until a Set closes them over the girdle.
 	var close := clampf(set_age() / CLOSE, 0.0, 1.0) if set_ms != 0 else 1.0
 	var band_top := _ring_center().y - RING_R - BAND * 0.3

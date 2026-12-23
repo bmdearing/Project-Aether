@@ -30,6 +30,7 @@ func _blueprint_column() -> Control:
 	var source := MaterialSource.player()
 	var need := CraftResolver.needed(plan)
 	scene = _new_scene()
+	scene.style = plan.style
 	col.add_child(scene)
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]

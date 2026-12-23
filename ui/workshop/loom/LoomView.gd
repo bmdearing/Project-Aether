@@ -1,7 +1,7 @@
 extends CraftView
 class_name LoomView
 ## The Loom's own crafting layout: the blueprint is a drawn loom (LoomFrame)
-## whose cloth takes the picked materials' colours, spool slots (LoomSlot),
+## whose garment takes the picked materials' colours, spool slots (LoomSlot),
 ## the rarity as a woven band (LoomBand), fabric-label styles and a Weave
 ## button that throws the shuttle, or snaps warp threads on a failure.
 
@@ -76,6 +76,7 @@ func _blueprint_column() -> Control:
 	var source := MaterialSource.player()
 	var need := CraftResolver.needed(plan)
 	_frame = LoomFrame.new()
+	_frame.outline = StyleOutline.shape_for(plan.style)
 	col.add_child(_frame)
 	for slot in plan.style.material_slots():
 		var role: StringName = slot["role"]
@@ -101,6 +102,7 @@ func _blueprint_column() -> Control:
 		var bead := _slot_tile(StringName("gem%d" % i), "Socket %d" % (i + 1), gem, _count_detail(gem, need, source, 0) if gem != &"" else "Optional", source, need) as LoomSlot
 		bead.mark = LoomSlot.Mark.BEAD
 		_frame.sockets.append(_place(bead))
+		_frame.socket_colors.append(MaterialCatalog.color_of(gem) if gem != &"" else Color(0, 0, 0, 0))
 	var score := CraftResolver.score(plan)
 	_frame.sheen = clampf(score / Constants.RARITY_SCORE_MAX, 0.0, 1.0)
 	_frame.sheen_color = Constants.CRAFTED_RARITY_COLOR.get(RarityScore.tier_for(score), INDIGO)

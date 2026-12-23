@@ -16,6 +16,8 @@ var sockets: Array[Control] = []
 ## Role -> picked material colour (alpha 0 when empty); socket gem colours.
 var colors := {}
 var socket_colors: Array[Color] = []
+## The style being made, for scenes that draw its own shape.
+var style: StyleDef
 ## Rarity colour and 0..1 shine (score fraction).
 var shine_color := Color.WHITE
 var shine := 0.0

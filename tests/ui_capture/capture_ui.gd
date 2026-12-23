@@ -1,7 +1,7 @@
 extends Node
 ## Screenshots real UI states in the Hub for visual review.
 ## Run windowed: Godot --path . res://tests/ui_capture/capture_ui.tscn --resolution 1920x1080 -- <out.png> <mode>
-## Modes: workshop, workshop_card, workshop_hub, sigils, station <id> (crafting overhaul), hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, shop, stash, card, sockets, uniques, death, craft_preview, siphon, stash_materials. CAPTURE_POUCH=<grade> fills a pouch of that grade.
+## Modes: workshop, workshop_card, workshop_hub, sigils, outlines, station <id> (crafting overhaul), hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, shop, stash, card, sockets, uniques, death, craft_preview, siphon, stash_materials. CAPTURE_POUCH=<grade> fills a pouch of that grade.
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -127,7 +127,7 @@ func _run() -> void:
 			get_viewport().get_texture().get_image().save_png(out)
 			get_tree().quit()
 			return
-		"workshop", "workshop_card", "workshop_hub", "sigils":
+		"workshop", "workshop_card", "workshop_hub", "sigils", "outlines":
 			await _capture_workshop(mode, hub, out)
 			return
 		"stations":
@@ -544,7 +544,9 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 		GameState.crafting.learn(id)
 	GameState.crafting.add_xp(&"armorsmith", 260.0)
 	var picks := {&"main": &"steel", &"secondary": &"hardened_leather", &"liner": &"silk", &"trim": &"silver"}
-	if mode == "workshop_hub":
+	if mode == "outlines":
+		_capture_outlines()
+	elif mode == "workshop_hub":
 		var cam := Camera3D.new()
 		hub.add_child(cam)
 		cam.global_position = Vector3(-9.0, 7.5, 24.0)
@@ -604,13 +606,26 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 			view.select_style(StyleCatalog.get_def(&"cloth_robe" if loom else &"plate"))
 		if loom:
 			picks = {&"main": &"brocade", &"secondary": &"silver", &"liner": &"silk", &"trim": &"copper"}
+		# CAPTURE_STYLE=<id> shows that style; CAPTURE_PICKS=main:steel,trim:silver
+		# (or "none") sets its materials.
+		var style_id := OS.get_environment("CAPTURE_STYLE")
+		if style_id != "":
+			view.select_style(StyleCatalog.get_def(StringName(style_id)))
+		var pick_list := OS.get_environment("CAPTURE_PICKS")
+		if pick_list != "":
+			picks = {}
+			for pair in pick_list.split(",", false):
+				if pair.contains(":"):
+					picks[StringName(pair.get_slice(":", 0))] = StringName(pair.get_slice(":", 1))
 		for role in picks:
 			view.active_slot = role
 			view._pick(picks[role])
-		if not view.plan.style.fuel_slot().is_empty():
+		if pick_list == "" and not view.plan.style.fuel_slot().is_empty():
 			view.active_slot = &"fuel"
 			view._pick(&"coal_coke")
-		if bench == &"gem_bench":
+		if pick_list != "":
+			pass
+		elif bench == &"gem_bench":
 			view.active_slot = &"gem0"
 			view._pick(&"sapphire")
 			view.active_slot = &"setting"
@@ -673,6 +688,29 @@ func _capture_workshop(mode: String, hub: Node, out: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out)
 	get_tree().quit()
+
+## Every style's StyleOutline: empty, main part only, and filled.
+func _capture_outlines() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	get_tree().root.add_child(layer)
+	var sheet := ColorRect.new()
+	sheet.color = Color(0.05, 0.05, 0.06)
+	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(sheet)
+	var full := {}
+	var mats := {&"main": &"steel", &"body": &"steel", &"secondary": &"rugged_leather", &"barrel": &"bronze", &"liner": &"silk", &"grip": &"rugged_leather", &"stock": &"oak", &"trim": &"copper", &"sight": &"ruby"}
+	for role in mats:
+		full[role] = MaterialCatalog.color_of(mats[role])
+	var ids := StyleCatalog.IDS.filter(func(id: StringName) -> bool: return not StyleOutline.shape_of(id).is_empty())
+	sheet.draw.connect(func() -> void:
+		for i in ids.size():
+			var at := Vector2(110 + (i % 3) * 640, 80 + (i / 3) * 150)
+			var sets := [{}, {&"main": full[&"main"], &"body": full[&"body"]}, full]
+			var gems: Array[Color] = [Color(0.8, 0.15, 0.2), Color(0, 0, 0, 0)]
+			for k in 3:
+				StyleOutline.draw(sheet, StyleOutline.shape_of(ids[i]), at + Vector2(k * 205, 0), 0.52, sets[k], gems, AetherStyle.GOLD)
+			AetherStyle.text(sheet, AetherStyle.numbers(), at + Vector2(-90, -52), String(ids[i]), 14, AetherStyle.TEXT))
 
 ## A bench station's stand-in style and picks for captures.
 func _stand_in_style(bench: StringName) -> Dictionary:

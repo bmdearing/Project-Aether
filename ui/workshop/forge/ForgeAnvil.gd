@@ -1,11 +1,22 @@
 extends Control
 class_name ForgeAnvil
-## The Forge's blueprint area: a drawn anvil with the main slot on its face,
-## the other roles above feeding into it, a slot left of the main (folds
+## The Forge's blueprint area: the style's item (StyleOutline) over a drawn
+## anvil, its parts coloured by the picked materials, the main slot on the
+## anvil's body and the other roles above. The Damascus recipe has no item,
+## so its main slot sits on the face instead: a slot left of the main (folds
 ## above it), the fuel slot in a hearth bottom left, sockets on the right. Glows in the
 ## predicted rarity's colour; throws sparks (or cracks) after a strike.
 
+## Taller with an item to show; the fold recipe keeps the short anvil.
 const HEIGHT := 330.0
+const OUTLINE_HEIGHT := 404.0
+
+## The style's StyleOutline shape ({} = none), role and socket colours.
+var outline := {}
+var colors := {}
+var socket_colors: Array[Color] = []
+## The role of each top slot, in order.
+var top_roles: Array[StringName] = []
 
 var main: Control
 var damascus: Control
@@ -63,13 +74,24 @@ func _process(_delta: float) -> void:
 func _halo(center: Vector2, radius: Vector2, color: Color) -> void:
 	draw_texture_rect(glow_texture(), Rect2(center - radius, radius * 2.0), false, color)
 
+func _height() -> float:
+	return HEIGHT if outline.is_empty() else OUTLINE_HEIGHT
+
 func _face_y() -> float:
-	return HEIGHT - 128.0
+	return _height() - 128.0
+
+## The middle of the item being made, between the top slots and the anvil.
+func _work_center() -> Vector2:
+	if outline.is_empty():
+		return main.position + main.size * 0.5
+	return Vector2(size.x * 0.5 - 6.0, 178.0)
 
 func _layout() -> void:
+	custom_minimum_size.y = _height()
 	var cx := size.x * 0.5
 	if main:
-		main.position = Vector2(cx - main.size.x * 0.5, _face_y() - main.size.y - 6.0)
+		var main_y := _face_y() - main.size.y - 6.0 if outline.is_empty() else _height() - main.size.y - 4.0
+		main.position = Vector2(cx - main.size.x * 0.5, main_y)
 	if damascus:
 		damascus.position = Vector2(0, _face_y() - damascus.size.y - 6.0)
 	if folds:
@@ -83,11 +105,11 @@ func _layout() -> void:
 			top[i].size = Vector2(w, top[i].size.y)
 			top[i].position = Vector2(cx - total * 0.5 + i * (w + gap), 4.0)
 	if fuel:
-		fuel.position = Vector2(0, HEIGHT - fuel.size.y - 26.0)
+		fuel.position = Vector2(0, _height() - fuel.size.y - 26.0)
 	var start := _face_y() - 78.0
 	for i in sockets.size():
 		var s := sockets[i]
-		var step := minf(s.size.y + 6.0, (HEIGHT - start - s.size.y) / maxf(sockets.size() - 1, 1))
+		var step := minf(s.size.y + 6.0, (_height() - start - s.size.y) / maxf(sockets.size() - 1, 1))
 		s.position = Vector2(size.x - s.size.x, start + i * step)
 
 func _draw() -> void:
@@ -115,14 +137,14 @@ func _draw() -> void:
 			elif not fuel_lit:
 				draw_circle(lump, r * 0.4, Color(0.6, 0.2, 0.06, 0.25 * glow))
 	# Feed lines from the top roles down to the main slot.
-	if main:
+	if main and outline.is_empty():
 		var into := main.position + Vector2(main.size.x * 0.5, 0)
 		for slot in top:
 			var from := slot.position + Vector2(slot.size.x * 0.5, slot.size.y)
 			_dashed(from, into, AetherStyle.GOLD_FAINT)
 	# Heat on the work: layered glow behind the main slot.
 	if main:
-		var mc := main.position + main.size * 0.5
+		var mc := _work_center()
 		var flash := _strike_flash()
 		var pulse := 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.002)
 		_halo(mc, main.size * 0.95, Color(heat_color, (0.22 + heat * 0.35) * pulse))
@@ -130,6 +152,12 @@ func _draw() -> void:
 		if flash > 0.0:
 			_halo(mc + Vector2(0, main.size.y * 0.5), Vector2(200, 120) * (0.6 + 0.6 * flash), Color(1, 0.92, 0.75, 0.75 * flash))
 	_draw_anvil(cx, fy)
+	if not outline.is_empty():
+		# The other roles feed the parts they make.
+		for i in top.size():
+			var from := top[i].position + Vector2(top[i].size.x * 0.5, top[i].size.y)
+			_dashed(from, _work_center() + StyleOutline.anchor(outline, top_roles[i]), AetherStyle.GOLD_FAINT)
+		StyleOutline.draw(self, outline, _work_center(), 1.0, colors, socket_colors, AetherStyle.GOLD)
 
 func _draw_anvil(cx: float, fy: float) -> void:
 	var iron := Color(0.1, 0.095, 0.09)
@@ -181,7 +209,10 @@ func _draw_strike() -> void:
 	var age := (Time.get_ticks_msec() - strike_ms) * 0.001
 	if age > 1.6:
 		return
-	var origin := main.position + Vector2(main.size.x * 0.5, main.size.y)
+	var work := Rect2(main.position, main.size)
+	if not outline.is_empty():
+		work = Rect2(_work_center() - Vector2(130, 45), Vector2(260, 90))
+	var origin := Vector2(work.get_center().x, work.end.y)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = strike_ms
 	for i in 40:
@@ -197,7 +228,7 @@ func _draw_strike() -> void:
 		var c := Color(1.0, 0.75, 0.35, fade) if strike_ok else Color(1.0, 0.45, 0.3, fade)
 		_fx.draw_line(tail, p, c, 2.0)
 	if not strike_ok and age < 1.4:
-		var r := Rect2(main.position, main.size)
+		var r := work
 		var a := clampf(1.4 - age, 0.0, 1.0)
 		var crack := PackedVector2Array()
 		for k in 9:

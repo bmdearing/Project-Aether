@@ -1,0 +1,406 @@
+extends RefCounted
+class_name StyleOutline
+## The item a style makes, as flat shapes: one or more polygons per material
+## slot. A part with a picked material is filled in its colour; an empty one
+## is a dashed outline. Shapes are drawn around (0, 0), about 360 x 180.
+## Weapons lie flat with the tip or head to the left, guns point right.
+
+## {"parts": [[role, polygon], ...] in draw order, "sockets": gem centres,
+## "lines": [[role, polyline], ...] and "dots": [[role, centre, radius], ...]
+## detail (seams, fins, rivets, vents) shown on filled parts}.
+static var _cache := {}
+
+## Styles without a shape of their own use their category's.
+const CATEGORY_SHAPE := {
+	&"blades": &"blade", &"hafted": &"hafted", &"bows": &"bow", &"staves": &"caster",
+	&"fist_weapons": &"fist", &"body_armour": &"plate", &"jewellery": &"ring",
+	&"sidearms": &"firearm", &"rifles": &"battle_rifle", &"shotguns": &"pump_shotgun",
+	&"automatics": &"smg", &"crossbows": &"crossbow",
+}
+
+## The style's shape, or {} when neither it nor its category has one.
+static func shape_for(style: StyleDef) -> Dictionary:
+	if style == null:
+		return {}
+	var shape := shape_of(style.id)
+	return shape if not shape.is_empty() else shape_of(CATEGORY_SHAPE.get(style.category, &""))
+
+static func shape_of(id: StringName) -> Dictionary:
+	if not _cache.has(id):
+		_cache[id] = _build(id)
+	return _cache[id]
+
+## Draws the shape. colors: role -> material colour (alpha 0 = empty);
+## line: the outline colour of empty parts.
+static func draw(ci: CanvasItem, shape: Dictionary, at: Vector2, scale: float, colors: Dictionary, socket_colors: Array[Color], line: Color) -> void:
+	var xf := Transform2D(0.0, Vector2(scale, scale), 0.0, at)
+	for part: Array in shape.get("parts", []):
+		draw_part(ci, xf * (part[1] as PackedVector2Array), colors.get(part[0], Color(0, 0, 0, 0)), line)
+	for detail: Array in shape.get("lines", []):
+		var c: Color = colors.get(detail[0], Color(0, 0, 0, 0))
+		if c.a > 0.0:
+			ci.draw_polyline(xf * (detail[1] as PackedVector2Array), Color(c.darkened(0.45), 0.8), 1.5)
+	for dot: Array in shape.get("dots", []):
+		var c: Color = colors.get(dot[0], Color(0, 0, 0, 0))
+		if c.a > 0.0:
+			var p := xf * (dot[1] as Vector2)
+			ci.draw_circle(p, float(dot[2]) * scale, c.darkened(0.6))
+			ci.draw_arc(p, float(dot[2]) * scale, PI * 0.1, PI * 0.9, 8, c.lightened(0.3), 1.0)
+	var spots: Array = shape.get("sockets", [])
+	for i in mini(socket_colors.size(), spots.size()):
+		draw_socket(ci, xf * (spots[i] as Vector2), socket_colors[i], line)
+
+static func draw_part(ci: CanvasItem, pts: PackedVector2Array, col: Color, line: Color) -> void:
+	if col.a <= 0.0:
+		ci.draw_colored_polygon(pts, Color(line, 0.1))
+		for i in pts.size():
+			ci.draw_dashed_line(pts[i], pts[(i + 1) % pts.size()], Color(line, 0.8), 1.5, 5.0)
+		return
+	# Lit from above: each point shaded by its height in the part.
+	var top := pts[0].y
+	var bottom := pts[0].y
+	for p in pts:
+		top = minf(top, p.y)
+		bottom = maxf(bottom, p.y)
+	var shades := PackedColorArray()
+	for p in pts:
+		shades.append(col.lightened(0.18).lerp(col.darkened(0.3), (p.y - top) / maxf(bottom - top, 1.0)))
+	ci.draw_polygon(pts, shades)
+	var rim := pts.duplicate()
+	rim.append(pts[0])
+	# A light rim, so near-black materials still read on the dark screens.
+	ci.draw_polyline(rim, col.lightened(0.38), 1.5, true)
+
+static func draw_socket(ci: CanvasItem, p: Vector2, gem: Color, line: Color) -> void:
+	ci.draw_circle(p, 7.0, Color(0.05, 0.05, 0.06, 0.9))
+	if gem.a > 0.0:
+		ci.draw_circle(p, 5.5, gem)
+		ci.draw_circle(p + Vector2(-1.6, -1.6), 1.6, Color(1, 1, 1, 0.75))
+	ci.draw_arc(p, 7.0, 0.0, TAU, 20, Color(line, 0.9), 1.5, true)
+
+## The middle of a role's first part: where its slot's thread leads.
+static func anchor(shape: Dictionary, role: StringName) -> Vector2:
+	for part: Array in shape.get("parts", []):
+		if part[0] == role:
+			var sum := Vector2.ZERO
+			for p in part[1]:
+				sum += p
+			return sum / (part[1] as PackedVector2Array).size()
+	return Vector2.ZERO
+
+## The rightmost point of a gun's barrel.
+static func muzzle(shape: Dictionary) -> Vector2:
+	var best := Vector2(-INF, 0)
+	for part: Array in shape.get("parts", []):
+		if part[0] == &"barrel":
+			for p: Vector2 in part[1]:
+				if p.x > best.x:
+					best = p
+	return best if best.x > -INF else Vector2.ZERO
+
+## ---- Shape builders ---------------------------------------------------------
+
+## A part from x, y, x, y, ...
+static func _p(role: StringName, xy: Array) -> Array:
+	var pts := PackedVector2Array()
+	for i in range(0, xy.size(), 2):
+		pts.append(Vector2(xy[i], xy[i + 1]))
+	return [role, pts]
+
+## The part and its mirror across x = 0.
+static func _pair(role: StringName, xy: Array) -> Array:
+	var flipped := []
+	for i in range(0, xy.size(), 2):
+		flipped.append(-xy[i])
+		flipped.append(xy[i + 1])
+	return [_p(role, xy), _p(role, flipped)]
+
+static func _box(role: StringName, x0: float, y0: float, x1: float, y1: float) -> Array:
+	return _p(role, [x0, y0, x1, y0, x1, y1, x0, y1])
+
+static func _disc(role: StringName, x: float, y: float, r: float) -> Array:
+	var pts := PackedVector2Array()
+	for i in 16:
+		pts.append(Vector2(x, y) + Vector2.from_angle(TAU * i / 16.0) * r)
+	return [role, pts]
+
+## A band of the given width along a path of x, y, ...
+static func _strip(role: StringName, xy: Array, width: float) -> Array:
+	var path: PackedVector2Array = _p(role, xy)[1]
+	var near := PackedVector2Array()
+	var far := PackedVector2Array()
+	for i in path.size():
+		var along := (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
+		near.append(path[i] + along.orthogonal() * width * 0.5)
+		far.append(path[i] - along.orthogonal() * width * 0.5)
+	far.reverse()
+	near.append_array(far)
+	return [role, near]
+
+## Points of the arc of a drawn bow between two x positions.
+static func _bow_path(x0: float, x1: float) -> Array:
+	var xy := []
+	for i in 13:
+		var x := lerpf(x0, x1, i / 12.0)
+		var u := absf(x) / 175.0
+		xy.append(x)
+		xy.append(-46.0 + 78.0 * u * u - 14.0 * pow(u, 6.0))
+	return xy
+
+static func _build(id: StringName) -> Dictionary:
+	match id:
+		&"blade":
+			return {"parts": [
+				_p(&"main", [-180, 0, -150, -14, 42, -17, 42, 17, -150, 14]),
+				_box(&"secondary", 54, -9, 120, 9),
+				_p(&"trim", [42, -40, 52, -42, 56, -12, 56, 12, 52, 42, 42, 40]),
+				_disc(&"trim", 131, 0, 14)],
+				"lines": [_p(&"main", [-140, 0, 40, 0]), _p(&"secondary", [72, -9, 78, 9]), _p(&"secondary", [88, -9, 94, 9]), _p(&"secondary", [104, -9, 110, 9])],
+				"sockets": [Vector2(131, 0), Vector2(48, 0), Vector2(20, 0)]}
+		&"whirling_greatsword":
+			return {"parts": [
+				_p(&"main", [-205, 0, -172, -20, 8, -24, 8, 24, -172, 20]),
+				_box(&"secondary", 24, -9, 142, 9),
+				_p(&"trim", [8, -58, 20, -62, 28, -14, 28, 14, 20, 62, 8, 58]),
+				_disc(&"trim", 154, 0, 16)],
+				"lines": [_p(&"main", [-160, -5, 6, -6]), _p(&"main", [-160, 5, 6, 6]), _p(&"secondary", [84, -9, 84, 9])],
+				"sockets": [Vector2(154, 0), Vector2(17, 0), Vector2(-14, 0)]}
+		&"hafted":
+			return {"parts": [
+				_box(&"secondary", -76, -8, 150, 8),
+				_p(&"main", [-180, -10, -162, -20, -152, -48, -120, -54, -98, -24, -84, -15, -84, 15, -98, 24, -120, 54, -152, 48, -162, 20, -180, 10]),
+				_box(&"trim", -84, -17, -70, 17),
+				_box(&"trim", 74, -11, 82, 11),
+				_disc(&"trim", 157, 0, 14)],
+				"lines": [_p(&"main", [-168, -8, -90, -8]), _p(&"main", [-168, 8, -90, 8]), _p(&"secondary", [98, -8, 104, 8]), _p(&"secondary", [118, -8, 124, 8])],
+				"sockets": [Vector2(-128, 0), Vector2(157, 0), Vector2(-77, 0)]}
+		&"bow":
+			return {"parts": [
+				_strip(&"trim", [-170, 20, 170, 20], 3.0),
+				_strip(&"main", _bow_path(-172, -24), 13.0),
+				_strip(&"main", _bow_path(24, 172), 13.0),
+				_strip(&"secondary", _bow_path(-26, 26), 20.0),
+				_disc(&"trim", -173, 17, 8), _disc(&"trim", 173, 17, 8)],
+				"sockets": [Vector2(0, -46), Vector2(-60, -37), Vector2(60, -37)]}
+		&"caster":
+			return {"parts": [
+				_p(&"main", [-100, -8, 172, -6, 172, 6, -100, 8]),
+				_p(&"secondary", [-184, 0, -152, -22, -112, 0, -152, 22]),
+				_p(&"trim", [-94, -11, -106, -34, -142, -48, -122, -24, -106, 0, -122, 24, -142, 48, -106, 34, -94, 11]),
+				_box(&"trim", 40, -10, 52, 10), _box(&"trim", 164, -9, 180, 9)],
+				"lines": [_p(&"secondary", [-184, 0, -112, 0]), _p(&"secondary", [-152, -22, -152, 22])],
+				"sockets": [Vector2(-98, 0), Vector2(46, 0), Vector2(0, 0)]}
+		&"fist":
+			return {"parts": [
+				_p(&"secondary", [18, -36, 128, -48, 142, -42, 142, 42, 128, 48, 18, 36]),
+				_p(&"main", [-104, -32, -86, -46, 24, -42, 24, 42, -72, 46, -98, 36, -106, 10]),
+				_box(&"trim", -122, -34, -98, -18), _box(&"trim", -124, -14, -100, 2),
+				_box(&"trim", -124, 6, -100, 22), _box(&"trim", -118, 26, -92, 40),
+				_box(&"trim", -44, -62, 106, -48)],
+				"lines": [_p(&"main", [-98, -16, -40, -16]), _p(&"main", [-100, 4, -40, 4]), _p(&"main", [-98, 24, -40, 24]), _p(&"secondary", [60, -40, 60, 40]), _p(&"secondary", [104, -45, 104, 45])],
+				"sockets": [Vector2(-8, 0), Vector2(82, 0), Vector2(122, 0)]}
+		&"plate":
+			var parts := [
+				_p(&"liner", [-30, -84, 30, -84, 30, -60, 10, -48, -10, -48, -30, -60]),
+				_p(&"main", [-28, -64, -10, -52, 10, -52, 28, -64, 50, -62, 46, -30, 58, -8, 48, 38, 0, 48, -48, 38, -58, -8, -46, -30, -50, -62])]
+			parts.append_array(_pair(&"secondary", [46, -66, 74, -72, 98, -52, 104, -20, 82, -12, 58, -24, 46, -44]))
+			parts.append_array(_pair(&"secondary", [3, 60, 48, 50, 56, 78, 8, 90]))
+			parts.append(_p(&"trim", [-48, 38, 0, 48, 48, 38, 48, 50, 0, 60, -48, 50]))
+			return {"parts": parts,
+				"lines": [_p(&"main", [0, -52, 0, 48]), _p(&"main", [-46, 4, 0, 16, 46, 4]), _p(&"secondary", [58, -46, 98, -40]), _p(&"secondary", [-58, -46, -98, -40])],
+				"sockets": [Vector2(0, -26), Vector2(0, 54), Vector2(78, -46), Vector2(-78, -46)]}
+		&"gambeson":
+			var parts := _pair(&"liner", [44, -70, 72, -62, 108, 8, 82, 22, 42, -26])
+			parts.append(_p(&"secondary", [-48, -74, -18, -78, 0, -60, 18, -78, 48, -74, 46, -10, 58, 88, -58, 88, -46, -10]))
+			for row in 3:
+				for x in [-42.0, -13.0, 16.0]:
+					parts.append(_box(&"main", x, -48.0 + row * 24.0, x + 26.0, -27.0 + row * 24.0))
+			parts.append(_p(&"trim", [-48, 26, 48, 26, 50, 38, -50, 38]))
+			parts.append_array(_pair(&"trim", [82, 22, 108, 8, 112, 16, 86, 31]))
+			return {"parts": parts,
+				"lines": [_p(&"secondary", [0, 38, 0, 88])],
+				"sockets": [Vector2(-18, 32), Vector2(18, 32), Vector2(0, -53)]}
+		&"cloth_robe":
+			var parts := [_p(&"liner", [-20, -84, 20, -84, 16, -44, 0, -30, -16, -44])]
+			parts.append_array(_pair(&"main", [32, -76, 54, -66, 110, 16, 76, 38, 36, -20]))
+			parts.append(_p(&"main", [-36, -78, -18, -80, 0, -36, 18, -80, 36, -78, 40, -20, 36, 6, 72, 88, -72, 88, -36, 6, -40, -20]))
+			parts.append_array(_pair(&"secondary", [18, -80, 32, -78, 20, -30, 22, 80, 4, 80, 4, -28]))
+			parts.append(_p(&"trim", [-37, 0, 37, 0, 39, 13, -39, 13]))
+			parts.append_array(_pair(&"trim", [76, 38, 110, 16, 115, 25, 80, 48]))
+			parts.append(_box(&"trim", -72, 80, 72, 90))
+			return {"parts": parts,
+				"lines": [_p(&"main", [40, 16, 56, 80]), _p(&"main", [-40, 16, -56, 80])],
+				"sockets": [Vector2(-14, 6), Vector2(14, 6), Vector2(0, -52)]}
+	return _build_gun(id)
+
+## Dots of one radius along a row, for rivets and jacket vents.
+static func _dots(role: StringName, x0: float, x1: float, y: float, n: int, r: float) -> Array:
+	var result := []
+	for i in n:
+		result.append([role, Vector2(lerpf(x0, x1, i / maxf(n - 1.0, 1.0)), y), r])
+	return result
+
+## Upright cooling fins between two x positions, as detail lines.
+static func _fins(role: StringName, x0: float, x1: float, y0: float, y1: float, n: int) -> Array:
+	var result := []
+	for i in n:
+		var x := lerpf(x0, x1, i / maxf(n - 1.0, 1.0))
+		result.append(_p(role, [x, y0, x, y1]))
+	return result
+
+## A brass telescope: a tube with flared ends on two rings.
+static func _telescope(x: float, y: float) -> Array:
+	return [
+		_p(&"sight", [x - 58, y - 9, x - 40, y - 5, x + 34, y - 5, x + 50, y - 11, x + 62, y - 11, x + 62, y + 11, x + 50, y + 11, x + 34, y + 5, x - 40, y + 5, x - 58, y + 9]),
+		_box(&"sight", x - 30, y + 5, x - 22, y + 16), _box(&"sight", x + 16, y + 5, x + 24, y + 16)]
+
+## Dieselpunk guns: riveted receivers, vented or finned barrels, drum, pan
+## and stick magazines, brass sights, wooden furniture.
+static func _build_gun(id: StringName) -> Dictionary:
+	# A straight-wristed wooden rifle butt with a drop at the heel.
+	var butt := [-78, -20, -78, 12, -108, 18, -178, 46, -186, 42, -188, -4, -180, -8, -108, -12]
+	match id:
+		&"firearm":
+			# Broomhandle: box magazine ahead of the trigger, slim stepped barrel.
+			return {"parts": [
+				_strip(&"body", [-34, 10, -30, 30, -4, 30, 0, 10], 5.0),
+				_p(&"grip", [-76, 8, -42, 8, -44, 30, -54, 70, -64, 80, -86, 76, -92, 66, -78, 34]),
+				_box(&"barrel", 58, -24, 150, -12), _box(&"barrel", 146, -27, 158, -9),
+				_p(&"body", [-90, -30, 48, -30, 62, -24, 62, -8, 40, 0, 40, 40, 2, 40, 2, 10, -78, 10, -90, -6]),
+				_disc(&"body", -96, -34, 9),
+				_p(&"sight", [-50, -30, -44, -42, -24, -36, -20, -30]), _p(&"sight", [140, -26, 146, -38, 152, -38, 152, -26])],
+				"lines": [_p(&"body", [-74, -20, 20, -20, 20, -4, -74, -4, -74, -20]), _p(&"body", [6, 26, 36, 26])] + _fins(&"grip", -70, -56, 24, 66, 3),
+				"dots": _dots(&"body", -82, 34, -25, 5, 2.0) + [[&"body", Vector2(-96, -34), 3.5]]}
+		&"revolver":
+			# A heavy hand cannon: vented rib, fluted cylinder, bird's-head grip.
+			return {"parts": [
+				_strip(&"body", [-30, 12, -26, 34, 6, 34, 14, 10], 5.0),
+				_p(&"grip", [-72, 6, -30, 12, -36, 34, -46, 58, -62, 74, -86, 74, -98, 60, -92, 42, -80, 26]),
+				_p(&"barrel", [42, -26, 160, -24, 160, -8, 42, -4]), _box(&"barrel", 42, -36, 168, -27), _box(&"barrel", 158, -27, 170, -5),
+				_strip(&"barrel", [44, 3, 126, 3], 8.0),
+				_p(&"body", [-72, -38, 44, -38, 44, 10, -24, 16, -72, 12, -86, -8]),
+				_p(&"body", [-84, -8, -70, -30, -84, -48, -98, -42, -90, -26]),
+				_p(&"body", [-26, -34, 26, -34, 32, -24, 32, 4, 26, 13, -26, 13, -32, 4, -32, -24]),
+				_p(&"sight", [148, -36, 158, -48, 166, -48, 166, -36]), _box(&"sight", -62, -46, -46, -38)],
+				"lines": [_p(&"body", [-22, -20, 22, -20]), _p(&"body", [-22, -10, 26, -10]), _p(&"body", [-22, 0, 22, 0])],
+				"dots": _dots(&"barrel", 58, 146, -31.5, 6, 2.6) + [[&"grip", Vector2(-68, 44), 5.0], [&"body", Vector2(-54, -4), 3.0]]}
+		&"machine_pistol":
+			# Tube receiver, stubby vented jacket, long stick magazine.
+			return {"parts": [
+				_strip(&"body", [-36, 8, -32, 28, -6, 28, -2, 8], 5.0),
+				_p(&"grip", [-76, 8, -44, 8, -48, 34, -56, 72, -90, 68, -80, 34]),
+				_p(&"body", [12, 6, 36, 6, 36, 84, 12, 84]),
+				_box(&"barrel", 54, -30, 116, -4), _box(&"barrel", 116, -24, 136, -10),
+				_box(&"body", -98, -30, 58, 0), _box(&"body", -110, -26, -98, -4), _box(&"body", -78, 0, 44, 10),
+				_strip(&"body", [-30, -28, -34, -46], 7.0),
+				_box(&"sight", -70, -40, -58, -30), _p(&"sight", [100, -30, 104, -42, 112, -42, 112, -30])],
+				"lines": [_p(&"body", [-50, -20, 34, -20])] + [_p(&"body", [12, 24, 36, 24]), _p(&"body", [12, 74, 36, 74])],
+				"dots": _dots(&"barrel", 66, 106, -23, 4, 3.0) + _dots(&"barrel", 66, 106, -11, 4, 3.0) + _dots(&"body", -88, 48, -5, 6, 1.8)}
+		&"smg":
+			# Trench broom: drum magazine, finned barrel, muzzle compensator, foregrip.
+			return {"parts": [
+				_p(&"stock", butt),
+				_strip(&"body", [-32, 12, -28, 32, -4, 32, 0, 10], 5.0),
+				_p(&"grip", [-70, 12, -40, 12, -46, 36, -52, 68, -82, 66, -76, 36]),
+				_p(&"grip", [84, -6, 110, -6, 108, 18, 112, 52, 88, 54, 86, 20]),
+				_box(&"barrel", 62, -26, 156, -6), _p(&"barrel", [156, -30, 184, -30, 190, -20, 190, -4, 156, -4]),
+				_disc(&"body", 32, 34, 34),
+				_p(&"body", [-80, -32, 64, -32, 64, 6, 50, 14, -80, 14]),
+				_strip(&"body", [0, -32, 0, -44], 8.0),
+				_box(&"sight", -62, -43, -46, -32), _p(&"sight", [162, -30, 168, -42, 176, -42, 176, -30])],
+				"lines": _fins(&"barrel", 72, 148, -26, -6, 11) + [_p(&"body", [-66, -20, 50, -20])],
+				"dots": _dots(&"body", -72, 56, 6, 6, 2.0) + [[&"body", Vector2(32, 38), 7.0]]}
+		&"battle_rifle":
+			# A heavy automatic rifle: riveted receiver, box magazine, vented
+			# wooden-era lines, a finned muzzle brake and a brass telescope.
+			return {"parts": [
+				_p(&"stock", butt),
+				_strip(&"body", [-32, 14, -28, 34, -4, 34, 0, 12], 5.0),
+				_p(&"grip", [-68, 14, -40, 14, -46, 38, -54, 68, -82, 64, -74, 38]),
+				_p(&"body", [14, 14, 50, 14, 50, 52, 14, 52]),
+				_box(&"barrel", 128, -20, 174, -9), _box(&"barrel", 172, -26, 194, -3),
+				_box(&"barrel", 66, -28, 130, 0), _strip(&"barrel", [68, 7, 142, 7], 8.0),
+				_p(&"body", [-80, -30, 68, -30, 68, 14, -80, 14])] + _telescope(-6, -46),
+				"lines": _fins(&"barrel", 178, 188, -26, -3, 3) + [_p(&"body", [-24, -20, 32, -20, 32, -6, -24, -6, -24, -20]), _p(&"body", [14, 30, 50, 30])],
+				"dots": _dots(&"body", -72, 60, 7, 7, 2.0) + _dots(&"barrel", 76, 120, -14, 4, 3.6)}
+		&"bolt_rifle":
+			# A long marksman's rifle: full wooden stock, turned bolt, brass telescope.
+			return {"parts": [
+				_box(&"barrel", 28, -21, 184, -12), _box(&"barrel", 182, -25, 196, -8),
+				_strip(&"body", [-50, 14, -48, 32, -24, 32, -20, 12], 5.0),
+				_p(&"grip", [-104, 6, -64, 12, -78, 34, -90, 46, -112, 40]),
+				_p(&"stock", [-188, -6, -182, 42, -106, 16, -60, 16, 116, 4, 122, -4, 116, -10, -72, -10, -104, -14]),
+				_box(&"body", -76, -26, 32, -9),
+				_p(&"body", [-20, 10, 16, 8, 14, 24, -18, 26]),
+				_strip(&"body", [-58, -18, -48, -2, -46, 8], 5.0), _disc(&"body", -45, 11, 6),
+				_strip(&"body", [64, -23, 64, 8], 6.0), _strip(&"body", [106, -23, 106, 6], 6.0)] + _telescope(-18, -42),
+				"lines": [_p(&"body", [-42, -18, 24, -18]), _p(&"stock", [-174, -4, -170, 34])],
+				"dots": [[&"stock", Vector2(-146, 12), 4.0]] + _dots(&"body", -68, 24, -13, 4, 1.8)}
+		&"lever_rifle":
+			# Brass-framed repeater: big loop lever, octagonal barrel, tube magazine.
+			return {"parts": [
+				_p(&"stock", [-62, -22, -62, 10, -104, 18, -180, 46, -188, 40, -190, 0, -104, -14]),
+				_strip(&"body", [-22, 10, -22, 32, -42, 42, -80, 40, -92, 28, -80, 20, -56, 14], 6.0),
+				_box(&"barrel", 32, -28, 190, -15), _box(&"barrel", 32, -13, 170, -3),
+				_p(&"grip", [40, -16, 118, -16, 114, 8, 40, 10]),
+				_p(&"body", [-66, -30, 36, -30, 36, 10, -66, 13]),
+				_p(&"body", [-66, -28, -58, -30, -70, -46, -82, -42]),
+				_strip(&"body", [146, -28, 146, -1], 7.0),
+				_p(&"sight", [-36, -30, -30, -44, -20, -44, -14, -30]), _p(&"sight", [168, -28, 174, -40, 182, -40, 182, -28])],
+				"lines": [_p(&"body", [-30, -20, 16, -20, 16, -6, -30, -6, -30, -20]), _p(&"barrel", [122, -21, 186, -21])] + _fins(&"grip", 56, 100, -8, 4, 5),
+				"dots": _dots(&"body", -56, 28, 5, 4, 2.2)}
+		&"pump_shotgun":
+			# Trench gun: vented heat shield over the barrel, ribbed wooden slide.
+			return {"parts": [
+				_p(&"stock", [-62, -20, -62, 12, -84, 34, -98, 32, -102, 20, -178, 46, -186, 42, -188, 0, -102, -12]),
+				_strip(&"body", [-42, 10, -38, 30, -12, 30, -6, 8], 5.0),
+				_box(&"barrel", 38, -24, 192, -14), _box(&"barrel", 42, -35, 162, -24), _box(&"barrel", 38, -12, 168, -2),
+				_box(&"barrel", 160, -28, 174, 2),
+				_p(&"grip", [66, -14, 140, -14, 144, -8, 140, 12, 70, 12, 64, -2]),
+				_p(&"body", [-64, -32, 42, -32, 42, 6, 30, 12, -64, 13]),
+				_box(&"sight", 178, -33, 187, -24)],
+				"lines": _fins(&"grip", 76, 132, -13, 11, 8) + [_p(&"body", [-16, -22, 26, -22, 26, -9, -16, -9, -16, -22])],
+				"dots": _dots(&"barrel", 54, 150, -29.5, 9, 2.8) + _dots(&"body", -56, -28, -24, 3, 2.0)}
+		&"loaded_shotgun":
+			# Side-hammer double barrel with banded barrels and sideplates.
+			return {"parts": [
+				_p(&"stock", [-50, -18, -50, 12, -96, 20, -176, 48, -184, 44, -188, 4, -96, -10]),
+				_strip(&"body", [-36, 12, -32, 34, -4, 34, 2, 10], 5.0),
+				_box(&"barrel", 24, -36, 182, -18), _box(&"barrel", 24, -16, 182, 2),
+				_p(&"grip", [30, 2, 110, 2, 102, 16, 30, 18]),
+				_p(&"body", [-52, -30, -30, -38, 28, -38, 28, 14, -52, 14]),
+				_p(&"body", [-40, -32, -26, -36, -34, -54, -48, -52]),
+				_strip(&"body", [128, -38, 128, 4], 8.0), _strip(&"body", [172, -38, 172, 4], 6.0),
+				_disc(&"sight", 176, -42, 5)],
+				"lines": [_p(&"body", [-40, -22, 6, -26, 16, -12, 6, 4, -40, 6, -40, -22])] + _fins(&"grip", 46, 90, 5, 14, 5),
+				"dots": [[&"body", Vector2(18, -4), 5.0], [&"body", Vector2(-32, -14), 2.2], [&"body", Vector2(-32, -2), 2.2]]}
+		&"machine_gun":
+			# Pan magazine on top, a fat finned cooling jacket, a bipod.
+			return {"parts": [
+				_p(&"stock", [-92, -22, -92, 12, -118, 16, -178, 38, -188, 34, -188, -12, -178, -16, -118, -16]),
+				_strip(&"barrel", [128, 0, 106, 76], 6.0), _strip(&"barrel", [132, 0, 156, 76], 6.0),
+				_strip(&"body", [-46, 14, -42, 34, -18, 34, -14, 12], 5.0),
+				_p(&"grip", [-82, 14, -54, 14, -58, 38, -66, 70, -94, 66, -88, 38]),
+				_p(&"barrel", [38, -30, 150, -30, 158, -24, 158, 0, 150, 6, 38, 6]), _p(&"barrel", [158, -18, 184, -22, 194, -26, 194, 2, 184, -2, 158, -6]),
+				_p(&"body", [-94, -30, 42, -30, 42, 14, -94, 14]),
+				_p(&"body", [-58, -48, -50, -54, 38, -54, 46, -48, 46, -38, 38, -32, -50, -32, -58, -38]),
+				_strip(&"body", [-78, -8, -78, 2, -70, 2], 6.0),
+				_box(&"sight", -86, -46, -72, -30), _p(&"sight", [138, -30, 142, -44, 150, -44, 150, -28])],
+				"lines": _fins(&"barrel", 50, 148, -29, 5, 13) + _fins(&"body", -44, 32, -52, -34, 9),
+				"dots": _dots(&"body", -60, 34, 7, 6, 2.2) + _dots(&"body", -60, 34, -23, 6, 2.2)}
+		&"crossbow":
+			# Leaf-spring steel prod, cable and pulleys, a geared crank on the side.
+			return {"parts": [
+				_p(&"stock", [-76, -14, -76, 12, -104, 18, -176, 42, -186, 38, -188, -4, -104, -10]),
+				_strip(&"body", [-36, 10, -32, 30, -8, 30, -2, 8], 5.0),
+				_p(&"grip", [-74, 10, -44, 10, -50, 34, -58, 64, -88, 60, -80, 34]),
+				_strip(&"barrel", [90, -70, 12, -12, 90, 60], 2.5),
+				_strip(&"barrel", [90, -72, 118, -50, 134, -24, 138, -5, 134, 14, 118, 40, 90, 62], 9.0),
+				_strip(&"barrel", [116, -36, 126, -20, 129, -5, 126, 10, 116, 26], 7.0),
+				_disc(&"barrel", 90, -70, 8), _disc(&"barrel", 90, 60, 8),
+				_p(&"body", [-78, -16, 142, -14, 152, -20, 160, -20, 160, 10, 152, 10, 142, 4, -78, 14]),
+				_disc(&"body", 30, 6, 17), _strip(&"body", [30, 6, 44, 34, 58, 34], 5.0),
+				_p(&"sight", [-46, -16, -42, -38, -34, -38, -30, -24, -8, -24, -6, -16])],
+				"lines": [_p(&"body", [8, -10, 134, -9])],
+				"dots": [[&"body", Vector2(30, 6), 5.0]] + _dots(&"body", -66, -4, 0, 4, 2.0) + [[&"barrel", Vector2(90, -70), 2.5], [&"barrel", Vector2(90, 60), 2.5]]}
+	return {}
