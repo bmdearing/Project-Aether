@@ -9,7 +9,7 @@ class_name MaterialCatalog
 const DIR := "res://data/materials/%s.tres"
 const IDS: Array[StringName] = [
 	&"soranite", &"iron", &"copper", &"tin", &"silver", &"mithril", &"pharamsite", &"titanium", &"palladium", &"starlite",
-	&"abyssium", &"steel", &"bronze", &"adamantium", &"darksteel", &"sulfur", &"salt", &"orichalcum", &"coal", &"coal_coke",
+	&"tungsten", &"abyssium", &"steel", &"bronze", &"adamantium", &"darksteel", &"sulfur", &"salt", &"orichalcum", &"coal", &"coal_coke",
 	&"crude_oil", &"refined_naphtha", &"fluxed_coal", &"rime_tar", &"alabaster", &"limestone", &"marble", &"granite", &"ruby", &"sapphire",
 	&"emerald", &"jasper", &"diamond", &"tourmaline", &"onyx", &"opal", &"iolite", &"topaz", &"moss_agate", &"amphyere",
 	&"godseye", &"zircon", &"bloodstone", &"bloody_heart", &"kilaxes", &"dewbloom", &"bitter_lovage", &"arcane_sage", &"sour_grass", &"cucorel",

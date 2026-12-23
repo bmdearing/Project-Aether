@@ -27,7 +27,7 @@ func _run() -> void:
 
 func _test_catalog() -> void:
 	var defs := MaterialCatalog.all()
-	_check(MaterialCatalog.IDS.size() == 130 and defs.size() == 130, "all 130 materials load (%d)" % defs.size())
+	_check(MaterialCatalog.IDS.size() == 131 and defs.size() == 131, "all 131 materials load (%d)" % defs.size())
 	var expected := {MaterialDef.Category.METAL: 11, MaterialDef.Category.ALLOY: 4, MaterialDef.Category.MINERAL: 3, MaterialDef.Category.FUEL: 11,
 		MaterialDef.Category.STONE: 4, MaterialDef.Category.GEM: 15, MaterialDef.Category.HERB: 10, MaterialDef.Category.CROP: 6,
 		MaterialDef.Category.WOOD: 10, MaterialDef.Category.LEATHER: 23, MaterialDef.Category.FABRIC: 20, MaterialDef.Category.TROPHY: 13}

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MaterialDef" format=3]
+
+[ext_resource type="Script" path="res://data/materials/material_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tungsten"
+category = 0
+group = 3
+line = 4
+rarity_value = 65.0
+role_benefits = {&"main": [{"stat_key": "flat_armor", "value": 57.8, "on": "armour"}, {"stat_key": "local_increased_weapon_damage", "value": 21.8, "on": "weapon"}, {"stat_key": "life_increased", "value": 4.8, "on": "armour"}, {"stat_key": "local_increased_crit_chance", "value": 7.3, "on": "weapon"}], &"secondary": [{"stat_key": "flat_armor", "value": 23.1, "on": "armour"}, {"stat_key": "local_increased_crit_chance", "value": 9.7, "on": "weapon"}], &"trim": [{"stat_key": "flat_strength", "value": 14.2}]}
+broad_lean = 5
+affinity = &""
+icon_color = Color(0.400, 0.435, 0.420, 1)

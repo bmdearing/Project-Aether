@@ -45,6 +45,19 @@ The same kits were built with the game from just before both changes and with to
 - **Gear alone falls behind from about Area Level 60.** That was true before too, and slightly worse.
 - **Area Levels 70-80 have a dip.** A matched kit gains only 15% damage and no Life between 60 and 70, because there is no Arcana metal, so the best main metal is still Mithril (Epic). One Arcana metal would close it.
 
+## After adding Tungsten (same day)
+
+Tungsten is an Arcana metal, so matched kits no longer stop at Mithril. The tables above are from before it.
+
+| Area Level | Damage | Seconds to kill | Its hits to kill you |
+|---|---|---|---|
+| 60 (Mithril, unchanged) | 1,074 | 8.1 | 5.9 |
+| 70 | 1,234 -> 1,676 | 16.1 -> 12.0 | 3.6 -> 4.6 |
+| 80 | 1,624 -> 2,224 | 27.8 -> 20.5 | 2.5 -> 3.2 |
+| 89 (Abyssium, unchanged) | 3,380 | 28.9 | 2.7 |
+
+It stays scarce: Arcana is about 1% of the materials in enemy gear at Area Level 70-90 (up from 0.2-0.4%), still below Epic at 2.5-4%.
+
 ## What the Fate Board adds
 
 The same new kits on copies of four of your older saves, next to a character with no board. These boards predate the crafting overhaul, so read them as rough sizes.

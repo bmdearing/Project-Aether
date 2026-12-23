@@ -88,13 +88,13 @@ static var KITS := {
 ## Faction -> materials its gear prefers, and the chance a part strays to any
 ## material carried at its level instead (loot, trade, scavenging).
 static var FACTION_MATERIALS := {
-	"directorate": {"stray": 0.1, "ids": [&"iron", &"steel", &"bronze", &"titanium", &"palladium", &"pharamsite", &"mithril", &"adamantium", &"oak", &"ebony", &"hardy_leather", &"hardened_leather", &"fine_leather", &"wool", &"linen", &"canvas", &"velvet", &"brocade", &"silver", &"marble"]},
+	"directorate": {"stray": 0.1, "ids": [&"iron", &"steel", &"bronze", &"titanium", &"palladium", &"pharamsite", &"mithril", &"tungsten", &"adamantium", &"oak", &"ebony", &"hardy_leather", &"hardened_leather", &"fine_leather", &"wool", &"linen", &"canvas", &"velvet", &"brocade", &"silver", &"marble"]},
 	"freeholds": {"stray": 0.15, "ids": [&"iron", &"steel", &"bronze", &"titanium", &"oak", &"birch", &"aspen", &"hardy_leather", &"nubuck_leather", &"wool", &"linen", &"canvas", &"velvet", &"silver", &"copper"]},
 	"unchartered": {"stray": 0.4, "ids": [&"iron", &"copper", &"bronze", &"tin", &"steel", &"soranite", &"aspen", &"oak", &"mahogany", &"rugged_leather", &"soft_leather", &"fine_leather", &"nubuck_leather", &"canvas", &"wool", &"hemp", &"jasper", &"moss_agate", &"zircon"]},
 	"aether_touched": {"stray": 0.3, "ids": [&"iron", &"steel", &"soranite", &"rugged_leather", &"canvas", &"zircon", &"iolite", &"opal"]},
 	"orcs": {"stray": 0.1, "ids": [&"iron", &"copper", &"tin", &"bronze", &"steel", &"darksteel", &"birch", &"oak", &"acacia", &"rugged_leather", &"hardy_leather", &"hardened_leather", &"burlap", &"hemp", &"jute", &"granite", &"onyx", &"bloodstone"]},
 	"synod": {"stray": 0.1, "ids": [&"silver", &"mithril", &"palladium", &"pharamsite", &"titanium", &"orichalcum", &"starlite", &"rosewood", &"snakewood", &"ivorywood", &"ebony", &"silk", &"linen", &"stormlinen", &"glaciersilk", &"aetherweave", &"sapphire", &"iolite", &"opal", &"diamond", &"topaz", &"alabaster", &"marble"]},
-	"karvis_legion": {"stray": 0.1, "ids": [&"steel", &"darksteel", &"abyssium", &"adamantium", &"ebony", &"snakewood", &"demonhair", &"firecloth", &"fyrweave", &"voided_silk", &"salamander_skin", &"wraithskin", &"red_dragonhide", &"black_dragonhide", &"onyx", &"bloodstone", &"ruby"]},
+	"karvis_legion": {"stray": 0.1, "ids": [&"steel", &"darksteel", &"abyssium", &"tungsten", &"adamantium", &"ebony", &"snakewood", &"demonhair", &"firecloth", &"fyrweave", &"voided_silk", &"salamander_skin", &"wraithskin", &"red_dragonhide", &"black_dragonhide", &"onyx", &"bloodstone", &"ruby"]},
 	"maw": {"stray": 0.2, "ids": [&"iron", &"steel", &"canvas", &"wool", &"voided_silk", &"onyx"]},
 	"hollowed": {"stray": 0.2, "ids": [&"iron", &"tin", &"copper", &"rugged_leather", &"burlap", &"linen", &"pale_cloth"]},
 	"refined_aetherial": {"stray": 0.1, "ids": [&"starlite", &"orichalcum", &"mithril", &"adamantium", &"temporal_silk", &"aetherweave", &"godseye", &"diamond", &"amphyere"]},

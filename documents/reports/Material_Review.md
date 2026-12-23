@@ -104,7 +104,7 @@ Names are placeholders for you to change.
 | Epic | Electrum | Alloy | Lightning, Ward |
 | Epic | Meteoric Stone | Stone | Resilience, stagger |
 | Epic | White Phosphorus | Mineral | Ignite and Pale |
-| Arcana | Tungsten | Metal | The missing top-end metal before Abyssium |
+| Arcana | Tungsten (**added 2026-12-23**) | Metal | The missing top-end metal before Abyssium |
 | Arcana | Tungsten Steel | Alloy | Tungsten + Steel at the Smelter |
 | Arcana | Leystone | Stone | Mana, spell damage |
 | Celestial | Voidglass | Stone | Esoteric (name from your overhaul draft) |
