@@ -78,7 +78,7 @@ void fragment() {
 			}
 		}
 	}
-	// Roads: worn earth, planks where they cross water. Never thinner than a
+	// Roads: worn earth; WorldMapView puts bridges where they cross water. Never thinner than a
 	// couple of screen pixels, so they stay readable zoomed out.
 	float road = map_road_distance(v_px);
 	float px_size = max(length(dFdx(v_px)), length(dFdy(v_px)));

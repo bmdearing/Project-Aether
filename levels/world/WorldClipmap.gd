@@ -72,6 +72,25 @@ func set_offset(offset: Vector2) -> void:
 		mat.set_shader_parameter("world_offset", offset)
 		mat.set_shader_parameter("tex_offset", tex)
 
+## Roads worn into the ground (WorldRoadNet) and the far forest tint per ground layer.
+func set_roads(net: WorldRoadNet) -> void:
+	var tex := net.textures()
+	var sheet := MapTileset.load_style(WorldGround.ROCK_STYLE)
+	for mi in _terrain:
+		var mat := mi.material_override as ShaderMaterial
+		mat.set_shader_parameter("road_index", tex[0])
+		mat.set_shader_parameter("road_segments", tex[1])
+		mat.set_shader_parameter("road_albedo", sheet.patch_albedo)
+		mat.set_shader_parameter("road_normal", sheet.patch_normal)
+		mat.set_shader_parameter("road_half", WorldRoadNet.HALF_WIDTH)
+		mat.set_shader_parameter("has_roads", not net.segments.is_empty())
+
+func set_forest(tints: Array[Vector4], far: float) -> void:
+	for mi in _terrain:
+		var mat := mi.material_override as ShaderMaterial
+		mat.set_shader_parameter("layer_forest", tints)
+		mat.set_shader_parameter("forest_far", far)
+
 ## Cave mouths cut out of the ground: CaveSystem.hole() dictionaries in local
 ## coordinates (World converts them). The nearest MAX_HOLES win.
 const MAX_HOLES := 8

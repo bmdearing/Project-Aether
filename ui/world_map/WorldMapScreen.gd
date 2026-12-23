@@ -21,6 +21,9 @@ var _country_data: WorldRegions
 var _panel: NodeEditorPanel
 var _edit_btn: Button
 var _info: NodeInfoPanel
+## The road bake running after a save, or -1.
+var _bake := -1
+var _bake_again := false
 
 func _init(owner_world: CampaignWorld) -> void:
 	world_node = owner_world
@@ -238,7 +241,7 @@ func save_nodes() -> void:
 			push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldNodes.PATH, error_string(err)])
 		_nodes.roads.update(_nodes.data, world_node.world)
 		err = _nodes.roads.save()
-		_view.set_road_mask(_nodes.roads.save_mask(world_node.world))
+		_bake_roads()
 		if err != OK:
 			push_warning("WorldMapScreen: couldn't save %s (%s)" % [WorldRoads.PATH, error_string(err)])
 	for painted: WorldRegions in [_region_data, _country_data]:
@@ -246,6 +249,34 @@ func save_nodes() -> void:
 			var err := painted.save()
 			if err != OK:
 				push_warning("WorldMapScreen: couldn't save %s (%s)" % [painted.json_path, error_string(err)])
+
+## Lays the roads on the ground again on a worker thread (about ten seconds),
+## then shows them on the map and in the world.
+func _bake_roads() -> void:
+	if _bake >= 0:
+		_bake_again = true
+		return
+	var world := world_node.world
+	var paths := WorldRoads.load_file()
+	_bake = WorkerThreadPool.add_task(func() -> void:
+		var net := WorldRoadNet.build(paths, world)
+		net.save()
+		_bake_done.call_deferred(net, WorldRoads.save_mask(world, net)))
+
+func _bake_done(net: WorldRoadNet, mask: PackedByteArray) -> void:
+	WorkerThreadPool.wait_for_task_completion(_bake)
+	_bake = -1
+	_view.set_road_mask(mask)
+	_view.set_bridges(net)
+	world_node.apply_road_net(net)
+	if _bake_again:
+		_bake_again = false
+		_bake_roads()
+
+func _exit_tree() -> void:
+	if _bake >= 0:
+		WorkerThreadPool.wait_for_task_completion(_bake)
+		_bake = -1
 
 func regions() -> WorldRegions:
 	return _region_data

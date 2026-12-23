@@ -1374,6 +1374,15 @@ is refused.
   in code): a medallion per profession, plus Smelter, Refinery, Salvage and
   Extractor symbols; shown in the station header, on each style, by the
   expertise bar and over each hub station (SubViewport -> Sprite3D).
+  **Item outline** (`StyleOutline`): the Forge, Loom, Engineering Bench and
+  Gem Bench draw the item the style makes in the middle of the blueprint. An
+  empty slot's parts are dashed outlines; a picked material fills them in its
+  colour, sockets included. Shapes are polygons per slot role, one set per
+  style id (`_build`, `_build_gun`; guns are dieselpunk: riveted receivers,
+  vented jackets, drum, pan and stick magazines); a style without its own
+  uses `CATEGORY_SHAPE`. The ring and amulet are drawn by `GemBenchMount`.
+  Add a shape with each new style. `capture_ui` mode `outlines` renders them
+  all; `CAPTURE_STYLE=<id> CAPTURE_PICKS=main:steel,...` shoots one part-filled.
   **Per-station views**: `CraftView.for_station` picks the view; a station
   view extends CraftView and overrides its hooks (`_word` for headings and
   buttons, `_dress_style_button`, `_dress_craft_button`, `_new_slot_tile`,
@@ -1991,8 +2000,26 @@ the Hub (`GameState.WORLD_SCENE`).
   layers come per biome.
 - **Collision and streaming:** collision is streamed `HeightMapShape3D`
   (`WorldCollision`) under a floating origin. Deep water can't be waded into.
-  `WorldStreamer` streams cells, caves come from `caves/CaveSystem`, and
   `WorldSim` runs simulated travellers.
+- **Trees and plants** (2026-12-22): `WorldFlora` places them by hash from the
+  ground style under them (`TABLE`: models, spacing, size, palette). Chunks are
+  planned on worker threads, one MultiMesh per model: full trees to 250 m,
+  `*_far.glb` stand-ins to 1.8 km, undergrowth to 150 m, and past that the
+  ground shader tints forests. Trunks and boulders near the player are solid.
+  Roads, settlements and cave entrances stay clear. River valley forests grow
+  greatwoods: 40 m trees with a closed violet canopy (`greatwood.tres`).
+- **Roads and bridges** (2026-12-22): `tools/lay_roads.gd` turns the World
+  Map's roads into `data/world/road_net.bin` (`WorldRoadNet`: line segments, a
+  nearest-segment index per map pixel, and bridges where a road crosses
+  water). The ground shader draws worn earth from it. `WorldBridges` builds
+  bridges near the player: arched stone over rivers and inland water, timber
+  trestle over sea-level water. `deck()` raises the middle clear of the water
+  and runs past the banks to come down; the road leads straight onto both ends.
+- **Caves and dungeons are separate zones** (user, 2026-12-22): only their
+  entrances will stand in the world; walking in will load the zone. Not built
+  yet: the entrance, the loading and the marker. The older streamed caves
+  (`caves/CaveSystem`, `WorldStreamer`) are off behind
+  `CampaignWorld.streamed_caves`.
 - **Hip lantern:** N lights it. It burns `GameState.lantern_oil`. While lit, a
   gauge sits on the weapon plate (oil, time left, flasks) and the ammo counter
   moves above it. The paper doll has a lantern slot (`ui/inventory/LanternSlot.gd`)
@@ -2004,13 +2031,16 @@ the Hub (`GameState.WORLD_SCENE`).
   - **Terrain:** one 800 x 400-vertex plane displaced by the height and water
     maps (`shaders/world_map_terrain.gdshader`), coloured by `data/world/map.png`.
     Heights are exaggerated x1.6 (`MAP_EXAG`), and water is glossy with ripples.
-  - **Forests:** a 1000 x 500 MultiMesh of identity transforms. The trees
-    shader (`world_map_trees.gdshader`) places and drops each tree on the GPU
-    from the surface map's ground layer, using `WorldMapView.FOREST` for density
-    and kind (broadleaf, conifer, autumn, jungle, dry), with snow on the tops.
+  - **Forests:** three shapes (cone, round, giant), one MultiMesh per shape
+    and 250 px map tile, holding only the cells that grow a tree
+    (`WorldMapView._grow`, from the ground layer and `WorldMapView.FOREST`).
+    The trees shader (`world_map_trees.gdshader`) sets each tree's spot, size
+    and kind (broadleaf, conifer, autumn, jungle, dry, giant canopy) and drops
+    it on water and roads.
+  - **Bridges:** `map_bridge.glb` stands at every crossing in the road net.
   - **Wrap:** the terrain and forests are drawn three times side by side for
     the east-west wrap.
-  - **Camera:** the scene is built on the first open (about 150 ms) and the
+  - **Camera:** the scene is built on the first open (about 0.6 s) and the
     map opens centred on you. The camera orbits: the wheel zooms toward the
     cursor (80-4200 units, tilting steeper as you zoom out), left-drag or WASD
     pans, and right-drag turns and tilts.
@@ -2098,10 +2128,11 @@ the Hub (`GameState.WORLD_SCENE`).
       `Godot --headless --path . --script res://tools/lay_roads.gd` (`-- all`
       lays every road again, about 30 s). Roads are part of the map's ground:
       `road_mask.bin` holds the distance to the nearest road per map pixel,
-      the terrain shader paints worn earth from it (planks over rivers) and
+      the terrain shader paints worn earth from it and
       the forest shader clears trees beside it. map.png is not touched. Sea
-      lanes are a dashed mesh (`shaders/world_map_roads.gdshader`). They are
-      only on the map: the walkable world has no road surface yet.
+      lanes are a dashed mesh (`shaders/world_map_roads.gdshader`). The
+      same run bakes the walkable world's roads and bridges (`road_net.bin`);
+      the editor redoes it on a worker thread after a save.
     - **The Spine** (the land bridge past Karlima) has no nodes or links on
       purpose: a quest will open it (user, 2026-12-22).
     - **Editor (Dev mode only):** the Map editor button or F6 shows the side

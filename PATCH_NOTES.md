@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — Crafting stations draw the item being made
+
+- **Asked for:** an outline of the style in the middle of the crafting screen, with parts coloured in as materials are added, on every station it suits. The Forge, Loom, Engineering Bench and Gem Bench now draw the chosen style's own item: dashed outlines for empty slots, the material's colour once picked, gems in the sockets.
+- **Guns are dieselpunk** (user): each of the 11 schematics has its own drawing, e.g. a broomhandle pistol, a drum-fed trench SMG, a pan-fed machine gun with a finned jacket, and a geared-crank crossbow. They replace one generic gun shape.
+- The main slot moved under the item at the Forge and Loom. The Damascus recipe keeps its old layout, and the Laboratory keeps its flask (it has no styles yet).
+- **Judgment call:** which part each slot colours, e.g. a sword's Secondary is the grip and its Trim the guard and pommel; plate's Secondary is the pauldrons and tassets.
+
+---
+
 ## 2026-12-21 — Landmark nodes in the Map editor
 
 - **New node type, Landmark** (user: purely landmarks that may have quests or are designed for connections). Place it from the Map editor's list like any other node, or switch an existing node's Type. It has a name, region, notes, flags and links, but no level, owner, workers or structures, so it holds no faction territory. Switching a node to Landmark clears its owner and level (Ctrl+Z restores them).

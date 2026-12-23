@@ -2,7 +2,9 @@ class_name CampaignWorld
 extends Node3D
 ## The Campaign's open world, built from the world map (data/world/): ground and
 ## water drawn by WorldClipmap, walkable ground from WorldCollision around the
-## player, and the world map on M for warping. No towns, foes or props yet.
+## player, and the world map on M for warping. Roads are worn into the ground
+## (WorldRoadNet), WorldBridges carries them over water and WorldFlora grows
+## the forests. No towns or foes yet.
 ##
 ## Floating origin: the scene stays near (0, 0, 0) and `offset` (whole metres,
 ## a multiple of SHIFT_STEP) says where that is in the world, so precision
@@ -35,12 +37,19 @@ const FOG_DENSITY := 0.00028
 const START_TIME := 0.33
 const CAMERA_FAR := 30000.0
 
+## Caves and dungeons are separate zones (user, 2026-12-22): their entrances
+## (CaveSystem.entrance) stand in the world and walking in will load the zone.
+## Nothing underground streams here; only the cave walk probe turns this on.
+static var streamed_caves := false
+
 var world: WorldData
 var clipmap: WorldClipmap
 var collision: WorldCollision
 var player: Player
 var atmosphere: MapAtmosphere
 var streamer: WorldStreamer
+var flora: WorldFlora
+var bridges: WorldBridges
 var sim: WorldSim
 var lantern: HipLantern
 var places: WorldPlaceTracker
@@ -64,10 +73,18 @@ func _ready() -> void:
 	clipmap.name = "Clipmap"
 	add_child(clipmap)
 	clipmap.setup(world, ground["albedo"], ground["normal"], ground["params"])
+	var net := WorldRoadNet.get_net(world)
+	clipmap.set_roads(net)
+	flora = WorldFlora.new(world, net, WorldNodes.load_file())
+	clipmap.set_forest(flora.forest_tints(WorldGround.MAX_LAYERS), WorldFlora.FAR_END)
+	add_child(flora)
+	bridges = WorldBridges.new(world, net)
+	add_child(bridges)
 	collision = WorldCollision.new(world)
 	add_child(collision)
 	streamer = WorldStreamer.new(world)
-	streamer.providers.append(CaveProvider.new(_cave_material(ground)))
+	if streamed_caves:
+		streamer.providers.append(CaveProvider.new(_cave_material(ground)))
 	streamer.piece_loaded.connect(_on_piece.bind(true))
 	streamer.piece_unloaded.connect(_on_piece.bind(false))
 	add_child(streamer)
@@ -82,6 +99,7 @@ func _ready() -> void:
 	local.y = world.ground_at(spot.x, spot.z) + 0.2
 	collision.build_now(local)
 	clipmap.follow(local)
+	_load_around(spot)
 	player = PLAYER_SCENE.instantiate()
 	add_child(player)
 	player.global_position = local
@@ -91,6 +109,17 @@ func _ready() -> void:
 	player.add_child(lantern)
 	_last_safe = local
 	_spawn_ui()
+
+## Trees and bridges around a spot, before it shows.
+func _load_around(abs_p: Vector3) -> void:
+	flora.load_now(abs_p)
+	bridges.update(abs_p, 0.0, true)
+
+## Roads laid again in the map editor.
+func apply_road_net(net: WorldRoadNet) -> void:
+	clipmap.set_roads(net)
+	bridges.reset(net)
+	flora.reset(net)
 
 func _cave_material(ground: Dictionary) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -211,6 +240,8 @@ func _set_offset(o: Vector2i) -> void:
 	clipmap.set_offset(Vector2(o))
 	streamer.set_offset(o)
 	sim.set_offset(o)
+	flora.set_offset(o)
+	bridges.set_offset(o)
 	_refresh_holes()
 
 ## Where the player is in world metres.
@@ -229,11 +260,14 @@ func _physics_process(delta: float) -> void:
 		return
 	var p := player.global_position
 	var abs_p := p + _offset3()
-	# Deep water: back to the last place you could stand.
+	# Deep water: back to the last place you could stand. Over it (on a bridge) you are fine.
 	var ground := world.ground_at(abs_p.x, abs_p.z)
 	var in_cave := cave_at(abs_p) != null
 	if in_cave:
 		_last_safe = p
+	elif world.water_at(abs_p.x, abs_p.z) - ground > WADE_DEPTH and p.y > world.water_at(abs_p.x, abs_p.z) - 0.9:
+		if player.is_on_floor():
+			_last_safe = p
 	elif world.water_at(abs_p.x, abs_p.z) - ground > WADE_DEPTH:
 		player.global_position = Vector3(_last_safe.x, maxf(p.y, _last_safe.y), _last_safe.z)
 		player.velocity.x = 0.0
@@ -245,7 +279,10 @@ func _physics_process(delta: float) -> void:
 		player.global_position.y = ground + 0.5
 		player.velocity.y = 0.0
 	collision.follow(player.global_position)
-	streamer.update(abs_p)
+	if not streamer.providers.is_empty():
+		streamer.update(abs_p)
+	flora.update(abs_p)
+	bridges.update(abs_p, delta)
 	sim.update(abs_p, delta)
 	# Underground the daylight fades: bring a lit lantern.
 	var depth := ground - p.y if in_cave else 0.0
@@ -269,7 +306,7 @@ func _recentre() -> void:
 		new_offset.x -= signi(new_offset.x) * world_w
 	var moved := Vector3(shift.x, 0.0, shift.y)
 	for child in get_children():
-		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and not child is DirectionalLight3D and child != atmosphere:
+		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and child != flora and child != bridges and not child is DirectionalLight3D and child != atmosphere:
 			(child as Node3D).global_position -= moved
 	_last_safe -= moved
 	collision.shift(shift, new_offset)
@@ -314,6 +351,7 @@ func warp_to_pixel(px: Vector2) -> void:
 	local.y = world.ground_at(target.x, target.z) + 0.3
 	collision.build_now(local)
 	clipmap.follow(local)
+	_load_around(target)
 	player.global_position = local
 	player.velocity = Vector3.ZERO
 	_last_safe = local

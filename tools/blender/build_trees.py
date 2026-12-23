@@ -306,7 +306,7 @@ def ashen_tree(name, seed=1, height=9.0, spread=4.6, limbs=4, leaf_hue=ASHEN_LEA
 PALM_BARK = (0.52, 0.42, 0.30)
 
 
-def palm_tree(name, seed=1, height=7.0, bend=1.8, fronds=8, frond_len=3.2, leaf_hue=0.26, leaf_sat=0.55, parent=None):
+def palm_tree(name, seed=1, height=7.0, bend=1.8, fronds=8, frond_len=3.2, leaf_hue=0.26, leaf_sat=0.55, parent=None, detail=1.0):
     rnd = random.Random(seed)
     root = bpy.data.objects.new(name, None)
     bpy.context.scene.collection.objects.link(root)
@@ -315,7 +315,7 @@ def palm_tree(name, seed=1, height=7.0, bend=1.8, fronds=8, frond_len=3.2, leaf_
     leaves = Mesh()
 
     dirn = Vector((math.cos(seed * 2.1), math.sin(seed * 2.1), 0))
-    segs = 20
+    segs = max(3, int(20 * detail))
     top = Vector((0, 0, height)) + dirn * bend
     pts = bezier(Vector((0, 0, -0.1)), Vector((0, 0, height * 0.45)), Vector((0, 0, height * 0.8)) + dirn * bend * 0.45, top, segs)
     base_r = 0.2 + height * 0.012
@@ -329,12 +329,12 @@ def palm_tree(name, seed=1, height=7.0, bend=1.8, fronds=8, frond_len=3.2, leaf_
         band = 1.0 if i % 2 else 0.62
         v = (0.6 + 0.4 * h) * band * (0.9 + 0.1 * noise.noise(Vector((a * 7, i, seed))))
         return tuple(c * v for c in PALM_BARK)
-    tube(bark, pts, radii, 7, bark_col, twist=0.05, seed=seed, cap_top=True)
+    tube(bark, pts, radii, 7 if detail >= 1 else 4, bark_col, twist=0.05, seed=seed, cap_top=True)
 
     # Crown husk and a few coconuts.
     husk = lambda d, co: tuple(c * (0.55 + 0.3 * max(0, d.z)) for c in (0.45, 0.36, 0.22))
     blob(bark, top + Vector((0, 0, 0.05)), (base_r * 1.25, base_r * 1.25, base_r * 1.1), husk, subdiv=1, jag=0.1, seed=seed)
-    for k in range(rnd.choice((0, 2, 3, 4))):
+    for k in range(rnd.choice((0, 2, 3, 4)) if detail >= 1 else 0):
         a = rnd.uniform(0, 6.28)
         p = top + Vector((math.cos(a), math.sin(a), 0)) * base_r * 1.15 + Vector((0, 0, -0.18))
         blob(bark, p, (0.16, 0.16, 0.18), lambda d, co: tuple(c * (0.5 + 0.4 * max(0, d.z)) for c in (0.42, 0.33, 0.16)), subdiv=1, jag=0.05, seed=seed + k)
@@ -348,7 +348,7 @@ def palm_tree(name, seed=1, height=7.0, bend=1.8, fronds=8, frond_len=3.2, leaf_
         side = Vector((-out.y, out.x, 0))
         L = frond_len * rnd.uniform(0.85, 1.1) * (0.85 if tier else 1.0)
         rise = rnd.uniform(0.35, 0.8) if tier else rnd.uniform(0.05, 0.4)
-        n = 16
+        n = max(4, int(16 * detail))
         rib = []
         for i in range(n + 1):
             t = i / n
@@ -359,7 +359,7 @@ def palm_tree(name, seed=1, height=7.0, bend=1.8, fronds=8, frond_len=3.2, leaf_
         for i, p in enumerate(rib):
             t = i / n
             w = L * 0.24 * math.sin(math.pi * min(1.0, t * 1.05)) + 0.02
-            serr = 0.35 if i % 2 else 1.0
+            serr = 0.35 if i % 2 and detail >= 1 else 1.0
             fold = Vector((0, 0, -w * 0.6 * serr))           # leaflets hang down from the rib (V cross-section)
             light = 0.5 + 0.35 * (1 - t) * 0.5 + 0.25 * (rib[i].z - rib[-1].z) / max(0.1, L * 0.6)
             cm = hsv(hue, leaf_sat, min(1.0, light * 0.9))
@@ -790,7 +790,139 @@ def cactus(name, seed=1, height=2.8, arms=2, parent=None):
 
 # ---------------------------------------------------------------- variants
 
+# ---------------------------------------------------------------- greatwood (giant forest canopy)
+
+def greatwood(name, seed=1, height=44.0, spread=21.0, limbs=6, parent=None, leaf_hue=ASHEN_LEAF_HUE, leaf_sat=0.6):
+    """Giant of an ancient forest: a huge bare twisted trunk on arching roots, and one wide
+    ragged parasol of leaves high overhead that you walk under. Crown radius is about spread."""
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    bark, leaves, moss = Mesh(), Mesh(), Mesh()
+    trunk_h = height * 0.6
+    r0 = height * 0.052
+    lean = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)).normalized() * height * 0.05
+
+    def bark_col(h, a, i):
+        streak = 0.5 + 0.5 * noise.noise(Vector((a * 11.0, h * 3.0, seed)))
+        groove = 0.66 if (round(a * 24) % 2) else 1.0
+        v = (0.55 + 0.45 * min(1.0, h * 1.4 + 0.15)) * (0.65 + 0.35 * streak) * groove
+        mossy = max(0.0, 0.3 - h) * 1.5
+        return tuple(c * v * (1 - mossy) + m * v * mossy for c, m in zip(ASHEN_BARK, (0.22, 0.3, 0.3)))
+
+    top = Vector((0, 0, trunk_h)) + lean
+    rings = 10
+    pts = bezier(Vector((0, 0, -2.5)), Vector((0, 0, trunk_h * 0.35)) - lean * 1.2,
+                 Vector((0, 0, trunk_h * 0.7)) + lean * 1.6, top, rings)
+    # Waisted in the middle, swelling again where the limbs leave.
+    radii = [r0 * (1.75, 1.45, 1.15, 0.98, 0.88, 0.82, 0.78, 0.76, 0.8, 0.88, 0.85)[i] for i in range(rings + 1)]
+    lobes = 6
+    tube(bark, pts, radii, 18, bark_col, twist=0.13, wobble=0.12, seed=seed, cap_top=True,
+         flare=lambda a, i: 1.0 + 0.16 * math.cos(a * lobes) * (1.3 - i / rings))
+
+    # Roots: leave the trunk well above the ground, arch out and dive in.
+    phase = rnd.uniform(0, 6.28)
+    n_roots = 8
+    for k in range(n_roots):
+        a = phase + 2 * math.pi * k / n_roots + rnd.uniform(-0.2, 0.2)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        side = Vector((-out.y, out.x, 0)) * rnd.uniform(-1, 1) * r0 * 0.9
+        reach = r0 * rnd.uniform(3.0, 4.4)
+        st = out * r0 * 0.75 + Vector((0, 0, r0 * rnd.uniform(1.6, 2.8)))
+        en = out * reach + side + Vector((0, 0, -2.2))
+        rp = bezier(st, st + out * r0 * 0.9 - Vector((0, 0, r0 * 0.4)),
+                    out * reach * 0.72 + side * 0.5 + Vector((0, 0, r0 * rnd.uniform(0.6, 1.3))), en, 6)
+        rr = r0 * rnd.uniform(0.4, 0.52)
+        tube(bark, rp, [rr * (1.15 - 0.8 * i / 6) for i in range(7)], 6, lambda h, b, i: bark_col(0.28 * (1 - h), b, i),
+             twist=0.1, wobble=0.12, seed=seed + k, cap_top=False)
+
+    # Limbs sweep up and out like the ribs of a parasol, each forking once.
+    tips = []
+    for li in range(limbs):
+        a = phase + 2 * math.pi * li / limbs + rnd.uniform(-0.22, 0.22)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        reach = spread * rnd.uniform(0.6, 0.74)
+        st = pts[-1] - Vector((0, 0, trunk_h * rnd.uniform(0.02, 0.16)))
+        en = st + out * reach + Vector((0, 0, height * rnd.uniform(0.16, 0.24)))
+        lp = bezier(st, st + out * reach * 0.3 + Vector((0, 0, height * 0.1)), en - out * reach * 0.35 - Vector((0, 0, height * 0.01)), en, 6)
+        lr = [r0 * 0.5 * (1 - 0.72 * i / 6) for i in range(7)]
+        tube(bark, lp, lr, 7, lambda h, b, i: bark_col(0.6 + 0.4 * h, b, i), twist=0.12, wobble=0.07, seed=seed + 20 + li)
+        tips.append((en, out))
+        side = Vector((-out.y, out.x, 0)) * (1 if li % 2 else -1)
+        mid = lp[3]
+        te = mid + (side * 0.62 + out * 0.5) * reach * 0.6 + Vector((0, 0, height * 0.07))
+        tube(bark, bezier(mid, mid + side * reach * 0.15 + Vector((0, 0, 0.8)), te - side * 0.8, te, 4),
+             [lr[3] * 0.7 * (1 - 0.65 * i / 4) for i in range(5)], 5, lambda h, b, i: bark_col(0.85, b, i), seed=seed + 40 + li)
+        tips.append((te, (side + out).normalized()))
+
+    canopy_top = max(t.z for t, _ in tips) + height * 0.1
+    canopy_bot = min(t.z for t, _ in tips) - height * 0.06
+
+    def leaf_col(hue, sat):
+        def f(d, co):
+            hgt = max(0.0, min(1.0, (co.z - canopy_bot) / (canopy_top - canopy_bot)))
+            light = 0.2 + 0.36 * max(0.0, d.z) + 0.24 * hgt + 0.09 * noise.noise(co * 0.35)
+            h = hue + 0.05 * noise.noise(co * 0.09 + Vector((seed, 0, 0))) + (0.05 if d.z < -0.3 else 0.0)
+            return hsv(h, sat * (1.15 - 0.3 * hgt), light * (0.66 if d.z < -0.3 else 1.0) * 0.82)
+        return f
+
+    clumps = []
+    for tip, out in tips:
+        r = spread * rnd.uniform(0.27, 0.34)
+        clumps.append((tip + Vector((0, 0, r * 0.12)), (r * rnd.uniform(1.0, 1.2), r * rnd.uniform(1.0, 1.2), r * rnd.uniform(0.4, 0.5)), 2))
+        for s in range(2):
+            sr = r * rnd.uniform(0.42, 0.6)
+            sd = (out + Vector((-out.y, out.x, 0)) * rnd.uniform(-0.9, 0.9)).normalized()
+            clumps.append((tip + sd * r * 0.95 - Vector((0, 0, r * rnd.uniform(0.12, 0.3))), (sr, sr, sr * 0.55), 1))
+    cr = spread * 0.42
+    clumps.append((top + Vector((0, 0, height * 0.24)), (cr, cr, cr * 0.42), 2))
+    for ci, (c, rad, sub) in enumerate(clumps):
+        hue = leaf_hue + rnd.uniform(-0.05, 0.05)
+        blob(leaves, c, rad, leaf_col(hue, leaf_sat + rnd.uniform(-0.08, 0.08)), subdiv=sub, jag=0.34, seed=seed * 13 + ci,
+             flat_bottom=0.35, tufts=0.55, tuft_len=0.26 if sub == 2 else 0.4)
+        if rnd.random() < 0.75:
+            for s_i in range(rnd.randint(1, 3)):
+                a = rnd.uniform(0, 6.28)
+                off = Vector((math.cos(a) * rad[0], math.sin(a) * rad[1], 0)) * rnd.uniform(0.3, 0.85)
+                strand(moss, c + off - Vector((0, 0, rad[2] * 0.3)), height * rnd.uniform(0.06, 0.17), 0.26,
+                       hsv(hue - 0.2, leaf_sat * 0.45, 0.26), hsv(hue - 0.24, leaf_sat * 0.4, 0.16), seed=seed * 7 + ci * 5 + s_i)
+    bark.to_object(name + "_bark", material("tree_bark_ashen"), root)
+    leaves.to_object(name + "_leaves", material("tree_leaf_ashen", rough=0.95), root)
+    moss.to_object(name + "_moss", material("tree_moss_ashen", rough=0.95), root)
+    return root
+
+
+# ---------------------------------------------------------------- far trees (open world, seen from 200 m to the horizon)
+
+def far_tree(name, crown, trunk, seed=1, bark_rgb=BROAD_BARK, bark_mat="tree_bark_broad", leaf_mat="tree_leaf_broad", parent=None):
+    """A few dozen triangles with the silhouette of a near tree. crown: list of
+    (centre, radii); trunk: (height, base radius, top radius)."""
+    root = new_root(name, parent)
+    bark, leaves = Mesh(), Mesh()
+    h, r1, r2 = trunk
+    tube(bark, [Vector((0, 0, -1.0)), Vector((0, 0, h))], [r1, r2], 5, bark_colour(bark_rgb, seed), seed=seed, cap_top=False)
+    bot = min(c[2] - r[2] for c, r in crown)
+    top = max(c[2] + r[2] for c, r in crown)
+    for k, (c, r) in enumerate(crown):
+        blob(leaves, Vector(c), r, canopy_colour(seed, bot, top, GREEN_HUE, 0.6), subdiv=1, jag=0.35, seed=seed * 5 + k, flat_bottom=0.5)
+    bark.to_object(name + "_bark", material(bark_mat), root)
+    leaves.to_object(name + "_leaves", material(leaf_mat, rough=0.95), root)
+    return root
+
+
+def far_greatwood(name, parent=None):
+    ring = [((math.cos(a) * 13.0, math.sin(a) * 13.0, 33.0 + 1.5 * (k % 2)), (8.6, 8.6, 3.6)) for k, a in enumerate(2 * math.pi * i / 5 for i in range(5))]
+    return far_tree(name, ring + [((0, 0, 37.0), (9.5, 9.5, 4.2))], (34.0, 3.4, 1.7), seed=3, bark_rgb=ASHEN_BARK,
+                    bark_mat="tree_bark_ashen", leaf_mat="tree_leaf_ashen", parent=parent)
+
+
 VARIANTS = {
+    "greatwood_a": lambda p: greatwood("greatwood_a", seed=5, height=44.0, spread=21.0, limbs=6, parent=p),
+    "greatwood_b": lambda p: greatwood("greatwood_b", seed=23, height=38.0, spread=19.0, limbs=5, leaf_hue=0.71, parent=p),
+    "greatwood_far": lambda p: far_greatwood("greatwood_far", parent=p),
+    "broadleaf_far": lambda p: far_tree("broadleaf_far", [((0, 0, 5.6), (2.9, 2.9, 2.5)), ((0.5, -0.3, 7.6), (2.0, 2.0, 1.7))], (4.5, 0.45, 0.25), seed=4, parent=p),
+    "pine_far": lambda p: pine_tree("pine_far", seed=3, height=9.0, width=2.3, tiers=2, parent=p),
+    "palm_far": lambda p: palm_tree("palm_far", seed=2, height=7.0, bend=1.6, fronds=6, frond_len=3.2, detail=0.25, parent=p),
+    "acacia_far": lambda p: far_tree("acacia_far", [((0, 0, 5.6), (4.0, 3.6, 1.0))], (5.2, 0.35, 0.2), seed=6, leaf_mat="tree_leaf_acacia", parent=p),
     "ashen_canopy_a": lambda p: ashen_tree("ashen_canopy_a", seed=3, height=9.5, spread=4.8, limbs=4, parent=p),
     "ashen_canopy_b": lambda p: ashen_tree("ashen_canopy_b", seed=11, height=8.0, spread=4.2, limbs=3, parent=p),
     "ashen_canopy_c": lambda p: ashen_tree("ashen_canopy_c", seed=27, height=11.0, spread=5.6, limbs=5, leaf_hue=0.72, parent=p),
@@ -863,7 +995,7 @@ def run():
     built = []
     for i, k in enumerate(keys):
         ob = VARIANTS[k](None)
-        ob.location = (i * 12.0, 0, 0)
+        ob.location = (i * globals().get("GAP", 12.0), 0, 0)
         built.append(ob)
     bpy.context.view_layer.update()
     if globals().get("EXPORT"):

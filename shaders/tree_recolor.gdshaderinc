@@ -21,6 +21,8 @@ uniform float instance_accent_jitter : hint_range(0.0, 1.0) = 0.3;
 // Bright edge on silhouettes against the sky.
 uniform float rim : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.95, 0.8);
+// Light coming through the leaves: how much of their light colour the undersides keep in shade.
+uniform float through_light : hint_range(0.0, 1.0) = 0.0;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 // Wind: sideways sway in metres per metre of height above the model's origin.
 uniform float sway = 0.0;
@@ -61,7 +63,8 @@ float value_noise(vec3 p) {
 void vertex() {
 	if (sway > 0.0) {
 		float h = max(VERTEX.y, 0.0);
-		float ph = dot(NODE_POSITION_WORLD.xz, vec2(0.21, 0.17));
+		// MultiMesh trees (WorldFlora) carry their own random number in custom data.
+		float ph = INSTANCE_CUSTOM.y > 0.5 ? INSTANCE_CUSTOM.x * 40.0 : dot(NODE_POSITION_WORLD.xz, vec2(0.21, 0.17));
 		float gust = sin(TIME * sway_speed + ph) + 0.4 * sin(TIME * sway_speed * 2.3 + ph * 1.7 + VERTEX.x);
 		VERTEX.x += gust * sway * h;
 		VERTEX.z += cos(TIME * sway_speed * 0.8 + ph) * 0.6 * sway * h;
@@ -71,7 +74,7 @@ void vertex() {
 	vec3 painted = pow(max(COLOR.rgb, vec3(0.0)), vec3(1.0 / 2.2));
 	v_value = max(painted.r, max(painted.g, painted.b));
 	v_patch = value_noise(VERTEX * accent_scale);
-	v_inst = lattice_hash3(NODE_POSITION_WORLD * 0.37 + vec3(11.0));
+	v_inst = INSTANCE_CUSTOM.y > 0.5 ? INSTANCE_CUSTOM.x : lattice_hash3(NODE_POSITION_WORLD * 0.37 + vec3(11.0));
 }
 
 vec3 ramp(float t) {
@@ -126,5 +129,9 @@ void fragment() {
 	if (rim > 0.0) {
 		float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 		EMISSION = rim_color * f * rim * 0.4 * t;
+	}
+	if (through_light > 0.0) {
+		float under = 0.45 - 0.55 * normalize(v_onrm).y;
+		EMISSION += mix(light_color, accent_color, acc) * max(under, 0.0) * through_light * (0.4 + 0.6 * v_patch);
 	}
 }

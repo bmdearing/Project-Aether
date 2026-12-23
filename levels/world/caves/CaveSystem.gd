@@ -38,12 +38,19 @@ var _world: WorldData
 var _arrays: Array = []
 var _faces := PackedVector3Array()
 
-## Called from WorldStreamer on a worker thread.
-static func plan_cell(world: WorldData, cell: Vector2i, cell_size: float, mat: Material) -> CaveSystem:
+## Where a cell's cave opens in the hillside: {"at": world metres on the
+## ground, "into": Vector2 into the hill}, or {} for no cave. Cheap: nothing is dug.
+static func entrance(world: WorldData, cell: Vector2i, cell_size: float) -> Dictionary:
+	return _entrance(_rng_for(cell), world, cell, cell_size)
+
+static func _rng_for(cell: Vector2i) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(cell.x, cell.y, 0x0CA7E))
+	return rng
+
+static func _entrance(rng: RandomNumberGenerator, world: WorldData, cell: Vector2i, cell_size: float) -> Dictionary:
 	if rng.randf() > CHANCE:
-		return null
+		return {}
 	var best := Vector3.INF
 	var best_dir := Vector2.ZERO
 	var best_score := -INF
@@ -70,8 +77,16 @@ static func plan_cell(world: WorldData, cell: Vector2i, cell_size: float, mat: M
 			best_score = score
 			best = Vector3(x, g, z)
 			best_dir = d
-	if best == Vector3.INF:
+	return {} if best == Vector3.INF else {"at": best, "into": best_dir}
+
+## The whole cave of a cell, or null. Safe on worker threads.
+static func plan_cell(world: WorldData, cell: Vector2i, cell_size: float, mat: Material) -> CaveSystem:
+	var rng := _rng_for(cell)
+	var door := _entrance(rng, world, cell, cell_size)
+	if door.is_empty():
 		return null
+	var best: Vector3 = door.at
+	var best_dir: Vector2 = door.into
 	var cave := CaveSystem.new()
 	cave._world = world
 	cave.material = mat

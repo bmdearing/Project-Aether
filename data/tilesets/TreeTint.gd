@@ -97,6 +97,7 @@ static func material_for(palette: TreePalette, source_name: String) -> ShaderMat
 		mat.set_shader_parameter("accent_amount", palette.accent_amount)
 		mat.set_shader_parameter("rim", palette.rim)
 		mat.set_shader_parameter("rim_color", palette.rim_color)
+		mat.set_shader_parameter("through_light", palette.through_light)
 		mat.set_shader_parameter("roughness_value", 0.85)
 	mat.set_shader_parameter("bands", float(palette.bands))
 	mat.set_shader_parameter("instance_value_jitter", palette.instance_value_jitter)

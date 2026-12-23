@@ -86,7 +86,7 @@ func _run() -> void:
 	# A cave: its mouth from downhill, then inside.
 	var c0 := w.streamer.cell_of(w.player_world_position())
 	var cave: CaveSystem = null
-	for r in 10:
+	for r in (10 if CampaignWorld.streamed_caves else 0):
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				if cave == null and maxi(absi(dx), absi(dy)) == r:

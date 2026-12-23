@@ -57,34 +57,24 @@ func save(path := PATH) -> Error:
 	f.close()
 	return OK
 
-## Writes the ground mask of the roads laid now, and returns it.
-func save_mask(world: WorldData, path := MASK_PATH) -> PackedByteArray:
+## Writes the World Map's ground mask of the roads as they lie (WorldRoadNet), and returns it.
+static func save_mask(world: WorldData, net: WorldRoadNet, path := MASK_PATH) -> PackedByteArray:
 	var w := world.width
 	var h := world.height
 	var out := PackedByteArray()
 	out.resize(w * h)
-	var stamped := {}
-	for key: String in _roads:
-		if key.ends_with("|sea"):
-			continue
-		var pts: PackedVector2Array = _roads[key].pts
-		for i in pts.size() - 1:
-			var a := pts[i]
-			var b := pts[i + 1]
-			# Shared trunks are stamped once.
-			var seg := Vector4i(Vector4(a.x, a.y, b.x, b.y) * 2.0)
-			if stamped.has(seg):
-				continue
-			stamped[seg] = true
-			var box := Rect2(a, Vector2.ZERO).expand(b).grow(MASK_REACH)
-			for y in range(maxi(0, floori(box.position.y)), mini(h - 1, ceili(box.end.y)) + 1):
-				for x in range(floori(box.position.x), ceili(box.end.x) + 1):
-					var p := Vector2(x + 0.5, y + 0.5)
-					var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
-					var v := int(255.0 * (1.0 - d / MASK_REACH))
-					var at := y * w + posmod(x, w)
-					if v > out[at]:
-						out[at] = v
+	for s in net.segments:
+		var a := world.to_pixel(Vector3(s.x, 0.0, s.y))
+		var b := a + Vector2(s.z, s.w) / world.mpp
+		var box := Rect2(a, Vector2.ZERO).expand(b).grow(MASK_REACH)
+		for y in range(maxi(0, floori(box.position.y)), mini(h - 1, ceili(box.end.y)) + 1):
+			for x in range(floori(box.position.x), ceili(box.end.x) + 1):
+				var p := Vector2(x + 0.5, y + 0.5)
+				var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+				var v := int(255.0 * (1.0 - d / MASK_REACH))
+				var at := y * w + posmod(x, w)
+				if v > out[at]:
+					out[at] = v
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		push_warning("WorldRoads: couldn't save %s" % path)
@@ -102,6 +92,16 @@ static func load_mask(world: WorldData, path := MASK_PATH) -> PackedByteArray:
 		push_warning("WorldRoads: road_mask.bin doesn't match the world; run tools/lay_roads.gd")
 		return PackedByteArray()
 	return raw
+
+## Every road (not sea lanes) in map pixels.
+func land_paths() -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	var keys := _roads.keys()
+	keys.sort()
+	for key: String in keys:
+		if not key.ends_with("|sea") and _roads[key].pts.size() > 1:
+			out.append(_roads[key].pts)
+	return out
 
 static func _key(l: Dictionary) -> String:
 	return "%s|%s%s" % [l.a, l.b, "|sea" if l.sea else ""]

@@ -7,6 +7,8 @@ shader_type spatial;
 // Texturing: the surface map's ground layer per map pixel picks a floor-kit
 // sheet from ground_albedo; neighbouring pixels blend across a noisy border.
 // Steep ground turns to rock, the snow channel lays snow on flat ground.
+// Roads (WorldRoadNet) are worn into it, and past the last drawn trees the
+// ground takes the colour of its forest.
 render_mode cull_back, depth_draw_opaque;
 
 #include "res://shaders/world_height.gdshaderinc"
@@ -40,6 +42,18 @@ uniform int hole_count = 0;
 uniform vec4 hole_a[MAX_HOLES];      // xyz start, w radius
 uniform vec4 hole_b[MAX_HOLES];      // xyz end
 uniform vec2 hole_floor[MAX_HOLES];  // floor height at start, end
+
+// Roads: 1 + the nearest segment per map pixel (two bytes), and the segments
+// (start, end - start, world metres).
+uniform sampler2D road_index : filter_nearest, repeat_disable;
+uniform sampler2D road_segments : filter_nearest, repeat_disable;
+uniform sampler2D road_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D road_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool has_roads = false;
+uniform float road_half = 3.2;
+// Leaf colour and tree cover per ground layer, and where drawn trees end.
+uniform vec4 layer_forest[24];
+uniform float forest_far = 1800.0;
 
 varying vec3 v_world;
 varying vec2 v_abs;
@@ -82,6 +96,29 @@ void layer_sample(int idx, vec2 xz, inout vec3 col, inout vec3 nrm, float w) {
 	float slot = float(layer_slot[idx]);
 	col += texture(ground_albedo, vec3(uv, slot)).rgb * layer_tint[idx].rgb * w;
 	nrm += texture(ground_normal, vec3(uv, slot)).rgb * w;
+}
+
+// Metres to the nearest road, up to about 40; far away otherwise.
+float road_distance(vec2 xz) {
+	ivec2 ii = ivec2(floor(world_pixel(xz)));
+	float best = 1e6;
+	int seen = 0;
+	for (int k = 0; k < 4; k++) {
+		vec2 two = texelFetch(road_index, world_wrap(ii + ivec2(k & 1, k >> 1)), 0).rg;
+		int id = int(two.r * 255.0 + 0.5) + int(two.g * 255.0 + 0.5) * 256;
+		if (id == 0 || id == seen) {
+			continue;
+		}
+		seen = id;
+		// Its neighbours along the road too: a short piece in a bend can be nearest to no pixel's middle.
+		for (int at = max(id - 2, 0); at <= id; at++) {
+			vec4 s = texelFetch(road_segments, ivec2(at % 1024, at / 1024), 0);
+			vec2 ap = xz - s.xy;
+			ap.x -= round(ap.x / (world_px.x * world_mpp)) * world_px.x * world_mpp;
+			best = min(best, length(ap - s.zw * clamp(dot(ap, s.zw) / max(dot(s.zw, s.zw), 0.001), 0.0, 1.0)));
+		}
+	}
+	return best;
 }
 
 void fragment() {
@@ -150,6 +187,29 @@ void fragment() {
 		vec2 suv = tuv / snow_metres;
 		col = mix(col, texture(ground_albedo, vec3(suv, float(snow_layer))).rgb * vec3(1.02, 1.04, 1.08), snow);
 		nrm = mix(nrm, texture(ground_normal, vec3(suv, float(snow_layer))).rgb, snow);
+	}
+	float cam = length(VERTEX);
+	// Forest seen from beyond the last drawn trees.
+	vec4 wood = layer_forest[l00] * w00 + layer_forest[l10] * w10 + layer_forest[l01] * w01 + layer_forest[l11] * w11;
+	float cover = wood.a * smoothstep(forest_far * 0.72, forest_far, cam) * (1.0 - rock) * (1.0 - smoothstep(0.4, 0.75, surf.g))
+			* smoothstep(0.1, 0.45, vn(xz / 170.0 + vec2(31.0, 0.0)) + wood.a * 0.5);
+	if (cover > 0.001) {
+		vec3 leaf = wood.rgb / max(w00 + w10 + w01 + w11, 0.001) * (0.55 + 0.9 * vn(xz / 19.0));
+		col = mix(col, leaf, cover);
+	}
+	if (has_roads) {
+		// Packed earth with two wheel ruts and a ragged grassy edge.
+		float rd = road_distance(xz) + (vn(xz / 3.1) - 0.5) * 1.3 + (vn(xz / 0.9) - 0.5) * 0.4;
+		float wide = max(road_half, cam * 0.0016);
+		float bed = 1.0 - smoothstep(wide - 0.5, wide + 0.7, rd);
+		if (bed > 0.001) {
+			vec3 earth = texture(road_albedo, tuv / 5.0).rgb * vec3(0.95, 0.86, 0.74);
+			float rut = 1.0 - smoothstep(0.25, 0.7, abs(rd - 1.35));
+			earth *= (0.85 + 0.3 * vn(xz / 5.7)) * (1.0 - 0.28 * rut * (1.0 - smoothstep(60.0, 160.0, cam)));
+			float k = bed * (1.0 - snow * 0.45);
+			col = mix(col, earth, k);
+			nrm = mix(nrm, texture(road_normal, tuv / 5.0).rgb, k);
+		}
 	}
 	// River banks read wet; the sea floor is darker and greener.
 	col *= 1.0 - smoothstep(0.05, 0.5, surf.a) * 0.35;

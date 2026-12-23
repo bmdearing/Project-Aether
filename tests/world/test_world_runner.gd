@@ -48,6 +48,8 @@ func _run() -> void:
 	_check(absf(p.global_position.y - w.world.ground_at(a.x, a.z)) < 1.5, "on the ground after the shift")
 	await _people(w)
 	await _caves(w)
+	await _flora(w)
+	await _roads(w)
 	print("DONE fails=", _fails)
 	get_tree().quit()
 
@@ -76,95 +78,95 @@ func _people(w: CampaignWorld) -> void:
 	_check(near.body == null, "its body goes when it is far")
 
 func _caves(w: CampaignWorld) -> void:
-	var start := w.player_world_position()
-	var c0 := w.streamer.cell_of(start)
-	var cave: CaveSystem = null
-	for r in 10:
-		for dy in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				if cave == null and maxi(absi(dx), absi(dy)) == r:
-					cave = CaveSystem.plan_cell(w.world, c0 + Vector2i(dx, dy), WorldStreamer.CELL, null)
-	_check(cave != null, "a cave near here")
-	if cave == null:
-		return
-	# Stand at its mouth and let it stream in.
-	var m := cave.origin + cave.mouth
+	_check(w._caves.is_empty() and w.streamer.providers.is_empty(), "no caves load in the open world")
+
+## Stands you on `abs_p` with everything around it built.
+func _stand(w: CampaignWorld, abs_p: Vector3) -> void:
+	w.warp_to_pixel(w.world.to_pixel(abs_p))
+	for i in 60:
+		await get_tree().physics_frame
+
+func _roads(w: CampaignWorld) -> void:
+	var net := WorldRoadNet.get_net(w.world)
+	_check(net.segments.size() > 1000 and net.bridges.size() > 10, "roads baked (%d pieces, %d bridges)" % [net.segments.size(), net.bridges.size()])
+	var s := net.segments[100]
+	_check(net.distance_at(s.x + s.z * 0.5, s.y + s.w * 0.5) < 0.01, "a road is found where it lies")
+	var wet := 0
+	for seg in net.segments:
+		var m := Vector2(seg.x + seg.z * 0.5, seg.y + seg.w * 0.5)
+		if w.world.water_at(m.x, m.y) - w.world.ground_at(m.x, m.y) > CampaignWorld.WADE_DEPTH:
+			if not net.bridges.any(func(b: Dictionary) -> bool: return m.distance_to(Geometry2D.get_closest_point_to_segment(m, b.start, b.finish)) < 5.0):
+				wet += 1
+	_check(wet == 0, "no road runs through deep water without a bridge (%d do)" % wet)
+	# Every deck climbs gently and clears the water.
+	var steep := 0.0
+	var low := INF
+	var hang := 0.0
+	for b in net.bridges:
+		var d := WorldBridges.deck(w.world, b)
+		for i in d.size() - 1:
+			steep = maxf(steep, absf(d[i + 1].y - d[i].y) / Vector2(d[i + 1].x - d[i].x, d[i + 1].z - d[i].z).length())
+		for i in range(3, d.size() - 3):
+			if w.world.water_at(d[i].x, d[i].z) > w.world.ground_at(d[i].x, d[i].z):
+				low = minf(low, d[i].y - w.world.water_at(d[i].x, d[i].z))
+		for e: Vector3 in [d[0], d[d.size() - 1]]:
+			hang = maxf(hang, e.y - maxf(w.world.ground_at(e.x, e.z), w.world.water_at(e.x, e.z)))
+	print("steepest deck %.2f, lowest over water %.2f, highest end %.2f" % [steep, low, hang])
+	_check(steep < 0.45 and low > 0.8 and hang < 0.6, "decks are walkable, clear the water and meet the banks")
+	# Walk over the longest river bridge.
+	var best: Dictionary = {}
+	var deepest := 0.0
+	for b in net.bridges:
+		var m: Vector2 = (b.a + b.b) * 0.5
+		var deep := w.world.water_at(m.x, m.y) - w.world.ground_at(m.x, m.y)
+		if WorldBridges.kind_of(b) == "stone" and b.start.distance_to(b.finish) < 260.0 and deep > deepest:
+			deepest = deep
+			best = b
+	print("crossing %.1f m of water" % deepest)
+	var length: float = best.start.distance_to(best.finish)
+	var along: Vector2 = (best.finish as Vector2 - best.start).normalized()
+	var start: Vector2 = best.start - along * 5.0
+	await _stand(w, Vector3(start.x, 0.0, start.y))
 	var p := w.player
-	var before := w.player_world_position()
-	p.global_position += Vector3(m.x - before.x, 0.0, m.z - before.z)
-	p.global_position.y = w.world.ground_at(m.x, m.z) + 1.0
-	var t0 := Time.get_ticks_msec()
-	while w._caves.is_empty() and Time.get_ticks_msec() - t0 < 30000:
-		await get_tree().physics_frame
-	print("cave streamed in after %d ms, %d loaded" % [Time.get_ticks_msec() - t0, w._caves.size()])
-	_check(not w._caves.is_empty(), "the cave streamed in")
-	if w._caves.is_empty():
-		return
-	var loaded: CaveSystem = w._caves[0]
-	for c: CaveSystem in w._caves:
-		if c.origin == cave.origin:
-			loaded = c
-	print("cave tris ", loaded.triangle_count(), " prims ", loaded.prims.size())
-	# Walk in: from outside the mouth, hold forward.
-	var into: Vector3 = (loaded.prims[0]["b"] as Vector3) - (loaded.prims[0]["a"] as Vector3)
-	into.y = 0.0
-	into = into.normalized()
-	var lm := loaded.origin + loaded.mouth
-	var outside := lm - into * 12.0
-	before = w.player_world_position()
-	p.global_position += Vector3(outside.x - before.x, 0.0, outside.z - before.z)
-	p.global_position.y = w.world.ground_at(outside.x, outside.z) + 0.3
-	p.velocity = Vector3.ZERO
-	p.rotation.y = atan2(-into.x, -into.z)
-	p.head.rotation.x = 0.0
-	for i in 20:
-		await get_tree().physics_frame
+	var at := w.player_world_position()
+	p.global_position += Vector3(start.x - at.x, 0.0, start.y - at.z)
+	p.global_position.y = w.world.ground_at(start.x, start.y) + 1.0
+	p.rotation.y = atan2(-along.x, -along.y)
 	Input.action_press("move_forward")
-	var walked_in := false
-	var t2 := Time.get_ticks_msec()
-	var deepest_reached := 0.0
-	while Time.get_ticks_msec() - t2 < 15000:
+	Engine.time_scale = 4.0
+	var gone := 0.0
+	var over_water := false
+	for i in 1500:
 		await get_tree().physics_frame
 		var q := w.player_world_position()
-		var under := w.world.ground_at(q.x, q.z) - q.y
-		deepest_reached = maxf(deepest_reached, under)
-		if w.cave_at(q) != null and under > 3.0:
-			walked_in = true
+		gone = (Vector2(q.x, q.z) - best.start).dot(along)
+		if w.world.water_at(q.x, q.z) - w.world.ground_at(q.x, q.z) > CampaignWorld.WADE_DEPTH and q.y > w.world.water_at(q.x, q.z):
+			over_water = true
+		if gone > length + 4.0:
 			break
+	Engine.time_scale = 1.0
 	Input.action_release("move_forward")
-	print("walked from %s, deepest under ground %.1f m, now %s" % [outside, deepest_reached, w.player_world_position()])
-	_check(walked_in, "you can walk into the cave from outside")
-	# Down into the deepest chamber.
-	var deepest: Dictionary = loaded.prims[0]
-	for prim: Dictionary in loaded.prims:
-		if float(prim["fa"]) < float(deepest["fa"]):
-			deepest = prim
-	var floor_p := loaded.origin + (deepest["a"] as Vector3)
-	floor_p.y = float(deepest["fa"]) + 1.0
-	before = w.player_world_position()
-	p.global_position += floor_p - before
-	p.velocity = Vector3.ZERO
-	for i in 90:
-		await get_tree().physics_frame
-	var a := w.player_world_position()
-	var g := w.world.ground_at(a.x, a.z)
-	print("in cave at ", a, " floor ", deepest["fa"], " ground above ", g)
-	_check(w.cave_at(a) != null, "inside the cave")
-	_check(absf(a.y - float(deepest["fa"])) < 2.5, "standing on the cave floor, %.0f m under the ground" % (g - a.y))
-	_check(w._underground > 0.5, "daylight dims underground")
-	# The hip lantern: lights, burns oil, runs dry, refills from a flask.
-	GameState.lantern_lit = false
-	GameState.lantern_oil = 3.0
-	GameState.lantern_flasks = 1
-	w.lantern.toggle()
-	_check(GameState.lantern_lit and w.lantern.light.visible, "lantern lights")
-	var t1 := Time.get_ticks_msec()
-	while GameState.lantern_lit and Time.get_ticks_msec() - t1 < 8000:
-		await get_tree().process_frame
-	_check(not GameState.lantern_lit and GameState.lantern_oil == 0.0, "it burns dry and goes out")
-	w.lantern.toggle()
-	_check(GameState.lantern_lit and GameState.lantern_flasks == 0 and GameState.lantern_oil > HipLantern.FULL - 5.0, "lighting it empty pours in a flask")
-	w.lantern.toggle()
-	GameState.lantern_oil = 0.0
-	w.lantern.toggle()
-	_check(not GameState.lantern_lit, "no oil and no flasks: it stays dark")
+	print("walked %.0f of %.0f m of bridge" % [gone, length])
+	_check(gone > length + 2.0 and over_water, "you can walk a bridge from bank to bank over deep water")
+
+func _flora(w: CampaignWorld) -> void:
+	var abs_p := w.player_world_position()
+	var solid := 0
+	var on_road := 0
+	var chunks: Dictionary = w.flora._rings[0].chunks
+	for c: WorldFlora.Chunk in chunks.values():
+		if c.body:
+			solid += 1
+		for s: Array in c.solids:
+			var q: Vector3 = c.origin + s[0]
+			if WorldRoadNet.get_net(w.world).distance_at(q.x, q.z) < WorldRoadNet.HALF_WIDTH + 1.0:
+				on_road += 1
+	print("flora chunks %d, solid %d at %s" % [chunks.size(), solid, abs_p])
+	_check(chunks.size() > 50 and on_road == 0, "woods stream in and none stand on a road (%d do)" % on_road)
+	var one := WorldFlora.Chunk.new()
+	var two := WorldFlora.Chunk.new()
+	one.origin = (chunks.values()[0] as WorldFlora.Chunk).origin
+	two.origin = one.origin
+	w.flora._plan_trees(one)
+	w.flora._plan_trees(two)
+	_check(one.groups == two.groups, "a chunk grows back the same")

@@ -1,8 +1,10 @@
 extends Node
 ## Walks the player into every cave near the start (outside the mouth, hold forward) and
 ## reports which ones let you in. Run as the child of a world: probe_cave_walk.tscn.
+## `-- 0 4` and `-- 4 4` walk the first and second four, to run side by side.
 
 func _ready() -> void:
+	CampaignWorld.streamed_caves = true
 	call_deferred("_run")
 
 func _run() -> void:
@@ -19,7 +21,10 @@ func _run() -> void:
 				caves.append(cave)
 	var p := w.player
 	var ok := 0
-	for cave: CaveSystem in caves.slice(0, 8):
+	var args := OS.get_cmdline_user_args()
+	var first := int(args[0]) if args.size() > 1 else 0
+	var some := caves.slice(first, first + (int(args[1]) if args.size() > 1 else 8))
+	for cave: CaveSystem in some:
 		var into: Vector3 = (cave.prims[0]["b"] as Vector3) - (cave.prims[0]["a"] as Vector3)
 		into.y = 0.0
 		into = into.normalized()
@@ -60,5 +65,5 @@ func _run() -> void:
 			"" if inside else " (stopped %.1f m along the mouth axis, %.1f m above ground)" % [dist, stuck_at.y - w.world.ground_at(stuck_at.x, stuck_at.z)]])
 		if inside:
 			ok += 1
-	print("PROBE_DONE %d/%d" % [ok, mini(8, caves.size())])
+	print("PROBE_DONE %d/%d" % [ok, some.size()])
 	get_tree().quit()

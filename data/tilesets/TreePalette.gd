@@ -35,6 +35,8 @@ extends Resource
 ## Bright silhouette edge on the foliage.
 @export_range(0.0, 1.0) var rim := 0.0
 @export var rim_color := Color(1.0, 0.95, 0.8)
+## Light through the leaves: keeps a closed canopy from going black underneath.
+@export_range(0.0, 1.0) var through_light := 0.0
 ## How much repeated trees differ from each other.
 @export_range(0.0, 0.5) var instance_value_jitter := 0.08
 ## Wind on foliage and grass (1 = default, 0 = still).
