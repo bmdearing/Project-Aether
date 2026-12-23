@@ -1269,7 +1269,7 @@ is refused.
   (`CRAFTED_RARITY_FRAME`) per tier; `Item.uses_crafted_rarity()` picks it.
   Uniques/Mythics, Lenses and Monster Infrequent green are unchanged.
   Enemy gear (Phase E) takes its tier from its materials.
-- **Materials** (Phase C): 130 `MaterialDef`s in `data/materials/<id>.tres`
+- **Materials** (Phase C): 131 `MaterialDef`s in `data/materials/<id>.tres`
   (generated; ids listed in `MaterialCatalog.IDS`, names in
   `material_text.tres`). Group, line, rarity value (flat 6.0) and
   `role_benefits` are placeholders. Materials are inventory stacks keyed by
@@ -1364,7 +1364,8 @@ is refused.
   `fuel` list that `CraftResolver._fuel_part` applies at the fuel slot share x
   rarity, weapons only (conversion and gain as extra). Five new fuels carry the
   rest: Voltaic Slurry, Aether Distillate, Grave Pitch, Pallid Ether, Frost
-  Cordite (130 materials). Trophy and fuel lines are set in their files; gem
+  Cordite; 2026-12-23 added Tungsten, the Arcana metal (Directorate and Karvis
+  Legion gear, Arcana monster loot; no Master's workbench) (131 materials). Trophy and fuel lines are set in their files; gem
   trim lines are in the generator (`GEM_TRIM`). Values come from `tools/crafting/material_parts.py`
   (category templates x per-tier growth by stat class: flat pools and
   defences x1.14, attributes x1.072, percentages x1.039, resistances and Move
@@ -2094,7 +2095,7 @@ the Hub (`GameState.WORLD_SCENE`).
   distance; snow stays on flatter ground and rock ledges. Parallax to 14 m and fine
   grit to 9 m. Sheet sizes must divide `WorldClipmap.TEX_PERIOD`. Costs about
   1-1.5 ms more GPU time at 1440p on an RTX 2070 Super, and about 55 MB.
-- **Water** (2026-12-23, look awaiting the user's verdict): `tools/worldmap/water.py`
+- **Water** (2026-12-23, look approved): `tools/worldmap/water.py`
   traces the generator's rivers into channels that only run downhill, gives each lake one
   level, and cuts beds and banks into the ground, checked against the smoothed ground the
   game draws. Rivers stay under `WADE_DEPTH`. Run `tools/lay_roads.gd` after any change to
