@@ -188,6 +188,15 @@ func _run() -> void:
 	await _full(w, guards)
 	var hide := w.quest_sites.last_source(rid)
 	_check(guards.living()[0].definition.resource_path.get_file() == "drake.tres" and hide != null and not hide._model.visible and hide.take() == 0, "its own dragon holds a roost, and keeps its hide")
+	var drake := guards.living()[0] as Dragon
+	w.player.health.max_health = 1.0e9
+	w.player.health.current_health = 1.0e9
+	var lair := w.quest_sites.spot(rid, "boss")
+	_stand(w, Vector2(lair.x, lair.z + 13.0))
+	drake.mark_in_combat()
+	for i in 12:
+		await _frames(60, w)
+	_check(drake.boss_brain.engaged and drake._greeted and not drake.boss_brain._cooldowns.is_empty() and _grounded(w, guards), "roused, it roars and fights on the ground of its lair (%s)" % [drake.boss_brain._cooldowns.keys()])
 	guards.living()[0].health.apply_damage(1.0e12)
 	await _frames(10, w)
 	_check(hide._model.visible and hide.take() > 0 and LastOf.left(hide.source) < int(hide.source.amount), "dead, it can be skinned")

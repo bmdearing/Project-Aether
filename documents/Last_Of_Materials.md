@@ -16,7 +16,6 @@
 - **Starlite, Godseye and Bloody Heart** can't be collected until Holdings can be worked.
 - **Lairs** aren't foreshadowed in the world, and the dragons have placeholder names.
 - **Drakeshide** still needs a new name.
-- **Dragon fights** use the ordinary attack; breath, tail and wing are only animations.
 
 Where each source stands is in `data/world/last_sources.json`, one line each.
 

@@ -15,6 +15,8 @@ static func load_definition(unit_id: String) -> EnemyDefinition:
 static func create_unit(unit_id: String) -> Enemy:
 	var definition := load_definition(unit_id)
 	var scene: PackedScene = RANGED_UNIT_SCENE if definition.is_ranged else MELEE_UNIT_SCENE
+	if definition.unit_scene:
+		scene = definition.unit_scene
 	var enemy := scene.instantiate() as Enemy
 	enemy.definition = definition
 	enemy.name = unit_id.to_pascal_case()

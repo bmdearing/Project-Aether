@@ -676,14 +676,16 @@ func _sweep_strike() -> void:
 		var enemy := node as Enemy
 		if enemy == null or _hit_this_swing.has(enemy.get_instance_id()) or not enemy.health.is_alive():
 			continue
-		var aim_point := enemy.global_position + Vector3(0, ENEMY_AIM_HEIGHT, 0)
+		var mark := enemy.melee_mark(origin)
+		var aim_point: Vector3 = mark["point"]
+		var body_radius: float = mark["radius"]
 		var to_enemy := aim_point - origin
 		var flat := Vector3(to_enemy.x, 0.0, to_enemy.z)
-		if flat.length() - ENEMY_BODY_RADIUS > float(shape["reach"]):
+		if flat.length() - body_radius > float(shape["reach"]):
 			continue
 		var yaw_angle := rad_to_deg(flat_forward.angle_to(flat.normalized())) if flat.length() > 0.05 else 0.0
 		# Up close the body fills more of the view, so widen the arc by its radius.
-		var radius_slack := rad_to_deg(atan2(ENEMY_BODY_RADIUS, maxf(flat.length(), 0.1)))
+		var radius_slack := rad_to_deg(atan2(body_radius, maxf(flat.length(), 0.1)))
 		if yaw_angle > float(shape["half_angle"]) + radius_slack:
 			continue
 		var pitch := rad_to_deg(atan2(to_enemy.y, maxf(flat.length(), 0.1)))
@@ -758,6 +760,10 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 		final_damage *= COMBO_FINISHER_DAMAGE
 	if _player.perk_effects:
 		final_damage *= _player.perk_effects.melee_multiplier(_attack_type != AttackType.JAB)
+
+	if is_critical_spot:
+		var cam := _player.camera.global_transform
+		final_damage *= target.weak_spot_multiplier(target.body_hit_point(cam.origin, -cam.basis.z), cam.origin, -cam.basis.z)
 
 	if not target.take_damage(final_damage, damage_type, false, true, false, _stance_release.get("ignore_armor", false)):
 		return  # dodged - no stance damage, riders, or hit feedback

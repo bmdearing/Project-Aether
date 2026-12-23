@@ -569,15 +569,30 @@ func _update_model(delta: float) -> void:
 		var heading_for_target := is_instance_valid(move_target)
 		var to_player := (move_target.global_position if heading_for_target else _player.global_position) - global_position
 		to_player.y = 0.0
-		# A front-guarded unit plants its feet mid-swing and mid-cast, which is
-		# when the player gets round it.
-		var planted := definition != null and definition.front_guard > 0.0 and is_attack_locked()
-		if not planted and to_player.length() > 0.1 and ((to_player.length() <= chase_range and not dormant) or is_in_combat() or heading_for_target):
+		if not is_planted() and to_player.length() > 0.1 and ((to_player.length() <= chase_range and not dormant) or is_in_combat() or heading_for_target):
 			var target_yaw := atan2(to_player.x, to_player.z) + model_forward_yaw_offset - global_rotation.y
 			var turn := definition.turn_speed if definition and definition.turn_speed > 0.0 else MODEL_TURN_SPEED
 			_model_root.rotation.y = lerp_angle(_model_root.rotation.y, target_yaw, clamp(turn * delta, 0.0, 1.0))
 	if _anim_controller:
 		_anim_controller.set_speed(Vector2(velocity.x, velocity.z).length())
+
+## A front-guarded unit plants its feet mid-swing and mid-cast, which is
+## when the player gets round it.
+func is_planted() -> bool:
+	return definition != null and definition.front_guard > 0.0 and is_attack_locked()
+
+## Whether its melee swing can catch someone at `point`, inside its reach.
+func swing_reaches(_point: Vector3) -> bool:
+	return true
+
+## Extra damage for hitting a weak spot (a dragon's heart), asked right before
+## the hit's take_damage(). `direction` is zero for a shot that isn't aimed by ray.
+func weak_spot_multiplier(_point: Vector3, _origin: Vector3, _direction: Vector3) -> float:
+	return 1.0
+
+## Where the player's swings measure to: {"point", "radius"}.
+func melee_mark(_eye: Vector3) -> Dictionary:
+	return {"point": global_position + Vector3(0, PlayerMeleeAttack.ENEMY_AIM_HEIGHT, 0), "radius": PlayerMeleeAttack.ENEMY_BODY_RADIUS}
 
 ## Status icons and the riposte window show on the health bars (StatusIconRow,
 ## BarShatter); this stays for subclasses that react to a status change.

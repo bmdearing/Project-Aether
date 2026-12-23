@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/enemies/models/YoungDragonModel.tscn" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/animation_sets/dragon_young_dragon.tres" id="3"]
+[ext_resource type="PackedScene" path="res://entities/enemies/dragon/Dragon.tscn" id="unit"]
 
 [resource]
 script = ExtResource("1")
@@ -15,16 +16,16 @@ animation_set = ExtResource("3")
 body_height_override = 3.6
 body_radius_override = 1.2
 mob_level = 1
-archetype_category = "elite"
-health_multiplier = 1.6
-damage_multiplier = 1.1
+archetype_category = "boss"
+health_multiplier = 1.4
+damage_multiplier = 0.9
 move_speed = 6.0
 stop_distance = 4.6
 attack_range = 5.5
 attack_cooldown = 1.8
-chase_range = 24.0
+chase_range = 36.0
 turn_speed = 4.0
-xp_reward = 90.0
+xp_reward = 196.0
 gold_reward_min = 0
 gold_reward_max = 0
 pack_size_min = 1
@@ -33,3 +34,4 @@ weight_normal = 75
 weight_elite = 20
 weight_champion = 4
 weight_ascendant = 1
+unit_scene = ExtResource("unit")

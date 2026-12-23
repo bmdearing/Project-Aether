@@ -2140,8 +2140,8 @@ the Hub (`GameState.WORLD_SCENE`).
   `clips_dragon.py` make the Drake, Young, Adult, Blue, Purple and Gold Dragon and the Elder Wyrm. Dragons
   are legends (user, 2026-12-23): none roam the wilds, one holds each of the seven
   Dragon Roosts and stays dead. Each roost names its
-  dragon (`unit` in `quest_sites.json`): seven dragons, one for each hide. Stats are placeholders. Breath, tail and wing attacks exist only as
-  animation clips. Pictures: `capture_dragons`.
+  dragon (`unit` in `quest_sites.json`): seven dragons, one for each hide. Pictures: `capture_dragons`.
+  Numbers are placeholders.
 - **The last materials** (user, 2026-12-23): the 19 Celestial and Divine materials and
   Orichalcum are finite for each character (`MaterialDef.limited`, `LastOf`). They never
   drop or appear in enemy gear, "any herb" style recipes skip them, failed crafts, salvage
@@ -2152,6 +2152,18 @@ the Hub (`GameState.WORLD_SCENE`).
   Darksteel and Adamantium are smelted only, so their ingredient limits them. Cards and
   the World Map show what is left. New top-tier materials need a source there
   (`test_drops -- last_of`).
+- **Dragon fight** (2026-12-23, `Dragon.gd`, one script for all seven; `KINDS` holds each
+  one's element, phases and extra attacks; `EnemyDefinition.unit_scene` points at it).
+  The heart is the weak spot, from the front only: a hit always crits and deals 50% more,
+  or double while it flares (roars, and from the draw of a breath to its end). Dealing 6%
+  of max Life to it during one breath chokes the dragon and it lies stunned for 4.5 s.
+  The breath pours where the head really points; under the neck is safe, and so is solid
+  cover. The tail sweeps behind it and can be jumped, the wings throw close players back,
+  and pounces and spat bolts answer distance. It bites only what is in front. Shots can
+  hit neck, head, legs and tail through `EnemyPart` (its own collision layer, seen only by
+  player projectiles); blades measure to the nearest one (`Enemy.melee_mark`). Spells
+  that ray-cast still need the body. Tests: `tests/dragon/test_dragon`; pictures:
+  `capture_dragon_fight`.
 - **Dragon look**: modelled on the feel of Dragon's Dogma (user, 2026-12-23): heavy,
   plated, four legs and two wings, with a burning heart showing through the ribs and
   cracks of light up the throat. All four share the `BREED` plan through `grown()`; the

@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 
 	match _state:
 		State.IDLE:
-			if _enemy.global_position.distance_to(_foe_position()) <= attack_range and not _sibling_attacking():
+			if _enemy.global_position.distance_to(_foe_position()) <= attack_range and _enemy.swing_reaches(_foe_position()) and not _sibling_attacking():
 				_enter_telegraph()
 		State.TELEGRAPH:
 			_timer -= delta
@@ -117,13 +117,13 @@ func _poll_hitbox() -> void:
 		return
 	for body in _hitbox.get_overlapping_bodies():
 		var player := body as Player
-		if player:
+		if player and _enemy.swing_reaches(player.global_position):
 			_resolved_this_strike = true
 			_hitbox.monitoring = false
 			_resolve_hit(player)
 			return
 	# A swing also catches a player jumping over it (GroundHit).
-	if is_instance_valid(_player) and not _player.is_on_floor() and _in_swing_column(_player):
+	if is_instance_valid(_player) and not _player.is_on_floor() and _enemy.swing_reaches(_player.global_position) and _in_swing_column(_player):
 		_resolved_this_strike = true
 		_hitbox.monitoring = false
 		_resolve_hit(_player)

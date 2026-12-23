@@ -71,6 +71,8 @@ static var _scene: PackedScene
 
 func _ready() -> void:
 	add_to_group(&"projectile")  # Black Hole swallows these
+	if source is Player:
+		collision_mask |= 1 << (EnemyPart.LAYER - 1)
 	if model == null and look != ProjectileLook.Kind.NONE and hitscan_range <= 0.0:
 		model = ProjectileLook.build(look, damage_type)
 		spin = ProjectileLook.SPIN.get(look, spin)
@@ -134,6 +136,8 @@ func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group(&"stairs"):
 		_stairs = body
 		return
+	if body is EnemyPart:
+		body = (body as EnemyPart).enemy
 	if body == source or body == _ignore:
 		return  # a wide shooter can overlap its own shot on the first frame
 	if cosmetic:
@@ -176,6 +180,8 @@ func _hit_enemy(enemy: Enemy, aim_dir: Vector3 = Vector3.ZERO) -> void:
 		crit = true
 	if damage_modifier.is_valid():
 		final_amount *= damage_modifier.call(enemy)
+	if is_critical_spot and source is Player:
+		final_amount *= enemy.weak_spot_multiplier(global_position, hitscan_origin, aim_dir)
 	if not enemy.take_damage(final_amount, damage_type, false, true):
 		return  # dodged
 	if enemy.stance:
@@ -307,6 +313,11 @@ func _resolve_hitscan() -> void:
 				end = ray_end
 				continue
 			hit["position"] = (hit["position"] as Vector3).lerp(probe_end, t)
+		if body is EnemyPart:
+			body = (body as EnemyPart).enemy
+			if body == _ignore or _pierced.has(body.get_instance_id()):
+				exclude.append(hit["rid"])
+				continue
 		global_position = hit["position"]
 		end = hit["position"]
 		if body == null or cosmetic:
@@ -321,6 +332,7 @@ func _resolve_hitscan() -> void:
 		if body is Enemy and _pierced.size() < pierce:
 			_pierced[body.get_instance_id()] = true
 			exclude.append((body as Enemy).get_rid())
+			exclude.append(hit["rid"])
 			end = hitscan_origin + dir * hitscan_range
 			continue
 		break

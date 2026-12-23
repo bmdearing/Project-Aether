@@ -49,6 +49,8 @@ class_name EnemyDefinition
 @export var retreat_distance: float = 0.0
 
 # Combat
+## Its own scene, for a unit with its own script (the dragons); empty = MeleeUnit or RangedUnit.
+@export var unit_scene: PackedScene = null
 @export var is_ranged: bool = false  # spawned on RangedUnit.tscn instead of MeleeUnit.tscn (EnemyRoster)
 @export var attack_range: float = 2.0
 @export var attack_cooldown: float = 1.5

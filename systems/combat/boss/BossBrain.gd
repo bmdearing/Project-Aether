@@ -346,10 +346,14 @@ func _hazard(a: BossAbility) -> void:
 	await _wait(a.telegraph)
 	if not _alive():
 		return
+	leave_hazard(spot, a, a.duration)
+
+## A pool that stays on the ground for `seconds`.
+func leave_hazard(spot: Vector3, a: BossAbility, seconds: float) -> void:
 	var marker := BossTelegraph.circle(_scene(), spot, a.radius, 0.01, _tint(a))
 	marker.persist = true
 	BossFx.hazard_aura(marker, a.radius, _type(a))
-	_hazards.append({"node": marker, "center": spot, "ability": a, "left": a.duration, "tick": 0.0})
+	_hazards.append({"node": marker, "center": spot, "ability": a, "left": seconds, "tick": 0.0})
 	ground_struck.emit(a, spot, a.radius)
 
 func _tick_hazards(delta: float) -> void:
