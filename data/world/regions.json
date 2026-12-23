@@ -1,0 +1,132 @@
+{
+	"version": 1,
+	"cell": 4,
+	"regions": [
+		{
+			"index": 1,
+			"id": "region_001",
+			"name": "The Wildlands",
+			"color": "#e0603a",
+			"level": 62
+		},
+		{
+			"index": 2,
+			"id": "region_002",
+			"name": "God's Eye",
+			"color": "#3f8fd8",
+			"level": 66
+		},
+		{
+			"index": 3,
+			"id": "region_003",
+			"name": "The Wytchlands",
+			"color": "#62b84a",
+			"level": 9
+		},
+		{
+			"index": 4,
+			"id": "region_004",
+			"name": "The Great Reaches",
+			"color": "#d8b33a",
+			"level": 27
+		},
+		{
+			"index": 5,
+			"id": "region_005",
+			"name": "Coatlan",
+			"color": "#9a5bd0",
+			"level": 39
+		},
+		{
+			"index": 6,
+			"id": "region_006",
+			"name": "The Atalari Reach",
+			"color": "#3ec0b0",
+			"level": 35
+		},
+		{
+			"index": 7,
+			"id": "region_007",
+			"name": "The Halan Vale",
+			"color": "#d84f8c",
+			"level": 5
+		},
+		{
+			"index": 8,
+			"id": "region_008",
+			"name": "Alfiel",
+			"color": "#8a9a3a",
+			"level": 42
+		},
+		{
+			"index": 9,
+			"id": "region_009",
+			"name": "Vethariaa",
+			"color": "#5a6ae0",
+			"level": 46
+		},
+		{
+			"index": 10,
+			"id": "region_010",
+			"name": "Vrangmoor",
+			"color": "#c08040",
+			"level": 51
+		},
+		{
+			"index": 11,
+			"id": "region_011",
+			"name": "Unari",
+			"color": "#40a070",
+			"level": 60
+		},
+		{
+			"index": 12,
+			"id": "region_012",
+			"name": "The Maw",
+			"color": "#b04040",
+			"level": 56
+		},
+		{
+			"index": 13,
+			"id": "region_013",
+			"name": "Maratowe",
+			"color": "#3a4dd1",
+			"level": 14
+		},
+		{
+			"index": 14,
+			"id": "region_014",
+			"name": "The Spine",
+			"color": "#3f8fd8",
+			"level": 58
+		},
+		{
+			"index": 15,
+			"id": "region_015",
+			"name": "The Meager Realms",
+			"color": "#554ab8",
+			"level": 1
+		},
+		{
+			"index": 16,
+			"id": "region_016",
+			"name": "The Alabaster Expanse",
+			"color": "#d8b33a",
+			"level": 19
+		},
+		{
+			"index": 17,
+			"id": "region_017",
+			"name": "The Karl Coast",
+			"color": "#9a5bd0",
+			"level": 23
+		},
+		{
+			"index": 18,
+			"id": "region_018",
+			"name": "Melagarba",
+			"color": "#f0970c",
+			"level": 31
+		}
+	]
+}
