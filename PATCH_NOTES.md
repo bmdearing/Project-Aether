@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-22 — First building models
+
+- **Asked for:** models for Holdings and houses, starting with one house and the Mine.
+- **Built:** a kit of building parts, ten painted textures, a two-storey house, and the Mine in three grades that add up (timbered adit; lifting tower and engine house; smokestack, conveyor and silo).
+- **Known gap:** the world's ground isn't flattened under them, so on slopes the Mine's rails and stage stand clear of the ground.
+- **Judgment calls** (unconfirmed): the look itself; doors stay shut, no interiors.
+
+---
+
 ## 2026-12-22 — Aether Rifts
 
 - **Asked for:** a rift that Aetherials pour out of. `AetherRift` hangs on a league site as a thin glowing line, tears open when the player comes near, sends out 18 Aetherials with a Champion last, then collapses and drops loot.

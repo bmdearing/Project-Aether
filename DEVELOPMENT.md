@@ -2069,6 +2069,14 @@ the Hub (`GameState.WORLD_SCENE`).
   bridges near the player: arched stone over rivers and inland water, timber
   trestle over sea-level water. `deck()` raises the middle clear of the water
   and runs past the banks to come down; the road leads straight onto both ends.
+- **Buildings** (2026-12-22, test pieces): `tools/blender/building_kit.py` (walls
+  with openings, windows, doors, roofs, pipes, lamps) and `build_buildings.py`
+  make `assets/models/doodads/buildings/`: `house_a` and the Mine as layers
+  `mine_1/2/3` (grade n shows layers 1 to n). `building_textures.py` paints the
+  shared textures; `building_post_import.gd` swaps in the shared materials
+  (`assets/materials/building/`) and turns light empties into lamps. Nothing
+  places them in the game yet. `tests/world/capture_buildings.tscn` stands them
+  in the world: F6 to walk round, or a folder after `--` for screenshots.
 - **Caves and dungeons are separate zones** (user, 2026-12-22): only their
   entrances will stand in the world; walking in will load the zone. Not built
   yet: the entrance, the loading and the marker. The older streamed caves

@@ -18,6 +18,7 @@ Models are built procedurally in Blender (through the Blender MCP) from Python s
 
 - `tools/blender/build_trees.py` also builds the greatwoods (40 m giant canopy, category `doodad_giant_tree`) and the `*_far` stand-ins the open world draws past 250 m. A new tree for the world needs both, plus a row in `WorldFlora.MODELS`.
 - `tools/blender/build_bridges.py`: road bridge modules (`assets/models/doodads/bridges/`) that `WorldBridges` chains end to end. Runs headless: `blender -b --factory-startup --python tools/blender/build_bridges.py`.
+- `tools/blender/build_buildings.py`: houses and Holding structures from `building_kit.py` parts (`Build`: `wall` with openings, `window`, `door`, `roof`, `girder`, `tube`, `lamp`, `at()` frames). Headless, one process per name, so run names in parallel. Textures come from `building_textures.py`. On first export set `import_script/path="res://tools/building_post_import.gd"`. Holding grades are layers on one origin. Look check: `tests/world/capture_buildings.tscn -- <folder> [shot prefix]`. The exporter only writes vertex colours that the material reads (hence the Color Attribute node); editing the post-import script needs the .glb reimported.
 
 ## Workflow (every model)
 1. **Brief**: confirm what it is, where it shows (first person, ground drop, enemy at 5-20 m), and the art direction (see Spec).
