@@ -2096,6 +2096,13 @@ the Hub (`GameState.WORLD_SCENE`).
   get the 8 nearest pads from `WorldClipmap`; `world_ground()` in
   `world_height.gdshaderinc` and `ground_at()` must stay in step. Pads are read
   from `nodes.json` when the world loads, so a moved node needs a restart.
+- **Loose props** (2026-12-23): `tools/blender/build_props.py` (pieces in
+  `prop_kit.py`, textures in `prop_textures.py`) makes 51 props in
+  `assets/models/doodads/props/`: rusted scrap for the industrial city, and
+  ore, timber, farm, greenhouse, hunting and foundry props for Holdings, plus
+  the `foundry` building. They share the buildings' materials and post-import
+  script. The Trainyard and Harbor map styles use the scrap; nothing places the
+  Holdings props yet. `tests/world/capture_props.tscn` shows them all.
 - **Caves and dungeons are separate zones** (user, 2026-12-22): only their
   entrances will stand in the world; walking in will load the zone. Not built
   yet: the entrance, the loading and the marker. The older streamed caves

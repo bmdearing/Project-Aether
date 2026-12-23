@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Our own doodads: industrial scrap and Holdings props
+
+- **Asked for:** our own doodads for an industrial city (rusted scrap, piles of pipes), then for Holdings (ore piles, a foundry, log piles and whatever else fits).
+- **Industrial (16):** scrap heaps, leaning sheets, scrap bin, pipe pile and spill, girders, gears, drums, burst boiler, dead steam engine, storage tank, pipe run, valve stand, cable reel, tin fence.
+- **Holdings (35):** ore piles in eight kinds, ore bin and cart, ingots, cut stone, crucible, casting moulds, anvil, log piles, lumber, firewood, chopping block, sawbuck, hay, sacks, crop crates, trough, hand cart, herb bed, potting bench, hide rack, pelts, meat rack, tool rack, grindstone, crates.
+- **Foundry:** a blast furnace feeding an open casting house, with hot-blast stoves, a charging hoist and a smokestack.
+- **In the game:** the Trainyard's street props are now all ours; the Harbor mixes some in with the old ones.
+- **Judgment calls** (unconfirmed): the look; the Foundry has one grade, and no Holding in the design uses it yet; nothing places the Holdings props.
+
+---
+
 ## 2026-12-23 — Level ground, the Quarry and the Lumber Camp
 
 - **Asked for:** the building look was approved ("Yes, keep going"): level the ground, then the next two Holdings.

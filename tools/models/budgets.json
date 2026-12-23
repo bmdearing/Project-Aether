@@ -28,7 +28,8 @@
   "assets/models/doodads/grove/greatwood_": "doodad_giant_tree",
   "assets/models/doodads/grove/": "doodad_flora",
   "assets/models/doodads/bridges/": "doodad_bridge",
-  "assets/models/doodads/buildings/": "doodad_building"
+  "assets/models/doodads/buildings/": "doodad_building",
+  "assets/models/doodads/props/": "doodad_prop"
  },
  "categories": {
   "weapon": {"max_tris": 4000, "max_materials": 8, "max_texture": 1024, "size_max": [0.7, 2.0, 0.7], "origin_within": 0.05, "no_animations": true},
@@ -46,6 +47,7 @@
   "doodad_giant_tree": {"max_tris": 6000, "max_materials": 4, "max_texture": 512, "size_min": [25.0, 25.0, 25.0], "size_max": [50.0, 50.0, 50.0], "no_animations": true},
   "doodad_bridge": {"max_tris": 5000, "max_materials": 4, "max_texture": 512, "size_min": [0.5, 5.0, 5.0], "size_max": [20.0, 32.0, 13.0], "no_animations": true},
   "doodad_building": {"max_tris": 8000, "max_materials": 13, "max_texture": 512, "size_min": [4.0, 4.0, 4.0], "size_max": [60.0, 30.0, 60.0], "no_animations": true},
+  "doodad_prop": {"max_tris": 7000, "max_materials": 8, "max_texture": 512, "size_min": [0.2, 0.3, 0.2], "size_max": [7.0, 6.0, 7.0], "no_animations": true},
   "doodad_flora": {"max_tris": 5000, "max_materials": 4, "max_texture": 512, "size_min": [0.2, 0.005, 0.2], "size_max": [16.0, 16.0, 16.0], "no_animations": true},
   "hero_character": {"max_tris": 45000, "max_materials": 14, "max_texture": 1024, "size_min": [0.4, 1.4, 0.2], "size_max": [5.0, 3.2, 2.4], "feet_at_origin": true, "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},
   "viewmodel_arms": {"max_tris": 3000, "max_materials": 1, "max_texture": 1024, "size_max": [2.0, 1.8, 0.4], "skeleton": "ual", "required_animations": ["pose_grip", "pose_fist", "pose_trigger", "pose_cast", "pose_hook", "pose_cradle", "pose_relaxed"]},
