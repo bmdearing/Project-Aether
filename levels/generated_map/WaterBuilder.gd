@@ -53,7 +53,12 @@ var flooded := false
 
 var _map: Node3D  # the GeneratedMap; untyped so Player/Enemy can use this class without a load cycle
 
+## The Campaign world while you are in it (CampaignWorld): it has its own water.
+static var open_world: Node3D
+
 static func wading_factor(pos: Vector3) -> float:
+	if is_instance_valid(open_world):
+		return open_world.call(&"slow_at", pos)
 	if current == null or not is_instance_valid(current._map):
 		return 1.0
 	return current.slow_at(pos)

@@ -99,10 +99,14 @@ map heights (wavelengths 400 m down to 5 m). Change both together.
 The current world is `out\2026-12-10_164706_seed_3\seed_3`, exported as is. Don't use `stitch_wrap.py`'s
 output for it: the user rejected the stitch (2026-12-11) because it replaced the land around the seam.
 
-After exporting to `data/world/`, run `python tools\worldmap\export_game.py --add-secret-islands`, then
+Rivers and lakes are cut into the ground by `water.py` during the export (about 15 s in all). For a change
+to water or heights only, add `--terrain-only`, which leaves `map.png` alone, then run
+`Godot --headless --path . --script res://tools/lay_roads.gd` so roads and bridges fit the new ground.
+
+After a full export to `data/world/`, run
 `Godot --headless --path . --script res://tools/find_secret_islands.gd`, then
-`python tools\worldmap\export_game.py --paint-secrets`. The first puts back the 5 secret islands
-(`secret_islands_patch.npz`), which no plain export has. The first rebuilds the secret-land list and
+`python tools\worldmap\export_game.py --paint-secrets`. The export puts back the 5 secret islands
+(`secret_islands_patch.npz`) itself. The first command rebuilds the secret-land list and
 mask: land the height data has but `map.png` paints as sea, plus the islands already listed. The second
 paints those islands, their shallows and contour rings over with sea in the full-size `map.png`. These
 patches are kept on purpose as hidden places, and the World Map screen draws them as sea.

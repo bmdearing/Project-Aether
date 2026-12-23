@@ -1,10 +1,12 @@
 """Turns one generator run's fields.npz into the Campaign world's game data (data/world/).
 
-    python export_game.py <seed folder with fields.npz and world_clean.png> [--out data/world]
-    python export_game.py --add-secret-islands [--out data/world]
-        puts the 5 secret islands (secret_islands_patch.npz) into an exported world's sea
+    python export_game.py <seed folder with fields.npz and world_clean.png> [--out data/world] [--terrain-only]
+        --terrain-only leaves map.png alone (for changes to heights and water)
     python export_game.py --paint-secrets [--out data/world]
         after tools/find_secret_islands.gd: paints the secret land in map.png over with sea
+
+Rivers and lakes are cut into the ground by water.py. The 5 secret islands
+(secret_islands_patch.npz) are put into the sea on the way.
 
 Writes, all row-major, one value per map pixel, x east and y south:
     height.bin   ground height in metres (float16, deflate)
@@ -16,16 +18,16 @@ Writes, all row-major, one value per map pixel, x east and y south:
 import argparse, json, os, struct, zlib, sys
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import water as rivers
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 
 METRES_PER_PIXEL = 32.0
 PEAK_METRES = 1500.0       # relief 1.0 (the 99.5th percentile of land) -> metres
 SEA_FLOOR_METRES = 70.0    # deepest open ocean
-RIVER_DEPTH = (0.5, 1.3)   # bed below the water surface: smallest stream, widest trunk
-LAKE_DEPTH = 4.0
 SEAM_BAND = 64              # map pixels each side of the east-west edge blended to meet
-SHORE_FALL = 6.0           # metres the water surface drops per map pixel away from water
 
 # Ground layers the terrain shader knows, by generator biome key -> MapTileset style id.
 # Order is the layer index in surface.bin.
@@ -52,17 +54,12 @@ def write_map_picture(src, out):
 ISLAND_FADE = 24    # map pixels past an island's bbox over which its shelf blends into the sea floor
 
 
-def add_secret_islands(out):
-    """Raises the 5 secret islands out of the sea: terrain, shelf, ponds and ground layers saved from
-    the 2026-12-10 seam stitch, which made them. Ground only goes up, so land already there stays."""
-    meta = json.load(open(os.path.join(out, "world.json")))
-    H, W = meta["height"], meta["width"]
-    def load(name, dt, ch=1):
-        a = np.frombuffer(zlib.decompress(open(os.path.join(out, name), "rb").read()), dt).copy()
-        return a.reshape(H, W, ch) if ch > 1 else a.reshape(H, W)
-    h = load("height.bin", "<f2").astype(np.float32)
-    w = load("water.bin", "<f2").astype(np.float32)
-    s = load("surface.bin", np.uint8, 4)
+def add_secret_islands(h, surface):
+    """Raises the 5 secret islands out of the sea: terrain, shelf and ground layers saved from the
+    2026-12-10 seam stitch, which made them. Ground only goes up, so land already there stays.
+    Returns the mask of their ponds."""
+    H, W = h.shape
+    ponds = np.zeros((H, W), bool)
     patch = np.load(os.path.join(HERE, "secret_islands_patch.npz"))
     k = 0
     while f"i{k}_origin" in patch:
@@ -81,13 +78,11 @@ def add_secret_islands(out):
         h[box] = np.maximum(h[box], h[box] + (hs - h[box]) * t)
         dry = (hs > 1.0) & (hs > np.maximum(ws, 0) + 0.5) & (t > 0.999)
         pond = (ws > hs + 0.5) & (ws > 0.5) & (t > 0.999)
-        wb = w[box]; wb[pond] = ws[pond]; w[box] = wb
-        sb = s[box]; sb[dry | pond] = patch[f"i{k}_s"][dry | pond]; s[box] = sb
+        ponds[box] |= pond
+        sb = surface[box]; sb[dry | pond] = patch[f"i{k}_s"][dry | pond]; surface[box] = sb
         k += 1
-    write_bin(os.path.join(out, "height.bin"), h.astype("<f2"))
-    write_bin(os.path.join(out, "water.bin"), w.astype("<f2"))
-    write_bin(os.path.join(out, "surface.bin"), s)
-    print(f"added {k} secret islands")
+    print(f"added {k} secret islands, {int(ponds.sum())} pond pixels")
+    return ponds
 
 
 def painted_water(pic):
@@ -188,25 +183,6 @@ def seam_blend(a, band, k):
     return a
 
 
-def _neigh(a, r, fn):
-    out = a.copy()
-    for dy in range(-r, r + 1):
-        for dx in range(-r, r + 1):
-            sh = np.roll(np.roll(a, dx, 1), dy, 0)
-            if dy > 0: sh[:dy] = a[:dy]
-            if dy < 0: sh[dy:] = a[dy:]
-            out = fn(out, sh)
-    return out
-
-
-def local_min(a, r):
-    return _neigh(a, r, np.minimum)
-
-
-def local_max(a, r):
-    return _neigh(a, r, np.maximum)
-
-
 def write_bin(path, arr):
     raw = np.ascontiguousarray(arr).tobytes()
     open(path, "wb").write(zlib.compress(raw, 9))
@@ -244,11 +220,8 @@ def main():
     ap.add_argument("seed_dir", nargs="?")
     ap.add_argument("--out", default=os.path.join(ROOT, "data", "world"))
     ap.add_argument("--paint-secrets", action="store_true")
-    ap.add_argument("--add-secret-islands", action="store_true")
+    ap.add_argument("--terrain-only", action="store_true")
     a = ap.parse_args()
-    if a.add_secret_islands:
-        add_secret_islands(a.out)
-        return
     if a.paint_secrets:
         paint_secrets(a.out)
         return
@@ -274,49 +247,9 @@ def main():
     sea = ground <= 0.0
     land = ~sea
 
-    # rivers: water a little below the smoothed banks, bed cut below that
-    rv = np.clip(blur(river, 1) * 1.6, 0, 1) * land
-    # the river's water sits at the lowest ground around it, so it never stands above its banks
-    river_surface = np.where(land, local_min(ground, 1) - 0.35, 0.0)
-    bed = river_surface - (RIVER_DEPTH[0] + (RIVER_DEPTH[1] - RIVER_DEPTH[0]) * rv)
-    wet_r = rv > 0.12
-    ground = np.where(wet_r, np.minimum(ground, bed), ground)
-    # bank pixels next to a river slope gently into it
-    bank = (blur(wet_r.astype(float), 1) > 0.05) & ~wet_r & land
-    ground = np.where(bank, np.minimum(ground, river_surface + 0.25), ground)
-
-    # lakes: flat water at the filled level, floors deeper toward the middle
-    # the lake mask comes from a half-size grid: round its stair-step edges off
-    lk = (blur(lake.astype(float), 2) > 0.5) & land & (lake_level > -0.5)
-    lake_level = np.where(lk & (lake_level <= -0.5), blur(np.where(lake, lake_level, 0), 2) / np.maximum(blur(lake.astype(float), 2), 1e-6), lake_level)
-    lk &= lake_level > -0.5
-    lvl = np.where(lk, lake_level * PEAK_METRES + 0.4, 0.0)
-    if lk.any():
-        # spread each lake's level a pixel outward so the shore isn't a ledge
-        inner = blur(lk.astype(float), 2)
-        ground = np.where(lk, np.minimum(ground, lvl - 0.6 - LAKE_DEPTH * inner), ground)
-
-    # dry ground: far enough below that the detail noise (up to ~28 m) never uncovers it
-    wet = np.full((H, W), -1e4)
-    wet = np.where(sea, 0.0, wet)
-    wet = np.where(wet_r, np.maximum(wet, river_surface), wet)
-    wet = np.where(lk, np.maximum(wet, lvl), wet)
-    # dry ground: the nearest water's level falling SHORE_FALL per pixel away from it, so the
-    # surface meets the ground along its contours instead of in map-pixel steps; far from
-    # water it is deep enough that the detail noise (up to ~28 m) never uncovers it
-    water = wet.copy()
-    for d in range(1, 9):
-        grown = local_max(water, 1) - SHORE_FALL
-        water = np.where(water > -1e3, water, grown)
-    water = np.where(water > -1e3, water, ground - 60.0)
-    water = np.minimum(water, np.where(wet > -1e3, wet, ground - 0.5))
-    print(f"ground {ground.min():.1f}..{ground.max():.1f} m, land 99th pct {np.percentile(ground[land], 99):.0f} m")
-
-    # slope check: share of land too steep to walk (>45 deg) at map resolution
-    gy, gx = np.gradient(ground, METRES_PER_PIXEL)
-    slope = np.degrees(np.arctan(np.hypot(gx, gy)))
-    print("land slope pct (50/90/99): " + " / ".join(f"{np.percentile(slope[land], p):.1f}" for p in (50, 90, 99))
-          + f"  over 40deg: {(slope[land] > 40).mean() * 100:.2f}%")
+    # rivers fade into lakes; the lake mask comes from a half-size grid: round its stair-step edges off
+    river = np.where(land, river, 0.0)
+    lk = (blur(lake.astype(float), 2) > 0.5) & land
 
     # ground layers
     layer = np.full((H, W), LAYER_OF["beach"], np.uint8)       # sea floor reads as sand
@@ -325,12 +258,22 @@ def main():
             layer[cls == i] = LAYER_OF[k]
     layer = np.where(land & (beach > 0.35) & (ground < 6.0), LAYER_OF["beach"], layer)
     snow8 = np.clip(np.maximum(snow, ice * sea) * 255, 0, 255).astype(np.uint8)
-    # detail noise: none on water, beaches and river banks, more in the mountains
-    near_water = blur((sea | wet_r | lk).astype(float), 2)
-    detail = np.clip(0.35 + ground / 1000.0, 0.0, 1.0) * np.clip(1.0 - near_water * 2.5, 0, 1) * land
+    # detail noise: none at sea and on beaches, more in the mountains; water.py clears it off rivers and lakes
+    detail = np.clip(0.35 + ground / 1000.0, 0.0, 1.0) * np.clip(1.0 - blur(sea.astype(float), 2) * 2.5, 0, 1) * land
     detail = blur(detail, 1)
-    surface = np.stack([layer, snow8, np.clip(detail * 255, 0, 255).astype(np.uint8),
-                        np.clip(rv * 255, 0, 255).astype(np.uint8)], -1)
+    surface = np.stack([layer, snow8, np.clip(detail * 255, 0, 255).astype(np.uint8), np.zeros((H, W), np.uint8)], -1)
+
+    ground = ground.astype(np.float32)
+    ponds = add_secret_islands(ground, surface)
+    sea = ground <= 0.0
+    ground, water, detail, share, _ = rivers.build(ground, sea, river, (lk | ponds) & ~sea, surface[..., 2] / 255.0)
+    surface[..., 2] = np.clip(detail * 255, 0, 255)
+    surface[..., 3] = np.clip(share * 255, 0, 255)
+    print(f"ground {ground.min():.1f}..{ground.max():.1f} m")
+    gy, gx = np.gradient(ground, METRES_PER_PIXEL)
+    slope = np.degrees(np.arctan(np.hypot(gx, gy)))
+    print("land slope pct (50/90/99): " + " / ".join(f"{np.percentile(slope[land], p):.1f}" for p in (50, 90, 99))
+          + f"  over 40deg: {(slope[land] > 40).mean() * 100:.2f}%")
 
     # a starting spot: temperate plains near the middle of the largest stretch of plains
     pl = (layer == LAYER_OF["plains"]) | (layer == LAYER_OF["valley"])
@@ -345,7 +288,8 @@ def main():
         "surface": write_bin(os.path.join(a.out, "surface.bin"), surface.astype(np.uint8)),
     }
     pic_path = os.path.join(a.seed_dir, "world_game.png")
-    write_map_picture(pic_path if os.path.exists(pic_path) else os.path.join(a.seed_dir, "world_clean.png"), a.out)
+    if not a.terrain_only:
+        write_map_picture(pic_path if os.path.exists(pic_path) else os.path.join(a.seed_dir, "world_clean.png"), a.out)
     meta = {
         "width": W, "height": H, "metres_per_pixel": METRES_PER_PIXEL,
         "bytes": sizes,
@@ -355,7 +299,7 @@ def main():
         "seed": json.load(open(os.path.join(a.seed_dir, "settings_used.json")))["seed"],
     }
     json.dump(meta, open(os.path.join(a.out, "world.json"), "w"), indent=1)
-    total = sum(os.path.getsize(os.path.join(a.out, n)) for n in ("height.bin", "water.bin", "surface.bin", "map.png"))
+    total = sum(os.path.getsize(os.path.join(a.out, n)) for n in ("height.bin", "water.bin", "surface.bin"))
     print(f"start pixel {sx},{sy}; wrote {total / 1e6:.1f} MB to {a.out}")
 
 

@@ -209,7 +209,8 @@ static func _ring(angle: float) -> float:
 	var side := TAU / RING_SIDES
 	return RING * cos(side * 0.5) / cos(fposmod(angle, side) - side * 0.5)
 
-## Replaces every stretch over water with a straight bridge.
+## Replaces every stretch over water with a straight bridge. Crossings too close for
+## a road between their ramps share one bridge.
 func _cross_water(pts: PackedVector2Array, world: WorldData) -> PackedVector2Array:
 	var n := pts.size()
 	var wet := PackedByteArray()
@@ -220,6 +221,8 @@ func _cross_water(pts: PackedVector2Array, world: WorldData) -> PackedVector2Arr
 		wet[i] = 1 if w - g > FORD else 0
 	var out := PackedVector2Array()
 	var i := 0
+	# The last bridge: where it left the bank, and the road and bridges before it.
+	var prev := {}
 	while i < n:
 		if wet[i] == 0:
 			out.append(pts[i])
@@ -238,34 +241,71 @@ func _cross_water(pts: PackedVector2Array, world: WorldData) -> PackedVector2Arr
 		var b := last
 		while b < n - 1 and not _firm(pts[b], world):
 			b += 1
+		var before := bridges.size()
 		var br := _bridge(pts[a], pts[b], world)
+		while not prev.is_empty() and (a <= prev.end or prev.finish.distance_to(br[0]) < LEAD_IN * 2.0
+				or prev.finish.distance_to(pts[a]) < br[0].distance_to(pts[a]) + LEAD_IN):
+			a = prev.a
+			before = prev.before
+			bridges.resize(before)
+			out = prev.out
+			prev = prev.prev
+			br = _bridge(pts[a], pts[b], world)
+		prev = {"a": a, "end": b, "finish": br[1], "before": before, "out": out.duplicate(), "prev": prev}
 		# The road runs straight onto the ramps: drop what it did beside them.
 		var gap := br[0].distance_to(pts[a]) + LEAD_IN
 		while not out.is_empty() and out[-1].distance_to(pts[a]) < gap:
 			out.remove_at(out.size() - 1)
+		# Unless that cuts a corner through the water it went round.
+		if not out.is_empty() and not _dry_between(out[-1], br[0], world):
+			out = (prev.out as PackedVector2Array).duplicate()
+			out.append(pts[a])
 		out.append(br[0])
 		out.append(br[1])
 		i = maxi(b, last) + 1
 		gap = br[1].distance_to(pts[b]) + LEAD_IN
 		while i < n and pts[i].distance_to(pts[b]) < gap:
 			i += 1
+		if i < n and not _dry_between(br[1], pts[i], world):
+			i = maxi(b, last) + 1
+			out.append(pts[b])
 	return out
 
 static func _firm(p: Vector2, world: WorldData) -> bool:
 	return world.ground_at(p.x, p.y) > world.water_at(p.x, p.y) + BANK
 
+## No water worth a bridge on the straight way from p to q.
+static func _dry_between(p: Vector2, q: Vector2, world: WorldData) -> bool:
+	var n := ceili(p.distance_to(q) / 4.0)
+	for k in range(1, n):
+		var at := p.lerp(q, float(k) / n)
+		if world.water_at(at.x, at.y) - world.ground_at(at.x, at.y) > FORD:
+			return false
+	return true
+
 ## Adds a bridge from a to b, or finds the one already there; returns where its
 ## deck comes down, in travel order.
 func _bridge(a: Vector2, b: Vector2, world: WorldData) -> Array[Vector2]:
+	# The nearest match: a short bridge can be in reach both ways round.
+	var best := SHARE * 2.0
+	var shared: Array[Vector2] = []
 	for br in bridges:
 		for flip in [false, true]:
 			var ba: Vector2 = br.b if flip else br.a
 			var bb: Vector2 = br.a if flip else br.b
 			var da := _wrapped(ba - a)
-			if da.length() < SHARE and _wrapped(bb - b).length() < SHARE:
+			var off := da.length()
+			var end_off := _wrapped(bb - b).length()
+			if off < SHARE and end_off < SHARE and off + end_off < best:
 				var from: Vector2 = br.finish if flip else br.start
 				var to: Vector2 = br.start if flip else br.finish
-				return [a + da + (from - ba), a + da + (to - ba)]
+				from = a + da + (from - ba)
+				to = a + da + (to - ba)
+				if _dry_between(a, from, world) and _dry_between(b, to, world):
+					best = off + end_off
+					shared = [from, to]
+	if not shared.is_empty():
+		return shared
 	var d := {"a": a, "b": b, "ha": world.ground_at(a.x, a.y), "hb": world.ground_at(b.x, b.y),
 		"water": -INF, "bed": INF, "top": -INF}
 	var steps := maxi(2, ceili(a.distance_to(b) / 4.0))

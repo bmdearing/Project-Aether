@@ -47,6 +47,7 @@ func _run() -> void:
 	_check(Vector2(a.x - target.x, a.z - target.z).length() < 30.0, "world position kept across the shift")
 	_check(absf(p.global_position.y - w.world.ground_at(a.x, a.z)) < 1.5, "on the ground after the shift")
 	_pads(w.world)
+	await _water(w)
 	await _holdings(w)
 	await _people(w)
 	await _caves(w)
@@ -71,6 +72,37 @@ func _pads(d: WorldData) -> void:
 				steep = maxf(steep, absf(d.ground_at(e.x + dir.x, e.y + dir.y) - d.ground_at(e.x - dir.x, e.y - dir.y)) * 0.5)
 	print("pads ", d.pads.size(), " steepest easing ", steep)
 	_check(d.pads.size() > 50 and worst < 0.05, "Holdings stand on level ground that eases into the land (%.3f m off)" % worst)
+
+## Rivers run unbroken: no river pixel is without real depth in or right beside it.
+func _water(w: CampaignWorld) -> void:
+	var d := w.world
+	var seen := 0
+	var dry := 0
+	var ford := Vector3.INF
+	for y in range(100, d.height - 100, 3):
+		for x in range(0, d.width, 3):
+			if d.surface.get_pixel(x, y).a < 0.75:
+				continue
+			var p := d.from_pixel(Vector2(x + 0.5, y + 0.5))
+			var deep := d.water_at(p.x, p.z) - d.ground_at(p.x, p.z)
+			seen += 1
+			var best := deep
+			for k in 8:
+				var q := p + Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 8.0) * d.mpp
+				best = maxf(best, d.water_at(q.x, q.z) - d.ground_at(q.x, q.z))
+			dry += 1 if best < 0.4 else 0
+			if ford == Vector3.INF and deep > 0.7 and deep < 1.1:
+				ford = p
+	_check(seen > 200 and dry < seen * 0.02, "rivers hold water (%d of %d spots dry)" % [dry, seen])
+	await _stand(w, ford)
+	var at := w.player_world_position()
+	w.player.global_position += Vector3(ford.x - at.x, 0.0, ford.z - at.z)
+	w.player.global_position.y = d.ground_at(ford.x, ford.z) + 0.1
+	for i in 20:
+		await get_tree().physics_frame
+	var here := w.player.global_position
+	_check(not is_nan(w.surface_at(here)) and WaterBuilder.wading_factor(here) < 0.9, "wading slows you (x%.2f)" % WaterBuilder.wading_factor(here))
+	_check(WaterBuilder.wading_factor(here + Vector3.UP * 5.0) == 1.0, "a bridge over it does not")
 
 func _holdings(w: CampaignWorld) -> void:
 	var net := WorldRoadNet.get_net(w.world)

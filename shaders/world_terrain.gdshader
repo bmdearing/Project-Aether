@@ -10,11 +10,13 @@ shader_type spatial;
 // region's own rock, projected from the side; the snow channel lays snow on flatter
 // ground and rock ledges. Near the camera the sheets get parallax and fine grit.
 // Bumps are gathered as a world-space tilt, since each projection has its own axes.
+// Water past the fine levels is painted on here (world_water.gdshader does the rest).
 // Roads (WorldRoadNet) are worn into it, and past the last drawn trees the
 // ground takes the colour of its forest.
 render_mode cull_back, depth_draw_opaque;
 
 #include "res://shaders/world_height.gdshaderinc"
+#include "res://shaders/world_water_level.gdshaderinc"
 
 uniform vec2 level_center;
 uniform float spacing = 1.0;
@@ -177,6 +179,7 @@ float road_distance(vec2 xz) {
 }
 
 void fragment() {
+	bool far_water = false;
 	vec2 xz = v_abs;
 	vec2 tuv = v_world.xz + tex_offset;
 	vec3 pdx = dFdx(v_world);
@@ -195,6 +198,24 @@ void fragment() {
 			discard;
 		}
 	}
+	// Rivers, lakes and coasts beyond the fine levels: the meshes are too coarse to meet along
+	// a bank, so the water that belongs at this pixel is painted on the ground.
+	if (spacing >= 4.0) {
+		float over = water_level(xz);
+		if (over > v_world.y - spacing * 2.0) {
+			float deep = over - world_ground(xz);
+			if (deep > 0.0) {
+				vec2 rip = vec2(vn(xz / 6.0 + TIME * 0.2), vn(xz / 6.0 + 9.0 - TIME * 0.2)) - 0.5;
+				rip *= 0.12 * (1.0 - smoothstep(300.0, 1500.0, length(VERTEX)));
+				ALBEDO = mix(water_body(deep), vec3(0.3, 0.27, 0.2), exp(-deep * 2.5) * 0.6);
+				NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(rip.x, 1.0, rip.y)), 0.0)).xyz);
+				ROUGHNESS = 0.16;
+				SPECULAR = 0.6;
+				far_water = true;
+			}
+		}
+	}
+	if (!far_water) {
 	// Ground layers of the four nearest map pixels, with a ragged border.
 	vec2 jitter = vec2(vn(xz / 23.0), vn(xz / 23.0 + 17.3)) - 0.5;
 	vec2 uv = world_pixel(xz + jitter * world_mpp * 1.4);
@@ -360,4 +381,5 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + tilt), 0.0)).xyz);
 	ROUGHNESS = 0.92 - snow * 0.25;
 	SPECULAR = 0.3;
+	}
 }

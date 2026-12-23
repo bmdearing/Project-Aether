@@ -50,10 +50,8 @@ func setup(data: WorldData, albedo: Texture2DArray, normal: Texture2DArray, laye
 		var mesh := _grid_mesh(WATER_GRID, s, 0.0 if k == 0 else (WATER_GRID / 4.0 - 1.0) * s)
 		var mat := ShaderMaterial.new()
 		mat.shader = WATER_SHADER
-		mat.set_shader_parameter("world_water", data.water_tex)
 		_world_params(mat)
 		mat.set_shader_parameter("world_surface", data.surface_tex)
-		mat.set_shader_parameter("cut_under_ground", s <= 8.0)
 		mat.set_shader_parameter("spacing", s)
 		mat.set_shader_parameter("level_half", WATER_GRID * 0.5 * s)
 		var last := k == LEVELS - 1
@@ -126,6 +124,7 @@ func set_holes(holes: Array, near: Vector3) -> void:
 
 func _world_params(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("world_height", world.height_tex)
+	mat.set_shader_parameter("world_water", world.water_tex)
 	mat.set_shader_parameter("world_px", Vector2(world.width, world.height))
 	mat.set_shader_parameter("world_mpp", world.mpp)
 

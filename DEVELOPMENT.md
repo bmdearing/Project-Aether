@@ -2094,6 +2094,15 @@ the Hub (`GameState.WORLD_SCENE`).
   distance; snow stays on flatter ground and rock ledges. Parallax to 14 m and fine
   grit to 9 m. Sheet sizes must divide `WorldClipmap.TEX_PERIOD`. Costs about
   1-1.5 ms more GPU time at 1440p on an RTX 2070 Super, and about 55 MB.
+- **Water** (2026-12-23, look awaiting the user's verdict): `tools/worldmap/water.py`
+  traces the generator's rivers into channels that only run downhill, gives each lake one
+  level, and cuts beds and banks into the ground, checked against the smoothed ground the
+  game draws. Rivers stay under `WADE_DEPTH`. Run `tools/lay_roads.gd` after any change to
+  heights or water. `world_water.gdshader` draws waves, currents, breakers and foam; past
+  the fine clipmap levels `world_terrain.gdshader` paints the water itself, so far banks
+  stay smooth (`world_water_level.gdshaderinc` is shared). Wading slows you by depth
+  (`CampaignWorld.slow_at`) with the maps' `WaterWakes`. No swimming yet.
+  `tests/world/capture_water.tscn` saves views of listed spots.
 - **Collision and streaming:** collision is streamed `HeightMapShape3D`
   (`WorldCollision`) under a floating origin. Deep water can't be waded into.
   `WorldSim` runs simulated travellers.
@@ -2255,7 +2264,7 @@ the Hub (`GameState.WORLD_SCENE`).
     where the picture draws them. `export_game.py --paint-secrets` then
     paints each island, its shallows and contour rings over with the sea
     around it (Godot can't write a PNG that size). **Run both after any
-    world export,** after `export_game.py --add-secret-islands`: the 5 islands
+    world export,** after `export_game.py` (which adds them itself): the 5 islands
     came from a seam stitch the world no longer uses (see below), so they're
     kept in `tools/worldmap/secret_islands_patch.npz` (terrain, shelf, ground
     layers) and put back into the sea by that command.

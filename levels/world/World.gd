@@ -15,6 +15,7 @@ extends Node3D
 const PLAYER_SCENE := preload("res://entities/player/Player.tscn")
 const PAUSE_MENU := preload("res://ui/pause_menu/PauseMenu.tscn")
 const MapAtmosphere := preload("res://levels/generated_map/MapAtmosphere.gd")
+const WAKES := preload("res://levels/generated_map/WaterWakes.gd")
 const UI_SCENES: Array[PackedScene] = [
 	preload("res://ui/debug/DebugOverlay.tscn"),
 	preload("res://ui/fate_board_editor/FateBoardEditor.tscn"),
@@ -31,6 +32,8 @@ const UI_SCENES: Array[PackedScene] = [
 const STYLE := "forest_plains"
 ## Water deeper than this stops you: you wade, you don't swim.
 const WADE_DEPTH := 1.3
+## How much wading slows you, by depth: from ankle deep to WADE_DEPTH.
+const WADE_SLOW := Vector2(0.92, 0.6)
 ## The floating origin moves once you are this far from it, in steps of SHIFT_STEP.
 const SHIFT_AT := 1024.0
 const SHIFT_STEP := 1024
@@ -122,6 +125,11 @@ func _ready() -> void:
 	lantern = HipLantern.new(player)
 	player.add_child(lantern)
 	_last_safe = local
+	WaterBuilder.open_world = self
+	var wakes: Node3D = WAKES.new()
+	wakes.name = "WaterWakes"
+	wakes.set(&"water", self)
+	add_child(wakes)
 	_spawn_ui()
 
 ## Trees, bridges and buildings around a spot, before it shows.
@@ -340,6 +348,16 @@ func _shift_loose(moved: Vector3) -> void:
 		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and child != flora and child != bridges and child != holdings and not child is DirectionalLight3D and child != atmosphere:
 			(child as Node3D).global_position -= moved
 
+## Height of the water over a local point, or NAN out of it (WaterWakes).
+func surface_at(pos: Vector3) -> float:
+	var y := world.water_at(pos.x + offset.x, pos.z + offset.y)
+	return y if pos.y < y - 0.08 else NAN
+
+## Movement multiplier at a local point (WaterBuilder.wading_factor).
+func slow_at(pos: Vector3) -> float:
+	var y := surface_at(pos)
+	return 1.0 if is_nan(y) else lerpf(WADE_SLOW.x, WADE_SLOW.y, clampf((y - pos.y) / WADE_DEPTH, 0.0, 1.0))
+
 func _store_spot() -> void:
 	var a := player_world_position()
 	GameState.world_spot = {"x": world.wrap_x(a.x), "y": a.y, "z": a.z, "yaw": player.rotation.y,
@@ -348,6 +366,8 @@ func _store_spot() -> void:
 		GameState.world_sim = sim.save_state()
 
 func _exit_tree() -> void:
+	if WaterBuilder.open_world == self:
+		WaterBuilder.open_world = null
 	if player and world:
 		_store_spot()
 	AudioManager.play_ambience("")
