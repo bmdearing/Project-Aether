@@ -3,7 +3,8 @@ extends EditorScenePostImport
 ## Post-import script for buildings (tools/blender/build_buildings.py): swaps
 ## each bld_<name> slot for the shared assets/materials/building/<name>.tres, so
 ## every building uses one set of materials and textures, and turns
-## light_<kind>_<reach>_<n> empties into lamps. Every building .glb
+## light_<kind>_<reach>_<n> empties into lamps. Models in doodads/buildings/
+## also get collision. Every building .glb
 ## needs import_script/path pointing here in its .import file.
 
 const DIR := "res://assets/materials/building/"
@@ -26,7 +27,25 @@ func _post_import(scene: Node) -> Object:
 				mesh.surface_set_material(s, _shared(mesh.surface_get_material(s)))
 	for node in scene.find_children("light_*", "", true, false):
 		_lamp(scene, node as Node3D)
+	if get_source_file().contains("/doodads/buildings/"):
+		_solid(scene)
 	return scene
+
+## One solid body from every triangle of the model.
+func _solid(scene: Node) -> void:
+	var faces := PackedVector3Array()
+	for node in scene.find_children("*", "MeshInstance3D", true, false):
+		faces.append_array((node as MeshInstance3D).transform * (node as MeshInstance3D).mesh.get_faces())
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	var body := StaticBody3D.new()
+	body.name = "Solid"
+	scene.add_child(body)
+	body.owner = scene
+	body.add_child(cs)
+	cs.owner = scene
 
 func _lamp(scene: Node, spot: Node3D) -> void:
 	var parts := String(spot.name).split("_")

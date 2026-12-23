@@ -137,6 +137,13 @@ func _walkable_line(from: Vector3, to: Vector3) -> bool:
 		var p := from + d * (float(s) / steps)
 		if world.water_at(p.x, p.z) - world.ground_at(p.x, p.z) > WADE_DEPTH:
 			return false
+	# Not through a Holding's yard, unless that's where they stand.
+	var along := Vector2(d.x, d.z)
+	for pad in world.pads:
+		var to_pad := _delta(from, Vector3(pad.x, 0.0, pad.y))
+		var c := Vector2(to_pad.x, to_pad.z)
+		if c.length() > pad.z and c.distance_to(Geometry2D.get_closest_point_to_segment(c, Vector2.ZERO, along)) < pad.z:
+			return false
 	return true
 
 func _arrive(a: Agent) -> void:

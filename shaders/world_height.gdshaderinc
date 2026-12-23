@@ -19,7 +19,8 @@ uniform float pad_height[MAX_PADS];
 
 ivec2 world_wrap(ivec2 p) {
 	int w = int(world_px.x);
-	return ivec2(((p.x % w) + w) % w, clamp(p.y, 0, int(world_px.y) - 1));
+	// Not %: on a negative number its result is undefined, and west of the seam they are.
+	return ivec2(p.x - w * int(floor(float(p.x) / float(w))), clamp(p.y, 0, int(world_px.y) - 1));
 }
 
 float world_hf(ivec2 p) {

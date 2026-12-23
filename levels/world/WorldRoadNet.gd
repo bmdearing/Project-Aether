@@ -5,11 +5,14 @@ extends RefCounted
 ## crossing pulled straight for a bridge. Baked by tools/lay_roads.gd (and the
 ## node editor's save) into data/world/road_net.bin.
 ##
+## Holdings with buildings (WorldHoldings) keep their yards clear: the first
+## road to one ends at its front, the others follow a track round the yard.
+##
 ## Everything is in world metres. Segments may start just past the east-west
 ## seam; distances wrap.
 
 const PATH := "res://data/world/road_net.bin"
-const VERSION := 1
+const VERSION := 2
 const STEP := 12.0
 ## Half the width of the worn track.
 const HALF_WIDTH := 3.2
@@ -30,6 +33,11 @@ const REACH := 1.6
 const HASH_CELL := 64.0
 ## Points this close to the straight line between their neighbours are dropped.
 const SIMPLIFY := 0.3
+## The track round a yard: a ring of straight pieces this far out, and where
+## the road into the yard stops.
+const RING := 36.0
+const RING_SIDES := 8
+const GATE := 28.0
 
 ## x, y: start; z, w: end minus start.
 var segments := PackedVector4Array()
@@ -37,7 +45,11 @@ var segments := PackedVector4Array()
 ## down on either side (WorldBridges.deck), ha, hb: ground at the ends, water: highest water
 ## surface, bed: lowest ground, top: highest ground between}
 var bridges: Array[Dictionary] = []
-## Per map pixel: 1 + the nearest segment within REACH, or 0.
+## Holding node id -> which way its road comes in: the angle of (x, z) from its middle.
+var gates := {}
+## Two per map pixel: 1 + the nearest segment within REACH and 1 + the nearest
+## that isn't one of the two before it on the same road, or 0. Looking a road up
+## tries those two before it as well, so a junction or tight bend needs both.
 var index := PackedInt32Array()
 
 var _width := 0
@@ -45,6 +57,7 @@ var _height := 0
 var _mpp := 32.0
 var _hash := {}
 var _marked := PackedInt32Array()
+var _yards := {}          ## node id -> middle, only while building
 
 static var _cached: WorldRoadNet
 
@@ -61,6 +74,7 @@ static func load_file(world: WorldData, path := PATH) -> WorldRoadNet:
 	if d is Dictionary and d.get("version") == VERSION:
 		net.segments = d.segments
 		net.bridges.assign(d.bridges)
+		net.gates = d.gates
 	else:
 		push_warning("WorldRoadNet: no road_net.bin; run tools/lay_roads.gd")
 	net._build_index()
@@ -70,7 +84,7 @@ func save(path := PATH) -> Error:
 	var f := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return FileAccess.get_open_error()
-	f.store_var({"version": VERSION, "segments": segments, "bridges": bridges})
+	f.store_var({"version": VERSION, "segments": segments, "bridges": bridges, "gates": gates})
 	f.close()
 	_cached = null
 	return OK
@@ -85,6 +99,9 @@ func _size_from(world: WorldData) -> void:
 static func build(roads: WorldRoads, world: WorldData) -> WorldRoadNet:
 	var net := WorldRoadNet.new()
 	net._size_from(world)
+	for n in WorldNodes.load_file().nodes:
+		if WorldNodes.has_buildings(n):
+			net._yards[n.id] = Vector2(n.x, n.z) - world.size_m() * 0.5
 	var paths: Array[PackedVector2Array] = []
 	for px: PackedVector2Array in roads.land_paths():
 		var pts := PackedVector2Array()
@@ -97,6 +114,8 @@ static func build(roads: WorldRoads, world: WorldData) -> WorldRoadNet:
 	for pts in paths:
 		pts = net._snapped(pts)
 		pts = net._cross_water(pts, world)
+		for id: String in net._yards:
+			pts = net._round_yard(pts, id)
 		net._add(pts)
 	net._build_index()
 	return net
@@ -117,12 +136,78 @@ func _snapped(pts: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for p in pts:
 		var hit := nearest(p, SNAP_FAR)
-		if not hit.is_empty():
+		if not hit.is_empty() and not _yards.values().any(func(c: Vector2) -> bool: return _wrapped(p - c).length() < RING):
 			var q := p + (hit.point as Vector2)
 			p = q.lerp(p, smoothstep(SNAP_NEAR, SNAP_FAR, hit.distance))
 		if out.is_empty() or out[out.size() - 1].distance_to(p) > 0.5:
 			out.append(p)
 	return out
+
+## Takes a path out of a Holding's yard: one that ends there comes to its front,
+## one that passes goes round it.
+func _round_yard(pts: PackedVector2Array, id: String) -> PackedVector2Array:
+	var c: Vector2 = _yards[id]
+	var n := pts.size()
+	var inside := PackedByteArray()
+	inside.resize(n)
+	var any := false
+	for i in n:
+		var d := _wrapped(pts[i] - c)
+		inside[i] = 1 if d.length() < _ring(d.angle()) else 0
+		any = any or inside[i] == 1
+	if not any:
+		return pts
+	var out := PackedVector2Array()
+	var i := 0
+	while i < n:
+		if inside[i] == 0:
+			out.append(pts[i])
+			i += 1
+			continue
+		var j := i
+		while j + 1 < n and inside[j + 1] == 1:
+			j += 1
+		# The middle on this path's side of the east-west seam.
+		var mid := pts[i] - _wrapped(pts[i] - c)
+		if i == 0 and j == n - 1:
+			return PackedVector2Array()
+		if i == 0:
+			var way := _to_gate(id, mid, (pts[j + 1] - mid).angle())
+			way.reverse()
+			out.append_array(way)
+		elif j == n - 1:
+			out.append_array(_to_gate(id, mid, (pts[i - 1] - mid).angle()))
+		else:
+			out.append_array(_arc(mid, (pts[i - 1] - mid).angle(), (pts[j + 1] - mid).angle()))
+		i = j + 1
+	return out
+
+## From the ring at angle `from` round to the front and in. The first road sets the front.
+func _to_gate(id: String, mid: Vector2, from: float) -> PackedVector2Array:
+	if not gates.has(id):
+		gates[id] = from
+	var out := _arc(mid, from, gates[id])
+	out.append(mid + Vector2.from_angle(gates[id]) * GATE)
+	return out
+
+## Along the ring from one angle to another, the shorter way. Corners always lie
+## at the same angles, so two roads round one yard share the track.
+func _arc(mid: Vector2, from: float, to: float) -> PackedVector2Array:
+	var side := TAU / RING_SIDES
+	var turn := angle_difference(from, to)
+	var out := PackedVector2Array([mid + Vector2.from_angle(from) * _ring(from)])
+	var k := (floori(from / side) + 1) if turn > 0.0 else (ceili(from / side) - 1)
+	while (turn > 0.0 and k * side < from + turn - 0.01) or (turn < 0.0 and k * side > from + turn + 0.01):
+		out.append(mid + Vector2.from_angle(k * side) * RING)
+		k += signi(int(signf(turn)))
+	if absf(turn) > 0.01:
+		out.append(mid + Vector2.from_angle(to) * _ring(to))
+	return out
+
+## How far out the ring is at an angle.
+static func _ring(angle: float) -> float:
+	var side := TAU / RING_SIDES
+	return RING * cos(side * 0.5) / cos(fposmod(angle, side) - side * 0.5)
 
 ## Replaces every stretch over water with a straight bridge.
 func _cross_water(pts: PackedVector2Array, world: WorldData) -> PackedVector2Array:
@@ -298,9 +383,9 @@ func _to_segment(p: Vector2, id: int) -> Vector2:
 func _build_index() -> void:
 	if segments.size() > 65535:
 		push_error("WorldRoadNet: too many segments for the 16-bit index map")
-	index.resize(_width * _height)
+	index.resize(_width * _height * 2)
 	index.fill(0)
-	var best := {}
+	var near := {}   ## pixel -> distances and segments by turns
 	for id in segments.size():
 		var s := segments[id]
 		var a := Vector2(s.x / _mpp + _width * 0.5, s.y / _mpp + _height * 0.5)
@@ -313,10 +398,25 @@ func _build_index() -> void:
 				if d > REACH * REACH:
 					continue
 				var at := y * _width + posmod(x, _width)
-				if d < best.get(at, INF):
-					best[at] = d
-					index[at] = id + 1
-	_marked = PackedInt32Array(best.keys())
+				if near.has(at):
+					(near[at] as Array).append_array([d, id])
+				else:
+					near[at] = [d, id]
+	for at: int in near:
+		var list: Array = near[at]
+		var first := 0
+		for k in range(2, list.size(), 2):
+			if list[k] < list[first]:
+				first = k
+		var id: int = list[first + 1]
+		index[at * 2] = id + 1
+		var best := INF
+		for k in range(0, list.size(), 2):
+			var other: int = list[k + 1]
+			if list[k] < best and (other > id or other < id - 2):
+				best = list[k]
+				index[at * 2 + 1] = other + 1
+	_marked = PackedInt32Array(near.keys())
 
 ## Metres to the nearest road, INF when none is near (about 30 m). Safe on
 ## worker threads.
@@ -324,8 +424,8 @@ func distance_at(x: float, z: float) -> float:
 	var ix := floori(x / _mpp + _width * 0.5 - 0.5)
 	var iy := floori(z / _mpp + _height * 0.5 - 0.5)
 	var best := INF
-	for k in 4:
-		var id := index[clampi(iy + (k >> 1), 0, _height - 1) * _width + posmod(ix + (k & 1), _width)]
+	for k in 8:
+		var id := index[(clampi(iy + (k >> 2), 0, _height - 1) * _width + posmod(ix + ((k >> 1) & 1), _width)) * 2 + (k & 1)]
 		if id > 0:
 			# Its neighbours along the road too, as the ground shader does.
 			for at in range(maxi(id - 2, 0), mini(id + 1, segments.size())):
@@ -335,10 +435,11 @@ func distance_at(x: float, z: float) -> float:
 ## The ground shader's copies: segment ids per map pixel, and the segments.
 func textures() -> Array[Texture2D]:
 	var bytes := PackedByteArray()
-	bytes.resize(_width * _height * 2)
+	bytes.resize(_width * _height * 4)
 	for at: int in _marked:
-		bytes.encode_u16(at * 2, index[at])
-	var idx := Image.create_from_data(_width, _height, false, Image.FORMAT_RG8, bytes)
+		bytes.encode_u16(at * 4, index[at * 2])
+		bytes.encode_u16(at * 4 + 2, index[at * 2 + 1])
+	var idx := Image.create_from_data(_width, _height, false, Image.FORMAT_RGBA8, bytes)
 	const COLS := 1024
 	var rows := maxi(1, ceili(segments.size() / float(COLS)))
 	var raw := PackedFloat32Array()

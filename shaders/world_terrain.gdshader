@@ -43,7 +43,7 @@ uniform vec4 hole_a[MAX_HOLES];      // xyz start, w radius
 uniform vec4 hole_b[MAX_HOLES];      // xyz end
 uniform vec2 hole_floor[MAX_HOLES];  // floor height at start, end
 
-// Roads: 1 + the nearest segment per map pixel (two bytes), and the segments
+// Roads: 1 + two nearby segments per map pixel (two bytes each), and the segments
 // (start, end - start, world metres).
 uniform sampler2D road_index : filter_nearest, repeat_disable;
 uniform sampler2D road_segments : filter_nearest, repeat_disable;
@@ -103,8 +103,9 @@ float road_distance(vec2 xz) {
 	ivec2 ii = ivec2(floor(world_pixel(xz)));
 	float best = 1e6;
 	int seen = 0;
-	for (int k = 0; k < 4; k++) {
-		vec2 two = texelFetch(road_index, world_wrap(ii + ivec2(k & 1, k >> 1)), 0).rg;
+	for (int k = 0; k < 8; k++) {
+		vec4 four = texelFetch(road_index, world_wrap(ii + ivec2((k >> 1) & 1, k >> 2)), 0);
+		vec2 two = (k & 1) == 0 ? four.rg : four.ba;
 		int id = int(two.r * 255.0 + 0.5) + int(two.g * 255.0 + 0.5) * 256;
 		if (id == 0 || id == seen) {
 			continue;

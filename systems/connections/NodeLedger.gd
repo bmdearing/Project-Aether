@@ -15,6 +15,18 @@ const POPULATION_PER_LEVEL := 0.15
 ## Stored per node; the totals are worked out from them.
 const FIELDS: Array[String] = ["taxes_garnished", "taxes_paid", "workers_working", "workers_idle", "structures_owned", "structures_idle"]
 
+## A Holding's structure has three grades; 0 is an empty site.
+const MAX_GRADE := 3
+## Until Holdings can be claimed and built on, every site is a small working one.
+const START_GRADE := 1
+
+static func grade(id: String) -> int:
+	return clampi(int((GameState.node_ledger.get(id, {}) as Dictionary).get("grade", START_GRADE)), 0, MAX_GRADE)
+
+static func set_grade(id: String, to: int) -> void:
+	var stored: Dictionary = GameState.node_ledger.get_or_add(id, {})
+	stored["grade"] = clampi(to, 0, MAX_GRADE)
+
 static func population(n: Dictionary) -> int:
 	var base := 0
 	match str(n.get("type", "")):

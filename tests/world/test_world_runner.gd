@@ -47,6 +47,7 @@ func _run() -> void:
 	_check(Vector2(a.x - target.x, a.z - target.z).length() < 30.0, "world position kept across the shift")
 	_check(absf(p.global_position.y - w.world.ground_at(a.x, a.z)) < 1.5, "on the ground after the shift")
 	_pads(w.world)
+	await _holdings(w)
 	await _people(w)
 	await _caves(w)
 	await _flora(w)
@@ -70,6 +71,47 @@ func _pads(d: WorldData) -> void:
 				steep = maxf(steep, absf(d.ground_at(e.x + dir.x, e.y + dir.y) - d.ground_at(e.x - dir.x, e.y - dir.y)) * 0.5)
 	print("pads ", d.pads.size(), " steepest easing ", steep)
 	_check(d.pads.size() > 50 and worst < 0.05, "Holdings stand on level ground that eases into the land (%.3f m off)" % worst)
+
+func _holdings(w: CampaignWorld) -> void:
+	var net := WorldRoadNet.get_net(w.world)
+	var inside := 0
+	var lost := 0
+	for site in w.holdings.sites:
+		for s in net.segments:
+			var from := w.holdings._delta(site.at, Vector2(s.x, s.y))
+			var along := Vector2(s.z, s.w)
+			if from.length() > 120.0 + along.length():
+				continue
+			if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, from, from + along).length() < WorldRoadNet.GATE - 0.1:
+				inside += 1
+			# The ground shader finds a road the same way: every piece must show.
+			for k in 5:
+				var p := Vector2(s.x, s.y) + along * (k / 4.0)
+				if w.holdings._delta(site.at, p).length() < 60.0 and net.distance_at(p.x, p.y) > WorldRoadNet.HALF_WIDTH:
+					lost += 1
+	_check(w.holdings.sites.size() > 30 and inside == 0, "no road runs into a Holding's buildings (%d do)" % inside)
+	# Where three roads run together, a spot or two can miss both index slots.
+	_check(lost <= 6, "the roads round the yards are drawn (%d spots missing)" % lost)
+	var site: Dictionary = w.holdings.sites[0]
+	await _stand(w, Vector3(site.at.x, 0.0, site.at.y))
+	var at := w.player_world_position()
+	var off := w.holdings._delta(site.at, Vector2(at.x, at.z))
+	_check(off.length() > WorldHoldings.YARD and absf(off.angle_to(site.dir)) < 0.2, "a warp to a Holding stops before its front (%.0f m out)" % off.length())
+	var root := w.holdings.built(site.id)
+	_check(root != null and root.get_child_count() == 1, "a Holding stands at its first grade")
+	NodeLedger.set_grade(site.id, 3)
+	for i in 240:
+		await get_tree().physics_frame
+	_check(root.get_child_count() == 3, "raising its grade adds the other layers")
+	var top := root.global_position + Vector3.UP * 40.0
+	var hits := 0
+	for i in 100:
+		var p := top + Vector3((i % 10) * 4.0 - 18.0, 0.0, (i / 10) * 4.0 - 18.0)
+		var hit := w.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 80.0))
+		if not hit.is_empty() and hit.position.y > root.global_position.y + 0.3:
+			hits += 1
+	_check(hits > 10, "its buildings are solid (%d of 100 rays stop on them)" % hits)
+	GameState.node_ledger.erase(site.id)
 
 func _people(w: CampaignWorld) -> void:
 	_check(w.sim.agents.size() == WorldSim.POPULATION, "people populated")

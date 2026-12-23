@@ -1,7 +1,7 @@
 extends Node
 ## Look check for building models in the walkable world. Run with F6 to walk
 ## round them: Page Up and Page Down go from one to the next. Every grade of a
-## Holding stands on its own node's levelled ground.
+## Holding stands on its own node, placed by the world as in the game.
 ## With a folder after "--" it saves screenshots there and quits; more
 ## arguments pick shots by the start of their names.
 
@@ -130,20 +130,27 @@ func _build(place: String) -> void:
 		var c := Vector2(n.x, n.z) - _w.world.size_m() * 0.5
 		var slope := _slope(c, info.radius)
 		if slope < INF:
-			sites.append([_raw_slope(c, info.radius), c, n.name])
+			sites.append([_raw_slope(c, info.radius), c, n.name, n.id])
 	sites.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var nodes: Array[Node3D] = []
 	for i in sets.size():
 		var site: Array = sites[-1] if sets.size() == 1 else sites[roundi(i * (sites.size() - 1.0) / (sets.size() - 1.0))]
 		var c: Vector2 = site[1]
+		if info.type == "holding":
+			var stands: Dictionary = _w.holdings.sites.filter(func(h: Dictionary) -> bool: return h.id == site[3])[0]
+			NodeLedger.set_grade(site[3], i + 1)
+			var spot := Node3D.new()
+			spot.rotation.y = atan2(stands.dir.x, stands.dir.y)
+			spot.set_meta("at", Vector3(c.x, _w.world.ground_at(c.x, c.y), c.y))
+			_w.add_child(spot)
+			nodes.append(spot)
+			continue
 		print("%s %d at %s, ground varied %.1f m, now %.2f m" % [place, i + 1, site[2], site[0], _slope(c, info.radius)])
 		var root := Node3D.new()
 		root.set_meta("at", Vector3(c.x, _height(c, info.radius), c.y))
 		for file: String in sets[i]:
 			var model := (load(DIR + file + ".glb") as PackedScene).instantiate() as Node3D
 			root.add_child(model)
-			for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-				mi.create_trimesh_collision()
 		_w.add_child(root)
 		nodes.append(root)
 		_w.flora._clearings.append(Vector3(c.x, c.y, info.radius + 4.0))

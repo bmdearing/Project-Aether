@@ -2086,13 +2086,17 @@ the Hub (`GameState.WORLD_SCENE`).
   grades are layers on one origin: grade 3 shows all three files. Shared
   materials are in `assets/materials/building/`; `building_post_import.gd`
   puts them on and makes the lamps light up. Doors are shut (no interiors).
-  Nothing places buildings in the game yet, and roads still run to the middle
-  of a site. `tests/world/capture_buildings.tscn` stands them in the world:
+  `WorldHoldings` stands them on every Mine, Quarry and Lumber Camp, facing the
+  road (`WorldRoadNet.gates`); other kinds are empty yards until they have
+  models (`WorldNodes.KIND_MODELS`; run `tools/lay_roads.gd` after adding one).
+  `NodeLedger.grade()` picks the layers, 1 until Holdings can be built on; in
+  Dev mode Page Up/Down changes it where you stand. The road bake sends roads
+  round the yards. `tests/world/capture_buildings.tscn` stands them in the world:
   F6 to walk (Page Up/Down for the next one), or a folder after `--` for
   screenshots.
 - **Levelled ground**: `WorldData.set_pads()` flattens a 30 m disc under every
   Holding with buildings (not Hunting Grounds), easing into the land over
-  18-110 m. `ground_at()` includes it, `raw_ground_at()` doesn't. The shaders
+  18-200 m. `ground_at()` includes it, `raw_ground_at()` doesn't. The shaders
   get the 8 nearest pads from `WorldClipmap`; `world_ground()` in
   `world_height.gdshaderinc` and `ground_at()` must stay in step. Pads are read
   from `nodes.json` when the world loads, so a moved node needs a restart.

@@ -30,6 +30,8 @@ const KIND_NAMES := {"hunting_ground": "Hunting Ground", "quarry": "Quarry", "mi
 	"farm": "Farm", "greenhouse": "Greenhouse", "hunting_lodge": "Hunting Lodge"}
 const KIND_COLORS := {"hunting_ground": Color("#8c2a22"), "quarry": Color("#c8c5bc"), "mine": Color("#55585e"),
 	"lumber_camp": Color("#b78a58"), "farm": Color("#ddc165"), "greenhouse": Color("#96d070"), "hunting_lodge": Color("#62402a")}
+## Holding kinds with buildings, and their models (WorldHoldings.DIR).
+const KIND_MODELS := {"mine": "mine", "quarry": "quarry", "lumber_camp": "lumber"}
 ## The site each kind works. Hunting Grounds have no sites: their parts come from fighting there.
 const KIND_SITE := {"quarry": "stone", "mine": "ore", "lumber_camp": "timber", "farm": "fibre",
 	"greenhouse": "herb", "hunting_lodge": "hide"}
@@ -53,6 +55,9 @@ var nodes: Array[Dictionary] = []
 var links: Array[Dictionary] = []
 var dirty := false
 var _undo: Array[String] = []
+
+static func has_buildings(n: Dictionary) -> bool:
+	return n.type == "holding" and KIND_MODELS.has(n.kind)
 
 static func load_file(path := PATH) -> WorldNodes:
 	var w := WorldNodes.new()

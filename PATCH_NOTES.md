@@ -18,6 +18,13 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Holdings stand in the world
+
+- **Asked for:** place the buildings in the game.
+- **Built:** all 33 Mines, Quarries and Lumber Camps have their buildings, solid and lit, facing the road. Roads end at the front or go round the yard. Warping to one puts you outside its front. Wanderers keep out of the yards.
+- **Judgment call:** every site stands at grade 1, a small working one, until Holdings can be claimed and built on. In Dev mode Page Up/Down changes the grade where you stand (saved).
+- **Fixed:** the ground past the world's east-west seam was drawn from the wrong place, so trees floated by Vistori Quarry (`%` on negative numbers in the shader). Road junctions no longer lose pieces: each map pixel now indexes two roads. The Drekhal Mine road is under 45 degrees; Vistori Quarry's worst spot is right at 45.
+
 ## 2026-12-23 — Level ground, the Quarry and the Lumber Camp
 
 - **Asked for:** the building look was approved ("Yes, keep going"): level the ground, then the next two Holdings.

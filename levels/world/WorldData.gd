@@ -15,7 +15,7 @@ const DETAIL := [Vector2(400.0, 18.0), Vector2(128.0, 6.0), Vector2(48.0, 3.0), 
 ## Levelled ground: Holdings stand on a flat disc of PAD_FLAT metres that eases
 ## back into the land over PAD_EASE metres, wider where the land is steeper.
 const PAD_FLAT := 30.0
-const PAD_EASE := Vector2(18.0, 110.0)
+const PAD_EASE := Vector2(18.0, 200.0)
 const PAD_CELL := 256.0
 
 static var _cached: WorldData
@@ -91,7 +91,7 @@ func set_pads(nodes: WorldNodes) -> void:
 				wet = maxf(wet, w)
 		seen.sort()
 		var h := maxf(seen[12], wet + 0.8)
-		var ease_m := clampf((seen[-1] - seen[0]) * 4.0, PAD_EASE.x, PAD_EASE.y)
+		var ease_m := clampf((seen[-1] - seen[0]) * 7.0, PAD_EASE.x, PAD_EASE.y)
 		var reach := PAD_FLAT + ease_m
 		var id := pads.size()
 		pads.append(Vector4(c.x, c.y, PAD_FLAT, ease_m))
