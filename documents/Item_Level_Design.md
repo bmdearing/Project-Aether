@@ -1,13 +1,13 @@
 # Item level and tier
 
-2026-12-23. **Ruled** is something you decided. **Default** is my pick, used unless you change it. Nothing here is built yet, and all numbers are provisional.
+2026-12-23. **Ruled** is something you decided. **Default** is my pick, used unless you change it. Step 1 is built (see the end); merging bases into styles is not. All numbers are provisional.
 
 - **Ruled:** bases are only styles. There is no separate base concept.
-- **Leaning (you said "maybe"):** Grand means a weaker version of gear in general, not early gear. Item level still plays a part.
+- **Ruled:** Grand means a weaker version of gear in general, not early gear. Item level and tier share the power.
 
-This would replace the 2026-12-18 pick that material tier alone decides how big an item's lines are.
+This replaces the 2026-12-18 pick that material tier alone decides how big an item's lines are.
 
-## How it works today
+## How it worked before
 
 - **Material tier sets the lines.** A Divine flat line (Life, Armour) is about 17 times a Basic one, at any item level.
 - **Hidden base tiers set the weapon damage.** A greatsword style is really nine bases, from Crude Greatsword (level 1, 10-15 damage) to Apocalypse Blade (level 91, 147-199). Item level picks one, so damage jumps every 11 levels or so.
@@ -75,6 +75,18 @@ Today those are 1.5, 2.2, 5.1 and 17.5 at every level.
 1. The level factor, the weaker tier growth and low tiers at every level. This is small, and you can feel it in play.
 2. Merging the base tiers into styles. This is the big one, and it's easier once the numbers feel right.
 
-## Your call
+## Step 1, built 2026-12-23
 
-Is an even split between level and tier right? Leaning on level makes old gear go stale faster. Leaning on tier makes rare materials matter more.
+Plate body armour, Armour from its lines, with the same materials before and after:
+
+| | Level 10 | Level 50 | Level 90 | Level 100 |
+|---|---|---|---|---|
+| Grand, before | 56 | 56 | 56 | 56 |
+| Grand, now | 58 | 116 | 174 | 189 |
+| On-level material, before | 39 | 129 | 431 | 653 |
+| On-level material, now | 49 | 172 | 478 | 647 |
+
+- **On-level flat lines are up about 25-45% in the middle levels.** Weapon damage lines are up about 6-17%. Monsters weren't changed to match.
+- **Basic and Grand** are now about a fifth of monster loot at Area Level 90, up from none.
+- Alt on an item shows the level multiplier beside part and rarity.
+- **To shift the balance:** `LEVEL_MULT_MAX` in Constants for level, `GROWTH` in `tools/crafting/material_parts.py` and `RARITY_MULT_CURVE` for tier.

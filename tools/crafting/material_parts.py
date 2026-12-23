@@ -1,8 +1,9 @@
 # Writes MaterialDef.role_benefits from the category templates below.
 # Run from the project root: py -3 tools/crafting/material_parts.py <material ids>
-# (no ids = every material). Material tier drives item power: each tier
-# multiplies a line by its stat class's growth (GROWTH), and the item's rarity
-# (1-3x, from the same materials) applies on top in game.
+# (no ids = every material). Material tier and item level share item power:
+# each tier multiplies a line by its stat class's growth (GROWTH); the item's
+# rarity (from the same materials) and its level (Constants.LEVEL_MULT_MAX)
+# apply on top in game. A new stat key here needs a class in LEVEL_STAT_CLASS.
 import re,json,sys
 B=[0,12,25,38,50,62,74,87]
 def tier(v): return max(i for i,b in enumerate(B) if v>=b)
@@ -67,10 +68,10 @@ def fmt(v):
         if "on" in d: parts.append('"on": "%s"'%d["on"])
         return "{"+", ".join(parts)+"}"
     return "{"+", ".join('&"%s": [%s]'%(r,", ".join(item(x) for x in lst)) for r,lst in v.items())+"}"
-# Per-tier growth by stat class. Flat pools and defences grow like the old item
-# level tables (~8x Basic to Mythic on level); percentages ~3x; attributes in
-# between; capped stats (resistances, move speed) only through rarity.
-GROWTH={"flat":1.30,"attr":1.15,"pct":1.08,"capped":1.0}
+# Per-tier growth by stat class: about half (on a log scale) of the growth a
+# line has from Basic at level 1 to Divine at level 100; item level is the rest.
+# Capped stats (resistances, move speed) don't grow by tier.
+GROWTH={"flat":1.14,"attr":1.072,"pct":1.039,"capped":1.0}
 FLAT={"flat_armor","flat_evasion","flat_ward","flat_life","flat_mana","flat_resilience","life_regen_flat"}
 ATTR={"flat_strength","flat_agility","flat_intellect"}
 CAPPED={"fire_resistance","cold_resistance","lightning_resistance","esoteric_resistance","move_speed"}
@@ -83,6 +84,7 @@ import glob,os
 ids=sys.argv[1:] or sorted(os.path.basename(f)[:-5] for f in glob.glob('data/materials/*.tres'))
 summary={}
 for mid in ids:
+    if mid=='damascus': continue  # its layers give the lines
     p='data/materials/%s.tres'%mid
     s=open(p,encoding='utf-8',newline='').read()
     m=re.search(r'^category = (\d+)',s,re.M); cat=CAT[int(m.group(1)) if m else 0]

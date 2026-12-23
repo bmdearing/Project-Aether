@@ -914,7 +914,7 @@ func _result_column() -> Control:
 	var bar := _new_score_bar()
 	bar.set_score(score)
 	col.add_child(bar)
-	var benefits := "Benefits ×%.2f from the materials' rarity." % RarityScore.multiplier(score)
+	var benefits := "Benefits ×%.2f from the materials' rarity. They also grow with item level." % RarityScore.multiplier(score)
 	if staged():
 		bar.tooltip_text = benefits
 	else:

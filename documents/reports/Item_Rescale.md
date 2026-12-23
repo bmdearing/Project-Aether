@@ -1,5 +1,7 @@
 # Item Rescale: material tier drives power
 
+**Superseded 2026-12-23:** item level and tier now share power. See `documents/Item_Level_Design.md`.
+
 2026-12-18. You picked material tier as what decides how big an item's lines are. Item level still only picks the base. This replaces the flat +10% per tier from `Item_Rescale_Proposal.md`.
 
 ## What changed

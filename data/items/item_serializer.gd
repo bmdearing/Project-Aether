@@ -313,7 +313,7 @@ static func _parts_to_data(parts: Array) -> Array:
 			factors.append([String(f[0]), float(f[1])])
 		var benefits := []
 		for b: Dictionary in p["benefits"]:
-			benefits.append({"stat_key": String(b["stat_key"]), "base": float(b["base"]), "value": float(b["value"])})
+			benefits.append({"stat_key": String(b["stat_key"]), "base": float(b["base"]), "level": float(b.get("level", 1.0)), "value": float(b["value"])})
 		out.append({"role": String(p["role"]), "key": String(p["key"]), "factors": factors, "benefits": benefits})
 	return out
 
@@ -329,6 +329,6 @@ static func _parts_from_data(raw: Variant) -> Array:
 			factors.append([String(f[0]), float(f[1])])
 		var benefits: Array[Dictionary] = []
 		for b in p.get("benefits", []):
-			benefits.append({"stat_key": String(b.get("stat_key", "")), "base": float(b.get("base", 0.0)), "value": float(b.get("value", 0.0))})
+			benefits.append({"stat_key": String(b.get("stat_key", "")), "base": float(b.get("base", 0.0)), "level": float(b.get("level", 1.0)), "value": float(b.get("value", 0.0))})
 		out.append({"role": StringName(p.get("role", "")), "key": StringName(p.get("key", "")), "factors": factors, "benefits": benefits})
 	return out

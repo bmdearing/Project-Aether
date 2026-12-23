@@ -354,7 +354,8 @@ func _add_crafted_lines(item: Item) -> void:
 				_add_mod_line("Gives nothing here.", STAT_LABEL_COLOR, SMALL_FONT)
 			for b: Dictionary in part["benefits"]:
 				var stat := String(b["stat_key"])
-				_add_mod_line("%s%s = %s" % [StatText.describe(stat, float(b["base"])), factors, StatText.describe(stat, float(b["value"]))], AFFIX_COLOR, SMALL_FONT)
+				var by_level := " ×%.2f level" % float(b["level"]) if b.has("level") else ""
+				_add_mod_line("%s%s%s = %s" % [StatText.describe(stat, float(b["base"])), factors, by_level, StatText.describe(stat, float(b["value"]))], AFFIX_COLOR, SMALL_FONT)
 		return
 	var keys := item.craft_materials.keys()
 	keys.sort_custom(func(a, b) -> bool: return int(item.craft_materials[a]) > int(item.craft_materials[b]))
@@ -429,7 +430,7 @@ func _add_material_lines(key: StringName) -> void:
 	_add_pairing_hints(def.id)
 	if def.category in [MaterialDef.Category.FUEL]:
 		return
-	_add_section_heading("Benefits by part")
+	_add_section_heading("Benefits by part, before item level")
 	if def.role_benefits.is_empty():
 		_add_mod_line("None set yet (placeholder data). Goes in any part.", STAT_LABEL_COLOR, SMALL_FONT)
 		return

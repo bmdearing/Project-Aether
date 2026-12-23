@@ -263,7 +263,29 @@ const CRAFTED_RARITY_FRAME := {
 const RARITY_SCORE_MAX := 100.0
 const RARITY_BANDS: Array[float] = [0.0, 12.0, 25.0, 38.0, 50.0, 62.0, 74.0, 87.0]
 ## Benefit multiplier: min + (max - min) * (score / RARITY_SCORE_MAX) ^ exponent.
-const RARITY_MULT_CURVE := {"min": 1.0, "max": 3.0, "exponent": 1.6}
+const RARITY_MULT_CURVE := {"min": 1.0, "max": 1.73, "exponent": 1.6}
+## Item level's share of crafted power: a material line is x1 at item level 1
+## and rises evenly to this at level 100, by the stat's class. Tier (material
+## growth and the curve above) carries about as much.
+const LEVEL_MULT_MAX := {&"flat": 4.2, &"attribute": 2.75, &"percent": 2.2, &"fixed": 1.7}
+## Stat key -> class; the rest (resistances, Move Speed, conversion, Trophy
+## effects) are "fixed": their materials don't grow by tier either.
+const LEVEL_STAT_CLASS := {
+	"flat_armor": &"flat", "flat_evasion": &"flat", "flat_ward": &"flat", "flat_life": &"flat",
+	"flat_mana": &"flat", "flat_resilience": &"flat", "life_regen_flat": &"flat",
+	"flat_strength": &"attribute", "flat_agility": &"attribute", "flat_intellect": &"attribute",
+	"local_increased_weapon_damage": &"percent", "local_increased_spell_damage": &"percent",
+	"local_increased_crit_chance": &"percent", "local_increased_attack_speed": &"percent",
+	"local_increased_cast_speed": &"percent", "life_increased": &"percent", "mana_increased": &"percent",
+	"esoteric_dmg_increased": &"percent", "item_rarity": &"percent", "ailment_chance_ignite": &"percent",
+	"increased_ailment_duration_ignite": &"percent", "mana_on_ignite": &"percent",
+	"chill_effect": &"percent", "ward_on_chill": &"percent",
+	"shock_effect": &"percent", "increased_ailment_duration_shock": &"percent",
+	"increased_ailment_damage_aetherburn": &"percent", "increased_ailment_duration_aetherburn": &"percent",
+	"increased_ailment_duration_unraveling": &"percent", "unraveled_damage_reduction": &"percent",
+	"ward_on_pallid": &"percent", "pallid_damage_taken": &"percent",
+	"mana_on_electrocute": &"percent", "increased_ailment_damage_bleed": &"percent",
+}
 ## Material categories left out of the rarity score.
 const RARITY_EXCLUDED_CATEGORIES: Array[StringName] = [&"gem", &"fuel"]
 
@@ -279,10 +301,11 @@ const TROPHY_DROP_CHANCE := 0.08
 const LOOT_DROP_CHANCE := 0.3
 const LOOT_BOSS_COUNT := 3
 ## Chance loot keeps its rolled tier (MonsterLoot.scarcity_step); a miss drops
-## it a tier and checks again, so top tiers stay rare in their own zones.
+## it a tier and checks again, so top tiers stay rare in their own zones and
+## Basic and Grand still drop everywhere.
 ## Item Rarity multiplies the chance, counted up to LOOT_KEEP_RARITY_MAX: past
 ## that Divine would outnumber Celestial.
-const LOOT_TIER_KEEP: Array[float] = [1.0, 1.0, 1.0, 0.4, 0.18, 0.08, 0.04, 0.02]
+const LOOT_TIER_KEEP: Array[float] = [1.0, 0.8, 0.55, 0.4, 0.18, 0.08, 0.04, 0.02]
 const LOOT_KEEP_RARITY_MAX := 2.0
 const LOOT_TIER_SELL_MULT: Array[float] = [1.0, 3.0, 8.0, 18.0, 35.0, 60.0, 100.0, 160.0]
 const LOOT_SALVAGE_CHANCE := 0.35

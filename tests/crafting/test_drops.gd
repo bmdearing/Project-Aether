@@ -104,7 +104,7 @@ func _piece_scaled(item: Item, share: float) -> bool:
 		if has_piece != not is_equal_approx(share, 1.0):
 			return false
 		for b: Dictionary in part["benefits"]:
-			if not is_equal_approx(float(b["value"]), float(b["base"]) * scale):
+			if not is_equal_approx(float(b["value"]), float(b["base"]) * scale * float(b["level"])):
 				return false
 	return true
 

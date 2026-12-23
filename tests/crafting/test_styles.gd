@@ -81,8 +81,28 @@ func _test_counts_and_fuel() -> void:
 	plan.fuel = &"rime_tar"
 	_check(not CraftResolver.stats(plan).has("phys_as_cold"), "fuel lines skip armour")
 
+## Item level and tier both count: a high-level Grand line beats a low-level
+## Rare one, and at one level the better tier wins.
+func _test_level_split() -> void:
+	var armour := func(metal: StringName, level: int) -> float:
+		var def := MaterialCatalog.get_def(metal)
+		return float(def.benefits_for(&"secondary")[0]["value"]) * RarityScore.multiplier(def.rarity_value) * CraftResolver.level_multiplier("flat_armor", level)
+	var old := [MaterialCatalog.get_def(&"soranite").rarity_value, MaterialCatalog.get_def(&"palladium").rarity_value]
+	MaterialCatalog.get_def(&"soranite").rarity_value = 18.5
+	MaterialCatalog.get_def(&"palladium").rarity_value = 31.5
+	_check(armour.call(&"soranite", 100) > armour.call(&"palladium", 30), "a level 100 Grand line beats a level 30 Rare one")
+	_check(armour.call(&"soranite", 60) < armour.call(&"palladium", 60), "at one level Rare beats Grand")
+	MaterialCatalog.get_def(&"soranite").rarity_value = old[0]
+	MaterialCatalog.get_def(&"palladium").rarity_value = old[1]
+	for def in MaterialCatalog.all():
+		for role in def.role_benefits:
+			for b: Dictionary in def.role_benefits[role]:
+				if String(b["stat_key"]).begins_with("flat_") or String(b["stat_key"]).begins_with("local_increased_"):
+					_check(Constants.LEVEL_STAT_CLASS.has(b["stat_key"]), "%s has a level class" % b["stat_key"])
+
 ## Iron main 100 Armour, copper secondary 50 Armour, linen liner 30 Life;
-## every value 50 -> score 50, mult 1 + 2 x 0.5^1.6.
+## every value 50 -> score 50, rarity 1 + 0.73 x 0.5^1.6; item level 10 gives
+## flat lines 1 + 3.2 x 9/99.
 ## Armour = (100 x 1.0 + 50 x 0.6) x mult = 130 x mult; Life = 30 x 0.4 x mult.
 func _test_stats() -> void:
 	_set_values(50.0)
@@ -92,8 +112,10 @@ func _test_stats() -> void:
 	var granite_benefits := MaterialCatalog.get_def(&"granite").role_benefits
 	MaterialCatalog.get_def(&"granite").role_benefits = {&"trim": []}
 	var plan := _plate(10)
-	var mult := 1.0 + 2.0 * pow(0.5, 1.6)
+	var mult := 1.0 + 0.73 * pow(0.5, 1.6)
 	_check(is_equal_approx(RarityScore.multiplier(CraftResolver.score(plan)), mult), "score 50 gives the hand-worked multiplier")
+	mult *= 1.0 + 3.2 * 9.0 / 99.0
+	_test_level_split()
 	var stats := CraftResolver.stats(plan)
 	_check(is_equal_approx(float(stats.get("flat_armor", 0.0)), 130.0 * mult), "Armour matches the hand-worked %.2f (%s)" % [130.0 * mult, stats])
 	_check(is_equal_approx(float(stats.get("flat_life", 0.0)), 12.0 * mult), "Life matches the hand-worked %.2f" % (12.0 * mult))
@@ -390,7 +412,7 @@ func _test_screen() -> void:
 	var alt := _texts(card)
 	var iron_part: Dictionary = plate.craft_parts.filter(func(p: Dictionary) -> bool: return p["key"] == &"iron")[0]
 	_check(alt.contains("rarity score") and alt.contains("Iron") and alt.contains("×%.2f from rarity" % RarityScore.multiplier(plate.rarity_score)), "Alt lists the parts and the rarity multiplier")
-	_check(alt.contains("×%.2f part ×%.2f rarity = " % [float(iron_part["factors"][0][1]), float(iron_part["factors"][1][1])]), "each part line shows its multipliers and result")
+	_check(alt.contains("×%.2f part ×%.2f rarity ×%.2f level = " % [float(iron_part["factors"][0][1]), float(iron_part["factors"][1][1]), float(iron_part["benefits"][0]["level"])]), "each part line shows its multipliers and result")
 	var totals := CraftResolver.sum_parts(plate.craft_parts)
 	var lines_match := true
 	for affix: ItemAffix in plate.affixes:
@@ -425,7 +447,7 @@ func _test_jewellery() -> void:
 	var mult := RarityScore.multiplier(CraftResolver.score(CraftPlan.make(ring, 20, {&"band": &"palladium", &"setting": &"ruby"})))
 	var set_plan := CraftPlan.make(ring, 20, {&"band": &"palladium", &"setting": &"ruby"})
 	var fire := float(CraftResolver.stats(set_plan).get("fire_resistance", 0.0))
-	var want := float(MaterialCatalog.def_of(&"ruby").benefits_for(&"enhancement")[0]["value"]) * Constants.JEWEL_SETTING_SHARE * CraftResolver.band_multiplier(&"palladium") * mult
+	var want := float(MaterialCatalog.def_of(&"ruby").benefits_for(&"enhancement")[0]["value"]) * Constants.JEWEL_SETTING_SHARE * CraftResolver.band_multiplier(&"palladium") * mult * (1.0 + 0.7 * 19.0 / 99.0)
 	_check(is_equal_approx(fire, want), "the band multiplies the setting (%.1f, want %.1f)" % [fire, want])
 	_check(not CraftResolver.stats(set_plan).has("flat_strength"), "a set band gives nothing of its own")
 	var bare := CraftResolver.stats(CraftPlan.make(ring, 20, {&"band": &"palladium"}))

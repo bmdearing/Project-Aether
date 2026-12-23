@@ -1350,10 +1350,15 @@ is refused.
   Cordite (130 materials). Trophy and fuel lines are set in their files; gem
   trim lines are in the generator (`GEM_TRIM`). Values come from `tools/crafting/material_parts.py`
   (category templates x per-tier growth by stat class: flat pools and
-  defences x1.30, attributes x1.15, percentages x1.08, resistances and Move
-  Speed x1.0; extra main line at Epic+, elemental resist lines). **Material
-  tier is what drives item power** (user, 2026-12-18): item level only picks
-  the base. Part shares are main 1.0 / secondary 0.6 / liner and trim 0.4.
+  defences x1.14, attributes x1.072, percentages x1.039, resistances and Move
+  Speed x1.0; extra main line at Epic+, elemental resist lines). **Item level
+  and material tier share item power evenly** (user, 2026-12-23): level says how
+  strong gear is for where you are, tier how good a make it is.
+  `CraftResolver.level_multiplier` scales each line by `LEVEL_MULT_MAX` of its
+  `LEVEL_STAT_CLASS`; a new stat key on a material needs a class there. Items
+  made before this keep their lines. Item level still picks a stepped base for
+  weapon damage and defence until bases merge into styles
+  (`documents/Item_Level_Design.md`). Part shares are main 1.0 / secondary 0.6 / liner and trim 0.4.
   `tests/balance/probe_crafted_kit` prints an on-level kit every 10 Area
   Levels; see `documents/reports/Material_Part_Rules.md` and
   `documents/reports/Item_Rescale.md`.
@@ -1361,7 +1366,7 @@ is refused.
   `loot_<id>#<tier>` (Materials tab), dropped by `Enemy._maybe_drop_monster_loot`
   (`LOOT_DROP_CHANCE`, bosses `LOOT_BOSS_COUNT`), tier centred on Area Level
   (`LOOT_TIER_PER_LEVEL`), then thinned by `MonsterLoot.scarcity_step`
-  (`LOOT_TIER_KEEP`: Heroic and up keep their tier 40% down to 2% at Divine,
+  (`LOOT_TIER_KEEP`: Grand keeps its tier 80% of the time, down to 2% at Divine,
   else step down a tier and check again; Item Rarity multiplies the chance up
   to `LOOT_KEEP_RARITY_MAX`), so
   top tiers stay rare in their own zones. Sells to the Gear Shop by the stack

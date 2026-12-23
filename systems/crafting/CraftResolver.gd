@@ -126,8 +126,9 @@ static func sum_parts(item_parts: Array) -> Dictionary:
 	return totals
 
 ## What each part gives: {role, key, factors: [[label, x]], benefits:
-## [{stat_key, base, value}]}, value = base x every factor. Weapons and armour:
-## share x rarity (x folds on a Damascus main).
+## [{stat_key, base, level, value}]}, value = base x every factor x level
+## (level_multiplier, by stat). Weapons and armour: share x rarity (x folds on
+## a Damascus main).
 static func parts(plan: CraftPlan) -> Array[Dictionary]:
 	if plan.style.is_jewellery():
 		return jewellery_parts(plan)
@@ -141,7 +142,7 @@ static func parts(plan: CraftPlan) -> Array[Dictionary]:
 		var factors := [["share", float(layer["share"])], ["rarity", mult]]
 		if not is_equal_approx(float(layer["ceiling"]), 1.0):
 			factors.append(["folds", float(layer["ceiling"])])
-		result.append(_part(layer["role"], layer["key"], def.benefits_for(plan.style.benefit_role(layer["role"], def)), kind, factors))
+		result.append(_part(layer["role"], layer["key"], def.benefits_for(plan.style.benefit_role(layer["role"], def)), kind, factors, plan.level))
 	var fuel_part := _fuel_part(plan, kind, mult)
 	if not fuel_part.is_empty():
 		result.append(fuel_part)
@@ -154,9 +155,14 @@ static func _fuel_part(plan: CraftPlan, kind: String, mult: float) -> Dictionary
 	if def == null or not def.role_benefits.has(&"fuel"):
 		return {}
 	var share: float = float(plan.style.fuel_slot().get("share", Constants.FUEL_SHARE_BONUS))
-	return _part(&"fuel", plan.fuel, def.role_benefits[&"fuel"], kind, [["share", share], ["rarity", mult]])
+	return _part(&"fuel", plan.fuel, def.role_benefits[&"fuel"], kind, [["share", share], ["rarity", mult]], plan.level)
 
-static func _part(role: StringName, key: StringName, benefits: Array, kind: String, factors: Array) -> Dictionary:
+## What item level multiplies a stat's line by.
+static func level_multiplier(stat: String, level: int) -> float:
+	var top: float = Constants.LEVEL_MULT_MAX[Constants.LEVEL_STAT_CLASS.get(stat, &"fixed")]
+	return lerpf(1.0, top, clampf((level - 1) / 99.0, 0.0, 1.0))
+
+static func _part(role: StringName, key: StringName, benefits: Array, kind: String, factors: Array, level: int) -> Dictionary:
 	var scale := 1.0
 	for f in factors:
 		scale *= float(f[1])
@@ -165,7 +171,9 @@ static func _part(role: StringName, key: StringName, benefits: Array, kind: Stri
 		if String(benefit.get("on", kind)) != kind:
 			continue
 		var base := float(benefit["value"])
-		lines.append({"stat_key": String(benefit["stat_key"]), "base": base, "value": base * scale})
+		var stat := String(benefit["stat_key"])
+		var by_level := level_multiplier(stat, level)
+		lines.append({"stat_key": stat, "base": base, "level": by_level, "value": base * scale * by_level})
 	return {"role": role, "key": key, "factors": factors, "benefits": lines}
 
 ## The band metal's multiplier: JEWEL_BAND_MULT_BASE + per tier.
@@ -189,15 +197,15 @@ static func jewellery_parts(plan: CraftPlan) -> Array[Dictionary]:
 		if band != &"":
 			factors.append(["band", band_multiplier(band)])
 		factors.append(["rarity", mult])
-		result.append(_part(role, main_key, main_def.benefits_for(plan.style.benefit_role(role, main_def)), "jewellery", factors))
+		result.append(_part(role, main_key, main_def.benefits_for(plan.style.benefit_role(role, main_def)), "jewellery", factors, plan.level))
 	var chain: StringName = plan.picks.get(&"chain", &"")
 	var chain_def := MaterialCatalog.def_of(chain) if chain != &"" else null
 	if chain_def:
-		result.append(_part(&"chain", chain, chain_def.benefits_for(plan.style.benefit_role(&"chain", chain_def)), "jewellery", [["share", Constants.JEWEL_CHAIN_SHARE], ["rarity", mult]]))
+		result.append(_part(&"chain", chain, chain_def.benefits_for(plan.style.benefit_role(&"chain", chain_def)), "jewellery", [["share", Constants.JEWEL_CHAIN_SHARE], ["rarity", mult]], plan.level))
 	for gem in plan.gems:
 		var gem_def := MaterialCatalog.def_of(gem)
 		if gem_def:
-			result.append(_part(ENHANCEMENT, gem, gem_def.benefits_for(ENHANCEMENT), "jewellery", [["share", Constants.JEWEL_ENHANCEMENT_SHARE], ["rarity", mult]]))
+			result.append(_part(ENHANCEMENT, gem, gem_def.benefits_for(ENHANCEMENT), "jewellery", [["share", Constants.JEWEL_ENHANCEMENT_SHARE], ["rarity", mult]], plan.level))
 	return result
 
 static func affinity(plan: CraftPlan) -> Dictionary:
