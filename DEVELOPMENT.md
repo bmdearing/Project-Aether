@@ -2094,6 +2094,11 @@ the Hub (`GameState.WORLD_SCENE`).
   round the yards. `tests/world/capture_buildings.tscn` stands them in the world:
   F6 to walk (Page Up/Down for the next one), or a folder after `--` for
   screenshots.
+- **Regional houses** (2026-12-23, look awaiting the user's verdict): `tools/blender/build_houses.py`
+  makes one house per building style, each with its industry showing:
+  `house_victorian`, `_clay` (Spanish), `_gothic`, `_norse`, `_desert`, `_stepped`
+  (Aztec), `_island` and `_hellenic`. Textures are in `house_textures.py`. They are
+  not placed in towns yet; `capture_buildings` stands each at a settlement it suits.
 - **Levelled ground**: `WorldData.set_pads()` flattens a 30 m disc under every
   Holding with buildings (not Hunting Grounds), easing into the land over
   18-200 m. `ground_at()` includes it, `raw_ground_at()` doesn't. The shaders

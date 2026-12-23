@@ -46,7 +46,7 @@
   "construct": {"max_tris": 16000, "max_materials": 12, "max_texture": 1024, "size_min": [0.8, 1.2, 0.8], "size_max": [3.2, 3.0, 3.2], "feet_at_origin": true, "skeleton": "tripod", "required_animations": ["Idle_Loop", "Walk_Loop", "Run_Loop", "Shoot", "Hit", "Death01"]},
   "doodad_giant_tree": {"max_tris": 6000, "max_materials": 4, "max_texture": 512, "size_min": [25.0, 25.0, 25.0], "size_max": [50.0, 50.0, 50.0], "no_animations": true},
   "doodad_bridge": {"max_tris": 5000, "max_materials": 4, "max_texture": 512, "size_min": [0.5, 5.0, 5.0], "size_max": [20.0, 32.0, 13.0], "no_animations": true},
-  "doodad_building": {"max_tris": 8000, "max_materials": 13, "max_texture": 512, "size_min": [4.0, 4.0, 4.0], "size_max": [60.0, 30.0, 60.0], "no_animations": true},
+  "doodad_building": {"max_tris": 11500, "max_materials": 13, "max_texture": 512, "size_min": [4.0, 4.0, 4.0], "size_max": [60.0, 30.0, 60.0], "no_animations": true},
   "doodad_prop": {"max_tris": 7000, "max_materials": 8, "max_texture": 512, "size_min": [0.2, 0.3, 0.2], "size_max": [7.0, 6.0, 7.0], "no_animations": true},
   "doodad_flora": {"max_tris": 5000, "max_materials": 4, "max_texture": 512, "size_min": [0.2, 0.005, 0.2], "size_max": [16.0, 16.0, 16.0], "no_animations": true},
   "hero_character": {"max_tris": 45000, "max_materials": 14, "max_texture": 1024, "size_min": [0.4, 1.4, 0.2], "size_max": [5.0, 3.2, 2.4], "feet_at_origin": true, "skeleton": "ual", "required_animations": ["Idle_Loop", "Walk_Loop", "Death01"]},

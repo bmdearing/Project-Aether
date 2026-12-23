@@ -8,6 +8,14 @@ extends Node
 const DIR := "res://assets/models/doodads/buildings/"
 const PLACES := {
 	"house": {"type": "settlement", "sets": [["house_a"]], "radius": 9.0},
+	"victorian": {"type": "settlement", "near": "Kettlewick", "sets": [["house_victorian"]], "radius": 9.0},
+	"clay": {"type": "settlement", "near": "Seravento", "sets": [["house_clay"]], "radius": 9.0},
+	"gothic": {"type": "settlement", "near": "Vyskaren", "sets": [["house_gothic"]], "radius": 9.0},
+	"norse": {"type": "settlement", "near": "Ulfsten", "sets": [["house_norse"]], "radius": 9.0},
+	"desert": {"type": "settlement", "near": "Imar", "sets": [["house_desert"]], "radius": 9.0},
+	"stepped": {"type": "settlement", "near": "Tezca", "sets": [["house_stepped"]], "radius": 9.0},
+	"island": {"type": "settlement", "near": "Ao", "sets": [["house_island"]], "radius": 9.0},
+	"hellenic": {"type": "settlement", "near": "Athos", "sets": [["house_hellenic"]], "radius": 9.0},
 	"mine": {"type": "holding", "kind": "mine", "sets": [["mine_1"], ["mine_1", "mine_2"], ["mine_1", "mine_2", "mine_3"]], "radius": 28.0},
 	"quarry": {"type": "holding", "kind": "quarry", "sets": [["quarry_1"], ["quarry_1", "quarry_2"], ["quarry_1", "quarry_2", "quarry_3"]], "radius": 28.0},
 	"lumber": {"type": "holding", "kind": "lumber_camp", "sets": [["lumber_1"], ["lumber_1", "lumber_2"], ["lumber_1", "lumber_2", "lumber_3"]], "radius": 28.0},
@@ -18,6 +26,30 @@ const SHOTS := [
 	["house_side", "house", 0, Vector3(15.0, 5.5, 11.5), Vector3(0.5, 4.8, 0.0), 0.4],
 	["house_street", "house", 0, Vector3(-1.0, 1.7, 8.6), Vector3(-2.6, 2.6, 3.0), 0.4],
 	["house_dusk", "house", 0, Vector3(-9.5, 2.0, 13.0), Vector3(0.4, 4.6, 0.0), 0.738],
+	["victorian_front", "victorian", 0, Vector3(-9.0, 2.6, 19.0), Vector3(0.4, 5, 0.0), 0.4],
+	["victorian_side", "victorian", 0, Vector3(17.0, 7.0, 13.0), Vector3(0.5, 5, 0.0), 0.4],
+	["victorian_dusk", "victorian", 0, Vector3(6.0, 1.9, 19.0), Vector3(0.0, 5, 0.0), 0.738],
+	["clay_front", "clay", 0, Vector3(-9.0, 2.6, 19.0), Vector3(0.4, 5, 0.0), 0.4],
+	["clay_side", "clay", 0, Vector3(17.0, 7.0, 13.0), Vector3(0.5, 5, 0.0), 0.4],
+	["clay_dusk", "clay", 0, Vector3(6.0, 1.9, 19.0), Vector3(0.0, 5, 0.0), 0.738],
+	["gothic_front", "gothic", 0, Vector3(-9.0, 2.6, 23.0), Vector3(0.4, 8.5, 0.0), 0.4],
+	["gothic_side", "gothic", 0, Vector3(17.0, 7.0, 13.0), Vector3(0.5, 8.5, 0.0), 0.4],
+	["gothic_dusk", "gothic", 0, Vector3(6.0, 1.9, 23.0), Vector3(0.0, 8.5, 0.0), 0.738],
+	["norse_front", "norse", 0, Vector3(-9.0, 2.6, 19.0), Vector3(0.4, 5.5, 0.0), 0.4],
+	["norse_side", "norse", 0, Vector3(17.0, 7.0, 13.0), Vector3(0.5, 5.5, 0.0), 0.4],
+	["norse_dusk", "norse", 0, Vector3(6.0, 1.9, 19.0), Vector3(0.0, 5.5, 0.0), 0.738],
+	["desert_front", "desert", 0, Vector3(-9.0, 2.6, 19.0), Vector3(0.4, 5, 0.0), 0.4],
+	["desert_side", "desert", 0, Vector3(17.0, 7.0, 13.0), Vector3(0.5, 5, 0.0), 0.4],
+	["desert_dusk", "desert", 0, Vector3(6.0, 1.9, 19.0), Vector3(0.0, 5, 0.0), 0.738],
+	["stepped_front", "stepped", 0, Vector3(-9.0, 2.6, 19.0), Vector3(0.4, 5, 0.0), 0.4],
+	["stepped_side", "stepped", 0, Vector3(17.0, 7.0, 13.0), Vector3(0.5, 5, 0.0), 0.4],
+	["stepped_dusk", "stepped", 0, Vector3(6.0, 1.9, 19.0), Vector3(0.0, 5, 0.0), 0.738],
+	["island_front", "island", 0, Vector3(-9.0, 2.6, 19.0), Vector3(0.4, 5, 0.0), 0.4],
+	["island_side", "island", 0, Vector3(17.0, 7.0, 13.0), Vector3(0.5, 5, 0.0), 0.4],
+	["island_dusk", "island", 0, Vector3(6.0, 1.9, 19.0), Vector3(0.0, 5, 0.0), 0.738],
+	["hellenic_front", "hellenic", 0, Vector3(-9.0, 2.6, 19.0), Vector3(0.4, 5, 0.0), 0.4],
+	["hellenic_side", "hellenic", 0, Vector3(17.0, 7.0, 13.0), Vector3(0.5, 5, 0.0), 0.4],
+	["hellenic_dusk", "hellenic", 0, Vector3(6.0, 1.9, 19.0), Vector3(0.0, 5, 0.0), 0.738],
 	["mine_grade1", "mine", 0, Vector3(6.0, 8.0, 29.0), Vector3(-5.0, 2.0, 1.0), 0.4],
 	["mine_adit", "mine", 0, Vector3(-5.2, 1.8, 9.5), Vector3(-8.2, 2.1, 0.0), 0.4],
 	["mine_grade2", "mine", 1, Vector3(-11.0, 7.0, 36.0), Vector3(1.0, 7.0, 0.0), 0.4],
@@ -125,9 +157,13 @@ func _build(place: String) -> void:
 	var sets: Array = info.sets
 	var sites: Array = []
 	for n in WorldNodes.load_file().nodes:
+		if info.has("near") and n.name != info.near:
+			continue
 		if n.type != info.type or (info.has("kind") and n.get("kind", "") != info.kind):
 			continue
 		var c := Vector2(n.x, n.z) - _w.world.size_m() * 0.5
+		if info.has("near"):
+			c = _flattest(c, info.radius)
 		var slope := _slope(c, info.radius)
 		if slope < INF:
 			sites.append([_raw_slope(c, info.radius), c, n.name, n.id])
@@ -155,6 +191,19 @@ func _build(place: String) -> void:
 		nodes.append(root)
 		_w.flora._clearings.append(Vector3(c.x, c.y, info.radius + 4.0))
 	_built[place] = nodes
+
+## The flattest dry spot within 400 m of `c`.
+func _flattest(c: Vector2, r: float) -> Vector2:
+	var best := c
+	var best_s := INF
+	for ring in range(0, 401, 25):
+		for a in 16:
+			var p := c + Vector2.from_angle(TAU * a / 16.0) * ring
+			var s := _slope(p, r)
+			if s < best_s:
+				best_s = s
+				best = p
+	return best
 
 func _raw_slope(c: Vector2, r: float) -> float:
 	var low := INF

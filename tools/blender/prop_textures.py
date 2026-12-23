@@ -148,20 +148,24 @@ emission_texture = ExtResource("1")
 """
 TWO_SIDED = "cull_mode = 2\n"
 
+def paint(fn):
+    """Writes one texture set and its material."""
+    name = fn.__name__
+    col, h, strength, ao, rough, met = fn()
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength
+    dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * strength
+    n = np.stack([-dx, -dy, np.ones_like(dx)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    save(name + "_albedo", col)
+    save(name + "_normal", n * 0.5 + 0.5)
+    save(name + "_orm", np.stack([full(ao), full(rough), full(met)], -1))
+    with open(os.path.join(MATS, name + ".tres"), "w", newline="\n") as f:
+        f.write(TRES.format(name) + (GLOW if name == "molten" else "") + (TWO_SIDED if name in ("leaf", "hide") else ""))
+    print("painted", name)
+
+
 if __name__ == "__main__":
     todo = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     for fn in (rust, rustplate, ore, molten, sack, hay, hide, soil, leaf):
-        name = fn.__name__
-        if todo and name not in todo:
-            continue
-        col, h, strength, ao, rough, met = fn()
-        dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength
-        dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * strength
-        n = np.stack([-dx, -dy, np.ones_like(dx)], -1)
-        n /= np.linalg.norm(n, axis=-1, keepdims=True)
-        save(name + "_albedo", col)
-        save(name + "_normal", n * 0.5 + 0.5)
-        save(name + "_orm", np.stack([full(ao), full(rough), full(met)], -1))
-        with open(os.path.join(MATS, name + ".tres"), "w", newline="\n") as f:
-            f.write(TRES.format(name) + (GLOW if name == "molten" else "") + (TWO_SIDED if name in ("leaf", "hide") else ""))
-        print("painted", name)
+        if not todo or fn.__name__ in todo:
+            paint(fn)
