@@ -3,7 +3,7 @@ extends Node3D
 ## picture each, framed to fit: pass a folder after "--", then name prefixes
 ## to pick some, buildings too ("house_"). The figure beside each is 1.8 m tall.
 
-const DIRS := ["res://assets/models/doodads/sites/", "res://assets/models/doodads/buildings/"]
+const DIRS := ["res://assets/models/doodads/sites/", "res://assets/models/doodads/buildings/", "res://assets/models/doodads/town/"]
 
 func _ready() -> void:
 	_run.call_deferred()

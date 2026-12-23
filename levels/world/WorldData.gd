@@ -35,6 +35,7 @@ var _h := PackedFloat32Array()
 var pads: Array[Vector4] = []            ## x, z, flat radius, easing width
 var pad_heights := PackedFloat32Array()
 var _pad_cells := {}                     ## Vector2i -> indices of the pads reaching into it
+var towns: Array[TownGround] = []
 
 ## Loads once per session (about a second); later calls reuse it.
 static func get_world() -> WorldData:
@@ -70,6 +71,7 @@ func _load() -> bool:
 	water_tex = ImageTexture.create_from_image(water)
 	surface_tex = ImageTexture.create_from_image(surface)
 	set_pads(WorldNodes.load_file())
+	towns = TownGround.load_all()
 	return true
 
 ## Levels the ground under every Holding that gets buildings.
@@ -137,7 +139,17 @@ func ground_at(x: float, z: float) -> float:
 		var r := Vector2(wrapf(x - pad.x, -w * 0.5, w * 0.5), z - pad.y).length()
 		if r < pad.z + pad.w:
 			g = lerpf(pad_heights[id], g, smoothstep(pad.z, pad.z + pad.w, r))
+	for town in towns:
+		g = town.level(wrapf(x - town.origin.x, -w * 0.5, w * 0.5), z - town.origin.y, g)
 	return g
+
+## The town whose worked ground holds a spot, or null.
+func town_at(x: float, z: float) -> TownGround:
+	var w := width * mpp
+	for town in towns:
+		if town.weight(wrapf(x - town.origin.x, -w * 0.5, w * 0.5), z - town.origin.y) > 0.01:
+			return town
+	return null
 
 ## The land before levelling.
 func raw_ground_at(x: float, z: float) -> float:

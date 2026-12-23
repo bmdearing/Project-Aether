@@ -6,7 +6,8 @@ extends Node3D
 ## (WorldRoadNet), WorldBridges carries them over water and WorldFlora grows
 ## the forests. WorldHoldings stands the Holdings' buildings on their yards and
 ## WorldRifts Aether Rifts at their own spots. WorldWilds fills the country with
-## creatures and WorldQuestSites stands the quest areas; no towns yet.
+## creatures, WorldQuestSites stands the quest areas and WorldTowns the towns
+## built so far.
 ##
 ## Floating origin: the scene stays near (0, 0, 0) and `offset` (whole metres,
 ## a multiple of SHIFT_STEP) says where that is in the world, so precision
@@ -56,6 +57,7 @@ var streamer: WorldStreamer
 var flora: WorldFlora
 var bridges: WorldBridges
 var holdings: WorldHoldings
+var towns: WorldTowns
 var sim: WorldSim
 var lantern: HipLantern
 var places: WorldPlaceTracker
@@ -97,6 +99,8 @@ func _ready() -> void:
 	add_child(bridges)
 	holdings = WorldHoldings.new(world, net, nodes)
 	add_child(holdings)
+	towns = WorldTowns.new(world)
+	add_child(towns)
 	collision = WorldCollision.new(world)
 	add_child(collision)
 	streamer = WorldStreamer.new(world)
@@ -137,6 +141,7 @@ func _load_around(abs_p: Vector3) -> void:
 	flora.load_now(abs_p)
 	bridges.update(abs_p, 0.0, true)
 	holdings.update(abs_p, 0.0, true)
+	towns.update(abs_p, true)
 
 ## Roads laid again in the map editor.
 func apply_road_net(net: WorldRoadNet) -> void:
@@ -255,7 +260,7 @@ func _spawn_ui() -> void:
 func _start_spot() -> Vector3:
 	var s := GameState.world_spot
 	if s.has("x") and s.has("z"):
-		return Vector3(float(s["x"]), 0.0, float(s["z"]))
+		return towns.clear_spot(Vector3(float(s["x"]), 0.0, float(s["z"])))
 	return _walkable_near(world.from_pixel(Vector2(world.start_pixel) + Vector2(0.5, 0.5)))
 
 func _offset3() -> Vector3:
@@ -273,6 +278,7 @@ func _set_offset(o: Vector2i) -> void:
 	flora.set_offset(o)
 	bridges.set_offset(o)
 	holdings.set_offset(o)
+	towns.set_offset(o)
 	_refresh_holes()
 
 ## Area Level at a spot (world metres): its painted region's (WorldRegions).
@@ -323,6 +329,7 @@ func _physics_process(delta: float) -> void:
 	flora.update(abs_p)
 	bridges.update(abs_p, delta)
 	holdings.update(abs_p, delta)
+	towns.update(abs_p)
 	sim.update(abs_p, delta)
 	# Underground the daylight fades: bring a lit lantern.
 	var depth := ground - p.y if in_cave else 0.0
@@ -355,7 +362,7 @@ func _recentre() -> void:
 ## Moves everything that stands loose in the scene (the player, rifts, foes, loot).
 func _shift_loose(moved: Vector3) -> void:
 	for child in get_children():
-		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and child != flora and child != bridges and child != holdings and not child is DirectionalLight3D and child != atmosphere:
+		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and child != flora and child != bridges and child != holdings and child != towns and not child is DirectionalLight3D and child != atmosphere:
 			(child as Node3D).global_position -= moved
 
 ## Height of the water over a local point, or NAN out of it (WaterWakes).
@@ -400,7 +407,7 @@ func _walkable_near(abs_pos: Vector3) -> Vector3:
 
 ## Warps to the map pixel `px` (or the nearest dry ground to it) behind a short fade.
 func warp_to_pixel(px: Vector2) -> void:
-	var target := holdings.clear_spot(_walkable_near(world.from_pixel(px)))
+	var target := towns.clear_spot(holdings.clear_spot(_walkable_near(world.from_pixel(px))))
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.25)
 	await tw.finished

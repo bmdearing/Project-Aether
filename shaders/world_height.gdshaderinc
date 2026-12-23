@@ -17,6 +17,13 @@ uniform int pad_count = 0;
 uniform vec4 pad_at[MAX_PADS];
 uniform float pad_height[MAX_PADS];
 
+// The nearest town's worked ground (TownGround): one texel a metre from town_at.
+// r: height, g: how much it replaces the land, b: metres inside the carriageway
+// edge, a: metres inside the paved edge.
+uniform sampler2D town_ground : filter_nearest, repeat_disable;
+uniform vec2 town_at;
+uniform ivec2 town_size = ivec2(0);
+
 ivec2 world_wrap(ivec2 p) {
 	int w = int(world_px.x);
 	// Not %: on a negative number its result is undefined, and west of the seam they are.
@@ -95,6 +102,19 @@ float world_detail(vec2 xz) {
 	return n * amp;
 }
 
+vec4 town_sample(vec2 xz) {
+	vec2 p = xz - town_at;
+	float w = world_px.x * world_mpp;
+	p.x -= round((p.x - float(town_size.x) * 0.5) / w) * w;
+	if (town_size.x == 0 || p.x < 0.0 || p.y < 0.0 || p.x >= float(town_size.x - 1) || p.y >= float(town_size.y - 1)) {
+		return vec4(0.0, 0.0, -9.0, -9.0);
+	}
+	ivec2 i = ivec2(floor(p));
+	vec2 t = p - vec2(i);
+	return mix(mix(texelFetch(town_ground, i, 0), texelFetch(town_ground, i + ivec2(1, 0), 0), t.x),
+			mix(texelFetch(town_ground, i + ivec2(0, 1), 0), texelFetch(town_ground, i + ivec2(1, 1), 0), t.x), t.y);
+}
+
 float world_ground(vec2 xz) {
 	float g = world_base(xz) + world_detail(xz);
 	float w = world_px.x * world_mpp;
@@ -106,5 +126,6 @@ float world_ground(vec2 xz) {
 			g = mix(pad_height[i], g, smoothstep(pad_at[i].z, pad_at[i].z + pad_at[i].w, r));
 		}
 	}
-	return g;
+	vec4 town = town_sample(xz);
+	return mix(g, town.r, town.g);
 }

@@ -53,6 +53,7 @@ func _run() -> void:
 	await _caves(w)
 	await _flora(w)
 	await _roads(w)
+	await _town(w)
 	print("DONE fails=", _fails)
 	get_tree().quit()
 
@@ -262,3 +263,22 @@ func _flora(w: CampaignWorld) -> void:
 	w.flora._plan_trees(one)
 	w.flora._plan_trees(two)
 	_check(one.groups == two.groups, "a chunk grows back the same")
+
+## A town: a warp to it lands in the courtyard, on paving, with the houses round it up.
+func _town(w: CampaignWorld) -> void:
+	var town := w.world.towns[0]
+	var middle := Vector3(town.centre.x, 0.0, town.centre.y)
+	await _stand(w, middle)
+	for i in 60:
+		await get_tree().physics_frame
+	var at := w.player_world_position()
+	_check(Vector2(at.x - middle.x, at.z - middle.z).length() < 34.0, "a warp to a town lands in its courtyard")
+	_check(w.player.is_on_floor() and absf(at.y - w.world.ground_at(at.x, at.z)) < 0.3, "the paving holds you where the ground says it is")
+	_check((w.towns._roots[town.id] as Node3D).get_child_count() > 100, "the houses near the courtyard stand on arrival")
+	var off := 0
+	for p: Dictionary in town.pieces:
+		if str(p.model).begins_with("buildings/tv_row") and absf(w.world.ground_at(p.x, p.z) - p.y) > 0.6:
+			off += 1
+	_check(off == 0, "every terrace stands level with its ground (%d don't)" % off)
+	var row := town.paved(town.centre.x - town.origin.x, town.centre.y - town.origin.y)
+	_check(row > 0.0 and w.world.town_at(middle.x, middle.z) == town, "the courtyard is paved and known as town")

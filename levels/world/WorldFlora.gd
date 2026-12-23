@@ -277,6 +277,8 @@ func _spot(x: float, z: float, max_slope: float, road_gap: float, keep: Array[Ve
 	for k in keep:
 		if Vector2(x - k.x, z - k.y).length_squared() < k.z * k.z:
 			return NAN
+	if world.town_at(x, z):
+		return NAN
 	var g := world.ground_at(x, z)
 	if g < 0.8 or world.water_at(x, z) > g - 0.4:
 		return NAN

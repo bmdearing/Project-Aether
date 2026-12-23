@@ -144,6 +144,11 @@ func _walkable_line(from: Vector3, to: Vector3) -> bool:
 		var c := Vector2(to_pad.x, to_pad.z)
 		if c.length() > pad.z and c.distance_to(Geometry2D.get_closest_point_to_segment(c, Vector2.ZERO, along)) < pad.z:
 			return false
+	# Nor through a town.
+	for s in range(1, steps + 1):
+		var p := from + d * (float(s) / steps)
+		if world.town_at(p.x, p.z):
+			return false
 	return true
 
 func _arrive(a: Agent) -> void:

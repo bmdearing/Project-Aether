@@ -66,6 +66,13 @@ uniform sampler2D road_albedo : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D road_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_roads = false;
 uniform float road_half = 3.2;
+// Town streets: granite setts on the carriageway, flagstones beside it.
+uniform sampler2D setts_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D setts_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D setts_orm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D flags_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D flags_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D flags_orm : filter_linear_mipmap_anisotropic, repeat_enable;
 // Leaf colour and tree cover per ground layer, and where drawn trees end.
 uniform vec4 layer_forest[24];
 uniform float forest_far = 1800.0;
@@ -252,7 +259,7 @@ void fragment() {
 	// Relief underfoot, from the strongest sheet.
 	vec2 guv = tuv;
 	float near = 1.0 - smoothstep(parallax_fade * 0.5, parallax_fade, cam);
-	if (near > 0.0 && n.y > 0.7) {
+	if (near > 0.0 && n.y > 0.7 && town_sample(xz).a < 0.0) {
 		vec3 v = normalize(CAMERA_POSITION_WORLD - v_world);
 		float facing = dot(v, n);
 		if (facing > 0.02) {
@@ -347,7 +354,8 @@ void fragment() {
 		vec3 leaf = wood.rgb / max(w00 + w10 + w01 + w11, 0.001) * (0.55 + 0.9 * vn(xz / 19.0));
 		col = mix(col, leaf, cover);
 	}
-	if (has_roads) {
+	vec4 town = town_sample(xz);
+	if (has_roads && town.a < 0.6) {
 		// Packed earth with two wheel ruts and a ragged grassy edge.
 		float rd = road_distance(xz) + (vn(xz / 3.1) - 0.5) * 1.3 + (vn(xz / 0.9) - 0.5) * 0.4;
 		float wide = max(road_half, cam * 0.0016);
@@ -362,8 +370,36 @@ void fragment() {
 			tilt = mix(tilt, vec3(rt2.x, 0.0, -rt2.y), k);
 		}
 	}
+	float paved = 0.0;
+	float gloss = 0.0;
+	if (town.g > 0.001) {
+		// Trodden earth round the houses, then the paving with a broken edge.
+		vec3 earth = textureGrad(road_albedo, tuv / 5.0, pdx.xz / 5.0, pdy.xz / 5.0).rgb * vec3(0.82, 0.74, 0.65);
+		col = mix(col, earth * (0.8 + 0.4 * vn(xz / 5.7)), town.g * (1.0 - rock) * smoothstep(-16.0, -3.0, town.a + (vn(xz / 4.0) - 0.5) * 6.0) * 0.85);
+		paved = smoothstep(-0.1, 0.15, town.a + (vn(xz / 0.8) - 0.5) * 0.35);
+		if (paved > 0.001) {
+			float way = smoothstep(-0.04, 0.04, town.b);
+			vec3 s = textureGrad(setts_albedo, tuv / 2.0, pdx.xz / 2.0, pdy.xz / 2.0).rgb;
+			vec3 f = textureGrad(flags_albedo, tuv / 4.0, pdx.xz / 4.0, pdy.xz / 4.0).rgb;
+			vec2 sn = tilt_of(textureGrad(setts_normal, tuv / 2.0, pdx.xz / 2.0, pdy.xz / 2.0).rg);
+			vec2 fn = tilt_of(textureGrad(flags_normal, tuv / 4.0, pdx.xz / 4.0, pdy.xz / 4.0).rg);
+			float so = textureGrad(setts_orm, tuv / 2.0, pdx.xz / 2.0, pdy.xz / 2.0).r;
+			float fo = textureGrad(flags_orm, tuv / 4.0, pdx.xz / 4.0, pdy.xz / 4.0).r;
+			vec3 stone = mix(f * fo, s * so, way);
+			// A pale kerb with a dark gutter on the street side.
+			float line = max(fwidth(town.b), 0.001);
+			float kerb = smoothstep(-0.30 - line, -0.30 + line, town.b) * (1.0 - smoothstep(-line, line, town.b)) * (1.0 - smoothstep(40.0, 120.0, cam));
+			stone = mix(stone, vec3(0.40, 0.385, 0.36) * (0.75 + 0.4 * vn(xz * 3.0)), kerb * 0.8);
+			stone *= 1.0 - 0.45 * smoothstep(0.5, 0.02, town.b) * step(0.0, town.b);
+			stone *= 0.78 + 0.36 * vn(xz / 6.3);
+			vec2 pt = mix(fn, sn, way) * (1.0 - kerb);
+			col = mix(col, stone, paved * (1.0 - snow * 0.6));
+			tilt = mix(tilt, vec3(pt.x, 0.0, -pt.y), paved);
+			gloss = paved * way * smoothstep(0.45, 0.75, vn(xz / 3.7)) * 0.3;
+		}
+	}
 	// Grit too fine for the sheets.
-	float grit = detail_strength * (1.0 - smoothstep(detail_fade * 0.4, detail_fade, cam));
+	float grit = detail_strength * (1.0 - smoothstep(detail_fade * 0.4, detail_fade, cam)) * (1.0 - paved);
 	if (grit > 0.0) {
 		bool x_face = abs(n.x) > abs(n.z);
 		vec2 gt = rock < 0.5 ? tuv : vec2(x_face ? tuv.y : tuv.x, -v_world.y);
@@ -379,7 +415,7 @@ void fragment() {
 	}
 	ALBEDO = col;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + tilt), 0.0)).xyz);
-	ROUGHNESS = 0.92 - snow * 0.25;
+	ROUGHNESS = 0.92 - snow * 0.25 - gloss;
 	SPECULAR = 0.3;
 	}
 }

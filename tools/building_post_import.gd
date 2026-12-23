@@ -3,8 +3,8 @@ extends EditorScenePostImport
 ## Post-import script for buildings (tools/blender/build_buildings.py): swaps
 ## each bld_<name> slot for the shared assets/materials/building/<name>.tres, so
 ## every building uses one set of materials and textures, and turns
-## light_<kind>_<reach>_<n> empties into lamps. Models in doodads/buildings/
-## and doodads/sites/ also get collision. Every building .glb
+## light_<kind>_<reach>_<n> empties into lamps. Models in doodads/buildings/,
+## doodads/sites/ and doodads/town/ also get collision. Every building .glb
 ## needs import_script/path pointing here in its .import file.
 
 const DIR := "res://assets/materials/building/"
@@ -27,7 +27,7 @@ func _post_import(scene: Node) -> Object:
 				mesh.surface_set_material(s, _shared(mesh.surface_get_material(s)))
 	for node in scene.find_children("light_*", "", true, false):
 		_lamp(scene, node as Node3D)
-	if get_source_file().contains("/doodads/buildings/") or get_source_file().contains("/doodads/sites/"):
+	if ["buildings", "sites", "town"].any(func(d: String) -> bool: return get_source_file().contains("/doodads/%s/" % d)):
 		_solid(scene)
 	return scene
 

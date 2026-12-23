@@ -23,6 +23,7 @@ var _centres: Array[Vector2] = []
 var _wcentres: Array[Vector2] = []
 var _offset := Vector2.ZERO
 var _pads_from := Vector2(INF, INF)
+var _town: TownGround
 
 func setup(data: WorldData, albedo: Texture2DArray, normal: Texture2DArray, layer_params: Dictionary) -> void:
 	world = data
@@ -186,12 +187,14 @@ func follow(p: Vector3) -> void:
 ## Hands the shaders the levelled ground nearest `at` (world metres).
 const MAX_PADS := 8
 const PADS_STEP := 200.0
+const TOWN_SEEN := 6000.0
 
 func _pick_pads(at: Vector2) -> void:
 	if at.distance_to(_pads_from) < PADS_STEP:
 		return
 	_pads_from = at
 	var w := world.size_m().x
+	_pick_town(at, w)
 	var ids := range(world.pads.size())
 	var far := func(i: int) -> float: return Vector2(wrapf(world.pads[i].x - at.x, -w * 0.5, w * 0.5), world.pads[i].y - at.y).length_squared()
 	ids.sort_custom(func(a: int, b: int) -> bool: return far.call(a) < far.call(b))
@@ -210,6 +213,32 @@ func _pick_pads(at: Vector2) -> void:
 		mat.set_shader_parameter("pad_count", n)
 		mat.set_shader_parameter("pad_at", spots)
 		mat.set_shader_parameter("pad_height", tops)
+
+## Hands the shaders the nearest town's ground, if it is near enough to see.
+func _pick_town(at: Vector2, w: float) -> void:
+	var best: TownGround = null
+	var best_d := TOWN_SEEN
+	for town in world.towns:
+		var c := town.origin + Vector2(town.size) * 0.5
+		var d := Vector2(wrapf(c.x - at.x, -w * 0.5, w * 0.5), c.y - at.y).length()
+		if d < best_d:
+			best_d = d
+			best = town
+	if best == _town:
+		return
+	_town = best
+	for mi in _terrain + _water:
+		var mat := mi.material_override as ShaderMaterial
+		mat.set_shader_parameter("town_size", best.size if best else Vector2i.ZERO)
+		if best:
+			mat.set_shader_parameter("town_at", best.origin)
+			mat.set_shader_parameter("town_ground", best.texture())
+	if best:
+		for mi in _terrain:
+			var mat := mi.material_override as ShaderMaterial
+			for sheet: String in ["setts", "flags"]:
+				for kind: String in ["albedo", "normal", "orm"]:
+					mat.set_shader_parameter("%s_%s" % [sheet, kind], load("res://assets/textures/building_kit/%s_%s.png" % [sheet, kind]))
 
 func _place(levels: Array[MeshInstance3D], centres: Array[Vector2], base: float, grid: int, p: Vector3) -> void:
 	for k in levels.size():

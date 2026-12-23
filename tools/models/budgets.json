@@ -31,7 +31,8 @@
   "assets/models/doodads/bridges/": "doodad_bridge",
   "assets/models/doodads/buildings/": "doodad_building",
   "assets/models/doodads/sites/": "doodad_site",
-  "assets/models/doodads/props/": "doodad_prop"
+  "assets/models/doodads/props/": "doodad_prop",
+  "assets/models/doodads/town/": "doodad_prop"
  },
  "categories": {
   "weapon": {"max_tris": 4000, "max_materials": 8, "max_texture": 1024, "size_max": [0.7, 2.0, 0.7], "origin_within": 0.05, "no_animations": true},

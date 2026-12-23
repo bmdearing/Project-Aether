@@ -287,4 +287,5 @@ def made(name):
     return go
 
 
-run({n: made(n) for n in VERSIONS})
+if __name__ == "__main__":
+    run({n: made(n) for n in VERSIONS})

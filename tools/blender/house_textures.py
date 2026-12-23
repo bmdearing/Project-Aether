@@ -82,8 +82,33 @@ def bone():
     return soot(col, 731, 0.35), g * 0.5 + f * 0.6 - pit * 0.5, 2.2, 1 - 0.4 * pit, 0.8, 0
 
 
+def setts():
+    """Granite setts in courses, worn round, grit and damp between them. For streets, seen from above."""
+    v, ex, ey, _, _ = cells(9, 13, 801)
+    e = np.minimum(ex, ey) + (fbm(14, 14, 811) - 0.5) * 0.012
+    dome = step(0.002, 0.030, e)
+    f = fbm(12, 12, 821, 5)
+    fine = fbm(60, 60, 831, 2)
+    col = mix((0.23, 0.225, 0.23), (0.42, 0.395, 0.365), v[..., 0])
+    col = mix(col, (0.36, 0.25, 0.20), (v[..., 1] > 0.86) * 0.6) * (0.6 + 0.5 * f + 0.25 * fine)[..., None]
+    col = mix(np.array((0.13, 0.115, 0.095)) * (0.7 + 0.5 * fine)[..., None], col, step(0.15, 0.6, dome))
+    return soot(col, 841, 0.25), dome * (0.9 + 0.35 * v[..., 2]) + fine * 0.15, 4.0, 0.4 + 0.6 * dome, 0.86 - 0.12 * dome, 0
+
+
+def flags():
+    """Riven paving flags, big and flat, narrow joints with dirt in them. For pavements, seen from above."""
+    v, ex, ey, _, _ = cells(5, 7, 901)
+    e = np.minimum(ex, ey) + (fbm(18, 18, 911) - 0.5) * 0.006
+    flat = step(0.001, 0.009, e)
+    f = fbm(7, 7, 921, 5)
+    fine = fbm(70, 70, 931, 2)
+    col = mix((0.37, 0.355, 0.33), (0.52, 0.49, 0.44), v[..., 0]) * (0.72 + 0.35 * f + 0.2 * fine)[..., None]
+    col = mix(np.array((0.16, 0.145, 0.12)) * (0.7 + 0.5 * fine)[..., None], col, flat)
+    return soot(col, 941, 0.3), flat * (0.8 + 0.25 * v[..., 2]) + f * 0.35 + fine * 0.12, 2.6, 0.5 + 0.5 * flat, 0.9 - 0.06 * flat, 0
+
+
 if __name__ == "__main__":
     todo = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for fn in (stucco, claytile, shingle, thatch, bone):
+    for fn in (stucco, claytile, shingle, thatch, bone, setts, flags):
         if not todo or fn.__name__ in todo:
             paint(fn)
