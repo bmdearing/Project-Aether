@@ -182,6 +182,8 @@ func save_game() -> void:
 		"world_discovered": GameState.world_discovered,
 		"world_sim": GameState.world_sim,
 		"world_rifts": GameState.world_rifts,
+		"world_wilds": GameState.world_wilds,
+		"world_sites": GameState.world_sites,
 		"lantern": {"oil": GameState.lantern_oil, "flasks": GameState.lantern_flasks, "lit": GameState.lantern_lit},
 		"consumables": {"oil": GameState.consumable_oil, "elixirs": GameState.consumable_elixirs},
 	}
@@ -297,6 +299,10 @@ func load_game() -> void:
 	GameState.world_sim = people if people is Dictionary else {}
 	var rifts: Variant = parsed.get("world_rifts", {})
 	GameState.world_rifts = rifts if rifts is Dictionary else {}
+	var wilds: Variant = parsed.get("world_wilds", {})
+	GameState.world_wilds = wilds if wilds is Dictionary else {}
+	var sites: Variant = parsed.get("world_sites", {})
+	GameState.world_sites = sites if sites is Dictionary else {}
 	var lantern: Variant = parsed.get("lantern")
 	if lantern is Dictionary:
 		GameState.lantern_oil = float(lantern.get("oil", 1200.0))

@@ -2097,8 +2097,35 @@ the Hub (`GameState.WORLD_SCENE`).
 - **Regional houses** (2026-12-23, look awaiting the user's verdict): `tools/blender/build_houses.py`
   makes one house per building style, each with its industry showing:
   `house_victorian`, `_clay` (Spanish), `_gothic`, `_norse`, `_desert`, `_stepped`
-  (Aztec), `_island` and `_hellenic`. Textures are in `house_textures.py`. They are
-  not placed in towns yet; `capture_buildings` stands each at a settlement it suits.
+  (Aztec), `_island` and `_hellenic`. `build_house_variants.py` makes a `_b` and `_c`
+  of each from the finished house: floors added or cut out, recoloured, mirrored,
+  with sheds, boilers, awnings or masts added (recipes in `VERSIONS`; `band()` slices
+  at a height, so choose heights that cross no gear). Textures are in
+  `house_textures.py`. They are not placed in towns yet; `capture_buildings` stands
+  each first version at a settlement it suits, `capture_sites -- <folder> house_`
+  photographs them all.
+- **Set pieces** (2026-12-23): `tools/blender/build_sites.py` makes 18 pieces in
+  `assets/models/doodads/sites/` (tents, palisade, ruins, airship wreck, dens, dragon
+  nest and so on). `WorldSetPieces` stands them on the ground.
+- **Creature ranges**: `WorldWilds` gives each 640 m cell of the world at most one
+  range, always the same one: wolves, boars, bandits, orcs, shardlings, Hollowed,
+  Maw things or a drake, by ground style (`TABLE`), with more game near Hunting
+  Grounds. None near roads or places, none in The Spine. `CreatureBand` runs the
+  foes: roaming, grazing, camping or standing still, with a leash. Dead ones stay
+  dead for 45 minutes (`GameState.world_wilds`). Levels follow the player's level at
+  the first kill.
+- **Quest areas**: `WorldQuestSites` stands the 32 places in
+  `data/world/quest_sites.json`, four each of eight kinds (`QuestSiteKinds`: convoy,
+  bandit_camp, ruin, stones, airship, den, dig, roost). Quests use `spot(id, "giver")`,
+  the `arrived` and `cleared` signals, `set_quiet()` and `refill()`; no quest uses
+  them yet. Visited sites show on the World Map; in its editor Ctrl+Alt+click adds or
+  removes one, Ctrl+Alt+wheel picks the kind. `tools/place_quest_sites.tscn -- replace`
+  scatters them afresh. Test: `test_world_wilds`; pictures: `capture_wilds`.
+- **Dragons** (2026-12-23, look awaiting the user's verdict): `build_dragons.py` and
+  `clips_dragon.py` make the Drake, Young Dragon, Adult Dragon and Elder Wyrm. Drakes
+  live in the wilds and a Young Dragon guards each Dragon Roost; the two big ones are
+  not placed. Stats are placeholders. Breath, tail and wing attacks exist only as
+  animation clips, and dragons drop no dragonhide yet. Pictures: `capture_dragons`.
 - **Levelled ground**: `WorldData.set_pads()` flattens a 30 m disc under every
   Holding with buildings (not Hunting Grounds), easing into the land over
   18-200 m. `ground_at()` includes it, `raw_ground_at()` doesn't. The shaders

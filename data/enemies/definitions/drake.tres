@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/DrakeModel.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/animation_sets/dragon_drake.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+trophies = Array[StringName]([&"hide", &"teeth", &"claws", &"blood"])
+display_name = "Drake"
+faction = "beasts"
+lore_description = "A wingless cousin of the dragons, all jaw and temper. It holds one valley and eats whatever crosses it."
+model_scene = ExtResource("2")
+animation_set = ExtResource("3")
+body_height_override = 1.3
+body_radius_override = 0.6
+mob_level = 1
+archetype_category = "heavy"
+health_multiplier = 1.2
+damage_multiplier = 1.0
+move_speed = 5.0
+stop_distance = 2.5
+attack_range = 2.9
+attack_cooldown = 1.7
+chase_range = 16.0
+turn_speed = 5.0
+xp_reward = 24.0
+gold_reward_min = 0
+gold_reward_max = 0
+pack_size_min = 1
+pack_size_max = 1
+weight_normal = 75
+weight_elite = 20
+weight_champion = 4
+weight_ascendant = 1

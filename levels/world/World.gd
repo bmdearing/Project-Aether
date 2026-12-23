@@ -5,7 +5,8 @@ extends Node3D
 ## player, and the world map on M for warping. Roads are worn into the ground
 ## (WorldRoadNet), WorldBridges carries them over water and WorldFlora grows
 ## the forests. WorldHoldings stands the Holdings' buildings on their yards and
-## WorldRifts Aether Rifts at their own spots; no towns or other foes yet.
+## WorldRifts Aether Rifts at their own spots. WorldWilds fills the country with
+## creatures and WorldQuestSites stands the quest areas; no towns yet.
 ##
 ## Floating origin: the scene stays near (0, 0, 0) and `offset` (whole metres,
 ## a multiple of SHIFT_STEP) says where that is in the world, so precision
@@ -56,6 +57,9 @@ var sim: WorldSim
 var lantern: HipLantern
 var places: WorldPlaceTracker
 var rifts: WorldRifts
+var set_pieces: WorldSetPieces
+var wilds: WorldWilds
+var quest_sites: WorldQuestSites
 var _underground := 0.0
 var _caves: Array = []
 var offset := Vector2i.ZERO
@@ -81,6 +85,10 @@ func _ready() -> void:
 	var nodes := WorldNodes.load_file()
 	flora = WorldFlora.new(world, net, nodes)
 	clipmap.set_forest(flora.forest_tints(WorldGround.MAX_LAYERS), WorldFlora.FAR_END)
+	set_pieces = WorldSetPieces.new(self)
+	wilds = WorldWilds.new(self, set_pieces)
+	quest_sites = WorldQuestSites.new(self, set_pieces)
+	flora.wilds = wilds
 	add_child(flora)
 	bridges = WorldBridges.new(world, net)
 	add_child(bridges)
@@ -219,6 +227,9 @@ func _spawn_ui() -> void:
 	add_child(places)
 	rifts = WorldRifts.new(self)
 	add_child(rifts)
+	add_child(set_pieces)
+	add_child(quest_sites)
+	add_child(wilds)
 	var pause := PAUSE_MENU.instantiate()
 	pause.show_return_to_hub = false
 	add_child(pause)
@@ -363,6 +374,8 @@ func warp_to_pixel(px: Vector2) -> void:
 	tw.tween_property(_fade, "color:a", 1.0, 0.25)
 	await tw.finished
 	rifts.clear()
+	wilds.clear()
+	quest_sites.clear()
 	var new_offset := _shift_for(target)
 	# Loot left lying stays where it fell.
 	_shift_loose(Vector3(new_offset.x - offset.x, 0.0, new_offset.y - offset.y))

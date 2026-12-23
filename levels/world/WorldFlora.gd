@@ -103,6 +103,7 @@ var net: WorldRoadNet
 var offset := Vector2i.ZERO
 var _rings: Array[Ring] = []
 var _clearings: Array[Vector3] = []   ## x, z, radius
+var wilds: WorldWilds                 ## keeps its dens clear of trees
 var _palettes := {}
 var _meshes := {}
 var _shapes := {}
@@ -116,6 +117,8 @@ func _init(data: WorldData, road_net: WorldRoadNet, nodes: WorldNodes) -> void:
 		_clearings.append(Vector3(n.x - world.size_m().x * 0.5, n.z - world.size_m().y * 0.5, CLEARING.get(n.type, 30.0)))
 	for s in WorldRifts.load_sites():
 		_clearings.append(Vector3(float(s.x) - world.size_m().x * 0.5, float(s.z) - world.size_m().y * 0.5, WorldRifts.CLEARING))
+	for s in WorldQuestSites.load_sites():
+		_clearings.append(Vector3(float(s.x) - world.size_m().x * 0.5, float(s.z) - world.size_m().y * 0.5, QuestSiteKinds.KINDS[s.kind].clear))
 	for style_id in world.layer_styles:
 		var style := MapTileset.load_style(style_id)
 		if PALETTES.has(style_id):
@@ -283,7 +286,10 @@ func _spot(x: float, z: float, max_slope: float, road_gap: float, keep: Array[Ve
 func _keep_clear(chunk: Chunk, half: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var w := world.size_m().x
-	for c in _clearings:
+	var all := _clearings
+	if wilds:
+		all = _clearings + wilds.clearings(Vector2(chunk.origin.x, chunk.origin.z), half + 14.0)
+	for c in all:
 		var dx := wrapf(c.x - chunk.origin.x, -w * 0.5, w * 0.5)
 		if absf(dx) < half + c.z and absf(c.y - chunk.origin.z) < half + c.z:
 			out.append(Vector3(chunk.origin.x + dx, c.y, c.z))

@@ -73,8 +73,17 @@ def thatch():
     return soot(col, 691, 0.3), (1 - fy) * edge * 1.3 + s * 0.9, 3.4, 0.4 + 0.6 * edge, 0.97, 0
 
 
+def bone():
+    """Weathered bone, grain up the tile."""
+    f = fbm(8, 8, 701, 5)
+    g = fbm(50, 4, 711, 3)
+    pit = step(0.66, 0.8, fbm(30, 30, 721, 2))
+    col = mix((0.52, 0.46, 0.36), (0.86, 0.80, 0.68), f * 0.6 + g * 0.4) * (1 - 0.35 * pit)[..., None]
+    return soot(col, 731, 0.35), g * 0.5 + f * 0.6 - pit * 0.5, 2.2, 1 - 0.4 * pit, 0.8, 0
+
+
 if __name__ == "__main__":
     todo = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for fn in (stucco, claytile, shingle, thatch):
+    for fn in (stucco, claytile, shingle, thatch, bone):
         if not todo or fn.__name__ in todo:
             paint(fn)

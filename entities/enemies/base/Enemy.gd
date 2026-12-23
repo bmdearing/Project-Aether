@@ -572,7 +572,7 @@ func _update_model(delta: float) -> void:
 		# A front-guarded unit plants its feet mid-swing and mid-cast, which is
 		# when the player gets round it.
 		var planted := definition != null and definition.front_guard > 0.0 and is_attack_locked()
-		if not planted and to_player.length() > 0.1 and (to_player.length() <= chase_range or is_in_combat() or heading_for_target):
+		if not planted and to_player.length() > 0.1 and ((to_player.length() <= chase_range and not dormant) or is_in_combat() or heading_for_target):
 			var target_yaw := atan2(to_player.x, to_player.z) + model_forward_yaw_offset - global_rotation.y
 			var turn := definition.turn_speed if definition and definition.turn_speed > 0.0 else MODEL_TURN_SPEED
 			_model_root.rotation.y = lerp_angle(_model_root.rotation.y, target_yaw, clamp(turn * delta, 0.0, 1.0))
@@ -625,6 +625,11 @@ var _pull := Vector3.ZERO
 ## When set, the enemy walks to and faces this node instead of the player
 ## (a Herald's Maw-touched soldier heading for an Anchor pylon).
 var move_target: Node3D = null
+## Calm life in the open world (CreatureBand): above 0 it strolls to move_target
+## at this share of its speed without counting as in combat.
+var wander_pace := 0.0
+## Stands where it is and notices nobody by itself; a hit still wakes it.
+var dormant := false
 
 func apply_pull(pull_velocity: Vector3) -> void:
 	if rarity_component and rarity_component.is_unstoppable():
@@ -858,6 +863,9 @@ func _update_chase() -> void:
 	var dist := to_player.length()
 
 	var speed := move_speed * status_effects.get_move_speed_multiplier() * (rarity_component.get_move_speed_multiplier() if rarity_component else 1.0) * get_map_move_speed_multiplier() * WaterBuilder.wading_factor(global_position)
+	var strolling := heading_for_target and wander_pace > 0.0
+	if strolling:
+		speed *= wander_pace
 	if is_attack_locked():
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -869,13 +877,13 @@ func _update_chase() -> void:
 			velocity.z = to_player.z / dist * speed * WINDUP_CREEP
 		return
 
-	if dist <= _detection_range():
+	if dist <= _detection_range() and not strolling and not dormant:
 		_last_combat_msec = Time.get_ticks_msec()
 
 	# A hit from outside chase_range (landed or dodged - take_damage() marks
 	# combat before its dodge roll) still pulls the enemy in, for the same
 	# grace window the health bar uses.
-	if (dist > _detection_range() and not is_in_combat() and not heading_for_target) or dist < 0.001:
+	if ((dormant or dist > _detection_range()) and not is_in_combat() and not heading_for_target) or dist < 0.001:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		return
