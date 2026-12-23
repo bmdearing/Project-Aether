@@ -187,7 +187,7 @@ static func sell_trash() -> Vector2i:
 	var sold := Vector2i.ZERO
 	for content in GameState.get_inventory_items():
 		var item := content as Item
-		if item and item.mark == Item.Mark.TRASH and GameState.remove_from_inventory(item):
+		if item and item.mark == Item.Mark.TRASH and not LastOf.holds(item) and GameState.remove_from_inventory(item):
 			sold += Vector2i(1, sell_price(item))
 	GameState.coin += sold.y
 	return sold

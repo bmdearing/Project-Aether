@@ -13,5 +13,5 @@ role_benefits = {&"main": [{"stat_key": "flat_armor", "value": 188.2, "on": "arm
 master = true
 broad_lean = 5
 affinity = &""
-holding_only = &"mine"
+limited = true
 icon_color = Color(0.941, 0.925, 0.816, 1)

@@ -159,7 +159,7 @@ def opened(pose, w):
 
 def build_actions():
     E, B = "EASE_IN_OUT", "SINE"
-    slow = {"drake": 1.05, "young_dragon": 1.2, "adult_dragon": 1.5}.get(D.name, 1.7)
+    slow = {"drake": 1.05, "young_dragon": 1.2, "adult_dragon": 1.5, "blue_dragon": 1.5, "purple_dragon": 1.5, "gold_dragon": 1.5}.get(D.name, 1.7)
 
     def t(f):
         return 1 + (f - 1) * slow

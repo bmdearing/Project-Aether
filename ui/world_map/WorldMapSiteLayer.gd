@@ -73,4 +73,9 @@ func _draw() -> void:
 			var r: float = spec[0]
 			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), spec[1])
 		if editing or at.distance_to(get_local_mouse_position()) < HIT_RADIUS:
-			AetherStyle.text_outlined(self, AetherStyle.serif(), at + Vector2(12, 5), WorldQuestSites.title(s), 15, c)
+			AetherStyle.text_outlined(self, AetherStyle.serif(), at + Vector2(12, 5), WorldQuestSites.title(s) + _last_of(id), 15, c)
+
+## " · 52 of 100 Abyssium left" for a place with one of the last materials.
+func _last_of(id: String) -> String:
+	var source := LastOf.at_site(id)
+	return "" if source.is_empty() else " · %d of %d %s left" % [LastOf.left(source), int(source.amount), MaterialText.name_of(StringName(str(source.material)))]

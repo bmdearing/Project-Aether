@@ -2122,11 +2122,21 @@ the Hub (`GameState.WORLD_SCENE`).
   removes one, Ctrl+Alt+wheel picks the kind. `tools/place_quest_sites.tscn -- replace`
   scatters them afresh. Test: `test_world_wilds`; pictures: `capture_wilds`.
 - **Dragons** (2026-12-23, look awaiting the user's verdict): `build_dragons.py` and
-  `clips_dragon.py` make the Drake, Young Dragon, Adult Dragon and Elder Wyrm. Dragons
-  are legends (user, 2026-12-23): none roam the wilds, a Young Dragon guards each of the
-  four Dragon Roosts and stays dead, and the other three are not placed. Plan for them and
-  for scarce top-tier materials: `documents/Last_Of_Materials.md` (not built). Stats are placeholders. Breath, tail and wing attacks exist only as
-  animation clips, and dragons drop no dragonhide yet. Pictures: `capture_dragons`.
+  `clips_dragon.py` make the Drake, Young, Adult, Blue, Purple and Gold Dragon and the Elder Wyrm. Dragons
+  are legends (user, 2026-12-23): none roam the wilds, one holds each of the seven
+  Dragon Roosts and stays dead. Each roost names its
+  dragon (`unit` in `quest_sites.json`): seven dragons, one for each hide. Stats are placeholders. Breath, tail and wing attacks exist only as
+  animation clips. Pictures: `capture_dragons`.
+- **The last materials** (user, 2026-12-23): the 19 Celestial and Divine materials and
+  Orichalcum are finite for each character (`MaterialDef.limited`, `LastOf`). They never
+  drop or appear in enemy gear, "any herb" style recipes skip them, failed crafts, salvage
+  and the Extractor give them back, and selling one takes a second click. Each has one
+  source in `data/world/last_sources.json`: a quest area, where a `LastSource` hands it
+  over once the guards are dead (E), or a Holding, which can't be worked yet (Starlite,
+  Godseye, Bloody Heart). What was taken is saved in `GameState.world_sites[site].taken`.
+  Darksteel and Adamantium are smelted only, so their ingredient limits them. Cards and
+  the World Map show what is left. New top-tier materials need a source there
+  (`test_drops -- last_of`).
 - **Dragon look**: modelled on the feel of Dragon's Dogma (user, 2026-12-23): heavy,
   plated, four legs and two wings, with a burning heart showing through the ribs and
   cracks of light up the throat. All four share the `BREED` plan through `grown()`; the

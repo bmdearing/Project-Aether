@@ -1,0 +1,22 @@
+{
+	"sources": [
+		{"material": "green_dragonhide", "amount": 100, "name": "the Green Dragon", "site": "site_029", "model": "props/pelt_pile", "size": 1.6, "spot": "boss", "from_kill": true},
+		{"material": "orange_dragonhide", "amount": 100, "name": "the Orange Drake", "site": "site_030", "model": "props/pelt_pile", "size": 1.6, "spot": "boss", "from_kill": true},
+		{"material": "red_dragonhide", "amount": 100, "name": "the Red Dragon", "site": "site_031", "model": "props/pelt_pile", "size": 1.6, "spot": "boss", "from_kill": true},
+		{"material": "blue_dragonhide", "amount": 100, "name": "the Blue Dragon", "site": "site_032", "model": "props/pelt_pile", "size": 1.6, "spot": "boss", "from_kill": true},
+		{"material": "purple_dragonhide", "amount": 100, "name": "the Purple Dragon", "site": "site_033", "model": "props/pelt_pile", "size": 1.6, "spot": "boss", "from_kill": true},
+		{"material": "gold_dragonhide", "amount": 80, "name": "the Gold Dragon", "site": "site_034", "model": "props/pelt_pile", "size": 1.6, "spot": "boss", "from_kill": true},
+		{"material": "black_dragonhide", "amount": 80, "name": "the Elder Wyrm", "site": "site_035", "model": "props/pelt_pile", "size": 1.6, "spot": "boss", "from_kill": true},
+		{"material": "abyssium", "amount": 100, "name": "the last Abyssium seam", "site": "site_025", "model": "props/ore_silver", "size": 1.0},
+		{"material": "amphyere", "amount": 100, "name": "the last Amphyere pocket", "site": "site_026", "model": "props/ore_gems", "size": 1.0},
+		{"material": "orichalcum", "amount": 80, "name": "the last Orichalcum vein", "site": "site_027", "model": "props/ore_gold", "size": 1.0},
+		{"material": "entwood", "amount": 100, "name": "a dead Entwood grove, already felled", "site": "site_013", "model": "props/log_pile_small", "size": 1.0},
+		{"material": "temporal_silk", "amount": 80, "name": "the last bolts of Temporal Silk", "site": "site_009", "model": "props/crate_stack", "size": 1.0},
+		{"material": "voided_silk", "amount": 100, "name": "the last bolts of Voided Silk", "site": "site_010", "model": "props/crate_stack", "size": 1.0},
+		{"material": "aetherweave", "amount": 100, "name": "an airship's hold of Aetherweave", "site": "site_017", "model": "props/crate_stack", "size": 1.0},
+		{"material": "krakenskin", "amount": 100, "name": "the hide of the last kraken, in a wreck", "site": "site_018", "model": "props/pelt_pile", "size": 1.3},
+		{"material": "starlite", "amount": 80, "name": "the last seam in Khruuth Mine", "node": "holding_024"},
+		{"material": "godseye", "amount": 80, "name": "the last seam in Kharazet Mine", "node": "holding_063"},
+		{"material": "bloody_heart", "amount": 100, "name": "the last bed in Calderhaven Greenhouses", "node": "holding_053"}
+	]
+}

@@ -1,6 +1,7 @@
 extends Node
 ## Look check for quest areas and creature ranges as the world builds them:
-## pass a folder after "--", then kinds to pick some ("den", "wolves"). One
+## pass a folder after "--", then kinds or site ids to pick some ("den",
+## "wolves", "site_035"), "cleared" for quest areas without their guards. One
 ## picture of the first site of each kind and of the range of each group
 ## nearest the start, and the World Map with every site known ("map").
 
@@ -21,6 +22,11 @@ func _run() -> void:
 	for kind: String in QuestSiteKinds.KINDS:
 		var s := _w.quest_sites.sites_of(kind)[0]
 		shots.append([kind, _w.quest_sites.place(s), float(s.get("turn", 0.0)), 25.0])
+	for s in _w.quest_sites.sites:
+		if args.has("cleared"):
+			GameState.world_sites[s.id] = {"seen": true, "dead": [], "cleared": true}
+		if args.has(str(s.id)):
+			shots.append([str(s.id), _w.quest_sites.place(s), float(s.get("turn", 0.0)), 25.0])
 	for group: String in WorldWilds.GROUPS:
 		var r := _nearest(group)
 		if not r.is_empty():

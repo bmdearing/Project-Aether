@@ -360,6 +360,9 @@ func _extract() -> void:
 	if not Dev.free_crafting():
 		GameState.coin -= Constants.EXTRACT_COST
 	GameState.inventory.remove_content(source)
+	var kept := LastOf.kept(source.craft_materials)
+	for key in kept:
+		MaterialSource.player().add(key, int(kept[key]))
 	_extract_source = null
 	_status.text = "Moved the perks onto %s." % target.display_name
 	_refresh()

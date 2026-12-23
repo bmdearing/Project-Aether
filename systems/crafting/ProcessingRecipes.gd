@@ -2,7 +2,7 @@ extends RefCounted
 class_name ProcessingRecipes
 ## Smelter, Tannery and Refinery recipes (overhaul Phase D). An input is a
 ## material id (any grade of a Trophy counts) or "@category" for any one
-## material of that category. Processing never fails.
+## material of that category, never one of the last (LastOf). Processing never fails.
 
 const RECIPES := {
 	&"steel": {"station": &"smelter", "inputs": [[&"iron", 1], [&"coal_coke", 1]], "output": [&"steel", 1]},
@@ -41,7 +41,7 @@ static func _matches(want: StringName, key: StringName) -> bool:
 	if def == null:
 		return false
 	if String(want).begins_with("@"):
-		return def.category_key() == StringName(String(want).substr(1))
+		return not LastOf.is_limited(key) and def.category_key() == StringName(String(want).substr(1))
 	return MaterialCatalog.id_of(key) == want
 
 ## Concrete stacks for each input, cheapest first: [[key, n], ...], or [] when short.

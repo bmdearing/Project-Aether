@@ -151,6 +151,18 @@ func buy(entry: SlotInventory.Entry) -> bool:
 	_after_trade()
 	return true
 
+## Selling one of the last materials, or gear made with one, takes a second
+## click.
+var _sure_of: SlotInventory.Entry = null
+
+func _not_sure(entry: SlotInventory.Entry) -> bool:
+	if _sure_of == entry or not LastOf.holds(entry.content):
+		_sure_of = null
+		return false
+	_sure_of = entry
+	_set_hint("Nothing in the world replaces this. Right-click again to sell it")
+	return true
+
 func sell(entry: SlotInventory.Entry, from: SlotInventory = GameState.inventory) -> bool:
 	var content = entry.content
 	if entry.is_currency():
@@ -158,6 +170,8 @@ func sell(entry: SlotInventory.Entry, from: SlotInventory = GameState.inventory)
 	var price := price_to_sell(content)
 	if price <= 0:
 		_set_hint("Favored - unmark it to sell" if content is Item and content.mark == Item.Mark.FAVORED else "The vendor won't buy that")
+		return false
+	if _not_sure(entry):
 		return false
 	from.remove(entry)
 	GameState.coin += price
@@ -172,6 +186,8 @@ func sell(entry: SlotInventory.Entry, from: SlotInventory = GameState.inventory)
 func _sell_stack(entry: SlotInventory.Entry, from: SlotInventory) -> bool:
 	if _stack_quote(entry) <= 0:
 		_set_hint("The vendor doesn't buy currency")
+		return false
+	if _not_sure(entry):
 		return false
 	var seller: Callable = config.get("sell_stack", Callable())
 	var price: int = seller.call(entry.content, entry.count) if seller.is_valid() else price_to_sell(entry.content) * entry.count

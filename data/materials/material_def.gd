@@ -37,6 +37,9 @@ const ROLES: Array[StringName] = [&"main", &"secondary", &"liner", &"trim"]
 @export var holding_only: StringName = &""
 ## Only a processing recipe makes it: no enemy, loot or gear ever gives it.
 @export var processed_only: bool = false
+## The world holds only so much of it (LastOf): it never drops, failed crafts
+## and salvage give it back, and its one source runs dry.
+@export var limited: bool = false
 @export var icon_color: Color = Color(0.7, 0.7, 0.7)
 
 func category_key() -> StringName:
@@ -59,7 +62,7 @@ func parts() -> Array[StringName]:
 
 ## Whether enemies can give it (gear or monster loot).
 func drops() -> bool:
-	return holding_only == &"" and not processed_only
+	return holding_only == &"" and not processed_only and not limited
 
 func is_trophy() -> bool:
 	return category == Category.TROPHY

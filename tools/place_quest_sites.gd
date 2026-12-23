@@ -2,10 +2,12 @@ extends Node
 ## Suggests spots for quest areas and writes data/world/quest_sites.json: a few
 ## of each kind on level, dry ground that suits it, spread over the regions.
 ## It only fills an empty list; "-- replace" throws the present one away.
-## Move them afterwards in the World Map's editor.
+## "-- more" only tops the kinds up to their number. Move them afterwards in the World Map's editor.
 ##   Godot --headless --path . res://tools/place_quest_sites.tscn [-- replace]
 
 const EACH := 4
+## One roost for each dragon.
+const COUNTS := {"roost": 7}
 const APART := 5000.0
 ## Ground a kind likes; none listed = any.
 const LIKES := {
@@ -18,11 +20,13 @@ const LIKES := {
 func _ready() -> void:
 	var world := WorldData.get_world()
 	var list := WorldQuestSites.load_sites()
-	if not list.is_empty() and not OS.get_cmdline_user_args().has("replace"):
+	var more := OS.get_cmdline_user_args().has("more")
+	if not list.is_empty() and not more and not OS.get_cmdline_user_args().has("replace"):
 		print("%d sites already placed; pass -- replace to start again" % list.size())
 		get_tree().quit()
 		return
-	list.clear()
+	if not more:
+		list.clear()
 	var net := WorldRoadNet.get_net(world)
 	var nodes := WorldNodes.load_file()
 	var regions := WorldRegions.load_file(world.width, world.height)
@@ -36,8 +40,9 @@ func _ready() -> void:
 		var info: Dictionary = QuestSiteKinds.KINDS[kind]
 		var used := {}
 		var tries := 0
-		var found := 0
-		while found < EACH and tries < 60000:
+		var want: int = COUNTS.get(kind, EACH)
+		var found := list.filter(func(s: Dictionary) -> bool: return s.kind == kind).size()
+		while found < want and tries < 60000:
 			tries += 1
 			# Near a settlement or on a road, so that somebody has a reason to go there.
 			var town := towns[rng.randi() % towns.size()]
@@ -65,7 +70,7 @@ func _ready() -> void:
 			found += 1
 			var s := WorldQuestSites.add_site(list, kind, p + half, turn)
 			print("%s %s in %s (%s)" % [s.id, kind, region, world.style_at(Vector3(p.x, 0, p.y))])
-		if found < EACH:
+		if found < want:
 			print("only %d places for %s" % [found, kind])
 	print(error_string(WorldQuestSites.save_sites(list)))
 	get_tree().quit()

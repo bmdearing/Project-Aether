@@ -12,5 +12,5 @@ rarity_value = 80.5
 master = true
 broad_lean = 5
 affinity = &""
-holding_only = &"greenhouse"
+limited = true
 icon_color = Color(0.690, 0.188, 0.251, 1)

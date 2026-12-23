@@ -2,6 +2,8 @@
 
 2026-12-22. Draft for your rulings. Nothing here is built.
 
+**Changed 2026-12-23:** Celestial and Divine materials are finite (`documents/Last_Of_Materials.md`). No Holding makes them forever, dragonhide comes only from the seven dragons (H4), and pace (H2) no longer matters for them. Starlite, Godseye and Bloody Heart are one seam or bed each that a worked Holding empties.
+
 Tags: **Ruled** is something you already decided. **Default** is my pick, which I'll build unless you change it. All numbers are provisional.
 
 ## The loop

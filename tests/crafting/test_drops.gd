@@ -20,7 +20,7 @@ func _run() -> void:
 	var sections := {
 		"loadout": _test_loadout, "drop_matches": _test_drop_matches, "item_rarity": _test_item_rarity,
 		"infrequents": _test_infrequents, "extractor": _test_extractor, "slates": _test_slates, "lenses": _test_lenses,
-		"monster_loot": _test_monster_loot, "scarcity": _test_scarcity, "sources": _test_sources, "town_market": _test_town_market,
+		"monster_loot": _test_monster_loot, "scarcity": _test_scarcity, "sources": _test_sources, "last_of": _test_last_of, "town_market": _test_town_market,
 		"low_level_1": _test_low_level_materials.bind(0), "low_level_2": _test_low_level_materials.bind(1),
 		"low_level_3": _test_low_level_materials.bind(2),
 	}
@@ -340,7 +340,7 @@ func _test_scarcity() -> void:
 		_check(grades[7] < grades[6] and grades[6] < grades[5] and grades[5] < grades[4], "level 100 Trophies at x%.0f Rarity: rarer grades are scarcer (%s)" % [rarity, grades])
 
 ## Every material has a source: monster loot, salvaged enemy gear, a recipe
-## (processed_only) or a Holding (holding_only). Those two never drop.
+## (processed_only), a Holding (holding_only) or a last source (limited). Those never drop.
 func _test_sources() -> void:
 	var from_loot := {}
 	for id in MonsterLoot.DEFS:
@@ -362,6 +362,9 @@ func _test_sources() -> void:
 	var missing: Array[StringName] = []
 	for def in MaterialCatalog.all():
 		if def.is_trophy():
+			continue
+		if def.limited:
+			_check(not from_loot.has(def.id) and LastOf.line(def) != "" and (def.processed_only or not LastOf.of_material(def.id).is_empty()), "%s has a last source and never drops" % def.id)
 			continue
 		if def.holding_only != &"":
 			_check(WorldNodes.HOLDING_KINDS.has(String(def.holding_only)) and not from_loot.has(def.id), "%s comes only from a real Holding kind" % def.id)
@@ -391,6 +394,48 @@ func _test_sources() -> void:
 		for input in ProcessingRecipes.RECIPES[id]["inputs"]:
 			var def := MaterialCatalog.get_def(input[0]) if not String(input[0]).begins_with("@") else null
 			_check(def == null or def.holding_only == &"", "recipe %s needs no Holding-only material" % id)
+
+## The last materials: every Celestial and Divine one, a real place each, and
+## neither a failed craft nor salvage loses any.
+func _test_last_of() -> void:
+	for def in MaterialCatalog.all():
+		if not def.is_trophy() and MaterialCatalog.tier_of(def.id) >= Constants.CraftedRarity.CELESTIAL:
+			_check(def.limited, "%s is limited" % def.id)
+	var sites := WorldQuestSites.load_sites()
+	var used := {}
+	for s in LastOf.sources():
+		_check(MaterialCatalog.get_def(StringName(str(s.material))).limited, "%s is a limited material" % s.material)
+		if s.has("node"):
+			_check(not WorldNodes.load_file().node_by_id(str(s.node)).is_empty(), "%s stands at a real Holding" % s.name)
+			continue
+		var here := sites.filter(func(q: Dictionary) -> bool: return q.id == s.site)
+		_check(here.size() == 1 and not used.has(s.site) and QuestSiteKinds.KINDS[here[0].kind].spots.has(s.get("spot", "goal")), "%s has a quest area to itself" % s.name)
+		_check(ResourceLoader.exists(WorldSetPieces.DIR + str(s.model) + ".glb"), "%s has a model" % s.name)
+		used[s.site] = true
+	for s in sites:
+		if s.kind == "roost":
+			_check(ResourceLoader.exists(EnemyRoster.DEFINITION_DIR + str(s.unit) + ".tres") and LastOf.at_site(s.id).get("from_kill", false), "roost %s has its dragon and hide" % s.id)
+	var item := Armor.new()
+	item.crafted_style = &"plate"
+	var billet := Damascus.key(&"abyssium", &"iron", 1)
+	item.craft_materials = {&"abyssium": 32, &"iron": 200, billet: 9}
+	var back := Salvage.salvage(item, CraftingProgress.new(), _rng(4))
+	_check(back.get(&"abyssium") == 32 and back.get(billet) == 9 and int(back.get(&"iron", 0)) < 200, "salvage returns all of the last materials (%s)" % back)
+	var plan := CraftPlan.make(StyleCatalog.get_def(&"plate"), 90, {&"main": &"abyssium", &"secondary": &"copper", &"liner": &"linen", &"trim": &"granite"})
+	var lost := CraftResolver.failure_loss(plan)
+	_check(not lost.has(&"abyssium") and lost.has(&"copper"), "a failed craft spares them (%s)" % lost)
+	var herbs := MaterialSource.of([SlotInventory.new(6, 6)] as Array[SlotInventory])
+	for k: StringName in [&"bloody_heart", &"hide", &"salt"]:
+		herbs.add(k, 5)
+	_check(ProcessingRecipes.pick_inputs(&"rugged_leather", herbs).size() == 2 and ProcessingRecipes.pick_inputs(&"fine_leather", herbs).is_empty(), "\"any herb\" never takes one")
+	GameState.reset_to_defaults()
+	var seam := LastOf.of_material(&"abyssium")
+	var got := LastOf.take(seam)
+	_check(got > 0 and LastOf.left(seam) == int(seam.amount) - got, "taking %d leaves %d" % [got, LastOf.left(seam)])
+	GameState.world_sites = JSON.parse_string(JSON.stringify(GameState.world_sites))
+	LastOf.take(seam)
+	_check(LastOf.left(seam) == 0 and LastOf.take(seam) == 0, "then it is gone for good, after a save too")
+	GameState.reset_to_defaults()
 
 func _test_town_market() -> void:
 	GameState.markets = {}

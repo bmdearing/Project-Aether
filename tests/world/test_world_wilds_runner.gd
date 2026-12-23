@@ -178,5 +178,18 @@ func _run() -> void:
 	w.quest_sites.set_quiet(id, true)
 	await _frames(60, w)
 	_check(w.quest_sites.guards(id) == null, "or keeps them away")
+	# A dragon's roost and its hide.
+	var roost: Dictionary = w.quest_sites.sites_of("roost").filter(func(s: Dictionary) -> bool: return s.unit == "drake")[0]
+	var rid := str(roost.id)
+	way = w.quest_sites.spot(rid, "arrive")
+	_stand(w, Vector2(way.x, way.z))
+	await _frames(60, w)
+	guards = w.quest_sites.guards(rid)
+	await _full(w, guards)
+	var hide := w.quest_sites.last_source(rid)
+	_check(guards.living()[0].definition.resource_path.get_file() == "drake.tres" and hide != null and not hide._model.visible and hide.take() == 0, "its own dragon holds a roost, and keeps its hide")
+	guards.living()[0].health.apply_damage(1.0e12)
+	await _frames(10, w)
+	_check(hide._model.visible and hide.take() > 0 and LastOf.left(hide.source) < int(hide.source.amount), "dead, it can be skinned")
 	print("DONE fails=", _fails)
 	get_tree().quit(1 if _fails > 0 else 0)

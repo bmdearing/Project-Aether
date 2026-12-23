@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Salvage
 ## Salvage Station: breaks crafted gear down. Each material unit in the item
-## comes back on its own roll; a Monster Infrequent's perks are destroyed.
+## comes back on its own roll, the last materials (LastOf) always; a Monster Infrequent's perks are destroyed.
 
 static func chance(item: Item, progress: CraftingProgress) -> float:
 	var style := StyleCatalog.get_def(item.crafted_style)
@@ -21,6 +21,9 @@ static func salvage(item: Item, progress: CraftingProgress, rng: RandomNumberGen
 	var p := chance(item, progress)
 	var returned := {}
 	for key in item.craft_materials:
+		if LastOf.is_limited(key):
+			returned[key] = int(item.craft_materials[key])
+			continue
 		var n := 0
 		for i in int(item.craft_materials[key]):
 			if rng.randf() < p:

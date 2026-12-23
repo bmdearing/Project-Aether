@@ -204,7 +204,7 @@ func _rig_column() -> Control:
 			tag.finished = got > 0
 			tag.dimmed = got == 0
 		else:
-			tag.heading = "Up to"
+			tag.heading = "All of it" if LastOf.is_limited(key) else "Up to"
 			tag.detail = "%d" % units
 		flow.add_child(tag)
 	if item.craft_materials.is_empty():
@@ -264,6 +264,8 @@ func _action_column() -> Control:
 		col.add_child(_small("Each unit comes back on its own roll. Monster loot breaks down whole, at a flat chance; selling it to the Gear Shop is the other choice (%s each)." % Coin.format(MonsterLoot.sell_price(loot_key))))
 	else:
 		col.add_child(_small("Each unit comes back on its own roll. Expertise in the piece's profession raises the chance, up to %d%%." % roundi(Constants.SALVAGE_CAP * 100.0)))
+	if item and LastOf.holds(item):
+		col.add_child(_small("You get back all of the %s." % LastOf.names(LastOf.kept(item.craft_materials))))
 	if item and not item.perks.is_empty():
 		var warn := _small("Carries a Monster Infrequent perk: breaking it down destroys the perk.")
 		warn.add_theme_color_override("font_color", AetherStyle.DANGER.lightened(0.2))

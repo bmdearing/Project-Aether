@@ -13,8 +13,11 @@ extends Node
 ##   set_quiet(id, true)          keeps the guards away until a quest wants them
 ##   refill(id)                   puts the guards back
 ##   sites_of("bandit_camp")      every site of a kind
+## A site may name its own "unit" (which dragon holds a roost). Sites with one
+## of the last materials (LastOf) get a LastSource at their goal.
 ## Once cleared a site stays clear. State is GameState.world_sites, id ->
-## {"seen", "dead": [posts], "cleared", "level", "quiet"}. Guards take the
+## {"seen", "dead": [posts], "cleared", "level", "quiet",
+## "taken"}. Guards take the
 ## player's level at first sight, as rifts do.
 
 signal arrived(id: String)
@@ -31,6 +34,7 @@ var pieces: WorldSetPieces
 var sites: Array[Dictionary] = []
 var _up := {}            ## id -> true, its pieces stand
 var _bands := {}
+var _last := {}          ## id -> LastSource
 var _tick := 0.0
 var _inside := ""
 
@@ -147,6 +151,7 @@ func _physics_process(delta: float) -> void:
 		if away < LOAD_RADIUS and not _up.has(id):
 			_up[id] = true
 			pieces.stand(id, place(s), float(s.get("turn", 0.0)), kind.pieces)
+			_stand_last(id)
 		elif away > UNLOAD_RADIUS and _up.has(id):
 			_take_down(id)
 		if away < GUARD_RADIUS and not _bands.has(id) and not is_cleared(id) and not GameState.world_sites.get(id, {}).get("quiet", false):
@@ -163,6 +168,20 @@ func _physics_process(delta: float) -> void:
 		if inside != "":
 			_arrive(inside)
 
+func _stand_last(id: String) -> void:
+	var info := LastOf.at_site(id)
+	if info.is_empty():
+		return
+	var node := LastSource.make(info)
+	host.add_child(node)
+	var at := spot(id, str(info.get("spot", "goal")))
+	var w := host.world.size_m().x
+	node.global_position = Vector3(wrapf(at.x - host.offset.x, -w * 0.5, w * 0.5), at.y, at.z - host.offset.y)
+	_last[id] = node
+
+func last_source(id: String) -> LastSource:
+	return _last.get(id)
+
 func _arrive(id: String) -> void:
 	_state(id)["seen"] = true
 	if host.places:
@@ -175,6 +194,8 @@ func _post_guards(s: Dictionary, kind: Dictionary) -> void:
 	var posts: Array[Dictionary] = []
 	for f: Dictionary in kind.foes:
 		var post := f.duplicate()
+		if s.has("unit") and kind.foes.size() == 1:
+			post["unit"] = str(s.unit)
 		post["at"] = WorldSetPieces.turned(f.at, float(s.get("turn", 0.0)))
 		posts.append(post)
 	var level := int(st.get("level", clampi(GameState.player_level, 1, WorldRifts.MAX_LEVEL)))
@@ -191,6 +212,8 @@ func _on_died(post: int, id: String) -> void:
 func _on_emptied(id: String) -> void:
 	_state(id)["cleared"] = true
 	_bands.erase(id)
+	if _last.has(id):
+		(_last[id] as LastSource).refresh()
 	cleared.emit(id)
 
 func _dismiss(id: String) -> void:
@@ -202,6 +225,9 @@ func _take_down(id: String) -> void:
 	_dismiss(id)
 	_up.erase(id)
 	pieces.drop(id)
+	if _last.has(id):
+		(_last[id] as LastSource).queue_free()
+		_last.erase(id)
 
 ## Takes everything down (a warp).
 func clear() -> void:

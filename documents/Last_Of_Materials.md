@@ -1,18 +1,30 @@
 # Top-tier materials: the last of them
 
-2026-12-23. Draft for your rulings. Only the first item under "Already done" is built.
+2026-12-23. Ruled and built, except for what "Not built yet" lists.
 
 **Ruled** is something you decided. **Default** is my pick, used unless you change it. All numbers are provisional.
 
 - **Ruled:** dragons are extremely rare, beasts of legend.
 - **Ruled:** dragonhide is among the best materials, limited and nearly gone.
 - **Ruled:** every top-tier material should feel like that.
+- **Ruled:** they truly run out, for each character.
+- **Ruled:** this covers both Celestial and Divine.
+- **Ruled:** failed crafts never destroy them.
+
+## Not built yet
+
+- **Starlite, Godseye and Bloody Heart** can't be collected until Holdings can be worked.
+- **Lairs** aren't foreshadowed in the world, and the dragons have placeholder names.
+- **Drakeshide** still needs a new name.
+- **Dragon fights** use the ordinary attack; breath, tail and wing are only animations.
+
+Where each source stands is in `data/world/last_sources.json`, one line each.
 
 ## Already done
 
 - Drakes no longer live in the wilds. The only dragons in the world are the four at the Dragon Roosts, and each stays dead once killed.
 
-## What's wrong today
+## What was wrong
 
 - **Any bandit can wear dragonhide.** From Area Level 70, five of the seven hides turn up on ordinary enemies.
 - **Celestial materials are more common than Arcana.** At Area Level 90 on a normal enemy they are 2.3% of the materials in gear, against 1.6%.
@@ -32,15 +44,15 @@ This covers the 19 Celestial and Divine materials. Arcana and below keep droppin
 |---|---|---|
 | Gold, Black Dragonhide | Divine | One dragon each |
 | Red, Blue, Green, Orange, Purple Dragonhide | Celestial | One dragon each |
-| Krakenskin | Celestial | One kraken |
+| Krakenskin | Celestial | A crashed airship that carried it (there is no kraken yet) |
 | Starlite, Godseye | Divine | One mine each, the last seam |
-| Abyssium, Amphyere | Celestial | One mine each |
+| Abyssium, Amphyere | Celestial | A Forbidden Dig each (built there because Holdings can't be worked yet) |
 | Entwood | Celestial | One dead grove, no saplings |
 | Bloody Heart | Celestial | One greenhouse bed that no longer seeds |
 | Temporal Silk | Divine | Bolts left in one ruin; nobody can weave it now |
 | Voided Silk, Aetherweave | Celestial | Old bolts, in vaults and wrecks |
 | Darksteel | Celestial | Smelted from Abyssium, so it shares that seam |
-| Adamantium | Divine | Smelted from Orichalcum, so Orichalcum must be limited too |
+| Adamantium | Divine | Smelted from Orichalcum, so Orichalcum is limited too: 80, at a Forbidden Dig |
 
 Sites are yours to place. The Holdings draft already suggests some.
 
@@ -71,7 +83,7 @@ One dragon for each hide, each with a name, a lair and one death. Names are your
 | Green | Young Dragon |
 | Orange | Drake |
 
-- The four roosts become four of the seven lairs, and three more get placed.
+- There are now seven roosts, one for each.
 - The rest of the world should talk about them long before you meet one: burnt villages, harpoon wrecks, a bounty nobody has collected.
 - **Drakeshide** is an Epic leather that drops from ordinary enemies. It needs a new name now that drakes are legends.
 
@@ -80,11 +92,3 @@ One dragon for each hide, each with a name, a lair and one death. Names are your
 - The seven top-end materials no longer flow forever. A worked seam runs down to zero, then the Holding goes back to its ordinary materials.
 - H2 (pace) matters less, because the total is fixed.
 - H4 is answered: dragonhide comes from dragons. The Hunting Lodge needs a different reason to exist, such as rare ordinary leathers.
-
-## Three calls for you
-
-**1. Does it truly run out?** I'll go with yes, for each character, with rules 2 and 3 so nothing is wasted. It makes every piece feel like a relic. The other way is a tiny trickle from the hardest endgame bosses, which is kinder over hundreds of hours but means it's never really the last. *Cheap to add a trickle later. Hard to take one away.*
-
-**2. Celestial and Divine, or only Divine?** I'll go with both, 19 materials. Only Divine is 6, so Celestial stays a normal late-game reward and five of the dragonhides would still be common drops. *Cheap to change.*
-
-**3. Are failed crafts safe for these materials?** I'll go with yes. Losing them for good would be tense, but I think people would hoard them and never craft. *Cheap to change.*

@@ -231,7 +231,8 @@
 			"name": "",
 			"x": 37997.0,
 			"z": 40543.0,
-			"turn": 339.0
+			"turn": 339.0,
+			"unit": "young_dragon"
 		},
 		{
 			"id": "site_030",
@@ -239,7 +240,8 @@
 			"name": "",
 			"x": 29357.0,
 			"z": 38228.0,
-			"turn": 19.0
+			"turn": 19.0,
+			"unit": "drake"
 		},
 		{
 			"id": "site_031",
@@ -247,7 +249,8 @@
 			"name": "",
 			"x": 102906.0,
 			"z": 33703.0,
-			"turn": 57.0
+			"turn": 57.0,
+			"unit": "adult_dragon"
 		},
 		{
 			"id": "site_032",
@@ -255,7 +258,35 @@
 			"name": "",
 			"x": 74722.0,
 			"z": 23370.0,
-			"turn": 225.0
+			"turn": 225.0,
+			"unit": "blue_dragon"
+		},
+		{
+			"id": "site_033",
+			"kind": "roost",
+			"name": "",
+			"x": 69006.0,
+			"z": 25094.0,
+			"turn": 188.0,
+			"unit": "purple_dragon"
+		},
+		{
+			"id": "site_034",
+			"kind": "roost",
+			"name": "",
+			"x": 100788.0,
+			"z": 23360.0,
+			"turn": 316.0,
+			"unit": "gold_dragon"
+		},
+		{
+			"id": "site_035",
+			"kind": "roost",
+			"name": "",
+			"x": 18887.0,
+			"z": 20024.0,
+			"turn": 283.0,
+			"unit": "elder_wyrm"
 		}
 	]
 }

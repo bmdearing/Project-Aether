@@ -960,6 +960,9 @@ func _result_column() -> Control:
 			parts.append("%d %s" % [lost[key], MaterialCatalog.name_of(key)])
 		var scope := CraftResolver.loss_scope(CraftResolver.tier(plan))
 		var text := "On failure you lose %s: %s." % ["everything" if scope >= 1.0 else "half of each stack", ", ".join(parts)]
+		var safe := LastOf.kept(CraftResolver.needed(plan))
+		if not safe.is_empty():
+			text = "On failure you lose %s. You keep %s." % [", ".join(parts) if not parts.is_empty() else "nothing", LastOf.names(safe)]
 		if staged():
 			risk.mouse_filter = Control.MOUSE_FILTER_STOP
 			risk.tooltip_text = text

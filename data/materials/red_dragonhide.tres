@@ -13,4 +13,5 @@ role_benefits = {&"all": [{"stat_key": "flat_evasion", "value": 96.5, "on": "arm
 master = true
 broad_lean = 5
 affinity = &""
+limited = true
 icon_color = Color(0.690, 0.188, 0.157, 1)

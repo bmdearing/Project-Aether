@@ -13,4 +13,5 @@ role_benefits = {&"enhancement": [{"stat_key": "esoteric_resistance", "value": 8
 master = true
 broad_lean = 2
 affinity = &"aetheric"
+limited = true
 icon_color = Color(0.541, 0.353, 0.878, 1)

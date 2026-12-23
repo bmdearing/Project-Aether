@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/PurpleDragonModel.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/animation_sets/dragon_purple_dragon.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+trophies = Array[StringName]([&"hide", &"teeth", &"claws", &"blood"])
+display_name = "Purple Dragon"
+faction = "beasts"
+lore_description = "Scarred by its own kin, back when it had any. It has had the dusk to itself since."
+model_scene = ExtResource("2")
+animation_set = ExtResource("3")
+body_height_override = 5.5
+body_radius_override = 2.1
+mob_level = 1
+archetype_category = "boss"
+health_multiplier = 1.0
+damage_multiplier = 1.0
+move_speed = 6.5
+stop_distance = 7.3
+attack_range = 8.6
+attack_cooldown = 2.2
+chase_range = 40.0
+turn_speed = 2.5
+xp_reward = 300.0
+gold_reward_min = 0
+gold_reward_max = 0
+pack_size_min = 1
+pack_size_max = 1
+weight_normal = 75
+weight_elite = 20
+weight_champion = 4
+weight_ascendant = 1

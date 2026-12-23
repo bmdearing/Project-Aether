@@ -239,12 +239,14 @@ static func failure_chance(plan: CraftPlan, progress: CraftingProgress) -> float
 static func loss_scope(result_tier: int) -> float:
 	return Constants.FAILURE_LOSS_SCOPE[clampi(result_tier, 0, Constants.FAILURE_LOSS_SCOPE.size() - 1)]
 
-## Units of each input a failure destroys.
+## Units of each input a failure destroys. The last materials (LastOf) survive.
 static func failure_loss(plan: CraftPlan) -> Dictionary:
 	var scope := loss_scope(tier(plan))
 	var lost := {}
 	var need := needed(plan)
 	for key in need:
+		if LastOf.is_limited(key):
+			continue
 		lost[key] = ceili(int(need[key]) * scope)
 	return lost
 

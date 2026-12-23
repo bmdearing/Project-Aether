@@ -13,5 +13,5 @@ role_benefits = {&"all": [{"stat_key": "flat_evasion", "value": 125.5, "on": "ar
 master = true
 broad_lean = 5
 affinity = &""
-holding_only = &"hunting_lodge"
+limited = true
 icon_color = Color(0.847, 0.659, 0.220, 1)

@@ -14,4 +14,5 @@ master = true
 broad_lean = 4
 affinity = &"item_rarity"
 is_catalyst = true
+limited = true
 icon_color = Color(0.878, 0.627, 0.251, 1)
