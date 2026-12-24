@@ -248,9 +248,9 @@ func _pick_town(at: Vector2, w: float) -> void:
 	if best:
 		for mi in _terrain:
 			var mat := mi.material_override as ShaderMaterial
-			for sheet: String in ["setts", "flags"]:
-				for kind: String in ["albedo", "normal", "orm"]:
-					mat.set_shader_parameter("%s_%s" % [sheet, kind], load("res://assets/textures/building_kit/%s_%s.png" % [sheet, kind]))
+			mat.set_shader_parameter("town_style", best.style_texture())
+			for kind: String in ["albedo", "normal", "orm"]:
+				mat.set_shader_parameter("paving_" + kind, load("res://assets/textures/paving/paving_%s.png" % kind))
 
 func _place(levels: Array[MeshInstance3D], centres: Array[Vector2], base: float, grid: int, p: Vector3) -> void:
 	for k in levels.size():

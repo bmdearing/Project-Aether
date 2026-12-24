@@ -23,6 +23,8 @@ const FOOT := {
 	"smithy": [5.9, 5.9, 4.9, 4.9], "machine": [11.0, 8.4, 5.7, 5.7], "carpenter": [7.7, 6.4, 5.6, 5.5], "steamhouse": [6.2, 6.2, 5.3, 5.3],
 	"cottage": [6.9, 4.2, 3.6, 3.6], "villa": [7.0, 8.5, 6.5, 4.8], "inn": [8.0, 8.0, 5.6, 5.4], "hall": [9.0, 9.0, 7.4, 6.4],
 	"warehouse": [6.4, 6.4, 7.0, 7.2], "customs": [4.4, 4.4, 4.0, 4.4], "shed": [12.3, 12.3, 6.4, 6.4],
+	"rust_boiler": [6.5, 7.5, 4.0, 3.2], "rust_stack": [4.5, 4.5, 3.6, 3.6], "rust_hull": [7.7, 7.9, 3.4, 3.4], "rust_car": [6.2, 6.3, 4.6, 1.9],
+	"rust_breaker": [13.0, 13.0, 7.6, 7.4], "rust_heap": [10.2, 10.2, 8.4, 8.4], "rust_heap_b": [9.4, 9.4, 5.2, 5.2], "foundry": [9.0, 11.3, 10.6, 5.6],
 }
 const PROPS := {
 	# What the trade there needs, square to the wall it stands against: fuel and stock
@@ -38,6 +40,12 @@ const PROPS := {
 	"shop_02": [["props/crop_crates", 1.6, 5.4, 0]],
 	"shop_05": [["props/grain_sacks", 1.4, 5.4, 0]],
 	"cottage": [["props/firewood", -1.4, -4.2, 180]],
+	# The breakers sort what they strip and stack it by kind at home.
+	"rust_boiler": [["props/pipe_pile", -3.4, -4.6, 0]],
+	"rust_stack": [["props/scrap_sheets", -1.4, -4.6, 180], ["props/scrap_bin", 3.2, 4.4, 0]],
+	"rust_hull": [["props/girder_stack", -2.6, -4.7, 0], ["props/drums", 3.4, -4.5, 0]],
+	"rust_car": [["props/gear_pile", -3.4, -3.2, 0], ["props/scrap_bin", 1.6, -2.9, 0]],
+	"foundry": [["props/ore_iron", 8.4, -8.0, 0], ["props/ore_coal", 3.8, -8.0, 0], ["props/ingot_stack", -5.4, 6.2, 0], ["props/ingot_stack", -3.0, 6.2, 0]],
 }
 const YARD := 34.0          ## courtyard's front line, from the middle
 const CARRIAGE := 3.6       ## half a street's carriageway, and half with its pavements
@@ -51,7 +59,7 @@ const STEEPEST := 0.17      ## a street is cut or banked to stay under this
 
 const PLAN := {
 	"node": "settlement_018",
-	"origin": Vector2(-700, -390), "size": Vector2i(1450, 890),
+	"origin": Vector2(-700, -390), "size": Vector2i(1560, 890),
 	"yard": [
 		# [degrees clockwise from north, models side by side]
 		[299.0, ["hall"]], [351.0, ["shop_01", "gunsmith"]], [41.5, ["shop_03", "shop_04"]], [93.0, ["inn"]],
@@ -102,16 +110,28 @@ const PLAN := {
 	# Whole districts of crossing streets, their lines wandering `sway` metres. Rows are
 	# [z, from x, to x], columns [x, from z, to z]; a third number of 1 makes a lane.
 	"districts": [
-		{"name": "West Plateau", "of": "house", "sway": 7.0,
+		{"name": "West Plateau", "of": "house", "kind": "brick", "sway": 7.0,
 			"rows": [[-190, -205, -600], [-108, -225, -610, 1], [62, -215, -600, 1], [138, -205, -590]],
 			"cols": [[-235, -238, 150], [-312, -291, 330], [-388, -262, 330], [-464, -262, 300, 1], [-540, -240, 160], [-605, -225, 150, 1]]},
-		{"name": "South Shore", "of": "cottage", "sway": 5.0,
+		{"name": "South Shore", "of": "cottage", "kind": "cobble", "sway": 5.0,
 			"rows": [[330, 40, -500], [384, 24, -500, 1], [438, -5, -480]],
 			"cols": [[-150, 270, 440, 1], [-226, 265, 440], [-312, 330, 440, 1], [-388, 330, 440], [-464, 330, 440, 1]]},
-		{"name": "Foundry Flats", "of": "mill", "sway": 4.0,
+		{"name": "Foundry Flats", "of": "mill", "kind": "mill", "sway": 4.0,
 			"rows": [[78, 252, 660], [142, 505, 690, 1], [204, 515, 690], [258, 530, 690, 1]],
 			"cols": [[338, -75, 88, 1], [414, -56, 88], [488, -20, 95, 1], [560, 8, 262], [622, 10, 262, 1], [682, 70, 258]]},
 	],
+	# The Rustyard, the breakers' quarter past Foundry Flats, down to the beach where old ships
+	# are cut up. `yard` is one wide paved floor with the great heap, the crane and the shed on it.
+	"rustyard": {
+		"yard": {"a": Vector2(722, 112), "b": Vector2(722, 162), "half": 21.0, "h": 9.6},
+		"streets": [
+			{"name": "Rustyard, the loop", "wide": true, "line": [Vector3(682, 204, 0), Vector3(712, 203, 0), Vector3(742, 198, 0), Vector3(757, 172, 0), Vector3(758, 130, 0), Vector3(748, 92, 0), Vector3(716, 78, 0), Vector3(682, 76, 0)]},
+			{"name": "Rustyard, Breakers' Road", "wide": true, "line": [Vector3(742, 198, 0), Vector3(746, 236, 0), Vector3(752, 280, 0), Vector3(766, 326, 0), Vector3(782, 372, 0), Vector3(790, 420, 0), Vector3(788, 466, 0)]},
+			{"name": "Rustyard, the slip", "bare": true, "line": [Vector3(752, 280, 0), Vector3(728, 288, 0), Vector3(704, 296, 4.6)]},
+			{"name": "Rustyard, the back lane", "line": [Vector3(690, 258, 0), Vector3(716, 256, 0), Vector3(749, 258, 0)]},
+		],
+		"no_trees": Rect2(696, 64, 170, 440),
+	},
 	# The docks, all level at `height` over the sea. `quay` runs along the shore; `moles` are
 	# solid ground built out into the bay, faced with stone, `half` wide, with `sheds` down
 	# their middles; `piers` are timber, `long` lengths of 12 m from `at` along `dir`.
@@ -146,6 +166,7 @@ var node_at: Vector2
 var plots: Array = []        ## {c: Vector2, half: Vector2, right: Vector2, h}
 var plot_cells := {}         ## the same by CELL squares, as are the ways
 var way_cells := {}
+var kind := "street"         ## paving of the ways being laid, one of TownGround.KINDS
 var ways: Array = []         ## {a, b: Vector2, ha, hb, half}
 var pieces: Array = []       ## {model, at: Vector2 (from the node), turn, h (or NAN for the ground's)}
 
@@ -157,13 +178,16 @@ func _init() -> void:
 	var n := WorldNodes.load_file().node_by_id(PLAN.node)
 	node_at = Vector2(n.x, n.z) - world.size_m() * 0.5
 	var streets: Array = PLAN.streets.map(func(s: Dictionary) -> Dictionary: return {"plan": s, "pts": _curve(s.line), "half": PAVED})
+	kind = "dock"
 	_dock_ground()
+	kind = "street"
 	for s: Dictionary in streets:
 		_lay(s.pts, s.half)
 		# The seven run on in from the front line to the middle.
 		var first := Vector2(s.pts[0].x, s.pts[0].y)
 		_add_way({"a": first, "b": first.normalized() * 24.0, "ha": s.pts[0].z, "hb": _smooth(Vector2.ZERO), "half": PAVED})
 	streets.append_array(_cross_streets(streets))
+	_rustyard(streets)
 	var middle := _smooth(Vector2.ZERO)
 	_courtyard(middle)
 	_docks()
@@ -175,6 +199,8 @@ func _init() -> void:
 			if not _put(s.plan.end, Vector2(p.x, p.y) + out * (PAVED + _foot(s.plan.end)[2]), -out, p.z):
 				push_warning("no room at the end of the %s street" % s.plan.name)
 	for s in streets:
+		if s.plan.get("bare", false):
+			continue
 		_side(s, -1.0)
 		_side(s, 1.0)
 	_furnish(streets)
@@ -192,6 +218,7 @@ func _init() -> void:
 # ---------------------------------------------------------------- the land
 
 func _add_way(w: Dictionary) -> void:
+	w.kind = TownGround.KINDS.find(kind)
 	ways.append(w)
 	var lo := Vector2i(((w.a as Vector2).min(w.b) / CELL).floor())
 	var hi := Vector2i(((w.a as Vector2).max(w.b) / CELL).floor())
@@ -244,6 +271,7 @@ func _cross_streets(main: Array) -> Array:
 		by_name[s.plan.name] = s.pts
 	var out: Array = []
 	for list: String in ["rings", "lanes"]:
+		kind = "centre" if list == "rings" else "cobble"
 		for r: Array in PLAN[list]:
 			var a := _at_radius(by_name[r[0]], r[2])
 			var b := _at_radius(by_name[r[1]], r[2])
@@ -265,8 +293,10 @@ func _cross_streets(main: Array) -> Array:
 			line.append(Vector3(p.x, p.y, 0.0))
 		_add_street(out, "lane, %s to %s" % [r[0], r[1]], line, 4.2)
 	for s: Dictionary in PLAN.more:
+		kind = "brick"
 		_add_street(out, s.name, s.line, 4.2, s.get("of", "house"))
 	for d: Dictionary in PLAN.districts:
+		kind = d.kind
 		for r: Array in d.rows + d.cols:
 			var across: bool = r in d.rows
 			var line: Array = []
@@ -366,7 +396,7 @@ func _put(model: String, at: Vector2, face: Vector2, h: float, force := false) -
 				return false
 	plots.append(plot)
 	plot_cells.get_or_add(Vector2i((c / CELL).floor()), []).append(plot)
-	pieces.append({"model": "buildings/tv_" + model, "at": at, "turn": atan2(face.x, face.y), "h": h})
+	pieces.append({"model": "buildings/" + ("" if model == "foundry" else "tv_") + model, "at": at, "turn": atan2(face.x, face.y), "h": h})
 	stock.append([plot, model, at, face, right])
 	return true
 
@@ -439,6 +469,8 @@ func _buildable(p: Vector2, h: float) -> bool:
 ## The next few buildings, `r` metres from the middle: terraces and shops close in,
 ## workshops among them, more cottages with gardens further out. `of` is the district's bent.
 func _pick(r: float, broad: bool, of: String) -> Array:
+	if of == "rust":
+		return [_fresh(["rust_boiler", "rust_stack", "rust_hull", "rust_car", "rust_heap_b"]), rng.randf_range(1.5, 4.0)]
 	var works := {"mill": 0.34, "house": 0.10, "cottage": 0.05, "villa": 0.0}
 	var homes := {"mill": 0.0, "house": 0.12 * smoothstep(170.0, 400.0, r), "cottage": 0.5, "villa": 0.45}
 	var roll := rng.randf()
@@ -498,6 +530,61 @@ func _courtyard(h: float) -> void:
 		for k in [-1, 1]:
 			var a := deg_to_rad(deg + k * 7.5 - 90.0)
 			_loose("town/tv_stall", Vector2.from_angle(a) * 15.5, atan2(cos(a), sin(a)))
+
+## The breakers' quarter: its floor and streets, then the big pieces, then its walls. Homes
+## and heaps line the streets like any other's.
+func _rustyard(streets: Array) -> void:
+	kind = "rustyard"
+	var r: Dictionary = PLAN.rustyard
+	var y: Dictionary = r.yard
+	_add_way({"a": y.a, "b": y.b, "ha": y.h, "hb": y.h, "half": y.half, "all": true})
+	var from := streets.size()
+	for s: Dictionary in r.streets:
+		_add_street(streets, s.name, s.line, PAVED if s.has("wide") else 4.2, "rust")
+		streets[-1].plan.bare = s.has("bare")
+	var north := Vector2(0, -1)
+	var south := Vector2(0, 1)
+	# On the floor: the shed at its head, the crane between the great heap and the shed's mouth.
+	_put("rust_breaker", Vector2(721, 102), south, y.h, true)
+	_put("rust_heap", Vector2(712, 151), north, y.h, true)
+	pieces.append({"model": "buildings/tv_rust_magnet", "at": Vector2(733, 143), "turn": atan2(-1.0, 0.1), "h": y.h})
+	# What has been broken and sorted waits in rows, a kind to a row.
+	for row: Array in [["props/pipe_pile", 168.0, 4.8], ["props/girder_stack", 173.0, 5.2], ["props/scrap_bin", 178.0, 3.6]]:
+		for k in 4:
+			pieces.append({"model": row[0], "at": Vector2(724.0 + (k - 1.0) * float(row[2]), row[1]), "turn": 0.0, "h": y.h})
+	for z: float in [118.0, 136.0, 162.0, 180.0]:
+		for x: float in [703.0, 741.0]:
+			pieces.append({"model": "town/tv_lamp", "at": Vector2(x, z), "turn": 0.0, "h": y.h})
+	# Wrecks queue at the shed's door.
+	pieces.append({"model": "props/engine_wreck", "at": Vector2(728, 118), "turn": 0.2, "h": y.h})
+	pieces.append({"model": "props/boiler_wreck", "at": Vector2(735, 121), "turn": 1.4, "h": y.h})
+	# The gate, across the road in from the Flats.
+	var pts: Array[Vector3] = streets[from].pts
+	for i in range(1, pts.size()):
+		if pts[i].x > 703.0:
+			var dir := Vector2(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y).normalized()
+			var at := Vector2(pts[i].x, pts[i].y)
+			pieces.append({"model": "buildings/tv_rust_gate", "at": at, "turn": atan2(-dir.x, -dir.y), "h": pts[i].z})
+			# Walls run off from both its towers along the Flats' back fences.
+			for hand: float in [-1.0, 1.0]:
+				for k in (4 if hand < 0.0 else 7):
+					var q := at + Vector2(0, hand * (12.4 + 5.95 * k))
+					_wall(q, Vector2(-1, 0))
+			break
+	for k in 9:
+		_wall(Vector2(700.0, 100.0 + 5.95 * k), Vector2(-1, 0))
+	# The beach: a steamer half cut up at the foot of the slip, the hull's cut end to the land.
+	pieces.append({"model": "buildings/tv_rust_wreck", "at": Vector2(686, 322), "turn": deg_to_rad(52.0), "h": -0.2})
+	pieces.append({"model": "buildings/tv_crane", "at": Vector2(701, 303), "turn": atan2(-0.6, 0.8), "h": NAN})
+	_put("rust_heap_b", Vector2(727, 304), Vector2(-0.3, -1).normalized(), 5.4)
+	kind = "street"
+
+func _wall(at: Vector2, face: Vector2) -> void:
+	for w: Dictionary in _near(way_cells, at):
+		if not w.has("all") and at.distance_to(Geometry2D.get_closest_point_to_segment(at, w.a, w.b)) < w.half + 1.0:
+			return
+	pieces.append({"model": "town/tv_rust_wall", "at": at, "turn": atan2(face.x, face.y), "h": NAN})
+	kept.append(Vector3(at.x, at.y, 3.5))
 
 ## The quays and moles as paved ground, laid before any street so that streets meet them.
 func _dock_ground() -> void:
@@ -703,7 +790,7 @@ func _gardens() -> void:
 	for j in range(-65, 84):
 		for i in range(-117, 125):
 			var p := Vector2(i + rng.randf(), j + rng.randf()) * 6.0
-			if rng.randf() > 0.42 or p.length() < YARD + 3.0:
+			if rng.randf() > 0.42 or p.length() < YARD + 3.0 or PLAN.rustyard.no_trees.has_point(p):
 				continue
 			var gap := 99.0
 			for q: Dictionary in _near(plot_cells, p):
@@ -743,8 +830,9 @@ func _bake(middle: float) -> TownGround:
 	bands.resize(24)
 	var job := WorkerThreadPool.add_group_task(func(k: int) -> void: bands[k] = _band(shapes, middle, from, n, rows * k / 24, rows * (k + 1) / 24), 24)
 	WorkerThreadPool.wait_for_group_task_completion(job)
-	for band: PackedFloat32Array in bands:
-		t.ground.append_array(band)
+	for band: Array in bands:
+		t.ground.append_array(band[0])
+		t.style.append_array(band[1])
 	for p: Dictionary in pieces:
 		var a: Vector2 = node_at + p.at
 		var h: float = p.h
@@ -755,8 +843,8 @@ func _bake(middle: float) -> TownGround:
 			t.pieces[-1].scale = p.scale
 	return t
 
-## Rows `j0` to `j1` of the ground: TownGround's four numbers a sample.
-func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int) -> PackedFloat32Array:
+## Rows `j0` to `j1` of the ground: TownGround's four numbers a sample, and its paving.
+func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int) -> Array:
 	var sum := PackedFloat32Array()         # heights, weighted by nearness
 	var tot := PackedFloat32Array()
 	var near := PackedFloat32Array()        # metres to the nearest thing built
@@ -764,6 +852,12 @@ func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int
 	var pave := PackedFloat32Array()
 	for a: PackedFloat32Array in [sum, tot, near, way, pave]:
 		a.resize(n * (j1 - j0))
+	# Where ways cross the broader one's paving wins; off them all, the nearest's.
+	var style := PackedByteArray()
+	var rank := PackedFloat32Array()
+	style.resize(n * (j1 - j0))
+	rank.resize(n * (j1 - j0))
+	rank.fill(-99.0)
 	near.fill(REACH)
 	way.fill(-9.0)
 	pave.fill(-9.0)
@@ -782,6 +876,10 @@ func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int
 					var c := p.distance_to(d.a + ab * f)
 					off = _flat_off(p, d) if d.has("flat") else c - d.half
 					h = lerpf(d.ha, d.hb, f)
+					var weight: float = -off if off > 0.5 else 10.0 + d.half + (1.0 if d.kind == 0 else 0.0)
+					if weight > rank[at]:
+						rank[at] = weight
+						style[at] = d.kind
 					pave[at] = maxf(pave[at], -off)
 					way[at] = maxf(way[at], -off if d.has("all") or d.has("flat") else d.half - (PAVED - CARRIAGE if d.half == PAVED else 1.6) - c)
 				elif s[2] == 1:
@@ -793,6 +891,9 @@ func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int
 				else:
 					off = p.length() - YARD - 1.0
 					h = middle
+					if off < 0.5:
+						rank[at] = 99.0
+						style[at] = 1
 					pave[at] = maxf(pave[at], -off)
 					way[at] = maxf(way[at], 7.0 - absf(p.length() - 19.5))
 				off = maxf(off, 0.0)
@@ -816,7 +917,7 @@ func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int
 			out[at * 4 + 1] = 1.0 - smoothstep(5.0, REACH - 1.0, near[at])
 			out[at * 4 + 2] = way[at]
 			out[at * 4 + 3] = pave[at]
-	return out
+	return [out, style]
 
 ## Plan view: ground by height, paving, plots and pieces.
 func _picture(t: TownGround, path: String) -> void:
@@ -834,7 +935,7 @@ func _picture(t: TownGround, path: String) -> void:
 				if t.ground[(j * n + i) * 4 + 3] > 0.0:
 					c = Color(0.75, 0.73, 0.7)
 				if t.ground[(j * n + i) * 4 + 2] > 0.0:
-					c = Color(0.5, 0.5, 0.52)
+					c = [Color(0.5, 0.5, 0.52), Color(0.72, 0.68, 0.6), Color(0.65, 0.3, 0.2), Color(0.45, 0.5, 0.5), Color(0.2, 0.22, 0.28), Color(0.4, 0.42, 0.45), Color(0.45, 0.25, 0.12)][t.style[j * n + i]]
 			img.set_pixel(i, j, c)
 	var from := t.origin - node_at
 	for p: Dictionary in plots:

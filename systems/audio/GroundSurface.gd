@@ -119,7 +119,11 @@ static func of_land(world: WorldData, p: Vector3) -> StringName:
 	var town := world.town_at(p.x, p.z)
 	if town:
 		var w := world.width * world.mpp
-		if town.paved(wrapf(p.x - town.origin.x, -w * 0.5, w * 0.5), p.z - town.origin.y) > 0.0:
+		var at := Vector2(wrapf(p.x - town.origin.x, -w * 0.5, w * 0.5), p.z - town.origin.y)
+		if town.paved(at.x, at.y) > 0.0:
+			# The Rustyard is trodden clinker between walks of iron plate.
+			if town.kind(at.x, at.y) == "rustyard":
+				return &"gravel" if town.on_carriageway(at.x, at.y) else &"metal"
 			return &"stone"
 	if WorldRoadNet.get_net(world).distance_at(p.x, p.z) < WorldRoadNet.HALF_WIDTH:
 		return &"dirt"

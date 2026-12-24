@@ -66,13 +66,18 @@ uniform sampler2D road_albedo : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D road_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_roads = false;
 uniform float road_half = 3.2;
-// Town streets: granite setts on the carriageway, flagstones beside it.
-uniform sampler2D setts_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D setts_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D setts_orm : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D flags_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D flags_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D flags_orm : filter_linear_mipmap_anisotropic, repeat_enable;
+// Town paving (tools/blender/paving_textures.py): one sheet a layer. Sheets: 0 setts, 1 fan setts,
+// 2 herringbone brick, 3 cobbles, 4 slag blocks, 5 deck slabs, 6 clinker, 7 flags, 8 cut stone,
+// 9 buff brick, 10 broken flags, 11 tread plate.
+uniform sampler2DArray paving_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray paving_normal : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray paving_orm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D town_style : filter_nearest, repeat_disable;     // TownGround.KINDS, one a metre
+// Per kind: carriageway sheet, metres it covers, pavement sheet, metres it covers.
+const vec4 PAVING[7] = vec4[](vec4(0.0, 2.0, 7.0, 4.0), vec4(1.0, 3.0, 8.0, 3.4), vec4(2.0, 2.0, 9.0, 2.4), vec4(3.0, 2.4, 10.0, 4.0),
+		vec4(4.0, 2.2, 5.0, 3.6), vec4(5.0, 4.0, 5.0, 4.0), vec4(6.0, 3.6, 11.0, 2.6));
+const vec3 KERB[7] = vec3[](vec3(0.40, 0.385, 0.36), vec3(0.50, 0.47, 0.41), vec3(0.42, 0.37, 0.30), vec3(0.33, 0.33, 0.31),
+		vec3(0.20, 0.20, 0.21), vec3(0.30, 0.30, 0.30), vec3(0.085, 0.048, 0.034));
 // Leaf colour and tree cover per ground layer, and where drawn trees end.
 uniform vec4 layer_forest[24];
 uniform float forest_far = 1800.0;
@@ -180,6 +185,27 @@ float road_distance(vec2 xz) {
 			vec2 ap = xz - s.xy;
 			ap.x -= round(ap.x / (world_px.x * world_mpp)) * world_px.x * world_mpp;
 			best = min(best, length(ap - s.zw * clamp(dot(ap, s.zw) / max(dot(s.zw, s.zw), 0.001), 0.0, 1.0)));
+		}
+	}
+	return best;
+}
+
+// The paving's kind: whichever weighs most among the four samples round a spot.
+int town_kind(vec2 xz) {
+	vec2 p = xz - town_at;
+	float w = world_px.x * world_mpp;
+	p.x -= round((p.x - float(town_size.x) * 0.5) / w) * w;
+	ivec2 i = ivec2(floor(p));
+	vec2 t = p - vec2(i);
+	float near[7] = float[](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+	near[int(texelFetch(town_style, i, 0).r * 255.0 + 0.5)] += (1.0 - t.x) * (1.0 - t.y);
+	near[int(texelFetch(town_style, i + ivec2(1, 0), 0).r * 255.0 + 0.5)] += t.x * (1.0 - t.y);
+	near[int(texelFetch(town_style, i + ivec2(0, 1), 0).r * 255.0 + 0.5)] += (1.0 - t.x) * t.y;
+	near[int(texelFetch(town_style, i + ivec2(1, 1), 0).r * 255.0 + 0.5)] += t.x * t.y;
+	int best = 0;
+	for (int k = 1; k < 7; k++) {
+		if (near[k] > near[best]) {
+			best = k;
 		}
 	}
 	return best;
@@ -379,19 +405,26 @@ void fragment() {
 		paved = smoothstep(-0.1, 0.15, town.a + (vn(xz / 0.8) - 0.5) * 0.35);
 		if (paved > 0.001) {
 			float way = smoothstep(-0.04, 0.04, town.b);
-			vec3 s = textureGrad(setts_albedo, tuv / 2.0, pdx.xz / 2.0, pdy.xz / 2.0).rgb;
-			vec3 f = textureGrad(flags_albedo, tuv / 4.0, pdx.xz / 4.0, pdy.xz / 4.0).rgb;
-			vec2 sn = tilt_of(textureGrad(setts_normal, tuv / 2.0, pdx.xz / 2.0, pdy.xz / 2.0).rg);
-			vec2 fn = tilt_of(textureGrad(flags_normal, tuv / 4.0, pdx.xz / 4.0, pdy.xz / 4.0).rg);
-			float so = textureGrad(setts_orm, tuv / 2.0, pdx.xz / 2.0, pdy.xz / 2.0).r;
-			float fo = textureGrad(flags_orm, tuv / 4.0, pdx.xz / 4.0, pdy.xz / 4.0).r;
+			int kind = town_kind(xz);
+			vec4 lay = PAVING[kind];
+			vec2 wx = pdx.xz / lay.y, wy = pdy.xz / lay.y, sx = pdx.xz / lay.w, sy = pdy.xz / lay.w;
+			vec3 wp = vec3(tuv / lay.y, lay.x), sp = vec3(tuv / lay.w, lay.z);
+			vec3 s = textureGrad(paving_albedo, wp, wx, wy).rgb;
+			vec3 f = textureGrad(paving_albedo, sp, sx, sy).rgb;
+			vec2 sn = tilt_of(textureGrad(paving_normal, wp, wx, wy).rg);
+			vec2 fn = tilt_of(textureGrad(paving_normal, sp, sx, sy).rg);
+			float so = textureGrad(paving_orm, wp, wx, wy).r;
+			float fo = textureGrad(paving_orm, sp, sx, sy).r;
 			vec3 stone = mix(f * fo, s * so, way);
 			// A pale kerb with a dark gutter on the street side.
 			float line = max(fwidth(town.b), 0.001);
 			float kerb = smoothstep(-0.30 - line, -0.30 + line, town.b) * (1.0 - smoothstep(-line, line, town.b)) * (1.0 - smoothstep(40.0, 120.0, cam));
-			stone = mix(stone, vec3(0.40, 0.385, 0.36) * (0.75 + 0.4 * vn(xz * 3.0)), kerb * 0.8);
+			stone = mix(stone, KERB[kind] * (0.75 + 0.4 * vn(xz * 3.0)), kerb * 0.8);
 			stone *= 1.0 - 0.45 * smoothstep(0.5, 0.02, town.b) * step(0.0, town.b);
 			stone *= 0.78 + 0.36 * vn(xz / 6.3);
+			// Worn, damp and relaid patches, so no street shows its sheet repeating.
+			stone *= mix(vec3(1.0), vec3(0.72, 0.74, 0.70), smoothstep(0.55, 0.8, vn(xz / 13.0 + vec2(7.0, 3.0))) * 0.8);
+			stone *= mix(vec3(1.0), vec3(1.22, 1.15, 1.05), smoothstep(0.6, 0.85, vn(xz / 8.7 + vec2(41.0, 19.0))) * 0.7);
 			vec2 pt = mix(fn, sn, way) * (1.0 - kerb);
 			col = mix(col, stone, paved * (1.0 - snow * 0.6));
 			tilt = mix(tilt, vec3(pt.x, 0.0, -pt.y), paved);

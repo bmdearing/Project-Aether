@@ -2182,12 +2182,21 @@ the Hub (`GameState.WORLD_SCENE`).
   trestle over sea-level water. `deck()` raises the middle clear of the water
   and runs past the banks to come down; the road leads straight onto both ends.
 - **Trevinstir, the first town** (2026-12-23): a level 4 city at node
-  `settlement_018`, about 1.3 km across with 3,099 buildings. Seven streets leave a
-  courtyard with a fountain; three outer districts and a harbour of quays, wharves and
+  `settlement_018`, about 1.4 km across with 3,157 buildings. Seven streets leave a
+  courtyard with a fountain; four outer districts and a harbour of quays, wharves and
   timber piers built out into the bay.
   - **Models:** `tools/blender/build_trevinstir.py` (parts in `town_kit.py`) makes
     the `tv_*` files: houses, shops, inn, hall, workshops (smithy, machine shop,
     carpenter, steam house, gunsmith), warehouses, dock pieces and ships.
+  - **The Rustyard:** the breakers' quarter east of Foundry Flats, with homes made of
+    wrecks, a breaking shed, a magnet crane, a scrap mountain and a half-cut steamer on the
+    beach. Models in `tools/blender/build_rustyard.py` (`tv_rust_*`), laid out by
+    `_rustyard()` in the baker.
+  - **Paving:** every way has a kind (`TownGround.KINDS`): street, centre, brick, cobble,
+    mill, dock, rustyard. The bake stores it per metre; `world_terrain.gdshader` (`PAVING`,
+    `KERB`) says which sheets and scale a kind uses. The twelve sheets are painted by
+    `tools/blender/paving_textures.py` into `assets/textures/paving/` as texture arrays. A new
+    kind needs a row in all three tables. Footsteps read it too (`GroundSurface`).
   - **Layout:** `PLAN` in `tools/build_town.gd` holds the streets, districts and
     `docks`, in metres from the courtyard. Bake it, after editing the plan or the
     terrain, with `Godot --headless --path . --script res://tools/build_town.gd -- plan.png`

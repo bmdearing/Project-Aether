@@ -19,6 +19,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Trevinstir: the Rustyard and paving by district
+
+- **Asked for:** different textures for the tiling, and a new district called the Rustyard. "Tiling" was read as the street paving.
+- **Paving:** each quarter now has its own street and pavement: fan-laid setts and pale cut stone round the courtyard and on the ring streets, granite setts and flags on the seven streets, red herringbone brick on the West Plateau, river cobbles on the South Shore and in the alleys, blue-black slag blocks in Foundry Flats, big cramped slabs on the docks. Worn and damp patches break up the repeats.
+- **The Rustyard:** past Foundry Flats, through a gate with its name on it. Homes made from a boiler, an upturned barge, a railway carriage and stacked hull plate; a breaking shed with a press; a magnet crane over a scrap mountain; sorted pipe and girder rows; and half a steamer being cut up on the beach. The ground is trodden clinker with iron walkways.
+- **Footsteps:** the Rustyard sounds of gravel, and of metal on its walkways.
+- **Judgment calls:** which paving goes where, the Rustyard's place by the shore, and everything in it.
+
+---
+
 ## 2026-12-23 — Trees with real leaves
 
 - **Asked for:** leaves that aren't so blocky and one-dimensional in colour.

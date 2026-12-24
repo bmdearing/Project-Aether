@@ -7,6 +7,10 @@ extends RefCounted
 
 const DIR := "res://data/world/towns/"
 
+## Paving by kind, as `style` numbers it. world_terrain.gdshader has the same order and
+## says which sheets of tools/blender/paving_textures.py each kind is laid with.
+const KINDS := ["street", "centre", "brick", "cobble", "mill", "dock", "rustyard"]
+
 var id: String
 var origin: Vector2                  ## world metres of the first sample
 var size: Vector2i                   ## samples across, x and z
@@ -14,9 +18,12 @@ var centre: Vector2                  ## middle of the courtyard, world metres
 ## Four per sample: height, how much it replaces the land (0-1), metres inside the
 ## carriageway's edge, metres inside the paved edge.
 var ground := PackedFloat32Array()
+## Which of KINDS each sample is paved with.
+var style := PackedByteArray()
 ## {model, x, y, z (world metres), turn (radians)}, and scale for trees
 var pieces: Array = []
 var _tex: ImageTexture
+var _style_tex: ImageTexture
 
 static func load_all() -> Array[TownGround]:
 	var out: Array[TownGround] = []
@@ -34,6 +41,7 @@ static func load_file(path: String) -> TownGround:
 	t.size = d.size
 	t.centre = d.centre
 	t.ground = d.ground
+	t.style = d.style
 	t.pieces = d.pieces
 	return t
 
@@ -42,7 +50,7 @@ func save() -> Error:
 	var f := FileAccess.open_compressed(DIR + id + ".bin", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return FileAccess.get_open_error()
-	f.store_var({"id": id, "origin": origin, "size": size, "centre": centre, "ground": ground, "pieces": pieces})
+	f.store_var({"id": id, "origin": origin, "size": size, "centre": centre, "ground": ground, "style": style, "pieces": pieces})
 	f.close()
 	return OK
 
@@ -60,11 +68,23 @@ func weight(x: float, z: float) -> float:
 func paved(x: float, z: float) -> float:
 	return _at(x, z, 3) if x >= 0.0 and z >= 0.0 and x < size.x - 1 and z < size.y - 1 else -9.0
 
+## The paving's kind at a paved spot, and whether that is the carriageway.
+func kind(x: float, z: float) -> String:
+	return KINDS[style[roundi(z) * size.x + roundi(x)]]
+
+func on_carriageway(x: float, z: float) -> bool:
+	return _at(x, z, 2) > 0.0
+
 func _at(x: float, z: float, channel: int) -> float:
 	var ix := int(x)
 	var iz := int(z)
 	var i := (iz * size.x + ix) * 4 + channel
 	return lerpf(lerpf(ground[i], ground[i + 4], x - ix), lerpf(ground[i + size.x * 4], ground[i + size.x * 4 + 4], x - ix), z - iz)
+
+func style_texture() -> ImageTexture:
+	if _style_tex == null:
+		_style_tex = ImageTexture.create_from_image(Image.create_from_data(size.x, size.y, false, Image.FORMAT_R8, style))
+	return _style_tex
 
 func texture() -> ImageTexture:
 	if _tex == null:
