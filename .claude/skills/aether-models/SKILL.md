@@ -24,6 +24,7 @@ Models are built procedurally in Blender (through the Blender MCP) from Python s
 - `tools/blender/build_downtown.py`: the Downtown Figment set (offices, Exchange, elevated railway, tram, cars), from `building_kit.py`. Budget `doodad_downtown`. The glass material always glows, so a dark window is a `metal` face in `UNLIT`. Give corner buildings windows on their sides (`flank`).
 - `tools/blender/build_rustyard.py`: the Rustyard set (`tv_rust_*`), wreck homes and big scrap; `mountain()` with the `big_*` pieces makes a heap, `lettering()` cuts words from bar. `tools/blender/paving_textures.py`: the town paving sheets.
 - `tools/blender/build_props.py`: loose props (scrap, ore, logs, farm and yard pieces) and the foundry, from `prop_kit.py` (`Mound` + `lie` for heaps, `chunk`, open `pipe`, `gear`, `sheet`, `bag`, `tuft`). Same materials, export and post-import script as the buildings; new tileable materials go in `prop_textures.py`, which also writes the `.tres`. Budget `doodad_prop`. Look check: `tests/world/capture_props.tscn -- <folder> [name prefix ...]`. Faces are single-sided: a prop that looks hollow has its winding reversed.
+- `tools/blender/build_rail.py` (materials in `rail_textures.py`): the aqueduct railway: viaduct pieces, track, engine, coach, station, in `assets/models/doodads/rail/`. Same export and post-import script as the buildings. `levels/world/WorldRail.gd` repeats its measurements, so change both. Look check: `tests/world/capture_rail.tscn -- <folder> [name filter]`.
 
 ## Workflow (every model)
 1. **Brief**: confirm what it is, where it shows (first person, ground drop, enemy at 5-20 m), and the art direction (see Spec).
@@ -142,6 +143,7 @@ For painting materials (plate, mail, leather, cloth, fur, wood, bone, skin) use 
 
 ## Feedback log
 Newest first. Record the user's verdicts and the reasons: this is how the pipeline learns.
+- 2026-12-23, railway: the first viaduct (stacked tiers of arches, corbels, voussoirs, buttresses) was "a bit busy, maybe less acqueduct and more tall bridge". Rebuilt as one row of wide plain arches on slim tapering piers. No verdict yet on that, the train or the station. For anything repeated a thousand times, keep the module plain.
 - 2026-12-23, trees: the faceted crowns were rejected ("not make the leaves so blocky and one dimension in color"). Rebuilt as painted leaf cards with three hues per palette. User: "Looks right".
 - 2026-12-23, Trevinstir: "Try not to just throw props and doodads to the sides". Place props where someone would have put them (stock against the trade's own wall, cargo by its crane), square to the wall, and leave the rest clear. The fountain was seen flowing up: check moving water in motion, since glTF flips V (to run down, subtract TIME). No verdict yet on the buildings themselves.
 - 2026-12-23, buildings: the house and Mine look was approved for every building ("Yes, keep going"). Quarry and Lumber Camp built in the same look, no verdict yet. `finish()` merges doubles, so a face added in both windings survives as only one of them: give it the right winding.

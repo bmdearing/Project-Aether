@@ -66,6 +66,12 @@ func _ready() -> void:
 	for side in ["offset_top", "offset_bottom", "offset_left", "offset_right"]:
 		_regions.set(side, _view.get(side))
 	add_child(_regions)
+	var rail := WorldMapRailLayer.new()
+	rail.view = _view
+	rail.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["offset_top", "offset_bottom", "offset_left", "offset_right"]:
+		rail.set(side, _view.get(side))
+	add_child(rail)
 	_nodes = WorldMapNodeLayer.new()
 	_nodes.view = _view
 	_nodes.set_anchors_preset(Control.PRESET_FULL_RECT)

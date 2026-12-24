@@ -104,6 +104,9 @@ class Ring:
 	var centre := Vector2i(1 << 30, 1 << 30)
 	var queue: Array[Vector2i] = []
 
+## Trees keep this far from the aqueduct railway.
+const RAIL_GAP := 17.0
+
 var world: WorldData
 var net: WorldRoadNet
 var offset := Vector2i.ZERO
@@ -308,6 +311,8 @@ func _keep_clear(chunk: Chunk, half: float) -> Array[Vector3]:
 		var dx := wrapf(c.x - chunk.origin.x, -w * 0.5, w * 0.5)
 		if absf(dx) < half + c.z and absf(c.y - chunk.origin.z) < half + c.z:
 			out.append(Vector3(chunk.origin.x + dx, c.y, c.z))
+	for j in WorldRailNet.get_net().joints_near(chunk.origin.x, chunk.origin.z, half + RAIL_GAP):
+		out.append(Vector3(chunk.origin.x + wrapf(j.x - chunk.origin.x, -w * 0.5, w * 0.5), j.y, RAIL_GAP))
 	# Cave entrances stay open to view.
 	var door := CaveSystem.entrance(world, Vector2i((chunk.origin / WorldStreamer.CELL).floor().x, (chunk.origin / WorldStreamer.CELL).floor().z), WorldStreamer.CELL)
 	if not door.is_empty():

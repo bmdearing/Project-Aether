@@ -1,0 +1,42 @@
+{
+ "_doc": "The aqueduct railway's lines, as node ids (data/world/nodes.json) in the order trains reach them. After a change run tools/lay_rail.gd.",
+ "lines": [
+  {
+   "name": "East Line",
+   "stops": [
+    "settlement_035",
+    "settlement_001",
+    "settlement_034",
+    "settlement_002",
+    "settlement_033",
+    "settlement_018",
+    "settlement_030",
+    "settlement_059",
+    "settlement_029",
+    "settlement_020",
+    "settlement_021",
+    "settlement_023"
+   ]
+  },
+  {
+   "name": "West Line",
+   "stops": [
+    "settlement_027",
+    "settlement_073",
+    "settlement_070",
+    "settlement_072",
+    "settlement_069",
+    "settlement_025"
+   ]
+  },
+  {
+   "name": "North Line",
+   "stops": [
+    "settlement_022",
+    "settlement_079",
+    "settlement_010",
+    "settlement_014"
+   ]
+  }
+ ]
+}

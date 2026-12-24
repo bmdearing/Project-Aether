@@ -895,9 +895,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func is_input_blocked() -> bool:
 	return Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless"
 
-## Combat input is off: a menu is open, or the player hangs on or mantles a ledge.
+## Aboard a train (WorldRail), which moves the player itself.
+var riding := false
+
+## Combat input is off: a menu is open, or the player rides a train or hangs on or mantles a ledge.
 func is_action_locked() -> bool:
-	return is_input_blocked() or ledge_climb.busy()
+	return is_input_blocked() or ledge_climb.busy() or riding
 
 ## Swinging, shooting, parrying, casting or reloading: too busy to catch a ledge.
 func is_mid_action() -> bool:

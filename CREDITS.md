@@ -90,6 +90,8 @@ and in places re-pitched cuts of the original recordings by:
 
 The footsteps and wading sounds (`assets/sfx/footsteps/`) are layered by `tools/sfx_pipeline/build_footsteps.js` from recordings in the same bundle, by BluezoneCorp (stone), InMotionAudio (corn, wood, water), Justsoundeffects (water), Mechanical Wave (boot thud), Pole Position Production (metal), Sonic Bat (rock, twigs, wood), TheWorkRoom Audio Post (wet neoprene, for mud) and Wavemotion (skis on snow, for snow and sand).
 
+The railway sounds (`assets/sfx/rail/`) are cut by `tools/sfx_pipeline/build_rail.js` from recordings in the same bundle by InMotionAudio (train interior), Jake Fielding (doors, brakes) and Pole Position Production (steam whistle).
+
 ### CC0 boss sounds
 
 Cut from CC0 (public domain) packs on [OpenGameArt](https://opengameart.org), credited anyway; `tools/sfx_pipeline/fetch_cc0.js` lists the files:

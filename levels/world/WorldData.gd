@@ -12,7 +12,7 @@ const DIR := "res://data/world/"
 ## Detail noise octaves: wavelength in metres, height in metres at full strength.
 const DETAIL := [Vector2(400.0, 18.0), Vector2(128.0, 6.0), Vector2(48.0, 3.0), Vector2(16.0, 1.0), Vector2(5.0, 0.25)]
 
-## Levelled ground: Holdings stand on a flat disc of PAD_FLAT metres that eases
+## Levelled ground: Holdings and rail stations stand on a flat disc of PAD_FLAT metres that eases
 ## back into the land over PAD_EASE metres, wider where the land is steeper.
 const PAD_FLAT := 30.0
 const PAD_EASE := Vector2(18.0, 200.0)
@@ -70,38 +70,45 @@ func _load() -> bool:
 	height_tex = ImageTexture.create_from_image(heights)
 	water_tex = ImageTexture.create_from_image(water)
 	surface_tex = ImageTexture.create_from_image(surface)
-	set_pads(WorldNodes.load_file())
+	set_pads(WorldNodes.load_file(), WorldRailNet.get_net().station_spots())
 	towns = TownGround.load_all()
 	return true
 
-## Levels the ground under every Holding that gets buildings.
-func set_pads(nodes: WorldNodes) -> void:
+## Levels the ground under every Holding that gets buildings and every rail station.
+func set_pads(nodes: WorldNodes, stations: Array[Vector2]) -> void:
 	pads.clear()
 	pad_heights.clear()
 	_pad_cells.clear()
 	for n in nodes.nodes:
-		if n.type != "holding" or n.kind == "hunting_ground":
-			continue
-		var c := Vector2(n.x, n.z) - size_m() * 0.5
-		var seen: Array[float] = []
-		var wet := -INF
-		for i in 25:
-			var p := c + (Vector2.from_angle(TAU * i / 8.0) * PAD_FLAT * ceilf(i / 8.0) / 3.0 if i < 24 else Vector2.ZERO)
-			seen.append(raw_ground_at(p.x, p.y))
-			var w := water_at(p.x, p.y)
-			if w > seen[-1]:
-				wet = maxf(wet, w)
-		seen.sort()
-		var h := maxf(seen[12], wet + 0.8)
-		var ease_m := clampf((seen[-1] - seen[0]) * 7.0, PAD_EASE.x, PAD_EASE.y)
-		var reach := PAD_FLAT + ease_m
-		var id := pads.size()
-		pads.append(Vector4(c.x, c.y, PAD_FLAT, ease_m))
-		pad_heights.append(h)
-		for i in range(floori((c.x - reach) / PAD_CELL), floori((c.x + reach) / PAD_CELL) + 1):
-			for j in range(floori((c.y - reach) / PAD_CELL), floori((c.y + reach) / PAD_CELL) + 1):
-				var at := Vector2i(floori(wrap_x((i + 0.5) * PAD_CELL) / PAD_CELL), j)
-				_pad_cells[at] = _pad_cells.get(at, PackedInt32Array()) + PackedInt32Array([id])
+		if n.type == "holding" and n.kind != "hunting_ground":
+			_add_pad(Vector2(n.x, n.z) - size_m() * 0.5)
+	for at in stations:
+		_add_pad(at)
+
+## The height a pad at `c` would be levelled to, and how wide it would ease out.
+func pad_height_for(c: Vector2) -> Vector2:
+	var seen: Array[float] = []
+	var wet := -INF
+	for i in 25:
+		var p := c + (Vector2.from_angle(TAU * i / 8.0) * PAD_FLAT * ceilf(i / 8.0) / 3.0 if i < 24 else Vector2.ZERO)
+		seen.append(raw_ground_at(p.x, p.y))
+		var w := water_at(p.x, p.y)
+		if w > seen[-1]:
+			wet = maxf(wet, w)
+	seen.sort()
+	return Vector2(maxf(seen[12], wet + 0.8), clampf((seen[-1] - seen[0]) * 7.0, PAD_EASE.x, PAD_EASE.y))
+
+func _add_pad(c: Vector2) -> void:
+	c.x = wrap_x(c.x)
+	var level := pad_height_for(c)
+	var reach := PAD_FLAT + level.y
+	var id := pads.size()
+	pads.append(Vector4(c.x, c.y, PAD_FLAT, level.y))
+	pad_heights.append(level.x)
+	for i in range(floori((c.x - reach) / PAD_CELL), floori((c.x + reach) / PAD_CELL) + 1):
+		for j in range(floori((c.y - reach) / PAD_CELL), floori((c.y + reach) / PAD_CELL) + 1):
+			var at := Vector2i(floori(wrap_x((i + 0.5) * PAD_CELL) / PAD_CELL), j)
+			_pad_cells[at] = _pad_cells.get(at, PackedInt32Array()) + PackedInt32Array([id])
 
 func _read(file: String, raw_size: int, format: Image.Format) -> Image:
 	var packed := FileAccess.get_file_as_bytes(DIR + file)

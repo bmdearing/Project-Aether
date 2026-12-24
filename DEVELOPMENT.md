@@ -2194,6 +2194,27 @@ the Hub (`GameState.WORLD_SCENE`).
   bridges near the player: arched stone over rivers and inland water, timber
   trestle over sea-level water. `deck()` raises the middle clear of the water
   and runs past the banks to come down; the road leads straight onto both ends.
+- **The aqueduct railway** (2026-12-23): three lines of stone viaduct with
+  trains on them, stopping at 22 cities (`data/world/rail_lines.json`, node
+  ids in order). `Godot --headless --path . res://tools/lay_rail.tscn` routes
+  them over the terrain into `data/world/rail_net.bin` (`WorldRailNet`); run
+  it after a new world export or a change to nodes or roads. `WorldData`
+  levels the ground under each station and `WorldFlora` keeps trees off the
+  line. `WorldRail` builds what is near: 32 m arches (two `rail_half`; a
+  `rail_span` where an odd 16 m is left), tapering piers, tracks, stations.
+  Models: `tools/blender/build_rail.py`.
+  - **Riding:** E at a station's ticket window opens `DeparturesScreen`: every
+    stop on that line, its Area Level and the fare (2 Copper a km, at least
+    4). You stand in the middle carriage, look and walk freely, and E skips
+    to the last 420 m. No boarding in a fight and no attacks aboard; a game
+    saved aboard resumes at the station you left.
+  - **Trains:** the track on a line's right is for the player's train, which
+    waits at every station. On the left one shuttle runs between each two
+    stations by the clock (`shuttle_at`). `RailTrain` is one train.
+  - The World Map draws the lines (`WorldMapRailLayer`). Checks:
+    `tests/world/test_rail.tscn`, `tests/world/capture_railway.tscn --
+    <folder> <station> [shot]`, `tests/world/capture_rail.tscn` for the models.
+    Sounds: `node tools/sfx_pipeline/build_rail.js`.
 - **Trevinstir, the first town** (2026-12-23): a level 4 city at node
   `settlement_018`, about 1.4 km across with 3,157 buildings. Seven streets leave a
   courtyard with a fountain; four outer districts and a harbour of quays, wharves and
