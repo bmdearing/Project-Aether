@@ -21,8 +21,8 @@ const SET_FOLDER := "res://assets/models/equipment/worn/"
 ## Armour base -> set whose pieces it shows. Bases missing here use the older
 ## CHEST and HELMETS parts, or show nothing.
 const SETS := {
-	"helmet_line1": "plate", "helmet_line2": "plate",
-	"body_armour_line1": "plate", "body_armour_line2": "plate",
+	"helmet_line1": "plate", "helmet_line2": "guardian",
+	"body_armour_line1": "plate", "body_armour_line2": "guardian",
 	"gloves_line1": "plate", "boots_line1": "plate",
 	"body_armour_line3": "leather", "body_armour_line4": "leather",
 	"gloves_line2": "leather", "boots_line2": "leather", "boots_line4": "leather",
@@ -34,7 +34,8 @@ const SETS := {
 }
 ## Colour of the body's cloth under a set's chest, so gaps between plates stay
 ## dark. Other sets leave the sleeves in the character's cloth colour.
-const UNDERSUIT := {"plate": Color(0.035, 0.035, 0.045), "brigandine": Color(0.13, 0.12, 0.13),
+const UNDERSUIT := {"plate": Color(0.035, 0.035, 0.045), "guardian": Color(0.035, 0.035, 0.045),
+	"brigandine": Color(0.13, 0.12, 0.13),
 	"shroud": Color(0.075, 0.065, 0.095), "runic": Color(0.035, 0.035, 0.045)}
 ## Sets whose helmet leaves the face, and so a beard, showing.
 const OPEN_FACED := ["leather", "robe", "brigandine"]

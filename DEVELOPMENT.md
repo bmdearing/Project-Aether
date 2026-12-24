@@ -2206,6 +2206,9 @@ creator get the default look.
   ragged cloak over strapped leather) for the Cowl, Shroud, Shadow Grips and
   Shadow Striders; and `runic` (barbute, blued plate with lit runes over cloth
   skirts) for the Runic Helm, Runic Plate, Vambraces and Runic Sabatons.
+  Variations are sets of their own that can leave slots out: `guardian` (sallet
+  and bevor, fluted harness, cape) covers only the Guardian's Helm and Guardian's
+  Plate, worn with the plate gloves and boots.
   `AvatarDye.gdshader` makes strongly blue or violet gear paint glow. Hair shows under the circlet (`SHOWS_HAIR`). The
   Scout's Hood keeps the creator's hood. The tabard, scarf, leather sleeves, robe and
   brigandine take the character's cloth colour. Pieces you see when looking down are listed

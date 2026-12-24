@@ -1,6 +1,6 @@
 """Armour the player wears, one .glb per set, fitted to the creator's body (avatar_figure.py).
 
-    blender -b --factory-startup --python tools/blender/build_worn_armour.py -- plate leather robe brigandine runic shroud [--review <folder> [--shots front,head]]
+    blender -b --factory-startup --python tools/blender/build_worn_armour.py -- plate leather robe brigandine runic shroud guardian [--review <folder> [--shots front,head]]
 
 Meshes are named <Slot>_<Piece>: Helmet, Chest, Gloves, Boots. CharacterModel shows the slots
 that are worn. Without --review it writes assets/models/equipment/worn/<set>.glb.
@@ -524,6 +524,147 @@ def plate():
     return A
 
 
+def hang_cloak(A, name, mat, trim=None, length=1.03, top=0.190, flare=0.115, tear=lambda k: 0.0):
+    """A cloak from the shoulders behind; it only sways with the legs near its hem."""
+    cols, falls = 11, 8
+    cloak, grid = Surface(), []
+    for r_ in range(falls + 1):
+        f, row = r_ / falls, []
+        for k in range(cols):
+            u = k / (cols - 1) * 2 - 1
+            wide = top + flare * f
+            z = 1.485 - 0.028 * u * u - length * f - (tear(k) if r_ == falls else 0.0)
+            back = 0.205 + 0.020 * math.sin(min(f * 3, 1.0) * math.pi / 2) + 0.075 * f - (0.115 - 0.02 * f) * u * u + 0.016 * f * (1 if k % 2 else -1)
+            low = max(0.0, (f - 0.45) / 0.55)
+            chest = max(0.0, 1 - f / 0.45)
+            w = {"spine_03": chest, "pelvis": (1 - chest) * (1 - 0.45 * low), "thigh_l": (1 - chest) * 0.225 * low * (1 + u), "thigh_r": (1 - chest) * 0.225 * low * (1 - u)}
+            row.append(cloak.v((u * wide, back, z), w, (k / (cols - 1), 1 - f)))
+        grid.append(row)
+    for a, b in zip(grid, grid[1:]):
+        for k in range(cols - 1):
+            cloak.f((a[k], a[k + 1], b[k + 1], b[k]), Y)
+    A.piece(name, cloak, mat, trim, span=(3, 3))
+
+
+def guardian():
+    """Guardian's Helm and Guardian's Plate: a sallet and bevor, and a fluted harness with standing neck guards and
+    a cape. Worn with the plate set's Gauntlets and Sabatons, so it keeps that steel."""
+    A = ArmourSet("Guardian")
+    fig, trunk = A.fig, (-Y, X)
+    cloth, dark, bright = "wool_green", (0.015, 0.013, 0.02), (1.0, 0.88, 0.55)
+    front = lambda a: max(0.0, math.cos(math.radians(a)))
+    behind = lambda a: max(0.0, -math.cos(math.radians(a)))
+
+    # ---- Helmet: the sallet sweeps back to a tail over the neck; the bevor closes the face below it.
+    bevor = A.profile([(1.665, 0.098, -0.132, 0.090), (1.600, 0.101, -0.143, 0.098), (1.545, 0.099, -0.138, 0.100), (1.505, 0.096, -0.120, 0.104)])
+    A.tube("Helmet_Bevor", bevor, [(1.665, 0), (1.600, 0), (1.545, 0), (1.505, 0.004)], {"Head": 1.0}, trunk, n=14, mirror=True, keel=0.016, span=(2, 1), power=2.2)
+    A.groove("Helmet_Bevor", [(0.0, 0.62), (0.3, 0.72), (1.0, 0.72)], 2.0)
+    for k in range(4):
+        A.line("Helmet_Bevor", [(0.09 + 0.05 * k, 0.40), (0.11 + 0.05 * k, 0.56)], dark, 2.6)
+    skull = A.profile([(1.850, 0.040, -0.052, 0.060), (1.832, 0.080, -0.104, 0.104), (1.780, 0.111, -0.143, 0.132), (1.710, 0.121, -0.158, 0.142),
+                       (1.655, 0.125, -0.164, 0.158), (1.610, 0.132, -0.168, 0.196)])
+    A.tube("Helmet_Sallet", skull, [(1.850, 0), (1.832, 0), (1.780, 0), (1.710, 0), (1.655, 0), (1.610, 0.002)], {"Head": 1.0}, trunk, n=16, mirror=True,
+           cap=0.008, keel=0.012, span=(3, 3), power=2.2,
+           lift=lambda a, z: 0.026 * front(a) - 0.052 * behind(a) ** 2 if z < 1.63 else 0.0)
+    hz = lambda z: (z - 1.610) / (1.850 - 1.610) * 0.93
+    A.line("Helmet_Sallet", [(0.0, hz(1.683)), (0.24, hz(1.678)), (0.33, hz(1.670))], "brass", 12)
+    A.line("Helmet_Sallet", [(0.025, hz(1.683)), (0.24, hz(1.678)), (0.31, hz(1.671))], dark, 6)
+    A.line("Helmet_Sallet", [(0.0, hz(1.70)), (0.0, 0.93)], "brass", 8)
+    A.line("Helmet_Sallet", [(1.0, 0.0), (1.0, 0.93)], "brass", 8)
+    A.groove("Helmet_Sallet", [(0.38, 0.0), (0.42, hz(1.70)), (1.0, hz(1.70))], 2.0)
+    for k in range(3):
+        A.groove("Helmet_Sallet", [(0.56 + 0.13 * k, hz(1.69)), (0.60 + 0.13 * k, 0.05)], 1.6)
+    A.rivets("Helmet_Sallet", [(0.46, hz(1.64 + 0.02 * k)) for k in range(3)], 1.8)
+    # A twisted wreath of the character's cloth round the brow.
+    A.tube("Helmet_Torse", skull, [(1.792, 0.006), (1.780, 0.018), (1.760, 0.020), (1.746, 0.006)], {"Head": 1.0}, trunk, mat=cloth, trim=None, n=14, mirror=True,
+           span=(2, 1), power=2.2)
+    for k in range(8):
+        A.line("Helmet_Torse", [(0.02 + 0.125 * k, 0.0), (0.11 + 0.125 * k, 1.0)], dark, 3.2)
+        A.line("Helmet_Torse", [(0.05 + 0.125 * k, 0.0), (0.14 + 0.125 * k, 1.0)], "linen", 2.4)
+
+    # ---- Chest: fluted breastplate under a pointed plackart, gorget, fauld.
+    yoke = kit["body_patch"](fig, lambda f: (f.tag == "torso" and f.ring in ("armpit", "shoulder")) or (f.tag == "neck" and f.ring == "collar"), 0.007)
+    yoke.st = [((co.x + 0.2) / 0.4, (co.z - 1.35) / 0.2) for co in yoke.co]
+    yoke.wrap = False
+    A.piece("Chest_MailYoke", yoke, "mail", None)
+    chest = A.profile([(1.085, 0.136, -0.138, 0.118), (1.130, 0.134, -0.146, 0.114), (1.220, 0.153, -0.176, 0.150),
+                       (1.300, 0.174, -0.196, 0.186), (1.380, 0.187, -0.188, 0.194), (1.440, 0.174, -0.156, 0.190),
+                       (1.490, 0.138, -0.112, 0.172), (1.522, 0.106, -0.078, 0.140)])
+    spine = lambda z: {"spine_03": 1.0} if z > 1.35 else {"spine_02": 0.55, "spine_03": 0.45} if z > 1.25 else {"spine_02": 0.7, "spine_03": 0.3} if z > 1.12 else {"spine_01": 0.6, "spine_02": 0.4}
+    A.tube("Chest_Cuirass", chest, [(1.522, 0), (1.490, 0), (1.440, 0), (1.380, 0), (1.300, 0), (1.220, 0), (1.130, 0), (1.085, 0.006)],
+           spine, trunk, n=16, mirror=True, keel=0.008, span=(3, 3), power=2.35)
+    for k in range(5):       # flutes fanning up from the waist, front and back
+        A.groove("Chest_Cuirass", [(0.03 + 0.03 * k, 0.40), (0.05 + 0.085 * k, 0.80 - 0.03 * k)], 2.0)
+        A.groove("Chest_Cuirass", [(0.97 - 0.04 * k, 0.10), (0.96 - 0.07 * k, 0.78)], 1.8)
+    A.groove("Chest_Cuirass", [(0.5, 0.0), (0.5, 0.86)], 2.4)
+    A.line("Chest_Cuirass", [(0.0, 0.86), (0.2, 0.84), (0.42, 0.78)], "brass", 4)
+    A.tube("Chest_Plackart", chest, [(1.262, 0.017), (1.200, 0.016), (1.130, 0.013), (1.088, 0.014)], spine, trunk, n=12, arc=(-86, 86), keel=0.008,
+           span=(2, 1), power=2.35, lift=lambda a, z: 0.085 * max(0.0, 1 - abs(a) / 62) if z > 1.25 else 0.0)
+    for s in (0.14, 0.26, 0.38, 0.62, 0.74, 0.86):
+        A.groove("Chest_Plackart", [(0.5 + (s - 0.5) * 0.45, 0.04), (s, 0.86)], 1.8)
+    collar = A.profile([(1.468, 0.158, -0.142, 0.182), (1.500, 0.122, -0.108, 0.158), (1.530, 0.100, -0.080, 0.122), (1.562, 0.092, -0.074, 0.106)])
+    A.tube("Chest_Gorget", collar, [(1.562, 0.004), (1.530, 0.004), (1.528, 0.012, "step"), (1.500, 0.012), (1.468, 0.012)],
+           lambda z: {"neck_01": 0.55, "spine_03": 0.45} if z > 1.529 else {"spine_03": 1.0}, trunk, n=14, mirror=True, span=(2, 1), power=2.2)
+    hips = A.profile([(0.880, 0.202, -0.152, 0.152), (1.000, 0.178, -0.140, 0.138), (1.100, 0.140, -0.144, 0.122)])
+    A.tube("Chest_Fauld", hips, [(1.100, 0.004), (1.035, 0.012), (1.033, 0.002, "step"), (0.965, 0.014), (0.963, 0.004, "step"), (0.892, 0.018)],
+           lambda z: {"pelvis": 0.75, "spine_01": 0.25} if z > 1.04 else {"pelvis": 1.0}, trunk, n=14, mirror=True, span=(2, 2), power=2.3,
+           lift=lambda a, z: -0.022 * front(a) ** 4 if z < 0.9 else 0.0)
+    A.rivets("Chest_Fauld", [(s, t) for t in (0.18, 0.52) for s in (0.12, 0.4, 0.68, 0.92)])
+    mail = kit["panel"]([Vector((x, -0.150, 0.925)) for x in (-0.07, -0.035, 0.0, 0.035, 0.07)], 0.19, None, 2,
+                        lambda f, t: {"pelvis": 1 - 0.5 * f, "thigh_l": 0.25 * f * (1 + t), "thigh_r": 0.25 * f * (1 - t)},
+                        out=(0, -1, 0), curve=0.03, flare=0.15, point=0.03, folds=0.004)
+    A.piece("Chest_Tabard", mail, "mail", "brass", span=(1, 1), back="same")
+    hang_cloak(A, "Chest_Cape", cloth, "gilt", length=0.92, top=0.165, flare=0.105)
+
+    for side, sfx in ((1, "_l"), (-1, "_r")):
+        out = X * side
+        leg = A.limb(side, "z", ["thigh_top", "thigh", "knee_pre", "knee", "knee_post", "calf", "shin", "ankle"])
+        arm = A.limb(side, "x", ["deltoid", "bicep", "elbow_pre", "elbow", "elbow_post", "forearm", "wrist"])
+        down, across = (-Y, out), (Z, Y)
+        thigh, upper, lower = "thigh" + sfx, "upperarm" + sfx, "lowerarm" + sfx
+        A.tube("Chest_Tasset" + sfx, leg, [(0.930, 0.042), (0.850, 0.047), (0.760, 0.046), (0.690, 0.044)],
+               {thigh: 0.72, "pelvis": 0.28}, down, n=6, arc=(-22, 112), span=(1, 2), power=2.6,
+               lift=lambda a, z: -0.075 * max(0.0, 1 - abs(a - 45) / 67) if z < 0.70 else 0.0)
+        for s in (0.24, 0.5, 0.76):
+            A.groove("Chest_Tasset", [(s, 0.96), (0.5 + (s - 0.5) * 0.5, 0.12)], 2.0)
+        A.tube("Chest_Cuisse" + sfx, leg, [(0.815, 0.012), (0.700, 0.018), (0.580, 0.013)], {thigh: 1.0}, down, n=10, span=(1, 2), keel=0.008)
+        A.groove("Chest_Cuisse", [(0.3, 0.0), (0.36, 1.0)])
+        A.groove("Chest_Cuisse", [(0.7, 0.0), (0.64, 1.0)])
+
+        # Shoulder: three lames stacked outwards, a round guard at the armpit, a standing guard by the neck.
+        hold = lambda f, sfx=sfx, upper=upper: {"clavicle" + sfx: 0.5 - 0.25 * f, upper: 0.5 + 0.25 * f}
+        for name, grow, reach in (("Chest_LameLow", 0.0, 104), ("Chest_LameMid", 0.011, 80), ("Chest_LameTop", 0.022, 56)):
+            cop = kit["dome"](Vector((side * 0.205, 0.062, 1.442)), Vector((side * 0.62, 0, 1)), (-Y if side > 0 else Y),
+                              (0.114 + grow * 1.3, 0.134 + grow, 0.122 + grow), lambda az, reach=reach: reach + 8 * math.cos(math.radians(az)), hold, n=12, rows=2)
+            A.wraps.append(name)
+            A.tops[name] = 0.48
+            A.plain.add(name)
+            A.piece(name + sfx, cop, "steel", "brass", span=(2, 1))
+        pole = Vector((side * 0.62, 0, 1)).normalized()
+        A.block("Chest_Boss" + sfx, Vector((side * 0.205, 0.062, 1.442)) + pole * 0.142, pole, Y, (0.036, 0.036, 0.012), hold(0.3), "brass", None, taper=0.7, sides=8)
+        guard, rows = Surface(), []
+        for r_ in range(3):
+            row = []
+            for k in range(7):
+                g = math.radians(-66 + 22 * k)
+                f = r_ / 2
+                row.append(guard.v((side * (0.158 + 0.022 * math.cos(g) + 0.016 * f), 0.045 + 0.125 * math.sin(g), 1.500 + 0.100 * f * math.cos(g) ** 0.7),
+                                   {"clavicle" + sfx: 0.7, "spine_03": 0.3}, (k / 6, f)))
+            rows.append(row)
+        for a, b in zip(rows, rows[1:]):
+            for k in range(6):
+                guard.f((a[k], a[k + 1], b[k + 1], b[k]), out)
+        A.piece("Chest_Haute" + sfx, guard, "steel", "brass", thick=0.004, span=(1, 1), back="same")
+        A.block("Chest_Besagew" + sfx, (side * 0.156, -0.131, 1.392), (side * 0.35, -1, 0.1), Z, (0.044, 0.044, 0.014), {"spine_03": 0.6, "clavicle" + sfx: 0.4},
+                "steel", "brass", taper=0.8, sides=8)
+        A.dots.append(("Chest_Besagew", (0.5, 0.5), 7.0, (0.86, 0.62, 0.24)))
+        A.tube("Chest_Rerebrace" + sfx, arm, [(0.290, 0.028), (0.345, 0.032), (0.347, 0.018, "step"), (0.408, 0.018)], {upper: 1.0}, across, n=10)
+        A.tube("Chest_Couter" + sfx, arm, [(0.398, 0.014), (0.430, 0.028), (0.466, 0.042), (0.500, 0.028), (0.535, 0.014)],
+               lambda p: {upper: 0.5, lower: 0.5} if 0.43 <= p <= 0.5 else ({upper: 0.8, lower: 0.2} if p < 0.43 else {upper: 0.2, lower: 0.8}), across, n=10)
+    A.finish()
+    return A
+
+
 def supple(A):
     """Only the sharpest creases of the leather painter's cracked pattern."""
     hide = kit["PAINTERS"]["leather"]
@@ -1018,7 +1159,7 @@ def runic():
             cop = kit["dome"](Vector((side * 0.205, 0.062, 1.445)), Vector((side * 0.55, 0, 1)), (-Y if side > 0 else Y),
                               (0.122 + grow * 1.4, 0.140 + grow, 0.128 + grow), lambda az, reach=reach: reach + 10 * math.cos(math.radians(az)), hold, n=12, rows=3)
             A.wraps.append(name)
-            A.tops[name] = 0.7
+            A.tops[name] = 0.64
             A.plain.add(name)
             A.piece(name + sfx, cop, "steel", "brass", thick=0.005 if grow else 0.0, span=(2, 1))
         for k in range(5):
@@ -1131,25 +1272,7 @@ def shroud():
     yoke.wrap = False
     A.piece("Chest_Yoke", yoke, dusk, None, span=(2, 1))
 
-    # The cloak hangs from the shoulders behind, and only sways with the legs near its hem.
-    cols, falls = 11, 8
-    cloak, grid = Surface(), []
-    for r_ in range(falls + 1):
-        f, row = r_ / falls, []
-        for k in range(cols):
-            u = k / (cols - 1) * 2 - 1
-            wide = 0.190 + 0.115 * f
-            z = 1.485 - 0.028 * u * u - 1.03 * f - (tear(k) if r_ == falls else 0.0)
-            back = 0.205 + 0.020 * math.sin(min(f * 3, 1.0) * math.pi / 2) + 0.075 * f - (0.115 - 0.02 * f) * u * u + 0.016 * f * (1 if k % 2 else -1)
-            low = max(0.0, (f - 0.45) / 0.55)
-            chest = max(0.0, 1 - f / 0.45)
-            w = {"spine_03": chest, "pelvis": (1 - chest) * (1 - 0.45 * low), "thigh_l": (1 - chest) * 0.225 * low * (1 + u), "thigh_r": (1 - chest) * 0.225 * low * (1 - u)}
-            row.append(cloak.v((u * wide, back, z), w, (k / (cols - 1), 1 - f)))
-        grid.append(row)
-    for a, b in zip(grid, grid[1:]):
-        for k in range(cols - 1):
-            cloak.f((a[k], a[k + 1], b[k + 1], b[k]), Y)
-    A.piece("Chest_Cloak", cloak, dusk, None, span=(3, 3))
+    hang_cloak(A, "Chest_Cloak", dusk, tear=tear)
     for k in range(5):     # frayed threads above the hem
         A.line("Chest_Cloak", [(0.12 + 0.19 * k, 0.03), (0.14 + 0.18 * k, 0.16 + 0.03 * (k % 3))], dark, 1.6)
 
@@ -1161,7 +1284,7 @@ def shroud():
         thigh, calf, upper, lower = "thigh" + sfx, "calf" + sfx, "upperarm" + sfx, "lowerarm" + sfx
         cape = kit["dome"](Vector((side * 0.200, 0.066, 1.438)), Vector((side * 0.48, 0, 1)), (-Y if side > 0 else Y), (0.118, 0.150, 0.150),
                            lambda az: 98 + 10 * math.sin(math.radians(az * 5)), lambda f: {"clavicle" + sfx: 0.65 - 0.35 * f, upper: 0.35 + 0.35 * f}, n=12, rows=3)
-        A.tops["Chest_Cape"] = 0.7
+        A.tops["Chest_Cape"] = 0.64
         A.plain.add("Chest_Cape")
         A.piece("Chest_Cape" + sfx, cape, dusk, None, span=(2, 1))
         A.tube("Chest_Legging" + sfx, leg, [(0.830, 0.009), (0.700, 0.011), (0.580, 0.013), (0.531, 0.014), (0.470, 0.010)],
@@ -1202,7 +1325,7 @@ def shroud():
     return A
 
 
-SETS = {"plate": plate, "leather": leather, "robe": robe, "brigandine": brigandine, "runic": runic, "shroud": shroud}
+SETS = {"plate": plate, "leather": leather, "robe": robe, "brigandine": brigandine, "runic": runic, "shroud": shroud, "guardian": guardian}
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(SETS)
     folder = args[args.index("--review") + 1] if "--review" in args else None

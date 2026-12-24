@@ -34,6 +34,8 @@ const TURN_RATE := 10.0
 ## Share of each clip at which the left foot lands (tools/models/build_player_clips).
 const LANDING := {"Walk": 0.0, "Jog_Fwd": 0.95, "Sprint": 0.85, "Crouch_Fwd": 0.97}
 
+## How uneven the cut's rim may be, in metres.
+const CUT_DEPTH := 0.1
 ## Parts that reach up past the waist, cut off there.
 const TRIMMED := ["Body", "Chest_Cuirass", "Chest_Coat", "Chest_Robe", "Chest_Brigandine", "Chest_RunePlate", "Chest_Tunic"]
 
@@ -158,7 +160,10 @@ static func _trim(source: MeshInstance3D, capped := true) -> ArrayMesh:
 		if keep[all[i]] and keep[all[i + 1]] and keep[all[i + 2]]:
 			kept.append_array([all[i], all[i + 1], all[i + 2]])
 	if capped:
-		kept.append_array(_waist_cap(arrays[Mesh.ARRAY_VERTEX], kept))
+		var cap := _waist_cap(arrays[Mesh.ARRAY_VERTEX], kept)
+		_flatten_cap(arrays, cap, count, _plain_uv(source, arrays[Mesh.ARRAY_TEX_UV], cap))
+		for i in cap.size():
+			kept.append(count + i)
 	arrays[Mesh.ARRAY_INDEX] = kept
 	var cut := ArrayMesh.new()
 	cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
@@ -166,7 +171,43 @@ static func _trim(source: MeshInstance3D, capped := true) -> ArrayMesh:
 	_trimmed[key] = cut
 	return cut
 
+## Gives the cap corners of its own, all on one spot of the texture. Sharing the
+## rim's would smear rivets and engraving across it.
+static func _flatten_cap(arrays: Array, cap: PackedInt32Array, count: int, uv: Vector2) -> void:
+	for slot in arrays.size():
+		if slot == Mesh.ARRAY_INDEX or arrays[slot] == null:
+			continue
+		var data: Variant = arrays[slot]
+		var per: int = data.size() / count
+		for v in cap:
+			data.append_array(data.slice(v * per, (v + 1) * per))
+		arrays[slot] = data
+	for i in cap.size():
+		arrays[Mesh.ARRAY_TEX_UV][count + i] = uv
+		var side: Vector3 = arrays[Mesh.ARRAY_NORMAL][count + i]
+		arrays[Mesh.ARRAY_NORMAL][count + i] = (side + Vector3.UP).normalized()   # shades like a shallow dome
+
+## The spot on the rim whose paint is of middling brightness: bare material, not a line or a highlight.
+static func _plain_uv(source: MeshInstance3D, uvs: PackedVector2Array, rim: PackedInt32Array) -> Vector2:
+	if rim.is_empty():
+		return Vector2.ZERO
+	var spots: Array[Vector2] = []
+	for v in rim:
+		if uvs[v] not in spots:
+			spots.append(uvs[v])
+	var mat := source.mesh.surface_get_material(0) as BaseMaterial3D
+	if mat and mat.albedo_texture:
+		var image := mat.albedo_texture.get_image()
+		if image.is_compressed():
+			image.decompress()
+		var size := Vector2(image.get_size())
+		var bright := func(uv: Vector2) -> float:
+			return image.get_pixelv(Vector2i((uv * size).clamp(Vector2.ZERO, size - Vector2.ONE))).get_luminance()
+		spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return bright.call(a) < bright.call(b))
+	return spots[spots.size() / 2]
+
 ## Triangles closing the cut at the waist, so you can't see down into the body.
+## Edges further down are the armour's own hem, which stays open.
 ## Vertices are matched by position, since texture seams double some of them.
 static func _waist_cap(points: PackedVector3Array, triangles: PackedInt32Array) -> PackedInt32Array:
 	var uses := {}
@@ -179,10 +220,14 @@ static func _waist_cap(points: PackedVector3Array, triangles: PackedInt32Array) 
 			uses[ends] = []
 		else:
 			uses[ends] = [a, b]
+	var top := -INF
+	for edge: Array in uses.values():
+		if not edge.is_empty():
+			top = maxf(top, points[edge[0]].y)
 	var cap := PackedInt32Array()
 	var apex := -1
 	for edge: Array in uses.values():
-		if edge.is_empty():
+		if edge.is_empty() or points[edge[0]].y < top - CUT_DEPTH:
 			continue
 		if apex < 0:
 			apex = edge[0]

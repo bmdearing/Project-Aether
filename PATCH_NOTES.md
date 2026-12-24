@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Guardian's plate has its own look
+
+- **Asked for:** armour variations, plate first.
+- **Guardian's Helm:** a sallet that sweeps back over the neck, with a steel bevor closing the face and a twisted wreath in your cloth colour. The Greathelm keeps the great helm.
+- **Guardian's Plate:** a fluted breastplate with a pointed lower plate, standing guards by the neck, stacked shoulder plates, round discs at the armpits, long pointed thigh plates and a cape in your colour. Warplate keeps the plain breastplate and tabard.
+- **Looking down:** the top of your chest no longer shows smeared rivets and lines, or stray triangles at the belt. This applies to every set.
+- **Shoulders:** faint dark ticks are gone from the Runic and Shroud shoulder pieces.
+- **Judgment calls:** both plate looks share the Gauntlets and Sabatons, since there is only one of each, so the steel matches.
+
+---
+
 ## 2026-12-24 — Trevinstir trimmed in the west
 
 - **Asked for:** cut West Plateau's outer edge, as the city could feel too big.
