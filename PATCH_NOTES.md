@@ -7,6 +7,20 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Holes in cave walls
+
+- **Asked for:** fix the pillar in the Mine you could see through.
+- **Cause:** every cave style had them. Each rock triangle guessed which way to face from one
+  point of the wall, and at sharp corners guessed wrong, so it was invisible from the cave. Thin
+  rock was also carved so deep that its two sides crossed.
+- **Fixed:** the faces keep the wall's own order, and pillars, thin walls and sharp corners are
+  carved no deeper than the rock allows, so they look a little smoother.
+- **Checked:** sight rays at the walls of the Mine, Caves and Underground Sea: 155 saw through on
+  12 maps before; 1 of about 650,000 on 48 maps now. 105 map checks pass. Costs about
+  0.15 s when a cave map is built.
+
+---
+
 ## 2026-12-24 — Brigandine on your character
 
 - **Asked for:** the Brigandine as the fourth armour set.

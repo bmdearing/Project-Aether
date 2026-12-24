@@ -415,6 +415,7 @@ const CAVE_CEILING_LAYER := 19
 ## by up to CRAG_DEPTH by 3D noise, so the wall reads as broken stone.
 const CRAG_ROW := 1.1
 const CRAG_DEPTH := 2.2
+const CRAG_SHARE := 0.4       # of the rock behind a face that the noise may carve away
 const STALACTITES_PER_CHAMBER := Vector2i(4, 9)
 ## Height of the cavern's ceiling over the floor (its lowest bulges hang lower).
 var cavern_ceiling := 10.0
@@ -456,11 +457,15 @@ func _build_rock_face(loop: PackedVector2Array, top: float) -> void:
 		var out := OrganicField.outward(loop, i)
 		var along := Vector2(out.y, -out.x)
 		var col := PackedVector3Array()
+		# Pillars, thin walls and sharp corners are carved less, or their
+		# sides would cross.
+		var room := minf(_rock_behind(p, out), minf(_meeting(loop, i, (i + 1) % n), _meeting(loop, i, (i + n - 1) % n)))
+		var carve := minf(1.0, room * CRAG_SHARE / (0.25 + CRAG_DEPTH))
 		for j in rows:
 			var y := -0.5 + j * CRAG_ROW
 			var push := 0.25 + (_crag.get_noise_3d(p.x, y * 1.3, p.y) * 0.5 + 0.5) * CRAG_DEPTH
 			var slide := _crag.get_noise_3d(p.y + 50.0, y, p.x) * 0.7
-			var q := p + out * push + along * slide
+			var q := p + (out * push + along * slide) * carve
 			col.append(Vector3(q.x, minf(y + _crag.get_noise_3d(p.x + 9.0, y, p.y) * 0.35, top), q.y))
 		grid.append(col)
 	var st := SurfaceTool.new()
@@ -468,17 +473,38 @@ func _build_rock_face(loop: PackedVector2Array, top: float) -> void:
 	for i in n:
 		var a := grid[i]
 		var b := grid[(i + 1) % n]
-		var inward := -OrganicField.outward(loop, i)
-		var facing := Vector3(inward.x, 0.0, inward.y)
+		# The loop keeps the cavern on its left, so this order always faces in.
 		for j in rows - 1:
-			_tri(st, a[j], b[j], b[j + 1], facing, false)
-			_tri(st, a[j], b[j + 1], a[j + 1], facing, false)
+			for v: Vector3 in [a[j], b[j], b[j + 1], a[j], b[j + 1], a[j + 1]]:
+				st.add_vertex(v)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.name = "RockFace"
 	mi.mesh = st.commit()
 	mi.material_override = _wall_mat
 	_map.add_child(mi)
+
+## Metres of solid rock behind a point of the cavern's edge, up to what a full
+## carving needs.
+func _rock_behind(p: Vector2, out: Vector2) -> float:
+	var most := (0.25 + CRAG_DEPTH) / CRAG_SHARE
+	var depth := _map.organic.field_sdf(p)
+	var d := 0.0
+	# Twice the way to the middle, where the far side starts coming nearer.
+	while d * 2.0 < most:
+		var deeper := _map.organic.field_sdf(p + out * (d + 0.25))
+		if deeper <= depth:
+			return maxf(d * 2.0, 0.5)
+		depth = deeper
+		d += 0.25
+	return most
+
+## How far two neighbouring points of a loop can move outward before they meet
+## (INF when they move apart).
+func _meeting(loop: PackedVector2Array, i: int, k: int) -> float:
+	var gap := loop[k] - loop[i]
+	var closing := gap.dot(OrganicField.outward(loop, i) - OrganicField.outward(loop, k))
+	return gap.length_squared() / closing if closing > 0.001 else INF
 
 ## A lumpy rock ceiling over the whole cavern, bulging down in places.
 func _build_cavern_ceiling(org: OrganicField) -> void:
