@@ -8,7 +8,7 @@ extends Node
 const CASES := [
 	["Shortsword", &"", false], ["Greatsword", &"", true], ["Mace", &"", false],
 	["Rapier", &"", false], ["Katana", &"", false], ["Halberd", &"", true],
-	["Spear", &"", true], ["Greataxe", &"", true], ["Greatsword", &"twirl", true],
+	["Spear", &"", true], ["Greataxe", &"", true], ["Maul", &"", true], ["Greatsword", &"twirl", true],
 	["Greatsword", &"cleave", true], ["Greatsword", &"halfsword", true],
 ]
 ## Most wrist bend allowed (degrees); ViewmodelArms.WRIST_MAX is 55.

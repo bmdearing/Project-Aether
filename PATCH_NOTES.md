@@ -45,12 +45,19 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Resting poses: Greataxe, Maul, Halberd
+
+- **Asked for:** fix the resting poses that hid the new models.
+- **Changed:** all three rest upright at the right with the head in view and the flat turned to the camera (`WEAPON_RESTS` in PlayerArmRig). Swings keep their old path; the Halberd's thrust turns the wrist a little differently.
+- **Tests:** the Maul joins the viewmodel motion test.
+
+---
+
 ## 2026-12-23 — Greataxe, Maul, Spear, Volt Lance, Halberd
 
 - **Asked for:** these five, one moveset each (Fell, Quake, Reach, Discharge, Reap from the movesets draft).
 - **Built:** `tools/blender/build_twohand.py`, 2.3-4.4k triangles each with baked maps. All five replace the old models in game. Movesets themselves are not built.
 - **Judgment calls:** all five designs. The Greataxe is now a single bearded blade with a back spike (was double-bitted), and the Maul a flat-faced hammer (was flanged).
-- **Known:** at rest the Greataxe and Maul heads sit almost out of view, and the Halberd is seen edge-on. That is the resting pose, not the model.
 
 ---
 

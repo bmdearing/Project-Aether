@@ -149,6 +149,14 @@ const RESTS := {
 	&"bow": {"rest": [Vector3(-0.12, -0.3, -0.45), Vector3(0.6, 1, -0.1), Vector3(-0.2, -0.35, 1)],
 		"aim": [Vector3(-0.03, -0.11, -0.5), Vector3(0.55, 1, 0), Vector3(-0.1, -0.25, 1)]},
 }
+## Resting poses for weapons whose family rest would leave the head out of view
+## or edge-on. Swings still follow the family's path (_family_path);
+## a fourth entry is the face their keys use when they name none.
+const WEAPON_RESTS := {
+	"Greataxe": [Vector3(0.36, -0.42, -0.42), Vector3(0.22, 0.8, -0.5), Vector3(0.0, 0.1, 1)],
+	"Maul": [Vector3(0.36, -0.42, -0.42), Vector3(0.25, 0.72, -0.6), Vector3(0.3, 0.1, 1)],
+	"Halberd": [Vector3(0.36, -0.42, -0.4), Vector3(0.2, 0.75, -0.65), Vector3(0.0, 0.1, 1), Vector3(0.8, -0.6, 0.3)],
+}
 ## Left hand holding a shield or focus, and raised for a block. The raised
 ## shield stays left of and below the crosshair so it never hides the target.
 const OFF_ITEM_REST := [Vector3(-0.27, -0.3, -0.44), Vector3(0.1, 1, -0.2), Vector3(0, 0, 1)]
@@ -706,7 +714,7 @@ func play_attack(kind: Attack, windup: float, strike: float, recovery: float, ba
 		if _fist_alt:
 			_start(_off_track, _mirror(clip), windup, strike, recovery, _off_rest())
 			return
-	_start(_main_track, _mirror(clip) if backswing else clip, windup, strike, recovery, _main_rest())
+	_start(_main_track, _family_path(_mirror(clip) if backswing else clip), windup, strike, recovery, _main_rest())
 
 ## Clips a MeleeMove can name (MeleeMove.clip).
 ## Seconds a cancelled swing takes to ease back to rest.
@@ -755,7 +763,8 @@ func play_move(move: MeleeMove, kind: Attack, windup: float, strike: float, reco
 		clip = clip.map(func(k: Array) -> Array: return [k[0], k[1], (k[2] as Vector3) + shift, k[3], k[4], k[5]])
 	if move.mirror:
 		clip = _mirror(clip)
-	_start(_main_track, clip, windup, strike, recovery, _main_rest())
+	# After the mirror: the rest itself isn't mirrored.
+	_start(_main_track, _family_path(clip), windup, strike, recovery, _main_rest())
 	_release = {"on": move.one_hand or move.elbow_out > 0.0, "one_hand": move.one_hand, "elbow": move.elbow_out, "t": 0.0, "w": windup, "s": strike, "r": recovery}
 	if move.trail:
 		_start_smear(windup, strike)
@@ -1233,12 +1242,12 @@ func _apply(node: Node3D, pose: Pose) -> void:
 	node.position = pose.pos - PIVOT
 	node.basis = pose.basis()
 
-func _main_rest() -> Pose:
+func _main_rest(family_only: bool = false) -> Pose:
 	if _guarded:
 		var idle := _guarded.neutral
 		return Pose.new(idle.origin, idle.basis.y, -idle.basis.z)
 	var spec: Dictionary = RESTS.get(_family, RESTS[&"blade"])
-	var pose := _pose_from(spec["rest"])
+	var pose := _pose_from(spec["rest"] if family_only else WEAPON_RESTS.get(_weapon_type, spec["rest"]))
 	if spec.has("guard") and _guard_w > 0.0:
 		pose = pose.lerp_to(_pose_from(spec["guard"]), _smooth(_guard_w))
 	if spec.has("aim") and _aim_w > 0.0:
@@ -1248,6 +1257,19 @@ func _main_rest() -> Pose:
 			aim.pos.x += DUAL_AIM_SPREAD
 		pose = pose.lerp_to(aim, _smooth(_aim_w))
 	return pose
+
+## Clips are authored against the family rest: offsets from its hand position,
+## and its tip and face where a key names none. Rewrites a clip to play the same
+## from a WEAPON_RESTS pose.
+func _family_path(clip: Array) -> Array:
+	if _guarded or not WEAPON_RESTS.has(_weapon_type):
+		return clip
+	var from := _main_rest(true)
+	var by := from.pos - _main_rest().pos
+	var spec: Array = WEAPON_RESTS[_weapon_type]
+	var face: Vector3 = spec[3] if spec.size() > 3 else from.face
+	return clip.map(func(k: Array) -> Array:
+		return [k[0], k[1], (k[2] as Vector3) + by, k[3] if k[3] != null else from.tip, k[4] if k[4] != null else face, k[5]])
 
 ## The same pose on the left side.
 static func _mirror_pose(p: Pose) -> Pose:

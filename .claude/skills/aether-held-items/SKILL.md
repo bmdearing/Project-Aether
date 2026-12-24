@@ -58,6 +58,7 @@ Everything the player holds is shown by `PlayerArmRig` (entities/player/player_a
 - A forearm that takes all of the hand's roll folds the sleeve at the elbow (no twist bones); keep `FOREARM_TWIST` near one half.
 - Viewmodel meshes never cast shadows.
 
+- **A resting pose for one weapon** goes in `WEAPON_RESTS`, not the family's `RESTS`: clip keys are offsets from the rest, so moving a family rest moves every swing. `_family_path()` keeps the swings where they were; an optional fourth entry is the face for keys that name none. To see a blade's flat at the right of the view, its face needs to be near +Z (a face toward +X puts it edge-on). Run one case of the motion test with `-- part:<case index>/99`.
 - **Check grips from outside.** In first person a hand rolled off the handle can look fine. `grid.sh out.png Type swing:stance:0 640 "" "" "0.2,0.3" <0-4>` renders any mode from an inspect camera (1 right, 2 left, 3 above). A key's face (wrist direction) should point roughly toward the elbows: when it points away, the solver rolls the hand around the handle (up to `HAND_ROLL_MAX`) and the two-handed off hand ends up with its fingers off the grip.
 
 ## Feedback log
