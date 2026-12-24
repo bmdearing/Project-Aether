@@ -229,9 +229,9 @@ def hull(b, mat, rings, tint=WHITE, smooth=True, caps=(False, False)):
             along = (0, r0[i + 1][0] - r0[i][0], r0[i + 1][1] - r0[i][1])
             b.face(mat, p, tint, along, smooth=smooth)
     if caps[0]:
-        b.face(mat, [(rings[0][0], y, z) for y, z in rings[0][1]][::-1], tint)
+        b.face(mat, [(rings[0][0], y, z) for y, z in rings[0][1]], tint)
     if caps[1]:
-        b.face(mat, [(rings[-1][0], y, z) for y, z in rings[-1][1]], tint)
+        b.face(mat, [(rings[-1][0], y, z) for y, z in rings[-1][1]][::-1], tint)
 
 
 def section(half, floor, side, top, n=8):
@@ -409,7 +409,7 @@ def rail_coach():
         pts = [(x, y, z) for y, z in ends]
         for k, out in ((x, s), (x - s * 0.1, -s)):
             q = [(k, y, z) for y, z in ends]
-            b.face("coachwork" if out == s else "panel", q if out > 0 else q[::-1], grey(0.95))
+            b.face("coachwork" if out == s else "panel", q if out < 0 else q[::-1], grey(0.95))
             a, c = sorted((k, k + out * 0.05))
             b.box("coachwork", (a, -0.42, f), (c, 0.42, 3.2), (0.7, 0.55, 0.5))
             a, c = sorted((k + out * 0.03, k + out * 0.07))

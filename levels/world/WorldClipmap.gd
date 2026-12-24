@@ -81,6 +81,7 @@ func set_offset(offset: Vector2) -> void:
 
 ## Roads worn into the ground (WorldRoadNet) and the far forest tint per ground layer.
 func set_roads(net: WorldRoadNet) -> void:
+	_pads_from = Vector2(INF, INF)     # the banks may have moved
 	var tex := net.textures()
 	var sheet := MapTileset.load_style(WorldGround.ROCK_STYLE)
 	for mat in _materials(_terrain) + riders:
@@ -199,7 +200,7 @@ func follow(p: Vector3) -> void:
 	_place(_water, _wcentres, WATER_BASE, WATER_GRID, p)
 
 ## Hands the shaders the levelled ground nearest `at` (world metres).
-const MAX_PADS := 8
+const MAX_PADS := 16
 const PADS_STEP := 200.0
 const TOWN_SEEN := 6000.0
 
@@ -216,16 +217,20 @@ func _pick_pads(at: Vector2) -> void:
 	ids.sort()     # the order WorldData.ground_at() lays them in
 	var spots := PackedVector4Array()
 	var tops := PackedFloat32Array()
+	var slopes := PackedVector2Array()
 	for i: int in ids:
 		spots.append(world.pads[i])
 		tops.append(world.pad_heights[i])
+		slopes.append(world.pad_slopes[i])
 	var n := ids.size()
 	spots.resize(MAX_PADS)
 	tops.resize(MAX_PADS)
+	slopes.resize(MAX_PADS)
 	for mat in _all_materials():
 		mat.set_shader_parameter("pad_count", n)
 		mat.set_shader_parameter("pad_at", spots)
 		mat.set_shader_parameter("pad_height", tops)
+		mat.set_shader_parameter("pad_slope", slopes)
 
 ## Hands the shaders the nearest town's ground, if it is near enough to see.
 func _pick_town(at: Vector2, w: float) -> void:

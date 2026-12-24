@@ -18,3 +18,4 @@ normal_texture = ExtResource("2")
 ao_enabled = true
 ao_texture = ExtResource("3")
 ao_texture_channel = 0
+cull_mode = 2

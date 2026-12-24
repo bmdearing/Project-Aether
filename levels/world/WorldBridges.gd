@@ -13,8 +13,11 @@ const DECK_WIDTH := 7.0
 const RISE_SHARE := 0.05
 const CLEARANCE := {"stone": Vector2(4.2, 6.5), "timber": Vector2(2.8, 3.4)}
 const CLEAR_ENDS := 0.6
-## Over dry ground the deck passes.
+## Over dry ground the deck passes, right across its width.
 const OVER_GROUND := 0.4
+const EDGE := 4.3
+## The ends stand this far over the ground.
+const STEP_UP := 0.05
 ## Tried in turn until both ends come down to the ground.
 const GRADES := [0.2, 0.3, 0.42]
 const MAX_APPROACH := 16
@@ -75,8 +78,9 @@ func _local(abs_p: Vector3) -> Vector3:
 	var w := world.size_m().x
 	return Vector3(wrapf(abs_p.x - offset.x, -w * 0.5, w * 0.5), abs_p.y, abs_p.z - offset.y)
 
-## Joints along a bridge: x, z in world metres and deck height (y). The ends sit
-## on the ground; the deck runs past the banks where it needs room to come down.
+## Works out the joints along a bridge: x, z in world metres and deck height (y).
+## Done once, when the roads are laid; WorldRoadNet keeps them as `joints`. The ends
+## sit on the ground; the deck runs past the banks where it needs room to come down.
 ## WorldRoadNet leads the road straight onto both ends.
 static func deck(world_data: WorldData, b: Dictionary) -> PackedVector3Array:
 	var out := PackedVector3Array()
@@ -97,6 +101,7 @@ static func _deck(world_data: WorldData, b: Dictionary, grade: float) -> PackedV
 	var limits: Vector2 = CLEARANCE[kind]
 	var crown := clampf(along.length() * RISE_SHARE, limits.x, limits.y)
 	var step := along / n
+	var across := step.normalized().orthogonal()
 	var at: Array[Vector2] = []
 	var h: Array[float] = []
 	for i in n + 1:
@@ -106,7 +111,8 @@ static func _deck(world_data: WorldData, b: Dictionary, grade: float) -> PackedV
 			var t := i + k * 0.25
 			if t < 0.0 or t > n:
 				continue
-			need = maxf(need, _need(world_data, a + step * t, crown * lerpf(CLEAR_ENDS, 1.0, sin(PI * t / n))))
+			for s: float in [-EDGE, 0.0, EDGE]:
+				need = maxf(need, _need(world_data, a + step * t + across * s, crown * lerpf(CLEAR_ENDS, 1.0, sin(PI * t / n))))
 		h.append(need if i > 0 and i < n else _rest(world_data, at[i]))
 	var rise := grade * step.length()
 	for i in range(1, h.size()):
@@ -144,10 +150,10 @@ static func _need(world_data: WorldData, p: Vector2, clearance: float) -> float:
 
 ## Deck height where it meets the bank.
 static func _rest(world_data: WorldData, p: Vector2) -> float:
-	return maxf(world_data.ground_at(p.x, p.y) + 0.05, world_data.water_at(p.x, p.y) + 0.3)
+	return maxf(world_data.ground_at(p.x, p.y) + STEP_UP, world_data.water_at(p.x, p.y) + 0.3)
 
 func build(b: Dictionary) -> Node3D:
-	var joints := deck(world, b)
+	var joints: PackedVector3Array = b.joints
 	var mid2: Vector2 = (b.a + b.b) * 0.5
 	var origin := Vector3(mid2.x, 0.0, mid2.y)
 	var kind := kind_of(b)
@@ -218,29 +224,7 @@ func _mesh(file: String) -> Mesh:
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count():
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(s))
-			var src := mi.mesh.surface_get_material(s)
-			out.surface_set_material(out.get_surface_count() - 1, material_for(src.resource_name if src else ""))
+			out.surface_set_material(out.get_surface_count() - 1, mi.mesh.surface_get_material(s))
 	scene.free()
 	_meshes[file] = out
 	return out
-
-static func material_for(source: String) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.9
-	if source.contains("glow"):
-		m.emission_enabled = true
-		m.emission = Color(1.0, 0.68, 0.32)
-		m.emission_energy_multiplier = 2.2
-	elif source.contains("iron"):
-		m.roughness = 0.5
-		m.metallic = 0.6
-	elif source.contains("stone") or source.contains("paving"):
-		if source.contains("stone"):
-			m.albedo_color = Color(1.8, 1.72, 1.6)   # the baked colours read black against the sun
-		m.normal_enabled = true
-		m.normal_texture = load("res://assets/textures/floor_kit/meadow/wall_normal.png")
-		m.normal_scale = 0.6
-		m.uv1_triplanar = true
-		m.uv1_scale = Vector3.ONE * 0.4
-	return m

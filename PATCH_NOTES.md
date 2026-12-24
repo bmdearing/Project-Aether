@@ -7,6 +7,13 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Falling stars and the Starborn
+
+- **Asked for:** a rare chance at night for a meteor to strike near the player and spawn special mobs, with a new Starborn Demon made for it; then a nebula breath attack.
+- **Built:** `WorldMeteors` and `Meteor` in the Campaign world; the Starborn Demon (claw rake, Star Leap, Nebula Breath) and Starborn Imp (starlight bolts), with their own models, shaders and clips. F8 calls one down in Dev mode.
+- **Decided:** the meteor's path levels out and dives at the end. In a straight line to a crater beside you it comes end-on, and its tail can't be seen.
+- **Judgment calls:** about one night in seven; three imps, a demon and a Champion demon; open world only, not Figments; all damage and Life numbers; loot is two currency drops, an Aether cluster and up to two items at better rarity; no gear kit, so the Starborn drop no gear of their own; leaving the fight ends it.
+
 ## 2026-12-24 — Wandering packs in the open world
 
 - **Asked for:** randomly spawning mobs in the wilds, to grind for experience and loot.

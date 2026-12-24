@@ -105,7 +105,7 @@ QY = 1.0            # middle of the pit
 
 def cut_block(b, x, y, z, w, d, h, turn=0.0):
     with b.at(x, y, z, turn):
-        b.box("cutstone", (-w / 2, -d / 2, 0), (w / 2, d / 2, h), PALE, spread=0.07)
+        b.box("quarried", (-w / 2, -d / 2, 0), (w / 2, d / 2, h), PALE, spread=0.07)
 
 
 def quarry_1():
@@ -134,15 +134,15 @@ def quarry_1():
             zl0, zl1 = (high * k * la - (FOOT * -1 if k == 0 else 0), high * k * lb - (FOOT * -1 if k == 0 else 0))
             zh0, zh1 = high * (k + 1) * la, high * (k + 1) * lb
             t = b.tone(PALE, 0.08)
-            b.face("cutstone", [p(r, a1, zl1), p(r, a0, zl0), p(r, a0, zh0), p(r, a1, zh1)], t)
+            b.face("quarried", [p(r, a1, zl1), p(r, a0, zl0), p(r, a0, zh0), p(r, a1, zh1)], t)
             out, out1 = (rs[k + 1][i],) * 2 if k < 2 else (back[i], back[i + 1])
-            b.face("cutstone" if k < 2 else "rock", [p(r, a1, zh1), p(r, a0, zh0), p(out, a0, zh0), p(out1, a1, zh1)], b.tone(grey(0.9) if k < 2 else (0.78, 0.8, 0.6), 0.08))
+            b.face("quarried" if k < 2 else "rock", [p(r, a1, zh1), p(r, a0, zh0), p(out, a0, zh0), p(out1, a1, zh1)], b.tone(grey(0.9) if k < 2 else (0.78, 0.8, 0.6), 0.08))
             # Side of a bench that juts past its neighbour.
             if i:
                 q = rs[k][i - 1]
                 if abs(q - r) > 0.05:
                     f = [p(q, a0, zl0), p(r, a0, zl0), p(r, a0, zh0), p(q, a0, zh0)]
-                    b.face("cutstone", f[::-1], t)
+                    b.face("quarried", f[::-1], t)
     # Turf and rubble slope down the outside.
     rim = []
     for i, a in enumerate(angles):
@@ -165,7 +165,7 @@ def quarry_1():
         c = p(b.rnd.uniform(8.6, 10.2), a, 0)
         s = b.rnd.uniform(0.12, 0.45)
         with b.at(c.x, c.y, -0.05, b.rnd.uniform(0, 90), b.rnd.uniform(-25, 25)):
-            b.box("cutstone", (-s, -s * 0.8, -0.1), (s, s * 0.8, s * 1.1), PALE, spread=0.2)
+            b.box("quarried", (-s, -s * 0.8, -0.1), (s, s * 0.8, s * 1.1), PALE, spread=0.2)
     b.ladder((-3.0, QY + 10.0, 0.0), (-3.0, QY + 10.9, 3.6))
     b.ladder((4.5, QY + 12.6, 3.0), (4.5, QY + 13.6, 6.7))
     # Derrick: mast, boom, stays, a block in the air.
@@ -180,7 +180,7 @@ def quarry_1():
     chain(b, (mx, my, 9.0), tip - Vector((0.8, 0.25, 0.9)))
     for g in ((mx - 7.5, my - 5.5, 0.1), (mx + 3.0, my - 8.0, 0.1), (mx - 5.0, my + 5.5, 0.1)):
         chain(b, (mx, my, 9.3), g, 0.035)
-        b.box("cutstone", (g[0] - 0.4, g[1] - 0.4, -0.4), (g[0] + 0.4, g[1] + 0.4, 0.35), PALE)
+        b.box("quarried", (g[0] - 0.4, g[1] - 0.4, -0.4), (g[0] + 0.4, g[1] + 0.4, 0.35), PALE)
     b.tube("metal", [tip + Vector((0, -0.12, -0.2)), tip + Vector((0, 0.12, -0.2))], 0.26, 10, BRASS)
     b.beam("metal", tip - UP * 0.3, (tip.x, tip.y, 4.1), 0.045, 0.045, grey(0.15))
     for sx in (-1, 1):
@@ -202,7 +202,7 @@ def quarry_1():
             for e in (-1.3, 1.3):
                 b.box("metal", (-0.78, e - 0.06, 0.28), (0.78, e + 0.06, 0.54), IRON)
             if load:
-                b.box("cutstone", (-0.6, -1.0, 0.5), (0.6, 0.9, 1.4), PALE)
+                b.box("quarried", (-0.6, -1.0, 0.5), (0.6, 0.9, 1.4), PALE)
     # Finished blocks waiting between the track and the yard.
     for i in range(3):
         for j in range(2):
@@ -212,8 +212,8 @@ def quarry_1():
     with b.at(-9.5, -19.0, 0, 6):
         shelter(b, 5.4, 3.6, 2.6)
         b.box("timber", (-1.6, -0.6, 0), (1.6, 0.6, 0.55), skip="z")
-        b.box("cutstone", (-1.3, -0.45, 0.55), (0.1, 0.45, 1.15), PALE)
-        b.tube("cutstone", [(0.95, 0, 0.55), (0.95, 0, 1.5)], 0.33, 10, PALE)
+        b.box("quarried", (-1.3, -0.45, 0.55), (0.1, 0.45, 1.15), PALE)
+        b.tube("quarried", [(0.95, 0, 0.55), (0.95, 0, 1.5)], 0.33, 10, PALE)
         b.lamp(0, -1.7, 3.0, "glass", 0.25)
         crate(b, -2.0, 1.0, 0.4, 10)
         barrel(b, 2.0, 1.1)
@@ -268,7 +268,7 @@ def quarry_2():
         # Frame saw on the left wall: bed, blades, flywheel.
         sx = -w / 2 - 2.0
         b.box("stone", (sx - 1.5, -1.9, FOOT), (sx + 1.5, 1.9, 0.25), skip="z")
-        b.box("cutstone", (sx - 0.9, -1.3, 0.45), (sx + 0.9, 1.3, 1.65), PALE)
+        b.box("quarried", (sx - 0.9, -1.3, 0.45), (sx + 0.9, 1.3, 1.65), PALE)
         b.box("timber", (sx - 1.1, -1.5, 0.25), (sx + 1.1, 1.5, 0.45))
         for ex in (-1.25, 1.25):
             for y in (-1.65, 1.65):
@@ -293,7 +293,7 @@ def quarry_2():
         # Sawn slabs leaning by the door.
         for i in range(5):
             with b.at(2.0 + i * 0.16, -d / 2 - 0.95, 0, 0, -8):
-                b.box("cutstone", (-0.05, -0.6, 0), (0.05, 0.6, 1.5), PALE, spread=0.05)
+                b.box("quarried", (-0.05, -0.6, 0), (0.05, 0.6, 1.5), PALE, spread=0.05)
     return b
 
 
@@ -319,11 +319,11 @@ def quarry_3():
         b.face("plate", f)
         b.face("plate", f[::-1], grey(0.4))
         b.beam("metal", f[2], f[3], 0.16, 0.16, IRON)
-        b.face("cutstone", [(cx + p[0] * 2.2, cy + p[1] * 2.2, 6.1), (cx + q[0] * 2.2, cy + q[1] * 2.2, 6.1), (cx, cy, 6.9)], PALE)
+        b.face("quarried", [(cx + p[0] * 2.2, cy + p[1] * 2.2, 6.1), (cx + q[0] * 2.2, cy + q[1] * 2.2, 6.1), (cx, cy, 6.9)], PALE)
     for i in range(12):
         s = b.rnd.uniform(0.2, 0.4)
         with b.at(cx + b.rnd.uniform(-1.4, 1.4), cy + b.rnd.uniform(-1.4, 1.4), 6.3, b.rnd.uniform(0, 90), 25):
-            b.box("cutstone", (-s, -s, -s), (s, s, s), PALE, spread=0.15)
+            b.box("quarried", (-s, -s, -s), (s, s, s), PALE, spread=0.15)
     for s in (-1, 1):       # flywheels and the drive
         w = Vector((cx + s * 1.62, cy, 3.5))
         b.ring("metal", w, (1, 0, 0), 1.1, 0.18, 18, IRON)
@@ -340,13 +340,13 @@ def quarry_3():
     # Conveyor to the gravel heap.
     turn = -112
     with b.at(cx - 0.5, cy - 2.2, 0, turn):
-        belt(b, 10.5, 1.3, 6.2, load="cutstone")
+        belt(b, 10.5, 1.3, 6.2, load="quarried")
     ex, ey = cx - 0.5 + 10.9 * math.cos(math.radians(turn)), cy - 2.2 + 10.9 * math.sin(math.radians(turn))
     ore_heap(b, ex, ey, 3.6, 3.7, 6, (1.0, 0.95, 0.86))
     for _ in range(90):     # loose stone all over it
         t, a, s = b.rnd.random() ** 0.7, b.rnd.uniform(0, math.tau), b.rnd.uniform(0.1, 0.3)
         with b.at(ex + math.cos(a) * 3.6 * t, ey + math.sin(a) * 3.6 * t, 4.0 * (1 - t) ** 0.85 - 0.35, b.rnd.uniform(0, 90), b.rnd.uniform(-40, 40)):
-            b.box("cutstone", (-s, -s * 0.8, 0), (s, s * 0.8, s * 1.3), PALE, spread=0.25)
+            b.box("quarried", (-s, -s * 0.8, 0), (s, s * 0.8, s * 1.3), PALE, spread=0.25)
     # Hillside loader: ramp of the pit's rock down to the crusher.
     b.box("timber", (cx - 1.2, cy + 2.4, 5.9), (cx + 1.2, cy + 5.2, 6.1))
     for x in (cx - 1.0, cx + 1.0):

@@ -344,7 +344,10 @@ func set_bridges(net: WorldRoadNet) -> void:
 		mm.mesh = src.mesh
 		scene.free()
 		_bridges.multimesh = mm
-		_bridges.material_override = WorldBridges.material_for("bridge_map")
+		var paint := StandardMaterial3D.new()
+		paint.vertex_color_use_as_albedo = true
+		paint.roughness = 0.9
+		_bridges.material_override = paint
 		_viewport.add_child(_bridges)
 	var n := net.bridges.size()
 	_bridges.multimesh.instance_count = n * 3

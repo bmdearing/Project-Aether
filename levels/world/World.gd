@@ -7,7 +7,8 @@ extends Node3D
 ## the forests and WorldGrass the grass round the player. WorldHoldings stands
 ## the Holdings' buildings on their yards and WorldRifts Aether Rifts at their own spots. WorldWilds fills the country with
 ## creatures and WorldRoamers sends packs wandering through it, WorldQuestSites stands the quest areas and WorldTowns the towns
-## built so far, and WorldRail the aqueduct railway between cities.
+## built so far, and WorldRail the aqueduct railway between cities. On a rare
+## night WorldMeteors brings down a star.
 ##
 ## Floating origin: the scene stays near (0, 0, 0) and `offset` (whole metres,
 ## a multiple of SHIFT_STEP) says where that is in the world, so precision
@@ -67,6 +68,7 @@ var places: WorldPlaceTracker
 var rifts: WorldRifts
 var set_pieces: WorldSetPieces
 var wilds: WorldWilds
+var meteors: WorldMeteors
 var roamers: WorldRoamers
 var quest_sites: WorldQuestSites
 var shrines: WorldShrines
@@ -260,6 +262,8 @@ func _spawn_ui() -> void:
 	shrines = WorldShrines.new(self)
 	add_child(shrines)
 	add_child(wilds)
+	meteors = WorldMeteors.new(self)
+	add_child(meteors)
 	roamers = WorldRoamers.new(self, wilds)
 	add_child(roamers)
 	var pause := PAUSE_MENU.instantiate()
@@ -457,6 +461,7 @@ func fade(to: float, seconds: float) -> void:
 func stand_at(target: Vector3) -> void:
 	rifts.clear()
 	wilds.clear()
+	meteors.clear()
 	roamers.clear()
 	quest_sites.clear()
 	shrines.clear()

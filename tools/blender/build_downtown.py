@@ -471,7 +471,7 @@ def loft(b, mat, rings, tint, caps=True):
         n = len(r)
         for i in range(n):
             j = (i + 1) % n
-            b.face(mat, [r[i], r[j], q[j], q[i]][::-1], tint, smooth=True)
+            b.face(mat, [r[i], r[j], q[j], q[i]], tint, smooth=True)
     if caps:
         b.face(mat, rings[0][::-1], tint)
         b.face(mat, rings[-1], tint)

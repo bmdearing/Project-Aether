@@ -17,6 +17,9 @@ const DETAIL := [Vector2(400.0, 18.0), Vector2(128.0, 6.0), Vector2(48.0, 3.0), 
 const PAD_FLAT := 30.0
 const PAD_EASE := Vector2(18.0, 200.0)
 const PAD_CELL := 256.0
+## Bridge ends stand on a smaller disc, so a bank that slopes across the road neither buries the deck nor drops away.
+const BANK_FLAT := 8.0
+const BANK_EASE := Vector2(8.0, 40.0)
 
 static var _cached: WorldData
 
@@ -34,6 +37,8 @@ var surface_tex: ImageTexture
 var _h := PackedFloat32Array()
 var pads: Array[Vector4] = []            ## x, z, flat radius, easing width
 var pad_heights := PackedFloat32Array()
+var pad_slopes := PackedVector2Array()   ## metres up per metre east and south; only bridge ends slope
+var yards := 0                           ## how many of the pads are Holdings and stations; the rest are bridge ends
 var _pad_cells := {}                     ## Vector2i -> indices of the pads reaching into it
 var towns: Array[TownGround] = []
 
@@ -72,18 +77,56 @@ func _load() -> bool:
 	surface_tex = ImageTexture.create_from_image(surface)
 	set_pads(WorldNodes.load_file(), WorldRailNet.get_net().station_spots())
 	towns = TownGround.load_all()
+	set_banks(WorldRoadNet.get_net(self).bridges)
 	return true
 
 ## Levels the ground under every Holding that gets buildings and every rail station.
 func set_pads(nodes: WorldNodes, stations: Array[Vector2]) -> void:
 	pads.clear()
 	pad_heights.clear()
+	pad_slopes.clear()
 	_pad_cells.clear()
 	for n in nodes.nodes:
 		if n.type == "holding" and n.kind != "hunting_ground":
 			_add_pad(Vector2(n.x, n.z) - size_m() * 0.5)
 	for at in stations:
 		_add_pad(at)
+	yards = pads.size()
+
+## Levels the ground where bridges come down, in place of the banks levelled before. None while roads are laid.
+func set_banks(bridges: Array[Dictionary]) -> void:
+	pads.resize(yards)
+	pad_heights.resize(yards)
+	pad_slopes.resize(yards)
+	for cell: Vector2i in _pad_cells:
+		_pad_cells[cell] = PackedInt32Array(Array(_pad_cells[cell]).filter(func(id: int) -> bool: return id < yards))
+	for b in bridges:
+		var deck: PackedVector3Array = b.joints
+		_level_bank(deck[0], deck[1])
+		_level_bank(deck[-1], deck[-2])
+
+## Levels the ground at a deck's `end`; `next` is the joint after it.
+func _level_bank(end: Vector3, next: Vector3) -> void:
+	var c := Vector2(end.x, end.z)
+	var y := end.y - WorldBridges.STEP_UP
+	var along := Vector2(next.x, next.z) - c
+	var span := along.length()
+	along /= span
+	# Where the deck runs down from a high bank, the ground goes down with it.
+	var slope := along * minf(next.y - end.y, 0.0) / span
+	# A steep bank is cut back as far as it stands over the deck.
+	var flat := BANK_FLAT
+	for d in range(int(BANK_FLAT), int(span) + 1):
+		for s: float in [-WorldBridges.EDGE, 0.0, WorldBridges.EDGE]:
+			var p := c + along * d + along.orthogonal() * s
+			if ground_at(p.x, p.y) > lerpf(end.y, next.y, d / span) - 0.1:
+				flat = d + 2.0
+	var off := 0.0
+	for i in 8:
+		var out := Vector2.from_angle(TAU * i / 8.0) * flat
+		off = maxf(off, absf(ground_at(c.x + out.x, c.y + out.y) - y - slope.dot(out)))
+	var ease_out := clampf(off * 5.0, BANK_EASE.x, BANK_EASE.y)
+	_level(Vector2(wrap_x(c.x), c.y), y, flat, ease_out, slope)
 
 ## The height a pad at `c` would be levelled to, and how wide it would ease out.
 func pad_height_for(c: Vector2) -> Vector2:
@@ -101,10 +144,14 @@ func pad_height_for(c: Vector2) -> Vector2:
 func _add_pad(c: Vector2) -> void:
 	c.x = wrap_x(c.x)
 	var level := pad_height_for(c)
-	var reach := PAD_FLAT + level.y
+	_level(c, level.x, PAD_FLAT, level.y)
+
+func _level(c: Vector2, y: float, flat: float, ease_out: float, slope := Vector2.ZERO) -> void:
+	var reach := flat + ease_out
 	var id := pads.size()
-	pads.append(Vector4(c.x, c.y, PAD_FLAT, level.y))
-	pad_heights.append(level.x)
+	pads.append(Vector4(c.x, c.y, flat, ease_out))
+	pad_heights.append(y)
+	pad_slopes.append(slope)
 	for i in range(floori((c.x - reach) / PAD_CELL), floori((c.x + reach) / PAD_CELL) + 1):
 		for j in range(floori((c.y - reach) / PAD_CELL), floori((c.y + reach) / PAD_CELL) + 1):
 			var at := Vector2i(floori(wrap_x((i + 0.5) * PAD_CELL) / PAD_CELL), j)
@@ -143,9 +190,10 @@ func ground_at(x: float, z: float) -> float:
 	var w := width * mpp
 	for id: int in _pad_cells.get(Vector2i(floori(wrap_x(x) / PAD_CELL), floori(z / PAD_CELL)), []):
 		var pad := pads[id]
-		var r := Vector2(wrapf(x - pad.x, -w * 0.5, w * 0.5), z - pad.y).length()
+		var d := Vector2(wrapf(x - pad.x, -w * 0.5, w * 0.5), z - pad.y)
+		var r := d.length()
 		if r < pad.z + pad.w:
-			g = lerpf(pad_heights[id], g, smoothstep(pad.z, pad.z + pad.w, r))
+			g = lerpf(pad_heights[id] + pad_slopes[id].dot(d), g, smoothstep(pad.z, pad.z + pad.w, r))
 	for town in towns:
 		g = town.level(wrapf(x - town.origin.x, -w * 0.5, w * 0.5), z - town.origin.y, g)
 	return g

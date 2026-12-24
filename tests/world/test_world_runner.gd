@@ -60,7 +60,7 @@ func _run() -> void:
 func _pads(d: WorldData) -> void:
 	var worst := 0.0
 	var steep := 0.0
-	for i in d.pads.size():
+	for i in d.yards:
 		var pad := d.pads[i]
 		for k in 16:
 			var dir := Vector2.from_angle(TAU * k / 16.0)
@@ -196,7 +196,7 @@ func _roads(w: CampaignWorld) -> void:
 	var low := INF
 	var hang := 0.0
 	for b in net.bridges:
-		var d := WorldBridges.deck(w.world, b)
+		var d := b.joints as PackedVector3Array
 		for i in d.size() - 1:
 			steep = maxf(steep, absf(d[i + 1].y - d[i].y) / Vector2(d[i + 1].x - d[i].x, d[i + 1].z - d[i].z).length())
 		for i in range(3, d.size() - 3):
@@ -204,6 +204,17 @@ func _roads(w: CampaignWorld) -> void:
 				low = minf(low, d[i].y - w.world.water_at(d[i].x, d[i].z))
 		for e: Vector3 in [d[0], d[d.size() - 1]]:
 			hang = maxf(hang, e.y - maxf(w.world.ground_at(e.x, e.z), w.world.water_at(e.x, e.z)))
+	var buried := 0.0
+	for b in net.bridges:
+		var d := b.joints as PackedVector3Array
+		for i in d.size() - 1:
+			var side := Vector3(d[1].x - d[0].x, 0.0, d[1].z - d[0].z).normalized().cross(Vector3.UP)
+			for k in 8:
+				for edge: float in [-3.5, 0.0, 3.5]:
+					var q := d[i].lerp(d[i + 1], k / 8.0) + side * edge
+					buried = maxf(buried, w.world.ground_at(q.x, q.z) - q.y)
+	print("deepest ground over a deck %.2f" % buried)
+	_check(buried < 0.15, "no bank buries a deck")
 	print("steepest deck %.2f, lowest over water %.2f, highest end %.2f" % [steep, low, hang])
 	_check(steep < 0.45 and low > 0.8 and hang < 0.6, "decks are walkable, clear the water and meet the banks")
 	# Walk over the longest river bridge.

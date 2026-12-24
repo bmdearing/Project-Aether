@@ -12,7 +12,7 @@ extends RefCounted
 ## seam; distances wrap.
 
 const PATH := "res://data/world/road_net.bin"
-const VERSION := 2
+const VERSION := 3
 const STEP := 12.0
 ## Half the width of the worn track.
 const HALF_WIDTH := 3.2
@@ -42,7 +42,7 @@ const GATE := 28.0
 ## x, y: start; z, w: end minus start.
 var segments := PackedVector4Array()
 ## {a: Vector2, b: Vector2 (the banks), start, finish: where the deck comes
-## down on either side (WorldBridges.deck), ha, hb: ground at the ends, water: highest water
+## down on either side (WorldBridges.deck), joints: the whole deck, ha, hb: ground at the ends, water: highest water
 ## surface, bed: lowest ground, top: highest ground between}
 var bridges: Array[Dictionary] = []
 ## Holding node id -> which way its road comes in: the angle of (x, z) from its middle.
@@ -97,6 +97,7 @@ func _size_from(world: WorldData) -> void:
 # ---------------------------------------------------------------- building
 
 static func build(roads: WorldRoads, world: WorldData) -> WorldRoadNet:
+	world.set_banks([] as Array[Dictionary])     # decks are laid on the land as it was
 	var net := WorldRoadNet.new()
 	net._size_from(world)
 	for n in WorldNodes.load_file().nodes:
@@ -118,6 +119,8 @@ static func build(roads: WorldRoads, world: WorldData) -> WorldRoadNet:
 			pts = net._round_yard(pts, id)
 		net._add(pts)
 	net._build_index()
+	net._match_ends()
+	world.set_banks(net.bridges)
 	return net
 
 ## Catmull-Rom through the points, about STEP apart.
@@ -320,8 +323,22 @@ func _bridge(a: Vector2, b: Vector2, world: WorldData) -> Array[Vector2]:
 	var joints := WorldBridges.deck(world, d)
 	d.start = Vector2(joints[0].x, joints[0].z)
 	d.finish = Vector2(joints[-1].x, joints[-1].z)
+	d.joints = joints
 	bridges.append(d)
 	return [d.start, d.finish]
+
+## Bridges that come down side by side stand on one bank: the lower end is raised to the higher.
+func _match_ends() -> void:
+	for a in bridges:
+		for b in bridges:
+			if is_same(a, b):
+				continue
+			for i in [0, -1]:
+				for k in [0, -1]:
+					var p: Vector3 = a.joints[i]
+					var q: Vector3 = b.joints[k]
+					if q.y > p.y and _wrapped(Vector2(q.x - p.x, q.z - p.z)).length() < WorldData.BANK_FLAT * 2.0:
+						a.joints[i] = Vector3(p.x, q.y, p.z)
 
 ## Adds the parts of a path that no road covers yet.
 func _add(pts: PackedVector2Array) -> void:

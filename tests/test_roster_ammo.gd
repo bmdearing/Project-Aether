@@ -21,6 +21,7 @@ const UNIT_IDS := [
 	"dire_wolf", "bristleback_boar", "maw_hound", "crystal_wolf", "aether_touched_bandit", "maw_gape",
 	"maw_touched_soldier",
 	"orc_runt", "orc_grunt", "orc_blade_dancer", "orc_archer", "clockwork_tripod",
+	"starborn_demon", "starborn_imp",
 ]
 const UNIT_SCENES := ["res://entities/enemies/units/MeleeUnit.tscn", "res://entities/enemies/units/RangedUnit.tscn"]
 const MAP_RUNS := 20

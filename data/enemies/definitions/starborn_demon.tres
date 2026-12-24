@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/StarbornDemonModel.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/animation_sets/facet_brawler.tres" id="3"]
+[ext_resource type="PackedScene" path="res://entities/enemies/starborn/StarbornDemon.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+trophies = Array[StringName]([&"horn", &"core", &"claws"])
+display_name = "Starborn Demon"
+lore_description = "It came down in a falling star. Under the crust there is only night sky."
+scale_modifier = 1.25
+body_radius_override = 0.42
+mob_level = 5
+archetype_category = "heavy"
+health_multiplier = 1.0
+damage_multiplier = 1.3
+armor_value = 160.0
+move_speed = 4.0
+chase_range = 26.0
+attack_range = 2.8
+attack_cooldown = 1.8
+xp_reward = 34.0
+gold_reward_min = 8
+gold_reward_max = 15
+pack_size_min = 1
+pack_size_max = 1
+faction = "starborn"
+model_scene = ExtResource("2")
+animation_set = ExtResource("3")
+unit_scene = ExtResource("4")
+model_yaw_offset = 0.0
+damage_type = 6
+weight_normal = 75
+weight_elite = 20
+weight_champion = 4
+weight_ascendant = 1

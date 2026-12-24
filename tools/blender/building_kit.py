@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 TILE = 2.0          # metres one texture tile covers
-TILES = {"rock": 5.0, "cutstone": 4.0}      # the ones that cover more
+TILES = {"rock": 5.0, "cutstone": 4.0, "quarried": 4.0}      # the ones that cover more
 FIT = ("glass", "logend")   # one picture per face, whatever its size
 FOOT = -3.0         # foundations go this deep, for sloping ground
 UP = Vector((0, 0, 1))

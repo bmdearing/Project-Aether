@@ -223,6 +223,22 @@ def glass():
 
 
 def cutstone():
+    """Dressed pale stone laid in courses: half-metre blocks a metre long, each its own tone, thin joints."""
+    v, ex, ey, _, _ = cells(4, 8, 107)
+    wob = (fbm(28, 28, 108, 2) - 0.5) * 0.003
+    d = np.minimum(ex, ey) + wob
+    block = step(0.0015, 0.0055, d)          # 0 in the joints
+    worn = step(0.004, 0.02, d)              # rounded edges
+    f = fbm(5, 5, 101, 6)
+    fine = fbm(50, 50, 103, 2)
+    pits = step(0.70, 0.82, fbm(36, 36, 109, 2))
+    col = mix((0.55, 0.515, 0.45), (0.73, 0.69, 0.61), v[..., 0] * 0.55 + f * 0.45) * (0.86 + 0.28 * fine)[..., None]
+    col = col * (1 - 0.18 * pits - 0.10 * (1 - worn))[..., None]
+    col = mix((0.27, 0.25, 0.22), col, block)
+    return soot(col, 106, 0.25), block * 0.9 + worn * 0.4 + f * 0.7 + v[..., 1] * 0.15 - pits * 0.3, 3.0, 0.6 + 0.4 * block, 0.92, 0
+
+
+def quarried():
     """Quarried pale stone: beds, saw scars and rows of drill grooves."""
     f = fbm(5, 5, 101, 6)
     bed = fbm(2, 14, 102, 3)
@@ -283,7 +299,7 @@ def full(v):
 def main():
     os.makedirs(OUT, exist_ok=True)
     todo = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for fn in (brick, stone, plank, timber, plate, slate, corrugated, metal, rock, glass, cutstone, bark, logend, lumber):
+    for fn in (brick, stone, plank, timber, plate, slate, corrugated, metal, rock, glass, cutstone, quarried, bark, logend, lumber):
         if todo and fn.__name__ not in todo:
             continue
         col, h, strength, ao, rough, met = fn()

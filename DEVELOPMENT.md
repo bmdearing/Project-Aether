@@ -2287,6 +2287,13 @@ the Hub (`GameState.WORLD_SCENE`).
   bridges near the player: arched stone over rivers and inland water, timber
   trestle over sea-level water. `deck()` raises the middle clear of the water
   and runs past the banks to come down; the road leads straight onto both ends.
+  `WorldData.set_banks` levels the ground at both ends, tilted where a deck runs
+  down from a high bank, so no slope buries it. Models: `build_bridges.py`, on the
+  buildings' shared materials (`building_post_import.gd`).
+- **Stone sheets:** `cutstone` is dressed blocks in courses (stations, viaducts,
+  quays, bridges); `quarried` is raw rock with drill grooves (the Quarry only).
+  Sheet-metal materials (`rust`, `rustplate`, `corrugated`) draw both sides.
+  Everything else hides its back faces, so wind a face counter-clockwise from outside.
 - **The aqueduct railway** (2026-12-23): three lines of stone viaduct with
   trains on them, stopping at 22 cities (`data/world/rail_lines.json`, node
   ids in order). `Godot --headless --path . res://tools/lay_rail.tscn` routes

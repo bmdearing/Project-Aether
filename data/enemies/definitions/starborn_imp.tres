@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/StarbornImpModel.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/animation_sets/facet_caster.tres" id="3"]
+[ext_resource type="PackedScene" path="res://entities/enemies/starborn/StarbornImp.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+trophies = Array[StringName]([&"horn", &"core"])
+display_name = "Starborn Imp"
+lore_description = "Smaller than its kin and happier at a distance, where it throws splinters of starlight."
+scale_modifier = 0.85
+body_radius_override = 0.32
+mob_level = 4
+archetype_category = "light"
+health_multiplier = 1.0
+damage_multiplier = 1.1
+move_speed = 4.4
+chase_range = 26.0
+stop_distance = 10.0
+retreat_distance = 6.0
+is_ranged = true
+attack_range = 14.0
+attack_cooldown = 2.0
+xp_reward = 16.0
+gold_reward_min = 3
+gold_reward_max = 8
+pack_size_min = 1
+pack_size_max = 3
+faction = "starborn"
+model_scene = ExtResource("2")
+animation_set = ExtResource("3")
+unit_scene = ExtResource("4")
+model_yaw_offset = 0.0
+damage_type = 6
+weight_normal = 75
+weight_elite = 20
+weight_champion = 4
+weight_ascendant = 1

@@ -11,11 +11,12 @@ uniform float world_mpp = 32.0;
 uniform vec2 world_offset;
 uniform vec2 tex_offset;
 // Levelled ground near the camera (WorldData.pads, picked by WorldClipmap):
-// x, z, flat radius, easing width; and its height.
-const int MAX_PADS = 8;
+// x, z, flat radius, easing width; its height and its slope.
+const int MAX_PADS = 16;
 uniform int pad_count = 0;
 uniform vec4 pad_at[MAX_PADS];
 uniform float pad_height[MAX_PADS];
+uniform vec2 pad_slope[MAX_PADS];
 
 // The nearest town's worked ground (TownGround): one texel a metre from town_at.
 // r: height, g: how much it replaces the land, b: metres inside the carriageway
@@ -123,7 +124,7 @@ float world_ground(vec2 xz) {
 		d.x -= round(d.x / w) * w;
 		float r = length(d);
 		if (r < pad_at[i].z + pad_at[i].w) {
-			g = mix(pad_height[i], g, smoothstep(pad_at[i].z, pad_at[i].z + pad_at[i].w, r));
+			g = mix(pad_height[i] + dot(d, pad_slope[i]), g, smoothstep(pad_at[i].z, pad_at[i].z + pad_at[i].w, r));
 		}
 	}
 	vec4 town = town_sample(xz);
