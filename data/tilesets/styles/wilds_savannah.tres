@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=33 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/savannah/floor_albedo.png" id="kit_fa"]
@@ -33,6 +33,12 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Cattails.tscn" id="28"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/savanna.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/wd_landtrain.glb" id="j0"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/wd_flag.glb" id="j1"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/wd_hide.glb" id="j2"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/wd_cagewagon.glb" id="j3"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/wd_trophies.glb" id="j4"]
+
 [resource]
 script = ExtResource("1")
 id = "wilds_savannah"
@@ -94,3 +100,8 @@ fog_color = Color(0.8, 0.72, 0.58, 1)
 sun_energy = 3.3
 fog_density = 0.006
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("j0")
+route_post = ExtResource("j1")
+route_step = 13.0
+route_pair = true
+route_stops = Array[PackedScene]([ExtResource("j2"), ExtResource("j3"), ExtResource("j4")])

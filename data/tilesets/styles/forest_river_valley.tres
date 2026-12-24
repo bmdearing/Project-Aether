@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=42 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=48 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/meadow/floor_albedo.png" id="2"]
@@ -43,6 +43,13 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/AshenCanopyTreeC.tscn" id="tree_AshenCanopyTreeGrand2"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/ashen.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/fr_dam.glb" id="j0"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/fr_pylon.glb" id="j1"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/fr_line.glb" id="j2"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/fr_fisher.glb" id="j3"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/fr_barge.glb" id="j4"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/fr_pumphouse.glb" id="j5"]
+
 [resource]
 script = ExtResource("1")
 id = "forest_river_valley"
@@ -104,3 +111,9 @@ rivers = 1
 streams = 1
 grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(7, 4)])
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("j0")
+route_post = ExtResource("j1")
+route_span = ExtResource("j2")
+route_height = 7.4
+route_step = 17.0
+route_stops = Array[PackedScene]([ExtResource("j3"), ExtResource("j4"), ExtResource("j5")])

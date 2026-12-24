@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=43 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=48 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/bayou/floor_albedo.png" id="kit_fa"]
@@ -42,6 +42,12 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/MushroomsBrown.tscn" id="MushroomsBrown"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/felwood.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/wt_steamer.glb" id="j0"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/wt_lantern.glb" id="j1"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/wt_eelrack.glb" id="j2"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/wt_stilthut.glb" id="j3"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/wt_still.glb" id="j4"]
+
 [resource]
 script = ExtResource("1")
 id = "wetland_bayou"
@@ -107,3 +113,8 @@ fog_density = 0.03
 shallow_water_color = Color(0.2, 0.25, 0.15, 0.7)
 deep_water_color = Color(0.07, 0.11, 0.06, 0.9)
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("j0")
+route_post = ExtResource("j1")
+route_step = 11.0
+route_pair = true
+route_stops = Array[PackedScene]([ExtResource("j2"), ExtResource("j3"), ExtResource("j4"), ExtResource("j3")])

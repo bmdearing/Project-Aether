@@ -10,6 +10,8 @@ class_name JourneyBuilder
 ## Landmarks and stops face local +Z, spans run along X with their ends at y 0.
 
 const FRONT := 13.0                 # from the boss to the landmark's front
+const SIGHT_BEFORE := 8.0           # clear strip to the landmark starts this far before the boss
+const SIGHT_HALF := 9.0             # half its width
 const MARGIN := 2.5                 # ground kept round the landmark
 const SPAN_LENGTH := 10.0           # a span as modelled, stretched between posts
 const POST_OFFSETS: Array[float] = [4.6, 5.6, 3.8, 6.8]
@@ -53,6 +55,8 @@ func plan() -> void:
 	var to := _site + along * (_box.size.x / 2.0 + MARGIN) + out * (FRONT + _box.size.z + MARGIN)
 	_map.organic.court = Rect2(from, Vector2.ZERO).expand(to)
 	_dresser.reserve(footprint())
+	# Nothing loose between the boss and the landmark, or trees hide it.
+	_dresser.reserve(Rect2(_site - out * SIGHT_BEFORE - along * SIGHT_HALF, Vector2.ZERO).expand(_site + out * FRONT + along * SIGHT_HALF))
 
 ## The landmark's ground (XZ).
 func footprint() -> Rect2:

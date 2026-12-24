@@ -4,7 +4,7 @@ extends Node
 ## Views: top (whole map from above), boss (inside the boss room), rarity
 ## (an Elite pack, a Champion pack and an Ascendant in front of you), spawn
 ## (the player's view), room (a camera in the first ordinary room), stairs (up a
-## dungeon staircase), avenue / alley / plaza / vault (street maps), dock (the climb), quay (along the waterfront) / sea (out over it), birds (a flock flying over, outdoor styles with birds).
+## dungeon staircase), landmark / way (journeys), avenue / alley / plaza / vault (street maps), dock (the climb), quay (along the waterfront) / sea (out over it), birds (a flock flying over, outdoor styles with birds).
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -79,6 +79,19 @@ func _run() -> void:
 			var back := to_altar.normalized() if to_altar.length() > 0.1 else Vector3.FORWARD
 			cam.position = vault - back * 11.0 + Vector3(0, 6.0, 0)
 			cam.look_at(map.boss_portal_point, Vector3.UP)
+		"landmark", "way":
+			# Journeys: the boss's landmark from the way in, or the marked way from a third along it.
+			var line := map.journey._route()
+			if view == "landmark" and map.journey.back != Vector2i.ZERO:
+				var beyond := Vector3(map.journey.back.x, 0, map.journey.back.y)
+				cam.position = vault - beyond * 11.0 + beyond.cross(Vector3.UP) * 7.0 + Vector3.UP * 2.6
+				cam.look_at(vault + beyond * 18.0 + Vector3.UP * 5.0, Vector3.UP)
+			else:
+				var k := line.size() / 3
+				var a := line[k]
+				var b := line[mini(k + 14, line.size() - 1)]
+				cam.position = Vector3(a.x, map.terrace_top(Vector3(a.x, 0, a.y)) + 2.0, a.y)
+				cam.look_at(Vector3(b.x, map.terrace_top(Vector3(b.x, 0, b.y)) + 2.0, b.y), Vector3.UP)
 		"rarity":
 			var player := get_tree().get_first_node_in_group("player") as Player
 			player._iframes_remaining = 999.0  # the packs can't kill the player before the shot

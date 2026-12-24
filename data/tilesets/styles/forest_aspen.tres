@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=33 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/autumn/floor_albedo.png" id="2"]
@@ -34,6 +34,12 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/LilypadsB.tscn" id="29"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/autumn.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/fr_sawmill.glb" id="j0"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/fr_trestle.glb" id="j1"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/fr_flume.glb" id="j2"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/fr_loggers.glb" id="j3"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/fr_donkey.glb" id="j4"]
+
 [resource]
 script = ExtResource("1")
 id = "forest_aspen"
@@ -96,3 +102,9 @@ streams = 1
 grid_options = Array[Vector2i]([Vector2i(4, 4), Vector2i(5, 4), Vector2i(5, 5)])
 field_shapes = Array[String](["rect", "l", "blob", "plus"])
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("j0")
+route_post = ExtResource("j1")
+route_span = ExtResource("j2")
+route_height = 3.6
+route_step = 9.0
+route_stops = Array[PackedScene]([ExtResource("j3"), ExtResource("j4"), ExtResource("j3"), ExtResource("j4")])

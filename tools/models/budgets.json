@@ -42,6 +42,12 @@
   "assets/models/doodads/buildings/pk_railing": "doodad_fence",
   "assets/models/doodads/buildings/pk_": "doodad_downtown",
   "assets/models/doodads/buildings/rs_": "doodad_downtown",
+  "assets/models/doodads/props/fr_flume": "doodad_overhead",
+  "assets/models/doodads/props/fr_line": "doodad_overhead",
+  "assets/models/doodads/buildings/fr_pylon": "doodad_downtown",
+  "assets/models/doodads/town/fr_beacon": "doodad_site",
+  "assets/models/doodads/town/wd_hide": "doodad_site",
+  "assets/models/doodads/town/wt_stilthut": "doodad_site",
   "assets/models/doodads/buildings/ty_": "doodad_downtown",
   "assets/models/doodads/rail/ty_table": "doodad_flat",
   "assets/models/doodads/rail/": "doodad_rail",
@@ -67,6 +73,7 @@
   "assets/models/doodads/town/": "doodad_prop"
  },
  "categories": {
+  "doodad_overhead": {"max_tris": 500, "max_materials": 5, "max_texture": 512, "size_min": [9.0, 0.3, 0.3], "size_max": [12.0, 3.0, 3.0], "no_animations": true},
   "doodad_bog_pool": {"max_tris": 1000, "max_materials": 2, "max_texture": 0, "size_min": [6.0, 0.5, 6.0], "size_max": [22.0, 1.5, 22.0], "no_animations": true},
   "critter": {"max_tris": 1500, "max_materials": 1, "max_texture": 0, "size_min": [0.1, 0.03, 0.1], "size_max": [1.0, 2.2, 1.8], "no_animations": true},
   "weapon": {"max_tris": 4000, "max_materials": 8, "max_texture": 1024, "size_max": [0.7, 2.0, 0.7], "origin_within": 0.05, "no_animations": true},

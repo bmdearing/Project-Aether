@@ -41,6 +41,25 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Forest, Wetland and Wilds maps rebuilt
+
+- **Asked for:** the rest of the Figment maps brought up to the City standard, for 0.2.
+- **How they work:** as in Desert, the boss fights before a landmark you can see from far off, and
+  the way there is marked and passes places that belong to it.
+- **Plains:** fences with lanterns lead past wheat, a traction engine and a well to a windmill farm.
+- **Hills:** cairns lead past a shepherd's hut, a beacon and a dolmen to a king's barrow, sealed with Aether.
+- **Aspen Grove:** a log flume runs overhead past loggers' shelters and steam winches to the sawmill it feeds.
+- **River Valley:** a power line leads past a fisher's hut, a barge and a pump house to a dam.
+- **Bayou:** violet lanterns mark the dry way past eel racks, stilt huts and a moonshiner's still to a paddle steamer run aground.
+- **Jungle:** carved totems lead past a lost expedition's camp, a sunken stone head and an altar to a stepped temple.
+- **Savannah:** hunt flags lead past a hide, a broken cage wagon and a skinning ground to the hunters' land-train.
+- **Scrubland:** an old battlefield. Barbed wire leads past a dugout, gun pits and a burnt armoured car to a fallen war walker.
+- **Trees** no longer grow between the boss and its landmark (Desert too).
+- **Judgment calls:** all eight themes are mine. Ground, trees and weather are unchanged.
+- **Checked:** map sweep (579 checks) and landmark test (372 checks) pass. Not played by hand.
+
+---
+
 ## 2026-12-24 — Desert maps rebuilt
 
 - **Asked for:** Snow, Desert and Coast Figments brought up to Downtown's standard. Desert came
@@ -90,6 +109,9 @@ there. Most recent first.
 - **Looking down:** the top of your chest no longer shows smeared rivets and lines, or stray triangles at the belt. This applies to every set.
 - **Shoulders:** faint dark ticks are gone from the Runic and Shroud shoulder pieces.
 - **Judgment calls:** both plate looks share the Gauntlets and Sabatons, since there is only one of each, so the steel matches.
+
+---
+
 ## 2026-12-24 — Pale maps switched off
 
 - **Asked for:** no more Pale maps for now.

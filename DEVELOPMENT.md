@@ -1986,6 +1986,14 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     The four Desert maps use it (`tools/blender/build_desert.py`, `ds_*`): Dunes a crashed
     airship and the trail it left, Badlands a pipeline to a drilling rig, Mesa way-stones to
     a temple cut in the cliff, Plateau a telegraph line to an observatory.
+    Forest, Wetland and Wilds use it too, one model script per family over the shared
+    pieces in `tools/blender/journey_kit.py`: `build_forest.py` (`fr_*`: Plains a windmill farm
+    between lantern fences, Hills a sealed barrow and its cairns, Aspen Grove a sawmill fed by a
+    log flume, River Valley a dam and its power line), `build_wetland.py` (`wt_*`: Bayou a
+    grounded paddle steamer, Jungle a stepped temple) and `build_wilds.py` (`wd_*`: Savannah the
+    hunters' land-train, Scrubland a fallen war walker behind barbed wire). A strip from the boss
+    to the landmark is kept clear of loose doodads, so trees don't hide it.
+    Look checks: `capture_map` views `landmark` and `way`, `capture_set.tscn` for a sheet of models.
 The rest of this section describes the Dungeon (`rooms`) layout. Split into two layers on
 purpose: `MapGraph.gd` is pure data (no `Node3D`, no geometry) — a
 randomized spanning-tree room-and-corridor layout on a grid,
