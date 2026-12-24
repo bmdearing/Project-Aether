@@ -52,6 +52,9 @@ func _run() -> void:
 		part.clear()
 	await get_tree().create_timer(1.5).timeout
 	var rest := w.rest
+	# Never saves, and starts without what an earlier run left.
+	GameState.game_started = false
+	GameState.consumable_elixirs = {}
 	GameState.world_day = 1
 	w.atmosphere.time_of_day = 0.6
 	await get_tree().process_frame
