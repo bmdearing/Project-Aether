@@ -32,13 +32,13 @@ float vnoise(vec2 p) {
 }
 
 void fragment() {
-	float n = vnoise(vec2(wp.x * 0.08, wp.y * 0.02)) * 0.6 + vnoise(vec2(wp.x * 0.4, wp.y * 0.08)) * 0.4;
-	float streak = vnoise(vec2(wp.x * 0.9, wp.y * 0.05));
+	float n = vnoise(vec2((wp.x + wp.y * 0.62) * 0.08, wp.y * 0.02)) * 0.6 + vnoise(vec2((wp.x - wp.y * 0.45) * 0.4, wp.y * 0.08)) * 0.4;
+	float streak = vnoise(vec2((wp.x + wp.y * 0.52) * 0.38, wp.y * 0.13));
 	vec3 col = rock * (0.7 + 0.6 * n) * (0.85 + 0.3 * streak);
 	float side = exp(-abs(wp.x - moon_x) * 0.012);
-	float rim = (1.0 - smoothstep(0.0, 0.03, UV.y)) * rim_strength * (0.12 + side) * (0.4 + 0.9 * streak);
-	col += rim_color * rim;
+	float rim = (1.0 - smoothstep(0.0, 0.16, UV.y + 0.085 * streak)) * rim_strength * (0.12 + side) * (0.4 + 0.9 * streak);
+	col += rim_color * rim * 0.42;
 	col = mix(col, mist_color, smoothstep(0.35, 1.0, UV.y) * mist_amount);
-	col += vec3(0.6, 0.65, 0.85) * flash * (0.35 + rim * 1.5);
-	ALBEDO = col;
+	col += vec3(0.6, 0.65, 0.85) * flash * (0.04 + n * streak * 0.38 + rim * 0.7);
+	ALBEDO = col + vec3(0.022,0.045,0.078) * mist_amount * (0.16 + n * n * 1.25);
 }

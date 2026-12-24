@@ -1,27 +1,20 @@
 extends Node3D
 class_name MainMenuBackground
-## Title-screen storm: a moonlit night over a dark lake, layered mountains
-## with mist, a Dalaran spire on a crag, two layers of rain, and lightning
-## that forks down onto the far range and lights the clouds, the lake and
-## every ridge. Rain is a recorded loop (AudioManager ambience) and thunder
-## a random recorded clap every THUNDER_INTERVAL seconds, each with a flash. Built in code inside MainMenu.tscn's SubViewport.
-## The menu column sits on the left, so the moon, spire and strikes are
-## kept right of centre.
-
+## Moonlit watch on the lake. One flash drives sky, ridges, water and actors.
 const SKY_SHADER := preload("res://shaders/menu_storm_sky.gdshader")
 const RIDGE_SHADER := preload("res://shaders/menu_ridge.gdshader")
 const LAKE_SHADER := preload("res://shaders/menu_lake.gdshader")
 const MIST_SHADER := preload("res://shaders/menu_mist.gdshader")
-const SPIRE_SCENE := "res://entities/environment/doodads/nexus/DalaranvioletholdspireSmall.tscn"
+const WATCH := preload("res://levels/main_menu_background/NightWatch.gd")
 
 const CAMERA_POS := Vector3(0.0, 6.0, 25.0)
-const MOON_DIR := Vector3(0.36, 0.34, -0.87)
+const MOON_DIR := Vector3(0.36, 0.31, -0.87)
 ## Where the moon sits along x at the far mountains, for rim light and the lake path.
 const MOON_X := 70.0
 
 var _camera: Camera3D
 var _moonlight: DirectionalLight3D
-var _moonlight_energy := 0.0
+var _strike_light := DirectionalLight3D.new()
 var _sky_mat: ShaderMaterial
 var _flash_mats: Array[ShaderMaterial] = []
 var _bolt_mat: ShaderMaterial
@@ -36,7 +29,7 @@ func _ready() -> void:
 	_build_sky()
 	_build_lake()
 	_build_ridges()
-	_build_spire()
+	_build_watch()
 	_build_shore()
 	_build_mist()
 	_build_rain()
@@ -46,8 +39,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	if _camera:
-		_camera.position = CAMERA_POS + Vector3(sin(_time * 0.05) * 2.0, sin(_time * 0.08) * 0.35, 0.0)
-		_camera.rotation_degrees = Vector3(-2.5 + sin(_time * 0.06) * 0.3, sin(_time * 0.04) * 0.6, 0.0)
+		_camera.position = CAMERA_POS + Vector3(sin(_time * 0.05) * 0.12, sin(_time * 0.075) * 0.055, 0.0)
+		_camera.rotation_degrees = Vector3(-4.0 + sin(_time * 0.06) * 0.3, sin(_time * 0.04) * 0.18, 0.0)
 
 ## ---- World -------------------------------------------------------------------
 
@@ -67,17 +60,24 @@ func _build_environment() -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.04, 0.05, 0.085)
-	env.fog_density = 0.004
+	env.fog_density = 0.0014
 	env.fog_sky_affect = 0.0
 	world_env.environment = env
 	add_child(world_env)
 
 	_moonlight = DirectionalLight3D.new()
 	_moonlight.light_color = Color(0.72, 0.78, 1.0)
-	_moonlight.light_energy = 0.6
+	_moonlight.light_energy = 0.25
+	_moonlight.shadow_enabled = true
+	_moonlight.directional_shadow_max_distance = 32.0
 	_moonlight.look_at_from_position(Vector3.ZERO, -MOON_DIR, Vector3.UP)
 	add_child(_moonlight)
-	_moonlight_energy = _moonlight.light_energy
+	_strike_light.light_color = Color("c4d7ff")
+	_strike_light.light_energy = 0.0
+	_strike_light.rotation_degrees = Vector3(-54, -32, 0)
+	_strike_light.shadow_enabled = true
+	_strike_light.directional_shadow_max_distance = 32.0
+	add_child(_strike_light)
 
 func _build_camera() -> void:
 	_camera = Camera3D.new()
@@ -92,6 +92,8 @@ func _build_sky() -> void:
 	var sphere := SphereMesh.new()
 	sphere.radius = 900.0
 	sphere.height = 1800.0
+	sphere.radial_segments = 128
+	sphere.rings = 64
 	sky.mesh = sphere
 	_sky_mat = ShaderMaterial.new()
 	_sky_mat.shader = SKY_SHADER
@@ -106,6 +108,7 @@ func _build_lake() -> void:
 	plane.size = Vector2(700, 340)
 	lake.mesh = plane
 	lake.position = Vector3(0, 0, -150)
+	lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := _flash_material(LAKE_SHADER)
 	mat.set_shader_parameter("moon_x", MOON_X)
 	mat.set_shader_parameter("cam_pos", CAMERA_POS)
@@ -115,26 +118,29 @@ func _build_lake() -> void:
 ## Ridge layers back to front: the far range is lighter and mistier, the
 ## near ones darker with a stronger rim.
 func _build_ridges() -> void:
-	_ridge(900.0, -340.0, 95.0, 45.0, 3, Color(0.075, 0.085, 0.12), 0.45, 0.85, Vector3.ZERO)
-	_ridge(760.0, -230.0, 58.0, 30.0, 11, Color(0.055, 0.062, 0.09), 0.6, 0.7, Vector3.ZERO)
-	# The crag the spire stands on, right of centre.
-	_ridge(320.0, -105.0, 9.0, 6.0, 21, Color(0.04, 0.045, 0.065), 0.8, 0.45, Vector3(60.0, 24.0, 18.0))
+	_ridge(900.0, -340.0, 85.0, 48.0, 3, Color(0.075, 0.085, 0.12), 0.45, 0.85, Vector3.ZERO)
+	_ridge(760.0, -230.0, 47.0, 29.0, 11, Color(0.055, 0.062, 0.09), 0.6, 0.7, Vector3.ZERO)
+	# Low foothills leave an opening below the moon.
+	_ridge(320.0, -105.0, 9.0, 6.0, 21, Color(0.04, 0.045, 0.065), 0.8, 0.45, Vector3(98.0, 24.0, 18.0))
 
 ## A flat ridge strip facing the camera. bump = (x, height, width) adds a
 ## single crag.
 func _ridge(width: float, z: float, height: float, variance: float, seed_value: int, color: Color, rim: float, mist: float, bump: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var segments := 90
+	var segments := 370
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tops: Array[float] = []
 	var h := height
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_value
+	noise.frequency = 0.025
 	for i in segments + 1:
-		h = lerpf(h, height + rng.randf_range(-variance, variance), 0.35)
+		h = lerpf(h, height + rng.randf_range(-variance, variance), 0.17)
 		var x := -width / 2.0 + width * i / segments
 		var crag := bump.y * exp(-pow((x - bump.x) / maxf(bump.z, 1.0), 2.0)) if bump != Vector3.ZERO else 0.0
-		tops.append(h + crag + rng.randf_range(-variance, variance) * 0.08)
+		tops.append(h + variance * noise.get_noise_1d(x) + crag + rng.randf_range(-variance, variance) * 0.075)
 	var bottom := -20.0
 	for i in segments:
 		var x0 := -width / 2.0 + width * i / segments
@@ -161,48 +167,13 @@ func _ridge(width: float, z: float, height: float, variance: float, seed_value: 
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
-func _build_spire() -> void:
-	if not ResourceLoader.exists(SPIRE_SCENE):
-		return
-	var spire := (load(SPIRE_SCENE) as PackedScene).instantiate() as Node3D
-	add_child(spire)
-	spire.position = Vector3(60.0, 30.0, -106.0)
-	spire.scale = Vector3.ONE * 1.6
-	spire.rotation.y = 0.6
-	var glow := OmniLight3D.new()
-	glow.light_color = Color(0.7, 0.45, 1.0)
-	glow.light_energy = 3.0
-	glow.omni_range = 18.0
-	glow.position = Vector3(60.0, 50.0, -100.0)
-	add_child(glow)
-	var lamp := MeshInstance3D.new()
-	var orb := SphereMesh.new()
-	orb.radius = 0.6
-	orb.height = 1.2
-	lamp.mesh = orb
-	var orb_mat := StandardMaterial3D.new()
-	orb_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	orb_mat.albedo_color = Color(0.85, 0.6, 1.0) * 3.0
-	lamp.material_override = orb_mat
-	lamp.position = Vector3(60.0, 49.5, -105.0)
-	add_child(lamp)
+func _build_watch() -> void:
+	var watch := WATCH.new()
+	watch.position.y = 2.0
+	add_child(watch)
 
-## Near shore under the menu column: a dark rise with pines.
 func _build_shore() -> void:
-	_ridge(160.0, -12.0, 5.0, 2.5, 33, Color(0.018, 0.02, 0.03), 0.35, 0.0, Vector3(-55.0, 9.0, 22.0))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 42
-	for i in 18:
-		var tree := TreeSilhouette.new()
-		var s := rng.randf_range(0.7, 1.5)
-		tree.trunk_height = 1.0 * s
-		tree.canopy_height = 6.0 * s
-		tree.canopy_base_width = 2.2 * s
-		tree.color = Color(0.012, 0.014, 0.02)
-		tree.seed_value = 100 + i
-		var x := rng.randf_range(-85.0, -15.0)
-		tree.position = Vector3(x, 3.0 + 9.0 * exp(-pow((x + 55.0) / 22.0, 2.0)), -12.5 + rng.randf_range(-1.0, 1.0))
-		add_child(tree)
+	_ridge(160.0, -12.0, 0.25, 0.45, 33, Color(0.018, 0.02, 0.03), 0.35, 0.0, Vector3(-55.0, 9.0, 22.0))
 
 func _build_mist() -> void:
 	for m in [[Vector3(0, 8, -220), Vector2(700, 40), 0.35], [Vector3(40, 4, -100), Vector2(320, 18), 0.3], [Vector3(-20, 2.5, -40), Vector2(260, 9), 0.22]]:
@@ -227,7 +198,7 @@ func _flash_material(shader: Shader) -> ShaderMaterial:
 ## ---- Rain --------------------------------------------------------------------
 
 func _build_rain() -> void:
-	_rain_layer(450, Vector3(0, 22, 8), Vector3(40, 1, 14), Vector2(0.035, 1.3), 0.32, 30.0)
+	_rain_layer(1350, Vector3(-3, 18, 12), Vector3(22, 1, 9), Vector2(0.018, 0.55), 0.14, 30.0)
 	_rain_layer(1600, Vector3(10, 60, -90), Vector3(170, 1, 90), Vector2(0.06, 2.4), 0.16, 42.0)
 
 func _rain_layer(amount: int, pos: Vector3, extents: Vector3, size: Vector2, alpha: float, speed: float) -> void:
@@ -333,17 +304,13 @@ func _exit_tree() -> void:
 func _on_thunder_started() -> void:
 	var dir := _strike()
 	_sky_mat.set_shader_parameter("flash_dir", dir)
-	_flash_once(1.0, 0.7)
-	var flicker := create_tween()
-	flicker.tween_interval(0.12)
-	flicker.tween_callback(func(): _flash_once(0.6, 0.4))
-
-func _flash_once(peak: float, fall: float) -> void:
-	create_tween().tween_method(_set_flash, peak, 0.0, fall).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_moonlight.light_energy = _moonlight_energy + 2.0 * peak
-	create_tween().tween_property(_moonlight, "light_energy", _moonlight_energy, fall).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	var pulse := create_tween()
+	pulse.tween_method(_set_flash, 1.0, 0.23, 0.12)
+	pulse.tween_method(_set_flash, 0.23, 0.85, 0.055)
+	pulse.tween_method(_set_flash, 0.85, 0.0, 1.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _set_flash(value: float) -> void:
+	_strike_light.light_energy = 2.15 * value
 	_sky_mat.set_shader_parameter("flash", value)
 	for mat in _flash_mats:
 		mat.set_shader_parameter("flash", value * 0.6)

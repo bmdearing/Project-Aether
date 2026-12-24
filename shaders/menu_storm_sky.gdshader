@@ -9,7 +9,7 @@ uniform vec3 zenith : source_color = vec3(0.004, 0.006, 0.016);
 uniform vec3 horizon : source_color = vec3(0.035, 0.045, 0.075);
 uniform vec3 moon_dir = vec3(0.32, 0.2, -0.93);
 uniform vec3 moon_color : source_color = vec3(0.92, 0.94, 1.0);
-uniform float moon_radius = 0.035;
+uniform float moon_radius = 0.058;
 uniform float cloud_speed = 0.006;
 uniform float flash = 0.0;
 uniform vec3 flash_dir = vec3(0.2, 0.15, -0.97);
@@ -79,14 +79,14 @@ void fragment() {
 	float c1 = fbm(cp * 0.45 + warp * 1.6 + drift * 2.0);
 	float c2 = fbm(cp * 1.1 + warp * 0.8 + drift * 3.5 + 9.0);
 	float density = smoothstep(0.42, 0.78, c1 * 0.75 + c2 * 0.35);
-	density *= smoothstep(-0.12, 0.08, up);
-	float density_near_moon = smoothstep(0.38, 0.7, c1 * 0.75 + c2 * 0.35);
+	density *= smoothstep(-0.12, 0.08, up) * smoothstep(0.04, 0.22, ang);
+	float density_near_moon = density * smoothstep(0.38, 0.7, c1 * 0.75 + c2 * 0.35);
 
 	// Thin cloud edges close to the moon catch silver light.
 	float moon_glow = exp(-ang * 2.2);
 	float edge = density * (1.0 - smoothstep(0.35, 0.9, density));
-	vec3 cloud_dark = vec3(0.045, 0.05, 0.07);
-	vec3 cloud_lit = vec3(0.55, 0.6, 0.72);
+	vec3 cloud_dark = vec3(0.009, 0.017, 0.036);
+	vec3 cloud_lit = vec3(0.17, 0.29, 0.48);
 	vec3 cloud = mix(cloud_dark, cloud_lit, clamp(edge * 2.2 * moon_glow + moon_glow * 0.15, 0.0, 1.0));
 	cloud += vec3(0.02, 0.025, 0.04) * c2;
 
