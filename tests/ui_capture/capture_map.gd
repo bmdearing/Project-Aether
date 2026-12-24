@@ -219,7 +219,7 @@ func _run() -> void:
 			var way := map._path_to_vault()
 			for cell: Vector2i in map.graph.rooms:
 				var at := map._cell_to_world(cell)
-				if view == "plaza" and sb._is_wide(cell) and cell != sb.secret_cell and not map.graph.rooms[cell].is_vault and not map.graph.rooms[cell].is_start:
+				if view == "plaza" and (sb.garden_cell == StreetBuilder.NO_CELL or cell == sb.garden_cell) and sb._is_wide(cell) and cell != sb.secret_cell and not map.graph.rooms[cell].is_vault and not map.graph.rooms[cell].is_start:
 					var h: float = sb.half[cell]
 					cam.position = at + Vector3(-h + 1.5, 1.7, -h + 1.5)
 					cam.look_at(at + Vector3(h, 3.5, h), Vector3.UP)

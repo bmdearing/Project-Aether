@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=41 format=3]
+[gd_resource type="Resource" script_class="MapTileset" format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/floor_albedo.png" id="kit_fa"]
@@ -13,34 +13,48 @@
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/wall_orm.png" id="kit_wo"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/wall_height.png" id="kit_wh"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/residence/detail_normal.png" id="kit_dn"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall00.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall01.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall02.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingrow0.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingrow1.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingrow2.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Tavern.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Grainwarehouse.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Morecitybuilding8.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Morecitybuilding9.tscn" id="20"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Morecitybuilding10.tscn" id="21"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Merchant.tscn" id="22"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildinglarge0.tscn" id="23"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/CityFountain.tscn" id="24"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citystonebench.tscn" id="25"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Marketstallsmall.tscn" id="26"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citywoodbench.tscn" id="27"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Lanternpost.tscn" id="28"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Haycart.tscn" id="29"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Wheelbarrel.tscn" id="30"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Emptycrates0.tscn" id="31"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Emptycrates1.tscn" id="32"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/WoodDebrisBarrels01.tscn" id="33"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushSmall.tscn" id="34"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Flowerbedstraight.tscn" id="35"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Pottedplant.tscn" id="36"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/summer.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow01.tscn" id="r01"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow02.tscn" id="r02"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow03.tscn" id="r03"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow04.tscn" id="r04"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/TvRow01.tscn" id="r05"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/TvRow03.tscn" id="r06"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/TvRow05.tscn" id="r07"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow05.tscn" id="r08"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow06.tscn" id="r09"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/HouseVictorian.tscn" id="r10"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/HouseVictorianB.tscn" id="r11"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsMansion.tscn" id="r12"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsSchool.tscn" id="r13"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/TvVilla.tscn" id="r14"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/HouseVictorianC.tscn" id="r15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsCrescent.tscn" id="r16"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/rs_carillon.glb" id="r17"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/hb_gasometer.glb" id="r18"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/rs_mansion.glb" id="r19"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/tv_bench.glb" id="r20"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/tv_planter.glb" id="r21"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/rs_pram.glb" id="r22"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsGarden.tscn" id="r23"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/rs_bandstand.glb" id="r24"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/tv_lamp.glb" id="r25"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/rs_letterbox.glb" id="r26"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/rs_bicycle.glb" id="r27"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/rs_bins.glb" id="r28"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/dt_car_01.glb" id="r29"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/dt_car_02.glb" id="r30"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/rs_treebed.glb" id="r31"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeA.tscn" id="r32"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeB.tscn" id="r33"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeC.tscn" id="r34"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/rs_washing.glb" id="r35"]
+[ext_resource type="Material" path="res://assets/materials/building/cutstone.tres" id="r36"]
+[ext_resource type="Texture2D" path="res://assets/textures/building_kit/setts_albedo.png" id="r37"]
+[ext_resource type="Texture2D" path="res://assets/textures/building_kit/setts_normal.png" id="r38"]
+[ext_resource type="Texture2D" path="res://assets/textures/building_kit/setts_orm.png" id="r39"]
+
 [resource]
 script = ExtResource("1")
 id = "city_residence"
@@ -74,13 +88,13 @@ floor_wide = true
 patch_wide = false
 patch_amount = 0.35
 wall_wide = false
-buildings = Array[PackedScene]([ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21")])
-landmarks = Array[PackedScene]([ExtResource("17"), ExtResource("22"), ExtResource("23")])
-plaza_props = Array[PackedScene]([ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27")])
-street_lights = Array[PackedScene]([ExtResource("28")])
-floor_props = Array[PackedScene]([ExtResource("29"), ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("27"), ExtResource("33")])
-clusters = Array[PackedScene]([ExtResource("34"), ExtResource("35"), ExtResource("36")])
-building_scale = 1.3
+buildings = Array[PackedScene]([ExtResource("r01"), ExtResource("r02"), ExtResource("r03"), ExtResource("r04"), ExtResource("r05"), ExtResource("r06"), ExtResource("r07"), ExtResource("r08"), ExtResource("r09"), ExtResource("r10"), ExtResource("r11")])
+landmarks = Array[PackedScene]([ExtResource("r12"), ExtResource("r13"), ExtResource("r14"), ExtResource("r15")])
+plaza_props = Array[PackedScene]([ExtResource("r20"), ExtResource("r21"), ExtResource("r22"), ExtResource("r20")])
+street_lights = Array[PackedScene]([ExtResource("r25")])
+floor_props = Array[PackedScene]([ExtResource("r20"), ExtResource("r26"), ExtResource("r22"), ExtResource("r27"), ExtResource("r28"), ExtResource("r21")])
+clusters = Array[PackedScene]([ExtResource("r28"), ExtResource("r21"), ExtResource("r27")])
+building_scale = 1.0
 steam_vents = 3
 background_color = Color(0.55, 0.58, 0.62, 1)
 ambient_color = Color(0.62, 0.6, 0.58, 1)
@@ -88,17 +102,30 @@ ambient_energy = 0.55
 sun_energy = 2.02
 sun_color = Color(1, 0.88, 0.72, 1)
 fog_color = Color(0.55, 0.55, 0.56, 1)
-fog_density = 0.012
+fog_density = 0.009
 light_color = Color(1, 0.72, 0.4, 1)
 light_energy = 1.6
 light_range = 11
 room_light_energy = 0
 lights_per_room = 0
 grid_size = 5
-cell_size = 24
-room_count = Vector2i(10, 14)
-branch_stop_chance = 0.25
-street_width = 8
-plaza_chance = 0.12
-grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(6, 5)])
+cell_size = 40
+room_count = Vector2i(8, 11)
+branch_stop_chance = 0.4
+street_width = 9
+plaza_chance = 0.5
+grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4)])
 flora_palette = ExtResource("flora_palette")
+vault_landmark = ExtResource("r16")
+skyline = Array[PackedScene]([ExtResource("r17"), ExtResource("r18"), ExtResource("r19"), ExtResource("r19")])
+square_centres = Array[PackedScene]([ExtResource("r23"), ExtResource("r23"), ExtResource("r24")])
+parked = Array[PackedScene]([ExtResource("r29"), ExtResource("r30")])
+tree_bed = ExtResource("r31")
+street_trees = Array[PackedScene]([ExtResource("r32"), ExtResource("r33"), ExtResource("r34")])
+street_span = ExtResource("r35")
+climb_face = ExtResource("r36")
+road_albedo = ExtResource("r37")
+road_normal = ExtResource("r38")
+road_orm = ExtResource("r39")
+ground_drift = 0.35
+avenue_width = 19

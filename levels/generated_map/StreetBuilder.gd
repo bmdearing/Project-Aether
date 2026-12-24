@@ -24,6 +24,7 @@ const EAVE_DEPTH := 1.0
 const FRONT_PROTRUDE := 0.25
 const BUILDING_GAP := 0.2
 const MIN_FILL := 2.5
+const CORNER_INSET := 1.1
 ## Buildings may run this far past a square's corner (into the solid block
 ## behind the next wall), so short corner segments still get a facade.
 const CORNER_OVERHANG := 4.0
@@ -90,6 +91,12 @@ const PARKED_INSET := 3.7
 ## The elevated railway (tools/blender/build_downtown.py EL_*): one span's
 ## length, how far out its columns stand, the columns' size and clear height,
 ## the top of the rails.
+const TREE_SPACING := 9.5
+const TREE_SCALE := Vector2(0.62, 0.74)
+const TREE_BED_TOP := 0.2
+const SPAN_LENGTH := 10.0
+const SPAN_CHANCE := 0.75
+
 const EL_LENGTH := 10.0
 const EL_LEG := 7.0
 const EL_COLUMN := Vector3(0.9, 6.4, 0.9)
@@ -108,6 +115,9 @@ var building_count := 0
 var lamp_count := 0
 var vent_count := 0
 var wagon_count := 0
+var tree_count := 0
+var garden_count := 0
+var span_count := 0
 var _rails := SurfaceTool.new()
 var _sleepers: Array[Transform3D] = []
 var _lanes: Array[Array] = []           # straights of the avenue's outer tracks: [from, to]
@@ -148,6 +158,7 @@ func build(graph: MapGraph, cell_size: float) -> void:
 		_pick_water_side(graph)
 	_plan_squares(graph)
 	_pick_secret_square(graph)
+	_pick_garden_square(graph)
 	_pick_league_squares(graph)
 	var extent := Vector2(graph.dims) * cell_size
 	var ground := Rect2(-Vector2.ONE * cell_size / 2.0, extent)
@@ -173,6 +184,8 @@ func build(graph: MapGraph, cell_size: float) -> void:
 	if _water_side != Vector2i.ZERO:
 		_place_cranes(graph)
 	_dress_squares(graph)
+	_string_lines(graph)
+	_plant_avenue()
 	_place_vents()
 	_place_lamps()
 	_park_vehicles()
@@ -282,15 +295,20 @@ func _build_causeway(graph: MapGraph) -> void:
 ## the block reads as a loading dock and not a bare wall. Visual only.
 func _trim_causeway(mid: Vector3, along: Vector3, length: float, width: float) -> void:
 	var iron: Material = load("res://assets/materials/building/plate.tres")
+	var edge := iron
 	var brick: BaseMaterial3D = null
-	if _tileset.rails:
+	if _tileset.climb_face:
+		brick = _tileset.climb_face.duplicate()
+		iron = brick
+	elif _tileset.rails:
 		brick = load("res://assets/materials/building/brick.tres").duplicate()
+	if brick:
 		brick.uv1_triplanar = true
 		brick.uv1_world_triplanar = true
 		brick.uv1_scale = Vector3.ONE * 0.5
 	for side: float in [-1.0, 1.0]:
 		var face := mid + along * side * (length / 2.0 + 0.03)
-		var pieces: Array = [[Vector3(0.24, 0.3, width), 0.0, CAUSEWAY_HEIGHT - 0.14], [Vector3(0.12, 0.22, width), 0.0, 1.45], [Vector3(0.16, 0.3, width), 0.0, 0.15]]
+		var pieces: Array = [[Vector3(0.24, 0.3, width), 0.0, CAUSEWAY_HEIGHT - 0.14, edge], [Vector3(0.12, 0.22, width), 0.0, 1.45], [Vector3(0.16, 0.3, width), 0.0, 0.15]]
 		var n := maxi(2, roundi(width / 2.4))
 		for i in n + 1:
 			pieces.append([Vector3(0.18, CAUSEWAY_HEIGHT, 0.26), lerpf(-width / 2.0, width / 2.0, float(i) / n), CAUSEWAY_HEIGHT / 2.0])
@@ -321,6 +339,28 @@ func _pick_secret_square(graph: MapGraph) -> void:
 	var r := SecretRoomBuilder.OUTCROP_CLEARANCE
 	_dresser.reserve(Rect2(o.x - r, o.z - r, r * 2.0, r * 2.0))
 
+## Styles with square centres keep one side square for theirs, as the secret and
+## the league sites would otherwise take them all.
+var garden_cell := NO_CELL
+
+func _pick_garden_square(graph: MapGraph) -> void:
+	if _valid(_tileset.square_centres).is_empty():
+		return
+	var free: Array[Vector2i] = []
+	for cell: Vector2i in graph.rooms:
+		var room: MapGraph.RoomData = graph.rooms[cell]
+		if not room.is_start and not room.is_vault and cell != secret_cell and cell not in avenue and not _on_water_line(cell):
+			free.append(cell)
+	if free.is_empty():
+		return
+	free.sort()
+	garden_cell = free.pick_random()
+	half[garden_cell] = PLAZA_HALF.y
+	var h: float = half[garden_cell]
+	var o := _map._cell_to_world(garden_cell)
+	_map.room_half[garden_cell] = Vector2(h, h)
+	_walkable.append(Rect2(o.x - h, o.z - h, h * 2.0, h * 2.0))
+
 ## League sites (GeneratedMap.league_sites) on the widest squares other than
 ## the start, the Vault's courtyard and the secret's plaza; a plain junction
 ## picked for one is widened into a small square.
@@ -330,7 +370,7 @@ func _pick_league_squares(graph: MapGraph) -> void:
 	var squares: Array = []
 	for cell in graph.rooms:
 		var room: MapGraph.RoomData = graph.rooms[cell]
-		if room.is_start or room.is_vault or cell == secret_cell or _on_water_line(cell):
+		if room.is_start or room.is_vault or cell == secret_cell or cell == garden_cell or _on_water_line(cell):
 			continue
 		squares.append(cell)
 	squares.sort_custom(func(a: Vector2i, b: Vector2i): return a not in avenue if (a in avenue) != (b in avenue) else float(half[a]) > float(half[b]) or (is_equal_approx(float(half[a]), float(half[b])) and a < b))
@@ -410,6 +450,8 @@ func _plan_spawns(graph: MapGraph) -> void:
 		var h: float = half[cell]
 		# Plazas keep their centre for the fountain or statue.
 		var offset := Vector3(h * 0.45 * (1 if randf() < 0.5 else -1), 0, h * 0.45 * (1 if randf() < 0.5 else -1)) if _is_wide(cell) else Vector3.ZERO
+		if cell == garden_cell:
+			offset = _flat(DIRS.pick_random()) * h * 0.7  # beside the garden, not in it
 		if cell != secret_cell:
 			_add_spawn(centre + offset)
 		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
@@ -490,12 +532,24 @@ func _line_with_buildings(e: Dictionary) -> void:
 	# Square corners (extend_*) may take an overhang; street mouths may not.
 	var start := -CORNER_OVERHANG if e.get("overhang_from", false) else 0.0
 	var stop := full + (CORNER_OVERHANG if e.get("overhang_to", false) else 0.0)
+	# A side street's first house stands back from the avenue, clear of the bays
+	# and steps of the house on the corner.
+	if not e["grand"] and not avenue.is_empty() and not _faces_avenue(e):
+		if _at_avenue(from):
+			start += CORNER_INSET
+		if _at_avenue(to):
+			stop -= CORNER_INSET
 	if e.has("taken"):  # the Vault's landmark: fill in either side of it
 		var taken: Vector2 = e["taken"]
 		_fill_edge(e, pool, grand_pool, start, taken.x - BUILDING_GAP, taken.x)
 		_fill_edge(e, pool, grand_pool, taken.y + BUILDING_GAP, stop, full)
 	else:
 		_fill_edge(e, pool, grand_pool, start, stop, full)
+
+func _at_avenue(p: Vector3) -> bool:
+	return avenue.any(func(cell: Vector2i) -> bool:
+		var d := p - _map._cell_to_world(cell)
+		return maxf(absf(d.x), absf(d.z)) < float(half[cell]) + 0.1)
 
 ## Buildings from `cursor` to `limit` metres along the edge; no more are
 ## started within MIN_FILL of `length`.
@@ -911,11 +965,77 @@ func _dress_squares(graph: MapGraph) -> void:
 		if room.is_vault or room.is_start or not _is_wide(cell) or cell == secret_cell:
 			continue
 		var centre := _map._cell_to_world(cell)
-		_dresser.place_at(centre, pool[0] if randf() < 0.5 else pool.pick_random(), randf() * TAU)
+		var centres := _valid(_tileset.square_centres)
+		if centres.is_empty():
+			_dresser.place_at(centre, pool[0] if randf() < 0.5 else pool.pick_random(), randf() * TAU)
+		else:
+			var middle := _dresser.place_at(centre, centres.pick_random(), PI / 2.0 * (randi() % 4))
+			garden_count += int(middle != null)
+			if middle and middle.has_meta(&"tree_spot"):
+				_plant(centre + Vector3.UP * float(middle.get_meta(&"tree_spot")), 1.0)
 		for i in randi_range(2, 4):
 			var angle := randf() * TAU
 			var p := centre + Vector3(cos(angle), 0, sin(angle)) * h * randf_range(0.55, 0.8)
 			_dresser.place_at(p, pool.pick_random(), angle + PI / 2.0)
+
+## A street tree in ground the caller has already claimed; only its trunk is solid.
+func _plant(at: Vector3, size: float) -> void:
+	var pool := _valid(_tileset.street_trees)
+	if pool.is_empty():
+		return
+	var tree := _dresser._spawn(pool.pick_random())
+	tree.scale = Vector3.ONE * size
+	tree.rotation.y = randf() * TAU
+	tree.position = at
+	_dresser._add_trunk_collision(tree, _dresser._local_bounds(tree))
+	tree_count += 1
+
+## Trees in their beds down both kerbs of the avenue.
+func _plant_avenue() -> void:
+	if _tileset.tree_bed == null or avenue.is_empty():
+		return
+	for e in _street_edges():
+		var from: Vector3 = e["from"]
+		var to: Vector3 = e["to"]
+		if not _faces_avenue(e):
+			continue
+		var n: Vector3 = e["normal"]
+		var along := (to - from).normalized()
+		var length := from.distance_to(to)
+		var count := maxi(1, floori(length / TREE_SPACING))
+		for i in count:
+			var p := from + along * length * (i + 0.5) / count + n * PARKED_INSET
+			if _dresser.place_at(p, _tileset.tree_bed, atan2(-along.z, along.x)):
+				_plant(p + Vector3.UP * TREE_BED_TOP, randf_range(TREE_SCALE.x, TREE_SCALE.y))
+
+## An edge along a street of the avenue, not a side street's or a square's.
+func _faces_avenue(e: Dictionary) -> bool:
+	var mid := ((e["from"] as Vector3) + (e["to"] as Vector3)) / 2.0 + (e["normal"] as Vector3) * (_tileset.avenue_width / 2.0)
+	for i in avenue.size() - 1:
+		var a := _map._cell_to_world(avenue[i])
+		var b := _map._cell_to_world(avenue[i + 1])
+		if Geometry3D.get_closest_point_to_segment(mid, a, b).distance_to(mid) < 0.5:
+			return true
+	return false
+
+## Lines of washing across the side streets, clear of every head.
+func _string_lines(graph: MapGraph) -> void:
+	if _tileset.street_span == null:
+		return
+	for cell: Vector2i in graph.rooms:
+		for d: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+			var next := cell + d
+			if not graph.has_connection(cell, next) or _on_avenue(cell, next):
+				continue
+			var dir := _flat(d)
+			var a := _map._cell_to_world(cell) + dir * float(half[cell])
+			var b := _map._cell_to_world(next) - dir * float(half[next])
+			for t: float in [0.3, 0.7]:
+				if a.distance_to(b) < 8.0 or randf() > SPAN_CHANCE:
+					continue
+				var line := _stand(_tileset.street_span, a.lerp(b, t), atan2(-dir.x, -dir.z))
+				line.scale.x = (_street_w + 0.2) / SPAN_LENGTH
+				span_count += 1
 
 func _street_edges() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

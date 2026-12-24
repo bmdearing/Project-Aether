@@ -109,6 +109,16 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var viaduct_station: PackedScene
 @export var viaduct_car: PackedScene
 @export var building_scale: float = 1.0
+## Trees in railed beds (long axis = X) along the avenue's kerbs, and in the middle
+## of any square centre with `tree_spot` metadata (the height the tree stands at).
+@export var tree_bed: PackedScene
+@export var street_trees: Array[PackedScene] = []
+## What stands in the middle of a square, instead of a plaza prop.
+@export var square_centres: Array[PackedScene] = []
+## Strung over side streets between the houses (10 m along X, stretched to fit).
+@export var street_span: PackedScene
+## Facing of the climb on the way to the Vault (default bare plate).
+@export var climb_face: BaseMaterial3D
 ## Trainyard: a track down every street, three down the avenue (StreetBuilder.LANES).
 @export var rails: bool = false
 ## Wagons standing on the avenue's outer tracks (long axis = X); the first is the engine.

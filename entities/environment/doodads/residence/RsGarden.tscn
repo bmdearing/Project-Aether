@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/rs_garden.glb" id="1"]
+
+[node name="RsGarden" instance=ExtResource("1")]
+metadata/tree_spot = 0.42

@@ -34,6 +34,7 @@
   "assets/models/doodads/grove/bog_pool": "doodad_bog_pool",
   "assets/models/doodads/grove/": "doodad_flora",
   "assets/models/doodads/bridges/": "doodad_bridge",
+  "assets/models/doodads/buildings/rs_": "doodad_downtown",
   "assets/models/doodads/buildings/ty_": "doodad_downtown",
   "assets/models/doodads/rail/ty_table": "doodad_flat",
   "assets/models/doodads/rail/": "doodad_rail",

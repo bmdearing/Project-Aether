@@ -127,7 +127,7 @@ func _place_against_wall(origin: Vector3, half: Vector2, scene: PackedScene, dir
 		_occupied.append(rect)
 		_add_collision(node, bounds)
 		return node
-	node.queue_free()
+	_reject(node)
 	return null
 
 func _place_wall_light(origin: Vector3, half: Vector2, dir: Vector2i, open_sides: Array) -> void:
@@ -159,7 +159,7 @@ func place_loose(position: Vector3, scene: PackedScene) -> bool:
 	var rect := Rect2(Vector2(position.x, position.z) - Vector2.ONE * trunk_room / 2.0, Vector2.ONE * trunk_room) if tree \
 			else _soft_core(node, _footprint(position, node.rotation.y, bounds, node.scale.x))
 	if _overlaps(rect):
-		node.queue_free()
+		_reject(node)
 		return false
 	node.position = position
 	_occupied.append(rect)
@@ -180,13 +180,19 @@ func place_at(position: Vector3, scene: PackedScene, yaw: float, prop_scale: flo
 	var bounds := _local_bounds(node)
 	var rect := _soft_core(node, _footprint(position, yaw, bounds, prop_scale))
 	if _overlaps(rect):
-		node.queue_free()
+		_reject(node)
 		return null
 	node.position = position
 	_occupied.append(rect)
 	if collide:
 		_add_collision(node, bounds)
 	return node
+
+## Gone at once: one waiting for the end of the frame would still stand at the
+## map's origin when the navmesh reads its collision.
+func _reject(node: Node3D) -> void:
+	_parent.remove_child(node)
+	node.free()
 
 ## Visible-mesh bounds of a scene's instance (unscaled), for layout maths.
 func measure(scene: PackedScene) -> AABB:

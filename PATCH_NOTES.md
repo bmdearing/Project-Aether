@@ -65,6 +65,14 @@ there. Most recent first.
 - **Built:** 19 models: four fallen logs and two stumps, five skeletons and skulls, three lava craters, two hot-spring geysers, a fissure and two cracks glowing with Aether. In place on 19 map styles; the lava, spring water and Aether move.
 - **Judgment calls:** the cracks and fissure are low enough to walk over; bones keep their own ivory colour and take half the usual snow, or they vanish in it.
 
+## 2026-12-24 — Residence rebuilt
+
+- **Asked for:** Residence next, after approving Trainyard.
+- **Built:** 18 models: the crescent behind the boss, six townhouses, mansion block, school, bell tower, garden square, bandstand, tree bed, washing lines, letterbox, pram, bicycle, dustbins. The Victorian houses and some Trevinstir rows and villa stand among them. No Warcraft III props are left on the map.
+- **Layout:** the way to the boss is a boulevard of trees; side streets are narrow, with washing overhead; every map keeps a garden square or bandstand.
+- **Fixed:** props that found no room stayed at the map's middle for a frame, and enemies' paths could be worked out around them (all maps). Corner houses no longer cut into each other's bay windows (all city maps with an avenue).
+- **Judgment calls:** one city's architecture only, so the regional houses (desert, norse and so on) stay out; doors are shut; the crescent's garden can't be entered; maps are larger and streets wider than before.
+
 ## 2026-12-24 — Trainyard rebuilt
 
 - **Asked for:** Trainyard next, after approving Harbor.

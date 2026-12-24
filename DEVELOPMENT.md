@@ -1930,6 +1930,16 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     courtyard has a flat `turntable`, its `turntable_fan` of tracks and `ty_roundhouse`,
     whose wrapper sets `open_front` so no city wall shows across the stalls. The secret
     outcrop never takes an avenue crossing. View `dock`.
+    **Residence** (2026-12-24, `tools/blender/build_residence.py`, wrapped in
+    `entities/environment/doodads/residence/`): the avenue is a boulevard with
+    `street_trees` in railed `tree_bed`s along both kerbs (only bed and trunk are
+    solid). `_pick_garden_square` keeps one side square for `square_centres` (a
+    garden or bandstand; `tree_spot` metadata plants a tree in it) before the league
+    sites are picked, and its pack stands beside it. `street_span` strings washing
+    over side streets. `climb_face` is the facing of the climb. The courtyard closes
+    with `rs_crescent`; its garden railing is where its solid front is.
+    On every avenue style a side street's first house stands `CORNER_INSET` back
+    from the avenue, clear of the corner house's bays and steps.
   - **Canyon** (Badlands, Glacier Pass): open basins on a spanning tree,
     separated by jagged cliff lines. Connected basins meet through one
     pass; Glacier Pass is a long winding chain with narrower passes and
