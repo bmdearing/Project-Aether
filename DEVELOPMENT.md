@@ -119,6 +119,12 @@ pop; run it after any rig, clip or solver change. Authoring tools:
 (per-frame jumps), `probe_pose_search.tscn` (wrist-friendly tip/face pairs
 for a hand offset); `grid.sh` takes sample times as a 7th arg.
 
+**Caster weapon models** (2026-12-23, `tools/blender/build_casters.py`): Staff,
+Wand, Spell Gauntlet (and its left), Rod, Tome, Grimoire, Talisman and Fetish.
+Only the models are new; what they do is unchanged. Their stones use the
+`accent_gem` material, which `WeaponModelLibrary` gives the damage-type colour
+with light on its facets, where plain `accent` stays a flat glow.
+
 **Two-hander and polearm models** (2026-12-23, `tools/blender/build_twohand.py`):
 Greataxe, Maul, Spear, Shock Lance (the design doc's Volt Lance) and Halberd,
 shaped for their planned movesets Fell, Quake, Reach, Discharge and Reap. Only

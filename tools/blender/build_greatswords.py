@@ -224,12 +224,19 @@ class Sword:
         bm.free()
         return self
 
-    def glow(self, geo, matrix=None, bevel=0.0):
-        """A piece kept out of the bake in the "accent" material, which the game recolours by damage type."""
-        self.add(geo, self.slots[0], matrix, bevel=bevel)
+    def glow(self, geo, matrix=None, bevel=0.0, gem=False):
+        """A piece kept out of the bake in the "accent" material, which the game recolours by damage type.
+        gem: "accent_gem" instead, a cut stone that still takes light on its facets."""
+        self.add(geo, self.slots[0], matrix, bevel=bevel, angle=20.0 if gem else 40.0)
         ob = self.parts.pop()
+        mat = bmw.material("accent")
+        if gem:
+            mat = bpy.data.materials.get("accent_gem") or mat.copy()
+            mat.name = "accent_gem"
+            next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Emission Strength"].default_value = 0.35
+            ob.data.polygons.foreach_set("use_smooth", [False] * len(ob.data.polygons))
         ob.data.materials.clear()
-        ob.data.materials.append(bmw.material("accent"))
+        ob.data.materials.append(mat)
         ob.data.polygons.foreach_set("material_index", [0] * len(ob.data.polygons))
         ob.data.uv_layers.new(name="UVMap")
         ob.hide_render = True
@@ -784,7 +791,7 @@ def export(key, sword, markers, family):
     file = os.path.join(OUT, "weapons_manifest.json")
     raw = open(file, encoding="utf-8", newline="").read()
     data = json.loads(raw)
-    row = {"file": "res://assets/models/weapons/%s.glb" % key, "family": family, "weapon_type": sword.name, "hide_hand": False}
+    row = {"file": "res://assets/models/weapons/%s.glb" % key, "family": family, "weapon_type": getattr(sword, "weapon_type", sword.name), "hide_hand": getattr(sword, "hide_hand", False)}
     for name, (x, y, z) in markers.items():
         row[name] = [round(x, 4), round(z, 4), round(-y, 4)]
     data[key] = row

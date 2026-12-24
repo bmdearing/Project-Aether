@@ -48,7 +48,9 @@ func _run() -> void:
 	var sheet := Image.create(THUMB.x * SAMPLE_TIMES.size() * grid_cols, THUMB.y * ceili(types.size() / float(grid_cols)), false, Image.FORMAT_RGB8)
 	for row in types.size():
 		var weapon := Weapon.new()
-		var parts: PackedStringArray = String(types[row]).split("|")
+		# "Type|Offhand:FIRE" gives both items that damage type.
+		var parts: PackedStringArray = String(types[row]).get_slice(":", 0).split("|")
+		var element: int = Constants.DamageType.get(String(types[row]).get_slice(":", 1), -1) if String(types[row]).contains(":") else -1
 		# Type@style: a weapon crafted from that style (its moveset).
 		# Type#Model: the weapon type holding another manifest model.
 		weapon.weapon_type = parts[0].get_slice("@", 0).get_slice("#", 0)
@@ -63,6 +65,9 @@ func _run() -> void:
 		weapon.equip_slot = Constants.EquipmentSlot.PRIMARY_WEAPON
 		_player.equipment.primary_weapon = weapon
 		_player.equipment.offhand = _make_offhand(parts[1]) if parts.size() > 1 else null
+		weapon.infused_damage_type = element
+		if _player.equipment.offhand is Weapon:
+			(_player.equipment.offhand as Weapon).infused_damage_type = element
 		_player.equipment.equipment_changed.emit()
 		await _seconds(1.2)
 		var start := Time.get_ticks_msec()

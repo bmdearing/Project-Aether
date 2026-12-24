@@ -222,7 +222,8 @@ static func _mount_pack_melee(root: Node3D, spec: Array) -> void:
 const AETHER_MARKERS := ["offhand_grip", "halfsword_grip", "muzzle", "bow_tip_top", "bow_tip_bottom"]
 
 ## Mounts at identity; "accent" placeholder materials take the damage-type
-## glow and "trim" (shield strap plates) takes `trim` when given.
+## glow ("accent_gem" a cut stone in that colour, lit so its facets show) and
+## "trim" (shield strap plates) takes `trim` when given.
 static func _mount_aether(root: Node3D, entry: Dictionary, accent: Color, trim: Material = null) -> void:
 	var model: Node3D = (load(entry["file"]) as PackedScene).instantiate()
 	root.add_child(model)
@@ -234,7 +235,9 @@ static func _mount_aether(root: Node3D, entry: Dictionary, accent: Color, trim: 
 			var mat := mi.mesh.surface_get_material(i)
 			if mat == null:
 				continue
-			if mat.resource_name.begins_with("accent"):
+			if mat.resource_name == "accent_gem":
+				mi.set_surface_override_material(i, _gem(accent))
+			elif mat.resource_name.begins_with("accent"):
 				mi.set_surface_override_material(i, glow)
 			elif trim and mat.resource_name.begins_with("trim"):
 				mi.set_surface_override_material(i, trim)
@@ -574,6 +577,18 @@ static func _glow(color: Color) -> StandardMaterial3D:
 	m.emission = color
 	m.emission_energy_multiplier = 2.5
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
+
+static func _gem(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.12
+	m.metallic_specular = 0.8
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 0.55
+	m.rim_enabled = true
+	m.rim = 0.6
 	return m
 
 static func _add(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material, rot_deg: Vector3) -> MeshInstance3D:

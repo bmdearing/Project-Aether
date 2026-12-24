@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Caster weapon models
+
+- **Asked for:** the caster weapons next, in the same look as the swords.
+- **Built:** Staff, Wand, Spell Gauntlets, Rod, Tome, Grimoire, Talisman and Fetish. Stones are cut gems that light up in the damage type's colour.
+- **Changed:** the Talisman stands up on a short grip; the old one hung under the hand, out of view. The book covers' emblems now face the player.
+- **Judgment call:** every design. The Spell Gauntlet's bracer still shows past its cuff for a moment at full reach.
+
+---
+
 ## 2026-12-23 — Greatsword recipes
 
 - **Asked for:** one greatsword type, with recipes choosing the sword and its moveset.
