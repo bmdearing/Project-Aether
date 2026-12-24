@@ -2323,6 +2323,15 @@ the Hub (`GameState.WORLD_SCENE`).
   solid but low (`LOW`). Pictures: `capture_bog`.
   The bayou Figment map grows the same set through scenes in `doodads/grove/` (its own streams
   and pools are real water, so it has no peat pools).
+- **Waiting, sleeping and days** (2026-12-24, numbers unconfirmed): `WorldRest` counts the days
+  (`GameState.world_day`, saved; midnight starts the next) and moves the clock. **Wait**
+  (`wait_time`, U) works in any quiet spot in the open world: the sky sweeps to the chosen hour
+  in 3 s, a fight breaks it off, and it gives nothing else. **Sleep** takes a bed
+  (`open_bed(cost)`): full Life and Mana, Rested (10% more Experience for 20 minutes, kept with
+  the elixirs) and `restock_shops()`: new Gear Shop stock and full demand in every town (user
+  ruling: sleep restocks, waiting does not). Skipped hours pass no play time, so elixirs, the
+  world simulation and meteor rolls don't run through them. Timed encounters should read
+  `atmosphere.time_of_day` and `world_day`. Holdings get a bed once they can be owned.
 - **Coasts** (2026-12-24, look and numbers unconfirmed): `tools/blender/build_coast.py` makes
   the corals, coral arch, seaweeds and shells, `build_wrecks.py` the ship wrecks, rowboat, cargo,
   driftwood and flotsam; scenes in `doodads/coast/`. Five coast Figments and the Underground Sea

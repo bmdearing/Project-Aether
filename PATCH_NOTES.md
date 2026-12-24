@@ -7,6 +7,22 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Waiting, sleeping and a day counter
+
+- **Asked for:** a sleep and a wait mechanic, for timed encounters. User ruling: sleeping
+  restocks shops.
+- **Built:** press U in a quiet spot of the open world to wait until dawn, noon, dusk or
+  midnight. A bed (10 Copper) does the same and restores Life and Mana, gives Rested (10% more
+  Experience for 20 minutes), restocks the Gear Shop and resets what towns pay. The world now
+  counts days, saved with the character.
+- **Decided:** waiting gives nothing but the hour, and skipped hours never roll a meteor.
+- **Checked:** new `test_rest` (14 checks), the shop, consumables, meteor and world tests,
+  and pictures of the screens.
+- **Judgment calls:** the U key, the bed's price, Rested's size and length, and that sleeping
+  resets town demand as well as stock. A bed is cheaper than the Gear Shop's Reroll Stock (150).
+- **Left:** the inn's "Take a Bed" button sits in the town shops' code, which is not committed
+  yet; Holdings have no beds until they can be owned.
+
 ## 2026-12-24 — Hidden crypts under unmarked ruins
 
 - **Asked for:** random ruin arrangements in the open world, unmarked, with a good chest that is

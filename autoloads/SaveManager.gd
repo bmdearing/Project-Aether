@@ -186,6 +186,7 @@ func save_game() -> void:
 		"bounties": GameState.bounties,
 		"last_place": GameState.last_place,
 		"world_spot": GameState.world_spot,
+		"world_day": GameState.world_day,
 		"world_discovered": GameState.world_discovered,
 		"world_sim": GameState.world_sim,
 		"world_rifts": GameState.world_rifts,
@@ -308,6 +309,7 @@ func load_game() -> void:
 	GameState.last_place = str(parsed.get("last_place", ""))
 	var spot: Variant = parsed.get("world_spot", {})
 	GameState.world_spot = spot if spot is Dictionary else {}
+	GameState.world_day = maxi(int(parsed.get("world_day", 1)), 1)
 	var seen: Variant = parsed.get("world_discovered", [])
 	GameState.world_discovered = seen if seen is Array else []
 	var people: Variant = parsed.get("world_sim", {})

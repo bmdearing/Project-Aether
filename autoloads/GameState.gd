@@ -131,6 +131,8 @@ enum GameMode { CAMPAIGN, FRAGMENTED_REALITY }
 var game_mode: GameMode = GameMode.FRAGMENTED_REALITY
 ## Campaign: where the player stands in the world, {"x", "y", "z", "yaw"}; empty = the start.
 var world_spot: Dictionary = {}
+## Campaign: which day it is; midnight starts the next (WorldRest).
+var world_day: int = 1
 ## Campaign: regions and places already announced ("region:<id>", "place:<id>").
 var world_discovered: Array = []
 ## Campaign: the world's simulated people (WorldSim.save_state()); empty = not populated yet.
@@ -311,6 +313,7 @@ func reset_to_defaults() -> void:
 	game_mode = GameMode.FRAGMENTED_REALITY
 	last_place = ""
 	world_spot = {}
+	world_day = 1
 	world_discovered = []
 	world_sim = {}
 	world_rifts = {}

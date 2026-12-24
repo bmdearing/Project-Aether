@@ -74,6 +74,7 @@ var set_pieces: WorldSetPieces
 var wilds: WorldWilds
 var ruins: WorldRuins
 var meteors: WorldMeteors
+var rest: WorldRest
 var roamers: WorldRoamers
 var critters: WorldCritters
 var quest_sites: WorldQuestSites
@@ -283,6 +284,8 @@ func _spawn_ui() -> void:
 	add_child(ruins)
 	meteors = WorldMeteors.new(self)
 	add_child(meteors)
+	rest = WorldRest.new(self)
+	add_child(rest)
 	roamers = WorldRoamers.new(self, wilds)
 	add_child(roamers)
 	critters = WorldCritters.new(self)

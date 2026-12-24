@@ -49,6 +49,10 @@ const DEFS := {
 		"color": Color(0.75, 0.9, 1.0), "glyph": "swoosh"},
 	&"elixir_wick": {"kind": "elixir", "name": "Elixir of the Long Wick", "bonus": {"lantern_burn": 40.0}, "text": "Your Hip Lantern burns 40% slower", "price": 30,
 		"color": Color(1.0, 0.72, 0.38), "glyph": "crescent"},
+
+	# Not an item: a night in a bed gives it (WorldRest), on the elixirs' clock.
+	&"rested": {"kind": "rest", "name": "Rested", "bonus": {"experience_gain": 10.0}, "text": "10% more Experience from kills",
+		"color": Color(0.7, 0.75, 1.0), "glyph": "crescent"},
 }
 
 static func is_consumable(id) -> bool:
