@@ -32,6 +32,7 @@ KillBox="*res://autoloads/KillBox.gd"
 TooltipFollow="*res://autoloads/TooltipFollow.gd"
 LoadingScreen="*res://autoloads/LoadingScreen.gd"
 CelShading="*res://systems/rendering/CelShading.gd"
+GraphicsQuality="*res://systems/rendering/GraphicsQuality.gd"
 DamageMeter="*res://autoloads/DamageMeter.gd"
 
 [display]

@@ -15,6 +15,8 @@ extends Node3D
 const GROVE := "res://assets/models/doodads/grove/"
 const NEAR_END := 250.0
 const FAR_END := 1800.0
+## Share of every drawing distance here, by Settings > Graphics > View Distance.
+const VIEW := {GraphicsOptions.Level.LOW: 0.45, GraphicsOptions.Level.MEDIUM: 0.7, GraphicsOptions.Level.HIGH: 1.0}
 const TREES := {"chunk": 128.0, "radius": 1800.0}
 const UNDER := {"chunk": 64.0, "radius": 150.0}
 const TREE_STEP := 16.0
@@ -143,6 +145,7 @@ var world: WorldData
 var net: WorldRoadNet
 var offset := Vector2i.ZERO
 var _rings: Array[Ring] = []
+var view := 1.0   ## the share in use (VIEW)
 var _clearings: Array[Vector3] = []   ## x, z, radius
 var wilds: WorldWilds                 ## keeps its dens clear of trees
 var ruins: WorldRuins                 ## and its ruins
@@ -152,6 +155,7 @@ var _shapes := {}
 var _rock_mat: Material
 
 func _init(data: WorldData, road_net: WorldRoadNet, nodes: WorldNodes) -> void:
+	view = VIEW[GraphicsOptions.level("view_distance")]
 	world = data
 	net = road_net
 	name = "Flora"
@@ -172,7 +176,7 @@ func _init(data: WorldData, road_net: WorldRoadNet, nodes: WorldNodes) -> void:
 	for spec: Array in [[TREES, _plan_trees], [UNDER, _plan_under]]:
 		var r := Ring.new()
 		r.size = spec[0].chunk
-		r.radius = spec[0].radius
+		r.radius = spec[0].radius * view
 		r.plan = spec[1]
 		_rings.append(r)
 
@@ -201,6 +205,26 @@ func update(abs_p: Vector3) -> void:
 			_refresh(ring)
 		_pump(ring)
 	_update_solids(abs_p)
+
+## Draws everything out to another share of the distances, from what stands now.
+func set_view(share: float) -> void:
+	if is_equal_approx(share, view):
+		return
+	view = share
+	for i in _rings.size():
+		var ring := _rings[i]
+		ring.radius = [TREES, UNDER][i].radius * view
+		ring.centre = Vector2i(1 << 30, 1 << 30)   # refreshed by the next update()
+		for chunk: Chunk in ring.chunks.values():
+			if chunk.node == null:
+				continue
+			var near := chunk.parts.values()
+			for mi in chunk.node.get_children():
+				if mi is GeometryInstance3D and mi not in near:
+					mi.visibility_range_begin = NEAR_END * view
+					mi.visibility_range_end = FAR_END * view
+			for key: Array in chunk.parts:
+				(chunk.parts[key] as GeometryInstance3D).visibility_range_end = _seen(ring, key[0])
 
 func _wrap(ring: Ring, c: Vector2i) -> Vector2i:
 	var n := roundi(world.size_m().x / ring.size)
@@ -597,20 +621,20 @@ func _build(ring: Ring, chunk: Chunk) -> void:
 			far[fk] = all
 	for key: Array in far:
 		var mi := _multi(_mesh_for(key[0], key[1]), far[key])
-		mi.visibility_range_begin = NEAR_END
-		mi.visibility_range_end = FAR_END
+		mi.visibility_range_begin = NEAR_END * view
+		mi.visibility_range_end = FAR_END * view
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		chunk.node.add_child(mi)
 	_dress(ring, chunk)
 	add_child(chunk.node)
 
 ## How far off a model is drawn.
-static func _seen(ring: Ring, model: String) -> float:
+func _seen(ring: Ring, model: String) -> float:
 	if ring.size == UNDER.chunk:
-		return 150.0
+		return 150.0 * view
 	if model.begins_with("rock_") or POOLS.has(model):
-		return 700.0
-	return NEAR_END if MODELS[model][0] != "" else 600.0
+		return 700.0 * view
+	return (NEAR_END if MODELS[model][0] != "" else 600.0) * view
 
 ## Stands the models near enough to draw and takes the others down. The margin
 ## covers where in its chunk the player, and the middle of the trees, can be.

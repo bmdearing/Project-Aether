@@ -9,6 +9,7 @@ const PATH := "user://settings.cfg"
 const SECTION := "settings"
 const CONTROLS := "controls"
 const NAMEPLATES := "nameplates"
+const GRAPHICS := "graphics"
 
 ## Remappable actions and their labels (saved and loaded in this order);
 ## CONTROL_GROUPS lays them out on the Controls tab.
@@ -55,7 +56,6 @@ static func load_and_apply() -> void:
 		GameState.master_volume = float(cfg.get_value(SECTION, "master_volume", GameState.master_volume))
 		for bus in GameState.bus_volumes.keys():
 			GameState.bus_volumes[bus] = float(cfg.get_value(SECTION, "volume_" + String(bus).to_lower(), GameState.bus_volumes[bus]))
-		GameState.fullscreen = bool(cfg.get_value(SECTION, "fullscreen", GameState.fullscreen))
 		GameState.field_of_view = float(cfg.get_value(SECTION, "field_of_view", GameState.field_of_view))
 		GameState.vsync = bool(cfg.get_value(SECTION, "vsync", GameState.vsync))
 		GameState.always_show_sockets = bool(cfg.get_value(SECTION, "always_show_sockets", GameState.always_show_sockets))
@@ -64,6 +64,10 @@ static func load_and_apply() -> void:
 		GameState.camera_motion = bool(cfg.get_value(SECTION, "camera_motion", GameState.camera_motion))
 		GameState.cel_shading = bool(cfg.get_value(SECTION, "cel_shading", GameState.cel_shading))
 		NameplateOptions.load_from(cfg, NAMEPLATES)
+		GraphicsOptions.load_from(cfg, GRAPHICS)
+		# Before the Graphics tab, fullscreen was a plain switch.
+		if not cfg.has_section(GRAPHICS) and bool(cfg.get_value(SECTION, "fullscreen", false)):
+			GameState.graphics["display"] = GraphicsOptions.Display.BORDERLESS
 		for entry in REMAPPABLE:
 			var saved: Variant = cfg.get_value(CONTROLS, entry[0]) if cfg.has_section_key(CONTROLS, entry[0]) else null
 			if saved is Dictionary:
@@ -78,7 +82,6 @@ static func save() -> void:
 	cfg.set_value(SECTION, "master_volume", GameState.master_volume)
 	for bus in GameState.bus_volumes.keys():
 		cfg.set_value(SECTION, "volume_" + String(bus).to_lower(), GameState.bus_volumes[bus])
-	cfg.set_value(SECTION, "fullscreen", GameState.fullscreen)
 	cfg.set_value(SECTION, "field_of_view", GameState.field_of_view)
 	cfg.set_value(SECTION, "vsync", GameState.vsync)
 	cfg.set_value(SECTION, "always_show_sockets", GameState.always_show_sockets)
@@ -87,6 +90,7 @@ static func save() -> void:
 	cfg.set_value(SECTION, "camera_motion", GameState.camera_motion)
 	cfg.set_value(SECTION, "cel_shading", GameState.cel_shading)
 	NameplateOptions.save_to(cfg, NAMEPLATES)
+	GraphicsOptions.save_to(cfg, GRAPHICS)
 	# The hidden Dev switch (Dev.toggle()) lives in this file too; keep it.
 	var old := ConfigFile.new()
 	if old.load(PATH) == OK and old.has_section_key(Dev.SECTION, Dev.KEY):
@@ -104,9 +108,40 @@ static func apply() -> void:
 	# Deferred: a set made this early in boot can be lost before the renderer is ready.
 	RenderingServer.global_shader_parameter_set.call_deferred(&"pale_pit_strength", 0.25 if GameState.reduce_hole_patterns else 1.0)
 	if DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if GameState.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+		_apply_window()
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if GameState.vsync else DisplayServer.VSYNC_DISABLED)
 	EventBus.settings_changed.emit()
+
+## The window options as last applied: any other option changing must not undo a
+## window the player has dragged, resized or maximised since.
+static var _window: Array = []
+
+static func _apply_window() -> void:
+	var mode := int(GraphicsOptions.get_value("display"))
+	var monitor := int(GraphicsOptions.get_value("monitor"))
+	var size: Vector2i = GraphicsOptions.get_value("window_size")
+	var wanted := [mode, monitor, size]
+	if wanted == _window:
+		return
+	# Test and capture scenes choose their own window.
+	if SaveManager._launched_from_tests():
+		monitor = -1
+		size = Vector2i.ZERO
+	var moved := monitor >= 0 and monitor < DisplayServer.get_screen_count() and monitor != DisplayServer.window_get_current_screen()
+	if moved or mode == GraphicsOptions.Display.WINDOWED:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	if moved:
+		DisplayServer.window_set_current_screen(monitor)
+	if mode == GraphicsOptions.Display.WINDOWED:
+		if size != Vector2i.ZERO:
+			DisplayServer.window_set_size(size)
+			var area := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+			DisplayServer.window_set_position(area.position + (area.size - size).max(Vector2i.ZERO) / 2)
+	elif mode == GraphicsOptions.Display.EXCLUSIVE:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	_window = wanted
 
 ## ---- Controls ------------------------------------------------------------
 

@@ -17,6 +17,11 @@ func _run() -> void:
 	var style: String = args[1] if args.size() > 1 else "dungeon_cellblock"
 	var view: String = args[2] if args.size() > 2 else "top"
 	GameState.reset_to_defaults()
+	# CAPTURE_PRESET=<0-3> draws at that graphics preset.
+	var preset := OS.get_environment("CAPTURE_PRESET")
+	if preset != "":
+		GraphicsOptions.use_preset(preset.to_int())
+		EventBus.settings_changed.emit()
 	GameState.debug_overlay_enabled = false
 	# CAPTURE_CEL=1 turns cel shading on for the shot.
 	GameState.cel_shading = OS.get_environment("CAPTURE_CEL") == "1"

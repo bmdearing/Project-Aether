@@ -43,6 +43,8 @@ uniform float base_height;
 // The field is centred on the player, whichever camera draws it.
 uniform vec3 feet;
 uniform float reach = 110.0;
+// Share of the tufts grown at all (Settings > Graphics > Grass).
+uniform float density = 1.0;
 uniform float wind = 1.0;
 
 varying vec3 v_col;
@@ -70,7 +72,7 @@ void vertex() {
 	vec2 local = origin.xz + UV2 + (vec2(ra, rb) - 0.5) * 0.7;
 	vec2 xz = local + world_offset;
 	float dist = distance(local, feet.xz);
-	float keep = standing(dist);
+	float keep = standing(dist) * density;
 	bool grown = rank < keep && dist < reach;
 	vec3 at = vec3(local.x, -1000.0, local.y);
 	v_col = vec3(0.0);
@@ -116,7 +118,7 @@ void vertex() {
 			vec4 head = kind_head[kind];
 			bool headed = head.x > 0.5 && roll.r < head.z;
 			// Blades past a tuft's count lie down; far tufts are few and wide.
-			float thin = 0.88 / sqrt(standing(dist));
+			float thin = 0.88 / sqrt(standing(dist) * mix(density, 1.0, 0.5));
 			float height = shape.x * tall * mix(0.6, 1.0, roll.g) * (headed ? 1.12 : (head.x > 0.5 ? 0.72 : 1.0));
 			height *= 1.0 - smoothstep(reach * 0.62, reach, dist + (rb - 0.5) * 14.0);
 			height *= step(roll.a, head.w + 0.001);

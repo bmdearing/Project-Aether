@@ -105,7 +105,8 @@ func _ready() -> void:
 	clipmap.set_roads(net)
 	var nodes := WorldNodes.load_file()
 	flora = WorldFlora.new(world, net, nodes)
-	clipmap.set_forest(flora.forest_tints(WorldGround.MAX_LAYERS), WorldFlora.FAR_END)
+	_apply_view_distance()
+	EventBus.settings_changed.connect(_apply_view_distance)
 	set_pieces = WorldSetPieces.new(self)
 	wilds = WorldWilds.new(self, set_pieces)
 	quest_sites = WorldQuestSites.new(self, set_pieces)
@@ -225,6 +226,11 @@ func cave_at(abs_p: Vector3) -> CaveSystem:
 ## Under the ground, in a cave or a crypt.
 func underground_at(abs_p: Vector3) -> bool:
 	return cave_at(abs_p) != null or (ruins != null and ruins.in_crypt(abs_p - _offset3()))
+
+## Past the last trees the ground takes their colour, so both move together.
+func _apply_view_distance() -> void:
+	flora.set_view(WorldFlora.VIEW[GraphicsOptions.level("view_distance")])
+	clipmap.set_forest(flora.forest_tints(WorldGround.MAX_LAYERS), WorldFlora.FAR_END * flora.view)
 
 func _apply_style() -> void:
 	var style := MapTileset.load_style(STYLE)

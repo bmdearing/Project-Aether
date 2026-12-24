@@ -33,7 +33,6 @@ var mouse_sensitivity: float = 0.0035
 var master_volume: float = 1.0
 ## Per-bus volume, 0-1 linear, by AudioManager.VOLUME_BUSES name.
 var bus_volumes: Dictionary = {"Music": 1.0, "Effects": 1.0, "Ambience": 1.0, "Interface": 1.0}
-var fullscreen: bool = false
 var field_of_view: float = 80.0
 var vsync: bool = true
 ## Draw item sockets on inventory art all the time, not just on hover.
@@ -49,6 +48,9 @@ var cel_shading: bool = false
 ## Enemy nameplate options (Options > Nameplates); keys and defaults in
 ## NameplateOptions.DEFAULTS.
 var nameplates: Dictionary = {}
+## Graphics options (Settings > Graphics); keys and defaults in
+## GraphicsOptions.DEFAULTS.
+var graphics: Dictionary = {}
 
 ## Each entry is a resource_path String or a Dictionary
 ## (ItemSerializer.to_dict(), for rolled items with no path). Written by

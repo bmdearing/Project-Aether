@@ -143,7 +143,6 @@ func save_game() -> void:
 		"saved_at": int(Time.get_unix_time_from_system()),
 		"mouse_sensitivity": GameState.mouse_sensitivity,
 		"master_volume": GameState.master_volume,
-		"fullscreen": GameState.fullscreen,
 		"equipment_refs": GameState.equipment_refs,
 		"weapon_set_refs": GameState.weapon_set_refs,
 		"active_weapon_set": GameState.active_weapon_set,
@@ -243,7 +242,6 @@ func load_game() -> void:
 	GameState.game_started = parsed.get("game_started", GameState.game_started)
 	GameState.mouse_sensitivity = parsed.get("mouse_sensitivity", GameState.mouse_sensitivity)
 	GameState.master_volume = parsed.get("master_volume", GameState.master_volume)
-	GameState.fullscreen = parsed.get("fullscreen", GameState.fullscreen)
 	GameState.equipment_refs = _to_ref_array(parsed.get("equipment_refs"), GameState.equipment_refs)
 	var weapon_sets_raw = parsed.get("weapon_set_refs")
 	if typeof(weapon_sets_raw) == TYPE_ARRAY and weapon_sets_raw.size() == 2:

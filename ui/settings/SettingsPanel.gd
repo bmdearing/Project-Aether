@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name SettingsPanel
-## Options shared by the title screen and the pause menu, in three tabs:
-## General (sliders and toggles), Controls (click a binding, then press a
+## Options shared by the title screen and the pause menu, in five tabs:
+## General (sliders and toggles), Graphics (GraphicsTab), Audio, Controls (click a binding, then press a
 ## key or mouse button; Esc cancels) and Nameplates. Changes apply and save
 ## immediately; Back emits back_pressed.
 
@@ -36,6 +36,9 @@ func _ready() -> void:
 	_general.name = "General"
 	_general.add_theme_constant_override("separation", 10)
 	tabs.add_child(_general)
+	var graphics := GraphicsTab.new(WIDTH, CONTROLS_HEIGHT)
+	graphics.changed.connect(_commit)
+	tabs.add_child(graphics)
 	_audio = VBoxContainer.new()
 	_audio.name = "Audio"
 	_audio.add_theme_constant_override("separation", 10)
@@ -57,11 +60,8 @@ func _ready() -> void:
 		func(v: float): GameState.mouse_sensitivity = v, func(v: float): return "%.1f" % (v * 1000.0))
 	_add_slider("Field of View", 60.0, 110.0, 1.0, GameState.field_of_view,
 		func(v: float): GameState.field_of_view = v, func(v: float): return "%d" % int(v))
-	_add_toggle("Fullscreen", GameState.fullscreen, func(on: bool): GameState.fullscreen = on)
-	_add_toggle("V-Sync", GameState.vsync, func(on: bool): GameState.vsync = on)
 	_add_toggle("Always Show Item Sockets", GameState.always_show_sockets, func(on: bool): GameState.always_show_sockets = on)
 	_add_toggle("Hide Item Sockets", GameState.hide_sockets, func(on: bool): GameState.hide_sockets = on)
-	_add_toggle("Cel Shading", GameState.cel_shading, func(on: bool): GameState.cel_shading = on)
 	_add_toggle("Camera Bob and Sway", GameState.camera_motion, func(on: bool): GameState.camera_motion = on)
 	_add_toggle("Reduce Hole Patterns (Pale maps)", GameState.reduce_hole_patterns, func(on: bool): GameState.reduce_hole_patterns = on)
 
@@ -85,7 +85,7 @@ func _build_controls_tab() -> Control:
 	list.add_theme_constant_override("separation", 4)
 	scroll.add_child(list)
 	for group in GameSettings.CONTROL_GROUPS:
-		list.add_child(_controls_heading(group[0], list.get_child_count() > 0))
+		list.add_child(heading(group[0], list.get_child_count() > 0))
 		for action: String in group[1]:
 			_add_binding_row(list, action)
 	var reset := Button.new()
@@ -99,8 +99,8 @@ func _build_controls_tab() -> Control:
 	_refresh_bindings()
 	return tab
 
-## One area's heading on the Controls tab, a rule over it after the first.
-func _controls_heading(text: String, gap: bool) -> Control:
+## A section heading over a rule, with a gap above it unless it is the first.
+static func heading(text: String, gap: bool) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
 	if gap:

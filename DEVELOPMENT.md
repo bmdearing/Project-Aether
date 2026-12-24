@@ -794,6 +794,19 @@ needs an arm there or it shows its damage type's glyph.
 (`CONTROL_GROUPS`: Movement, Combat, Spells, Consumables, World, Screens,
 Inventory, Fate Board). A key can repeat across areas never active together.
 
+**Graphics options** (`ui/settings/GraphicsOptions.gd`, 2026-12-24): window,
+picture and quality options in `GameState.graphics`, saved in settings.cfg's
+`graphics` section and listed on the Settings Graphics tab (`GraphicsTab`).
+High everywhere is the default and the look the game is tuned for; a preset
+sets the quality rows only. The `GraphicsQuality` autoload applies them: it
+watches the main view's Environment and suns each frame, keeps the values the
+map authored and scales or switches from those, so maps set theirs as if at
+High and never read the options. `WorldGrass` (`QUALITY`) and `WorldFlora`
+(`VIEW`) follow their own rows. A new costly effect needs a row, or a place
+in an existing one, and a value in each preset.
+`tests/world/capture_graphics.tscn -- <folder>` (windowed) pictures and times
+every preset.
+
 **Consumables** (`systems/consumables/`, 2026-12-18): potions, weapon oils
 and elixirs stack in the inventory by id (`Consumables.DEFS`). Healing and
 Aether Draughts (Q / Z, `use_health_potion` / `use_mana_potion`) restore 35%
@@ -2035,8 +2048,8 @@ pieces), dressed by the Figment's tileset style (below). The generation
     through `ShadowLight.directional()` / `omni()`, which divides them back
     down on the Compatibility fallback (it lights shadowed lights about
     twice over). The day/night sun turns every frame (stepping it made shadows
-    jump), and `ShadowLight.soften_moving()` gives it the wide, high quality
-    filter that hides the shimmer a turning light puts on shadow edges. `CAPTURE_TIMING=<file>` on the capture harnesses records
+    jump), and `ShadowLight.soften_moving()` gives it the wide
+    filter (sampled by Settings > Graphics > Shadows) that hides the shimmer a turning light puts on shadow edges. `CAPTURE_TIMING=<file>` on the capture harnesses records
     frame times.
   - `levels/test_arena/TestArena.tscn` still exists as a static hand-built
     sandbox for direct-from-editor testing, but the Reality Engine no longer

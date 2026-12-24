@@ -84,7 +84,7 @@ const MIXES := {
 	"coast_beach": [0.22, {"marram": 1.0}],
 }
 
-static var _meshes: Array[ArrayMesh] = []
+static var _meshes := {}   ## share of the tufts -> a mesh a ring
 
 var world: WorldData
 var flora: WorldFlora
@@ -92,6 +92,14 @@ var material := ShaderMaterial.new()        ## the blades
 var field_material := ShaderMaterial.new()  ## the map under them; WorldClipmap feeds it the world's maps
 var _field := SubViewport.new()
 var _readers: Array[ShaderMaterial] = [material, field_material]
+## Settings > Graphics > Grass: share of the tufts, and how far out they stand.
+const QUALITY := {
+	GraphicsOptions.Level.LOW: [0.4, 64.0],
+	GraphicsOptions.Level.MEDIUM: [0.65, 90.0],
+	GraphicsOptions.Level.HIGH: [1.0, REACH],
+}
+var _quality := -1
+var _tiles: Array[MeshInstance3D] = []
 var _tile := Vector2i(1 << 30, 1 << 30)
 var _offset := Vector2i.ZERO
 
@@ -115,18 +123,36 @@ func setup(data: WorldData, near: WorldFlora, ground: Dictionary) -> void:
 	material.set_shader_parameter("ground_albedo", ground["albedo"])
 	for key in ["layer_slot", "layer_tint", "layer_metres"]:
 		material.set_shader_parameter(key, ground["params"][key])
-	material.set_shader_parameter("reach", REACH)
 	_send_kinds()
-	if _meshes.is_empty():
-		for lod: Array in LODS:
-			_meshes.append(_tile_mesh(lod[1], lod[2]))
+	_plant()
+	EventBus.settings_changed.connect(_plant)
+
+## Stands the tiles as thick and as far out as the options ask.
+func _plant() -> void:
+	var level := GraphicsOptions.level("grass")
+	if level == _quality:
+		return
+	_quality = level
+	for mi in _tiles:
+		mi.queue_free()
+	_tiles.clear()
+	if not QUALITY.has(level):
+		return
+	var density: float = QUALITY[level][0]
+	var reach: float = QUALITY[level][1]
+	material.set_shader_parameter("density", density)
+	material.set_shader_parameter("reach", reach)
+	if not _meshes.has(density):
+		_meshes[density] = LODS.map(func(lod: Array) -> ArrayMesh: return _tile_mesh(lod[1] * density, lod[2]))
 	var n := ceili(LODS[-1][0] / TILE)
 	for z in range(-n, n + 1):
 		for x in range(-n, n + 1):
 			var d := Vector2(x, z).length() * TILE
+			if d > reach + 6.0:
+				continue
 			for k in LODS.size():
 				if d <= LODS[k][0]:
-					_stand_tile(Vector3(x, 0, z) * TILE, _meshes[k])
+					_stand_tile(Vector3(x, 0, z) * TILE, _meshes[density][k])
 					break
 
 func _stand_tile(at: Vector3, mesh: Mesh) -> void:
@@ -138,6 +164,7 @@ func _stand_tile(at: Vector3, mesh: Mesh) -> void:
 	mi.layers = 1 << (MapAtmosphere.WEATHER_LAYER - 1)   # not on the minimap
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	_tiles.append(mi)
 
 func _send_kinds() -> void:
 	var ids: Array = KINDS.keys()
