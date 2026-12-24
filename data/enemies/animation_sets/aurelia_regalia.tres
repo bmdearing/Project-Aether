@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AnimationSet" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/AnimationSet.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+idle = "Ready_Idle"
+walk = "Walk"
+run = "Walk"
+attack_light = "ice_spears"
+attack_heavy = "staff_sweep"
+attack_special = "ice_spears"
+hit_reaction = "Hit_Snap"
+stagger = "Stagger_Buckle"
+death = "Death01"
+ability_cast = "earth_wheel"
+attack_hit_fraction = 0.68
+evade = "Stagger_Buckle"
+parried = "Hit_Snap"

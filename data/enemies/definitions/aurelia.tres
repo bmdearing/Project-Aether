@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://data/enemies/EnemyDefinition.gd" id="1"]
-[ext_resource type="PackedScene" path="res://entities/enemies/models/LowAureliaModel.tscn" id="2"]
-[ext_resource type="Resource" path="res://data/enemies/animation_sets/facet_aurelia.tres" id="3"]
+[ext_resource type="PackedScene" path="res://entities/enemies/models/AureliaRegaliaModel.tscn" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/animation_sets/aurelia_regalia.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
@@ -12,15 +12,15 @@ faction = "refined_aetherial"
 lore_description = "She wore a crown of frost, a mantle of fire and a voice of storms, and found all three too small. The ground itself turns to her bidding now."
 model_scene = ExtResource("2")
 animation_set = ExtResource("3")
-scale_modifier = 1.4
+scale_modifier = 1.6
 model_yaw_offset = 0.0
-body_radius_override = 0.35
+body_radius_override = 0.30625
 body_height_override = 1.85
 mob_level = 10
 archetype_category = "boss"
 ward_percent = 0.05
 damage_type = 4
-move_speed = 2.6
+move_speed = 5.6
 chase_range = 40.0
 stop_distance = 4.0
 retreat_distance = 0.0

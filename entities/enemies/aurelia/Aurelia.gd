@@ -1,10 +1,6 @@
 extends PinnacleBoss
 class_name Aurelia
-## Aurelia, the final boss (model: low_aurelia, baked by tools/blender/lowpoly_bake.py from the
-## hero_characters.py build;
-## her elemental strands ripple through shaders/elemental_strands). Reached
-## from the Reality Engine for now.
-## Fought in the AureliaArena.
+## Aurelia, the final boss in AureliaArena. Rig and clips built by tools/models/build_aurelia.gd.
 ##
 ## Her kit:
 ##   Ice Spears: eight icicles in a star. Upgraded: they softly track you.
@@ -161,6 +157,46 @@ func arena() -> AureliaArena:
 func phase() -> int:
 	return boss_brain.phase if boss_brain else 1
 
+# Spiral into staff range between casts. Keep the standard chase for distant
+# targets, scripted moves, and any frame where the boss is committed to a cast.
+var _orbit_time := 0.0
+
+func _update_chase() -> void:
+	super._update_chase()
+	if not boss_brain or not boss_brain.engaged or not health.is_alive() or dormant:
+		return
+	if not is_instance_valid(_player) or is_instance_valid(move_target) or _gap_jumping or is_attack_locked():
+		return
+	var ring := arena()
+	if not ring:
+		return
+	var offset := _player.global_position - global_position
+	offset.y = 0.0
+	var distance := offset.length()
+	if distance < .01 or distance >= 11.0:
+		return
+	var speed := move_speed * status_effects.get_move_speed_multiplier() * get_map_move_speed_multiplier()
+	if rarity_component:
+		speed *= rarity_component.get_move_speed_multiplier()
+	if speed <= 0.0 or status_effects.is_stunned():
+		velocity.x = 0.0
+		velocity.z = 0.0
+		return
+	_orbit_time += get_physics_process_delta_time()
+	var inward := offset / distance
+	var lateral := inward.cross(Vector3.UP)
+	var approach := clampf((distance - 3.25) / 3.0, -.53, 1.0)
+	var drift := .66 * (1.0 - smoothstep(5.0,11.0,distance)) * tanh(3.0*cos(_orbit_time*1.6))
+	var step := inward*approach + lateral*drift
+	# Bias back toward the floor centre at the rim.
+	var radial := global_position - ring.global_position
+	radial.y = 0.0
+	var edge := smoothstep(AureliaArena.RADIUS-2.5,AureliaArena.RADIUS,radial.length())
+	step = step.lerp(-radial.normalized(),edge)
+	step = step.limit_length(1.0)*speed
+	velocity.x = step.x
+	velocity.z = step.z
+
 func get_cast_speed_multiplier() -> float:
 	return super.get_cast_speed_multiplier() * PHASE_CAST_SPEED[clampi(phase() - 1, 0, PHASE_CAST_SPEED.size() - 1)]
 
@@ -241,6 +277,16 @@ func _upgrade_random() -> void:
 
 ## ---- Casting ------------------------------------------------------------------
 
+# The five strikes reach contact at 68% of their clips. Channels cycle
+# through a sustained pose, while the two summons play once to completion.
+func _strike_pose(ability: BossAbility, seconds: float) -> void:
+	if _anim_controller:
+		_anim_controller.play_clip(ability.id, seconds / definition.animation_set.attack_hit_fraction)
+
+func _cast_pose(clip: String, seconds: float, cycle := false) -> void:
+	if _anim_controller:
+		_anim_controller.play_clip(clip, seconds, cycle)
+
 func cast_custom(ability: BossAbility) -> void:
 	match ability.id:
 		"ice_spears":
@@ -289,7 +335,7 @@ func _damage(ability: BossAbility, mult: float = 1.0) -> float:
 ## Eight icicles in a star, one aimed at you; the lines show their paths.
 func _ice_spears(ability: BossAbility) -> void:
 	var t := _t(ability.telegraph)
-	begin_attack_telegraph(t)
+	_strike_pose(ability, t)
 	BossFx.charge(self, get_cast_origin(), Constants.DamageType.COLD, t, false)
 	AureliaSfx.play("cast", get_cast_origin(), -2.0)
 	var origin := Vector3(global_position.x, _floor_y(), global_position.z)
@@ -314,7 +360,7 @@ func _ice_spears(ability: BossAbility) -> void:
 ## A quarter circle of fire rolling out at you; upgraded, it drops fire pots.
 func _fire_wall(ability: BossAbility) -> void:
 	var t := _t(ability.telegraph)
-	begin_attack_telegraph(t)
+	_strike_pose(ability, t)
 	BossFx.charge(self, get_cast_origin(), Constants.DamageType.FIRE, t, false)
 	AureliaSfx.play("cast", get_cast_origin(), -2.0)
 	var origin := Vector3(global_position.x, _floor_y(), global_position.z)
@@ -356,7 +402,7 @@ func _lightning_bolt(ability: BossAbility) -> void:
 	var total := t + SMALL_BOLT_WARNING + BIG_BOLT_DELAY
 	for g in gaps:
 		total += g
-	begin_channel(total)
+	_cast_pose("lightning_bolt", total, true)
 	BossFx.charge(self, get_cast_origin(), Constants.DamageType.LIGHTNING, t, false)
 	AureliaSfx.play("cast", get_cast_origin(), -2.0)
 	await _wait(maxf(t - SMALL_BOLT_WARNING, 0.05))
@@ -411,7 +457,7 @@ func _hit_circle(center: Vector3, radius: float, amount: float, type: int, statu
 ## the gaps between the first.
 func _entangling_roots(ability: BossAbility) -> void:
 	var t := _t(ability.telegraph)
-	begin_attack_telegraph(t)
+	_strike_pose(ability, t)
 	BossFx.charge(self, get_cast_origin(), Constants.DamageType.KINETIC, t, false)
 	AureliaSfx.play("roots_cast", get_cast_origin(), 0.0)
 	var origin := Vector3(global_position.x, _floor_y(), global_position.z)
@@ -451,7 +497,7 @@ func _staff_sweep(ability: BossAbility) -> void:
 	var t := _t(ability.telegraph)
 	var origin := global_position
 	var facing := _forward()
-	begin_attack_telegraph(t, true)
+	_strike_pose(ability, t)
 	BossTelegraph.cone(get_parent(), origin, facing, SWEEP_RADIUS, SWEEP_HALF_ANGLE, t, FROST)
 	await _wait(t)
 	if not health.is_alive():
@@ -475,7 +521,7 @@ func _searing_thrust(ability: BossAbility) -> void:
 	var t := _t(ability.telegraph)
 	var origin := global_position
 	var dir := _forward()
-	begin_attack_telegraph(t)
+	_strike_pose(ability, t)
 	BossTelegraph.line(get_parent(), origin, dir, THRUST_LENGTH, THRUST_WIDTH, t, FIRE)
 	await _wait(t)
 	if not health.is_alive():
@@ -530,7 +576,7 @@ func _earth_wheel(count: int) -> void:
 	if p:
 		var local := a.to_local(p.global_position)
 		angle = atan2(local.x, local.z)
-	begin_channel(AureliaArena.EARTH_WHEEL_FIRST_WARNING + AureliaArena.EARTH_WHEEL_WARNING * (count - 1))
+	_cast_pose("earth_wheel", AureliaArena.EARTH_WHEEL_FIRST_WARNING + AureliaArena.EARTH_WHEEL_WARNING * (count - 1), true)
 	await a.earth_wheel(count, angle)
 	invulnerable = false
 
@@ -543,7 +589,7 @@ func _summon_golems(channel: bool = true) -> void:
 		return
 	var t := _t(1.2)
 	if channel:
-		begin_channel(t)
+		_cast_pose("fire_golems", t)
 		BossFx.charge(self, get_cast_origin(), Constants.DamageType.FIRE, t, false)
 		AureliaSfx.play("cast", get_cast_origin(), -2.0)
 	var centre := arena().global_position if arena() else global_position
@@ -575,7 +621,7 @@ func _amaterasu() -> void:
 		return
 	amaterasu_called = true
 	var t := _t(1.6)
-	begin_channel(t)
+	_cast_pose("amaterasu", t)
 	BossFx.charge(self, get_cast_origin(), Constants.DamageType.FIRE, t, false)
 	AureliaSfx.play("cast", get_cast_origin(), -2.0)
 	a.announce("Amaterasu", Color(0.85, 0.55, 1.0), 2.4, 72)

@@ -56,6 +56,7 @@ func _run() -> void:
 	_heal()
 	_check(_boss.boss_brain.phase_thresholds == [0.9, 0.75, 0.5, 0.25], "phases start at 90, 75, 50 and 25% Life")
 	_check(_boss.boss_brain.phase_openers.size() == 4, "every later phase opens with something")
+	_test_glide()
 	await _test_upgrades()
 	await _test_earth_wheel()
 	await _test_fire_wall()
@@ -69,6 +70,28 @@ func _run() -> void:
 func _finish() -> void:
 	print("aurelia tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
+
+func _test_glide() -> void:
+	var brain := _boss.boss_brain
+	var was_engaged := brain.engaged
+	var was_casting := brain.casting
+	var old_pos := _player.global_position
+	var old_velocity := _boss.velocity
+	brain.engaged = true
+	brain.casting = false
+	_player.global_position = _boss.global_position + Vector3.RIGHT * 3.25
+	_boss._update_chase()
+	_check(absf(_boss.velocity.z) > 1.0, "she circles within staff reach")
+	_player.global_position = _boss.global_position + Vector3.RIGHT * 9.0
+	_boss._update_chase()
+	_check(_boss.velocity.x > 4.0, "she closes the gap at a glide")
+	brain.casting = true
+	_boss._update_chase()
+	_check(Vector2(_boss.velocity.x,_boss.velocity.z).is_zero_approx(), "she holds still for cast warnings")
+	brain.casting = was_casting
+	brain.engaged = was_engaged
+	_boss.velocity = old_velocity
+	_player.global_position = old_pos
 
 func _test_upgrades() -> void:
 	_check(_boss.upgraded.is_empty(), "no spell starts upgraded")

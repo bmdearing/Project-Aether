@@ -14,6 +14,23 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Work from ChatGPT, reviewed and added
+
+Made in the project folder but never committed. Each part is its own commit.
+
+- **Aurelia:** a new model in red regalia with streaming wings, her own cast poses, and a glide: she closes
+  in and circles you between casts (move speed 2.6 to 5.6, size 1.4 to 1.6).
+- **Directorate:** all eight soldiers share one look, masked and in dark plate, officers in red. The four orcs
+  have new faces and colours.
+- **Dragons** lead a strafing player, crouch before a pounce and land with weight. They aim the pounce before the
+  warning shows, so a dodge after it still works.
+- **Title screen:** two soldiers in a lamplit tent by the lake while things watch from the pines.
+- **Spells and guns:** cast sounds for 15 spells, new gun sounds played centred, smoother lightning.
+- **Greatswords:** the Zweihander gets its own Montante moveset; Halfsword gets its own clips, one hand on the blade.
+- **Checked:** Aurelia, dragon, moveset, viewmodel, audio and material tests pass. Not played by hand.
+
+---
+
 ## 2026-12-24 — Start in Trevinstir, the Nexus at level 20
 
 - **Start:** new Campaign characters begin in Trevinstir's courtyard. The Wytchlands round it are now
