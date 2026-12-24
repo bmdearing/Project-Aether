@@ -150,7 +150,15 @@ func _snapped(pts: PackedVector2Array) -> PackedVector2Array:
 		if not hit.is_empty() and not _yards.values().any(func(c: Vector2) -> bool: return _wrapped(p - c).length() < RING):
 			var q := p + (hit.point as Vector2)
 			p = q.lerp(p, smoothstep(SNAP_NEAR, SNAP_FAR, hit.distance))
-		if out.is_empty() or out[out.size() - 1].distance_to(p) > 0.5:
+		if out.is_empty():
+			out.append(p)
+			continue
+		# A jump from one road to another keeps its points, so water between them is seen.
+		var last := out[-1]
+		var n := ceili(last.distance_to(p) / (STEP * 1.5))
+		for k in range(1, n):
+			out.append(last.lerp(p, float(k) / n))
+		if last.distance_to(p) > 0.5:
 			out.append(p)
 	return out
 

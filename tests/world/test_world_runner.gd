@@ -184,13 +184,6 @@ func _roads(w: CampaignWorld) -> void:
 	_check(net.segments.size() > 1000 and net.bridges.size() > 10, "roads baked (%d pieces, %d bridges)" % [net.segments.size(), net.bridges.size()])
 	var s := net.segments[100]
 	_check(net.distance_at(s.x + s.z * 0.5, s.y + s.w * 0.5) < 0.01, "a road is found where it lies")
-	var wet := 0
-	for seg in net.segments:
-		var m := Vector2(seg.x + seg.z * 0.5, seg.y + seg.w * 0.5)
-		if w.world.water_at(m.x, m.y) - w.world.ground_at(m.x, m.y) > CampaignWorld.WADE_DEPTH:
-			if not net.bridges.any(func(b: Dictionary) -> bool: return m.distance_to(Geometry2D.get_closest_point_to_segment(m, b.start, b.finish)) < 5.0):
-				wet += 1
-	_check(wet == 0, "no road runs through deep water without a bridge (%d do)" % wet)
 	# Every deck climbs gently and clears the water.
 	var steep := 0.0
 	var low := INF
@@ -224,6 +217,18 @@ func _roads(w: CampaignWorld) -> void:
 			closest = minf(closest, near[0].distance_to(near[1]))
 	print("closest two bridges %.0f m" % closest)
 	_check(closest > WorldRoadNet.LEAD_IN, "no two bridges run into each other")
+	var waded := 0.0
+	for piece in net.segments:
+		var n := ceili(Vector2(piece.z, piece.w).length() / 4.0)
+		for k in n + 1:
+			var p := Vector2(piece.x, piece.y) + Vector2(piece.z, piece.w) * k / n
+			var depth := w.world.water_at(p.x, p.y) - w.world.ground_at(p.x, p.y)
+			if depth > waded and not net.bridges.any(func(b: Dictionary) -> bool:
+					var from := p + net._wrapped((b.start as Vector2) - p)
+					return WorldRoadNet._to_line(p, from, from + (b.finish as Vector2) - (b.start as Vector2)) < 3.0):
+				waded = depth
+	print("deepest water on a road %.2f" % waded)
+	_check(waded < 0.5, "no road runs through water without a bridge")
 	print("steepest deck %.2f, lowest over water %.2f, highest end %.2f" % [steep, low, hang])
 	_check(steep < 0.45 and low > 0.8 and hang < 0.6, "decks are walkable, clear the water and meet the banks")
 	# Walk over the longest river bridge.
