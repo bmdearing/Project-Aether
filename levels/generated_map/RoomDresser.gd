@@ -256,6 +256,7 @@ func _spawn(scene: PackedScene) -> Node3D:
 	_parent.add_child(node)
 	if _tileset and _tileset.flora_palette:
 		TreeTint.apply(node, _tileset.flora_palette)
+	RockTint.apply(node, _tileset)
 	var size := _local_bounds(node).size * node.scale
 	DrawDistance.apply(node, DrawDistance.range_for_size(maxf(size.x, maxf(size.y, size.z))))
 	if _tileset and _tileset.flora_palette:

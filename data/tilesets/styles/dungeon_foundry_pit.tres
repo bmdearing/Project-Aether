@@ -21,8 +21,8 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Ironmaiden.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/CaveFierycrator.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Junkpile1.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Dungeonrock0.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Dungeonrock6.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockScatterA.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockPairB.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Brazier0.tscn" id="20"]
 
 [resource]

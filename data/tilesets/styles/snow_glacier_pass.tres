@@ -20,9 +20,9 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Iceblock0.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Iceblock2.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthBones5.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/IceRock2.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/IceSnowrock5.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthRocks0.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StandingStone.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/BoulderB.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockScatterA.tscn" id="20"]
 
 [resource]
 script = ExtResource("1")

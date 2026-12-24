@@ -126,15 +126,17 @@ func _build_floor() -> void:
 func _build_edge() -> void:
 	_build_braziers()
 	var props: Array[PackedScene] = []
-	for path in ["res://entities/environment/doodads/dungeon/Dungeonobilisk.tscn", "res://entities/environment/doodads/dungeon/Dungeonstalagmite2.tscn", "res://entities/environment/doodads/dungeon/Dungeonrock6.tscn", "res://entities/environment/doodads/dungeon/Dungeonstalagmite0.tscn"]:
+	for path in ["res://entities/environment/doodads/dungeon/Dungeonobilisk.tscn", "res://entities/environment/doodads/rocks/StalagmiteB.tscn", "res://entities/environment/doodads/rocks/RockPairB.tscn", "res://entities/environment/doodads/rocks/StalagmiteA.tscn"]:
 		if ResourceLoader.exists(path):
 			props.append(load(path))
+	var stone := MapTileset.load_style("deep_caves")
 	for i in EDGE_PILLARS:
 		var angle := TAU * i / EDGE_PILLARS
 		var pos := Vector3(sin(angle), 0, cos(angle)) * (RADIUS + 2.5)
 		if not props.is_empty():
 			var p := props[i % props.size()].instantiate() as Node3D
 			add_child(p)
+			RockTint.apply(p, stone)
 			p.position = pos
 			p.rotation.y = angle + PI
 			p.scale = Vector3.ONE * randf_range(1.1, 1.4)

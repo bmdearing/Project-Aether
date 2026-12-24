@@ -13,7 +13,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/frostwood/wall_orm.png" id="kit_wo"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/frostwood/wall_height.png" id="kit_wh"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/frostwood/detail_normal.png" id="kit_dn"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Nrockarch.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockArchA.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PineTreeA.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PineTreeB.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PineTreeA.tscn" id="14"]
@@ -22,7 +22,7 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Firepittrashed.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushA.tscn" id="18"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushB.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/IceSnowrock0.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockPairA.tscn" id="20"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/winter.tres" id="flora_palette"]
 [resource]

@@ -85,15 +85,17 @@ func _build_floor() -> void:
 ## Rock pillars around the rim, with an invisible ring wall just outside.
 func _build_edge() -> void:
 	var pillars: Array[PackedScene] = []
-	for path in ["res://entities/environment/doodads/desert/Rockpillar0.tscn", "res://entities/environment/doodads/desert/Ruinedwall.tscn", "res://entities/environment/doodads/desert/BarrensSpires0.tscn"]:
+	for path in ["res://entities/environment/doodads/rocks/HoodooA.tscn", "res://entities/environment/doodads/desert/Ruinedwall.tscn", "res://entities/environment/doodads/rocks/SpireA.tscn"]:
 		if ResourceLoader.exists(path):
 			pillars.append(load(path))
+	var stone := MapTileset.load_style("desert_dunes")
 	for i in EDGE_PILLARS:
 		var angle := TAU * i / EDGE_PILLARS
 		var pos := Vector3(sin(angle), 0, cos(angle)) * (RADIUS + 2.0)
 		if not pillars.is_empty():
 			var p := pillars[i % pillars.size()].instantiate() as Node3D
 			add_child(p)
+			RockTint.apply(p, stone)
 			p.position = pos
 			p.rotation.y = angle + PI
 			p.scale = Vector3.ONE * randf_range(1.2, 1.6)

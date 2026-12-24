@@ -20,9 +20,9 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Minecart.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Junkpile0.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Treasurepile0.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Dungeonstalagmite0.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Dungeonstalagmite2.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Dungeonrock3.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StalagmiteA.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StalagmiteB.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockPairA.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Torchhuman0.tscn" id="18"]
 
 [resource]

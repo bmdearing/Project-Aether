@@ -96,14 +96,16 @@ func _build_floor() -> void:
 ## Rocks and stalagmites round the rim, with an invisible ring wall.
 func _build_edge() -> void:
 	var rocks: Array[PackedScene] = []
-	for path in ["res://entities/environment/doodads/dungeon/Dungeonrock0.tscn", "res://entities/environment/doodads/dungeon/Dungeonstalagmite0.tscn", "res://entities/environment/doodads/dungeon/Dungeonrock3.tscn", "res://entities/environment/doodads/dungeon/Dungeonstalagmite2.tscn"]:
+	for path in ["res://entities/environment/doodads/rocks/RockScatterA.tscn", "res://entities/environment/doodads/rocks/StalagmiteA.tscn", "res://entities/environment/doodads/rocks/RockPairA.tscn", "res://entities/environment/doodads/rocks/StalagmiteB.tscn"]:
 		if ResourceLoader.exists(path):
 			rocks.append(load(path))
+	var stone := MapTileset.load_style("deep_caves")
 	for i in EDGE_ROCKS:
 		var angle := TAU * i / EDGE_ROCKS
 		if not rocks.is_empty():
 			var r := rocks[i % rocks.size()].instantiate() as Node3D
 			add_child(r)
+			RockTint.apply(r, stone)
 			r.position = Vector3(sin(angle), 0, cos(angle)) * (RADIUS + 2.0)
 			r.rotation.y = angle + PI + randf_range(-0.4, 0.4)
 			r.scale = Vector3.ONE * randf_range(1.6, 2.4)

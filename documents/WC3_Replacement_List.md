@@ -1,8 +1,24 @@
 # WC3 asset replacement list
 
-Inventory of every Warcraft III / Hive-pack model the game still loads (as of 2026-12-06), with the new model that would replace it. Built from `data/enemies/definitions/*.tres`, the map style `.tres` files under `data/tilesets/styles/`, and `tools/mdx_pipeline/models.json`.
+The plan for replacing the Warcraft III and Hive Workshop assets. The full list, model by model with what uses each one, is [WC3_Asset_Audit.md](WC3_Asset_Audit.md), which a script regenerates.
 
-Totals: **46 enemy/boss models** and **209 doodads** still come from MDX. Doodads collapse to roughly **75 new models or generator kits**, because most are numbered variants (Rock0/3/6/9).
+## Status, 2026-12-24
+
+| | Still used by the game | In the project but used by nothing |
+|---|---|---|
+| Enemies, bosses, item models | 34 | 18 |
+| Map doodads | 129 | 212 |
+| Ground textures | 3 | 206 |
+| Sounds | about 114, plus 2 ambience loops and 1 warning voice | not separated |
+| Aurelia's arena rune textures | 8 | 0 |
+
+- **Done:** every rock, spire, stalagmite and stone arch (65 models) is now one of our 27 (`build_rocks.py`). Trees, bushes and plants were done on 2026-12-05.
+- **Enemies are not a one-for-one job.** The user designs new monsters around a purpose in the world, so section 1 records what each old model is and is not a to-do list. The Directorate soldiers and the Veilborne no longer use WC3 models (part of that is another session's work, not committed yet).
+- **City props** wait for the verdict on the Downtown pilot, because each city style gets its own redesign.
+- **Next, in order:** logs, stumps, bones and craters; ruins, columns and obelisks (one set for all biomes); dungeon furniture; coral, shells and wrecks; ice; mushrooms.
+- **Unused files** can be deleted once the user agrees. Textures are shared between folders, so check references first.
+
+The sections below are from 2026-12-06 and their counts are out of date.
 
 Legend: **Facet** = facet_kit humanoid/creature engine. **Kit** = aether_kit prop/doodad pipeline. **Gen** = a procedural generator with seeds (like RockMesh) instead of one-off meshes. **IP** = a recognisable Blizzard character or another franchise's character; replace these first before a wider release.
 
@@ -100,7 +116,7 @@ Most of the 46 fit the Facet humanoid. The rest need **7 new skeletons**: golem 
 
 ## 2. Doodads (209 placed, ~75 new models/kits)
 
-### Rocks, arches and spires: Gen (biggest win, ~60 doodads)
+### Rocks, arches and spires: DONE 2026-12-24 (except Coralarch0 and the ice)
 One rock generator with per-biome material and shape presets replaces:
 - Rocks: Ashenrock (4), Felwoodrock (3), BarrensRocks (6), RuinsRock (4), Undergoundrock (4), Dungeonrock (3), OutlandRock (4), OutlandMagmarock (3), NorthRocks (2), IceSnowrock (2), IceRock2, Rubblerock (2), Stone (2)
 - Arches: Arockarch, Brockarch, Crockarch, Grockarch, Nrockarch, OutlandRockarch, Coralarch0

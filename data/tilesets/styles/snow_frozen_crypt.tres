@@ -24,9 +24,9 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthBones0.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Northrendrubble0.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Iceblock2.tscn" id="21"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/IceRock2.tscn" id="22"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/IceSnowrock0.tscn" id="23"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthRocks0.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StandingStone.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockPairA.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockScatterA.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Icetorch.tscn" id="25"]
 
 [resource]

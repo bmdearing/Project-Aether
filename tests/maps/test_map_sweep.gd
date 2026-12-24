@@ -65,11 +65,12 @@ func _sweep(style: String, map_seed: int) -> void:
 		print("DEBUG %s polys=%d box=%s spawn=%s vault=%s dims=%s shape=%s" % [tag, map.nav_region.navigation_mesh.get_polygon_count(), box, map.last_player_spawn, map.boss_portal_point, map.graph.dims, map.graph.shape])
 	if baked:
 		var nav := map.get_world_3d().navigation_map
-		# The region's mesh reaches the navigation map on a later sync.
+		# The region's mesh reaches the navigation map on a later sync; the last
+		# map leaving also bumps the count, so wait for the spawn to be on it too.
 		var iteration := NavigationServer3D.map_get_iteration_id(nav)
 		for i in 120:
 			await get_tree().physics_frame
-			if NavigationServer3D.map_get_iteration_id(nav) > iteration and i > 3:
+			if NavigationServer3D.map_get_iteration_id(nav) > iteration and i > 3 and NavigationServer3D.map_get_closest_point(nav, map.last_player_spawn).distance_to(map.last_player_spawn) < 2.5:
 				break
 		var start := NavigationServer3D.map_get_closest_point(nav, map.last_player_spawn)
 		var goal := NavigationServer3D.map_get_closest_point(nav, map.boss_portal_point)
@@ -103,7 +104,7 @@ func _sweep(style: String, map_seed: int) -> void:
 		var clutter := 0
 		var what: Array[String] = []
 		for child in map.get_children():
-			if child is Node3D and ((child as Node3D).get_script() == MdxModelScript or child.scene_file_path.contains("/doodads/props/") or child.scene_file_path.contains("/doodads/town/")):
+			if child is Node3D and ((child as Node3D).get_script() == MdxModelScript or child.scene_file_path.contains("/doodads/props/") or child.scene_file_path.contains("/doodads/rocks/") or child.scene_file_path.contains("/doodads/town/")):
 				var p := (child as Node3D).global_position
 				if Vector2(p.x - c.x, p.z - c.z).length() < r - 0.5:
 					clutter += 1

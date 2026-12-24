@@ -21,8 +21,8 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Torturetable.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Chain0.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Junkpile0.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Dungeonrock0.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Dungeonrock3.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockScatterA.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockPairA.tscn" id="20"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Torchhuman0.tscn" id="21"]
 
 [resource]
