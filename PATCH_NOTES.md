@@ -7,6 +7,25 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Desert maps rebuilt
+
+- **Asked for:** Snow, Desert and Coast Figments brought up to Downtown's standard. Desert came
+  first because another session was still replacing Snow's ice.
+- **Dunes:** an airship lies broken in the sand behind the boss. A tail fin, an engine, burst
+  freight and a survivors' camp lead to it.
+- **Badlands:** an overground aether pipeline follows the way to a 25 m drilling rig, past the
+  crew's hut, pumps and tanks.
+- **Mesa:** pairs of way-stones lead past digs and a shrine to a temple cut into the cliff.
+- **Plateau:** a telegraph line leads past wind pumps, surveyors and a weather station to an observatory.
+- **Boss:** fights before the landmark on level ground. The raised dais is gone from these maps
+  unless the landmark finds no room (1 map in 40).
+- **Fixed:** some Dunes maps had no secret; they now accept a slightly tighter spot. Canyons can't,
+  the outcrop would block the way.
+- **Checked:** map sweep (Desert 24 maps, one of every other style), new landmark test and the
+  climbing test all pass. Not played by hand.
+
+---
+
 ## 2026-12-24 — Scout's Vest and Scout's Boots have their own look
 
 - **Asked for:** the leather pair, as the next armour variation.

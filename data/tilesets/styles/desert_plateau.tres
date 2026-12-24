@@ -29,6 +29,13 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/GrassTall.tscn" id="24"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/savanna.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/ds_observatory.glb" id="j0"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/ds_pole.glb" id="j1"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/ds_wire.glb" id="j2"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/ds_windpump.glb" id="j3"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ds_survey.glb" id="j4"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ds_weather.glb" id="j5"]
+
 [resource]
 script = ExtResource("1")
 id = "desert_plateau"
@@ -95,3 +102,9 @@ fog_color = Color(0.72, 0.64, 0.52, 1)
 sun_energy = 3.1
 fog_density = 0.009
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("j0")
+route_post = ExtResource("j1")
+route_span = ExtResource("j2")
+route_height = 6.2
+route_step = 15.0
+route_stops = Array[PackedScene]([ExtResource("j3"), ExtResource("j4"), ExtResource("j5"), ExtResource("j3")])

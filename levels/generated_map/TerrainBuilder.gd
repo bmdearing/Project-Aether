@@ -327,7 +327,7 @@ func _build_organic_field(graph: MapGraph, cell_size: float) -> void:
 		return
 	_build_organic_floor(org)
 	_build_plateaus(org)
-	_field_loops = OrganicField.contours(org.field_sdf, org.bounds.grow(2.0), 3.0)
+	_field_loops = OrganicField.contours(org.field_sdf, org.area().grow(2.0), 3.0)
 	for loop in _field_loops:
 		if OrganicField.loop_length(loop) < ISLAND_LOOP:
 			_fill_island(loop, false)
@@ -380,7 +380,7 @@ func _build_organic_canyon(graph: MapGraph, cell_size: float) -> void:
 	var org := _map.organic
 	_build_organic_floor(org)
 	_build_plateaus(org)
-	_field_loops = OrganicField.contours(org.field_sdf, org.bounds.grow(2.0), 2.5)
+	_field_loops = OrganicField.contours(org.field_sdf, org.area().grow(2.0), 2.5)
 	for loop in _field_loops:
 		if OrganicField.loop_length(loop) < ISLAND_LOOP * 0.6:
 			_fill_island(loop, true)
@@ -434,7 +434,7 @@ func build_cavern(graph: MapGraph, cell_size: float) -> void:
 	cavern_ceiling = maxf(maxf(_map.layout.wall_height + 5.0, 10.5), highest + 7.5)
 	_build_organic_floor(org)
 	_build_plateaus(org)
-	_field_loops = OrganicField.contours(org.field_sdf, org.bounds.grow(2.0), 2.0)
+	_field_loops = OrganicField.contours(org.field_sdf, org.area().grow(2.0), 2.0)
 	for loop in _field_loops:
 		_build_rock_face(loop, cavern_ceiling + 2.0)
 		for i in loop.size():
@@ -732,7 +732,7 @@ func _build_mass_cap(org: OrganicField) -> void:
 	var step := 3.0
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var r := org.bounds.grow(6.0)
+	var r := org.area().grow(6.0)
 	var count := 0
 	var y := r.position.y
 	while y < r.end.y:
@@ -855,7 +855,7 @@ func _build_highland(graph: MapGraph, cell_size: float) -> void:
 	var org := _map.organic
 	var drop: float = _map.tileset.highland_drop
 	_plateau_bottom = -drop
-	_field_loops = OrganicField.contours(org.field_sdf, org.bounds.grow(2.0), 2.5)
+	_field_loops = OrganicField.contours(org.field_sdf, org.area().grow(2.0), 2.5)
 	for loop in _field_loops:
 		if OrganicField.signed_area(loop) < 0.0:
 			# The mesa: its top is the walkable ground.

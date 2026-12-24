@@ -1,0 +1,186 @@
+extends RefCounted
+class_name JourneyBuilder
+## What an organic open field or canyon is about: the style's boss_landmark
+## stands behind the Vault on ground of its own, and the way there is marked by
+## a line of posts (a pipeline, a telegraph, way-stones) and by route_stops.
+## Styles without them keep the plain dais.
+##
+## plan() runs right after the OrganicField is made, so the ground is shaped
+## for the landmark; build() places everything before the loose scatter.
+## Landmarks and stops face local +Z, spans run along X with their ends at y 0.
+
+const FRONT := 13.0                 # from the boss to the landmark's front
+const MARGIN := 2.5                 # ground kept round the landmark
+const SPAN_LENGTH := 10.0           # a span as modelled, stretched between posts
+const POST_OFFSETS: Array[float] = [4.6, 5.6, 3.8, 6.8]
+const STOP_ROOM := 3.4              # way kept open beside a stop
+
+var _map: GeneratedMap
+var _tileset: MapTileset
+var _dresser: RoomDresser
+var _graph: MapGraph
+
+## Unit side of the Vault the landmark stands on; zero = nowhere fits, plain dais.
+var back := Vector2i.ZERO
+var landmark: Node3D
+var post_count := 0
+var span_count := 0
+var stop_count := 0
+var _site := Vector2.ZERO
+var _box := AABB()
+var _taken: Array[Rect2] = []
+
+static func wanted(tileset: MapTileset) -> bool:
+	return tileset != null and (tileset.boss_landmark != null or tileset.route_post != null or not tileset.route_stops.is_empty())
+
+func _init(map: GeneratedMap) -> void:
+	_map = map
+	_tileset = map.tileset
+	_dresser = map._dresser
+	_graph = map.graph
+
+func plan() -> void:
+	if _tileset.boss_landmark == null:
+		return
+	_site = _map.organic.sites[_graph.vault_cell]
+	_box = _dresser.measure(_tileset.boss_landmark)
+	back = _pick_side()
+	if back == Vector2i.ZERO:
+		return
+	var out := Vector2(back)
+	var along := out.orthogonal().abs()
+	var from := _site - along * (_box.size.x / 2.0 + MARGIN)
+	var to := _site + along * (_box.size.x / 2.0 + MARGIN) + out * (FRONT + _box.size.z + MARGIN)
+	_map.organic.court = Rect2(from, Vector2.ZERO).expand(to)
+	_dresser.reserve(footprint())
+
+## The landmark's ground (XZ).
+func footprint() -> Rect2:
+	var out := Vector2(back)
+	var along := out.orthogonal().abs()
+	var a := _site + out * FRONT - along * _box.size.x / 2.0
+	return Rect2(a, Vector2.ZERO).expand(_site + out * (FRONT + _box.size.z) + along * _box.size.x / 2.0)
+
+## A side with no field beyond it, best one the way in leads straight at, and
+## with the most room to the neighbours' clearings.
+func _pick_side() -> Vector2i:
+	var path := _map._path_to_vault()
+	var ahead := path[-1] - path[-2] if path.size() > 1 else Vector2i.ZERO
+	var best := Vector2i.ZERO
+	var best_score := -INF
+	for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		if _graph.rooms.has(_graph.vault_cell + d):
+			continue
+		back = d
+		var score := 3.0 if d == ahead else 0.0
+		var rect := footprint()
+		for cell in _graph.rooms:
+			if cell != _graph.vault_cell:
+				var room := OrganicField._box_sdf(_map.organic.sites[cell], rect)
+				if room < 5.0:
+					score = -INF  # it would stand in another clearing
+				score -= maxf(0.0, 14.0 - room)
+		if score > best_score:
+			best_score = score
+			best = d
+	return best
+
+func build() -> void:
+	if back != Vector2i.ZERO:
+		var face := -Vector2(back)
+		var at := _site + Vector2(back) * (FRONT + _box.end.z)
+		landmark = _dresser._spawn(_tileset.boss_landmark)
+		landmark.rotation.y = atan2(face.x, face.y)
+		landmark.position = Vector3(at.x, _map.room_floor.get(_graph.vault_cell, 0.0), at.y) - landmark.basis.x * _box.get_center().x
+	var line := _route()
+	_place_stops(line)
+	_place_posts(line)
+
+## The way from the start to the Vault, its turns rounded off, a point a metre.
+func _route() -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for cell in _map._path_to_vault():
+		pts.append(_map.organic.sites[cell])
+	return ParkBuilder._resample(ParkBuilder._round_off(pts)) if pts.size() > 1 else pts
+
+## Ground level at p if something of this radius can stand there, or NAN.
+func _ground(p: Vector2, r: float) -> float:
+	var at := Vector3(p.x, 0.0, p.y)
+	if not _map.in_field(at, r) or _map._terrain._face_clearance(at) < r:
+		return NAN
+	if _map.in_league_site(at, r) or (_map.secret and _map.secret.blocks(at)):
+		return NAN
+	if _map.water and _map.water.is_wet(at, r):
+		return NAN
+	return _map.terrace_top(at)
+
+func _place_stops(line: PackedVector2Array) -> void:
+	var stops := _tileset.route_stops.filter(func(s: PackedScene) -> bool: return s != null)
+	for i in stops.size():
+		var size := _dresser.measure(stops[i]).size
+		var r := maxf(size.x, size.z) / 2.0
+		var mid := (i + 0.35) / stops.size() * (line.size() - 1)
+		var spread := 0.5 * line.size() / stops.size()
+		for attempt in 160:
+			# Near its own stretch of the way first, then ever further along it.
+			var k := clampi(roundi(mid + randf_range(-spread, spread) * (1.0 + attempt / 50.0)), 1, line.size() - 2)
+			var side := (line[k + 1] - line[k - 1]).normalized().orthogonal() * (1.0 if randf() < 0.5 else -1.0)
+			var p := line[k] + side * (STOP_ROOM + size.z / 2.0 + randf_range(0.0, 5.0))
+			if _crowds_pack(p, r) or p.distance_to(line[0]) < r + 5.0 or p.distance_to(line[-1]) < r + 11.0:
+				continue
+			var y := _ground(p, r * 0.85)
+			if is_nan(y) or absf(_map.terrace_top(Vector3(line[k].x, 0, line[k].y), false, false) - _map.terrace_top(Vector3(p.x, 0, p.y), false, false)) > 0.1:
+				continue
+			if _dresser.place_at(Vector3(p.x, y, p.y), stops[i], atan2(-side.x, -side.y)):
+				_taken.append(Rect2(p, Vector2.ZERO).grow(r))
+				stop_count += 1
+				break
+
+## Packs gather at the middle of a clearing.
+func _crowds_pack(p: Vector2, r: float) -> bool:
+	for cell in _graph.rooms:
+		if p.distance_to(_map.organic.sites[cell]) < 4.0 + r * 0.8:
+			return true
+	return false
+
+func _place_posts(line: PackedVector2Array) -> void:
+	if _tileset.route_post == null:
+		return
+	var sides := [1.0, -1.0] if _tileset.route_pair else [1.0 if randf() < 0.5 else -1.0]
+	var last := line.size() - 1 - (8 if _tileset.route_span == null else 0)
+	for s: float in sides:
+		var prev := Vector3.INF
+		var k := 5.0
+		while k < last:
+			var i := clampi(int(k), 1, line.size() - 2)
+			var dir := (line[i + 1] - line[i - 1]).normalized()
+			var top := _place_post(line[i], dir, s)
+			if not top.is_finite():
+				k += 1.5
+				continue
+			if _tileset.route_span and prev.is_finite() and prev.distance_to(top) < _tileset.route_step * 2.2:
+				_string(prev, top)
+			prev = top
+			k += _tileset.route_step
+
+## Where the span rests on the new post, or INF if none fits beside this point.
+func _place_post(p: Vector2, dir: Vector2, s: float) -> Vector3:
+	for off in POST_OFFSETS:
+		var side := dir.orthogonal() * s
+		var q := p + side * off
+		var y := _ground(q, 1.0)
+		if is_nan(y):
+			continue
+		var facing := dir.orthogonal() * -s if _tileset.route_span == null else dir.orthogonal()
+		if _dresser.place_at(Vector3(q.x, y, q.y), _tileset.route_post, atan2(facing.x, facing.y)):
+			post_count += 1
+			return Vector3(q.x, y + _tileset.route_height, q.y)
+	return Vector3.INF
+
+func _string(a: Vector3, b: Vector3) -> void:
+	var span := _dresser._spawn(_tileset.route_span)
+	var x := (b - a).normalized()
+	var z := x.cross(Vector3.UP).normalized()
+	span.basis = Basis(x * (a.distance_to(b) / SPAN_LENGTH), z.cross(x), z)
+	span.position = (a + b) / 2.0
+	span_count += 1

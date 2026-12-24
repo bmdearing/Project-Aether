@@ -43,6 +43,8 @@ var sea_band := 0.0
 var tier_cut: Callable
 ## Tier fields stop at the walkable ground's edge (highlands).
 var clip_tiers := false
+## Ground laid out past the Vault for its landmark (JourneyBuilder), level with the Vault.
+var court := Rect2()
 
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -154,7 +156,14 @@ func field_sdf(p: Vector2) -> float:
 			if p.distance_to(sites[s[3]]) < float(site_r[s[3]]) * 0.7 or p.distance_to(sites[s[4]]) < float(site_r[s[4]]) * 0.7:
 				continue
 			out = maxf(out, SEPARATOR_HALF - _segment_distance(p, m - along * half, m + along * half))
-	return out
+	return minf(out, _court_sdf(p))
+
+## Everything the ground can reach: the grid and the court.
+func area() -> Rect2:
+	return bounds.merge(court) if court.has_area() else bounds
+
+func _court_sdf(p: Vector2) -> float:
+	return _box_sdf(p, court) + _detail.get_noise_2dv(p) if court.has_area() else INF
 
 func _core_sdf(p: Vector2) -> float:
 	var d := INF
@@ -205,7 +214,12 @@ func tier_sdf(p: Vector2, top: float, floors: Dictionary) -> float:
 	# Highlands: terraces end just past the lip instead of overhanging the drop.
 	if clip_tiers:
 		d = maxf(d, field_sdf(p) - 1.0)
-	return maxf(d, _box_sdf(p, bounds))
+	d = maxf(d, _box_sdf(p, bounds))
+	if court.has_area():
+		if float(floors.get(graph.vault_cell, 0.0)) >= top - 0.01:
+			return minf(d, _court_sdf(p) - 1.5)
+		d = maxf(d, 1.0 - _court_sdf(p))
+	return d
 
 func _near_cells(p: Vector2) -> Array:
 	var c := Vector2i(roundi(p.x / cell_size), roundi(p.y / cell_size))

@@ -82,6 +82,7 @@ var _boss: Enemy
 var _terrain: TerrainBuilder
 ## City (STREETS) geometry, spawn points and counts.
 var streets: StreetBuilder
+var journey: JourneyBuilder
 ## Populated as rooms are spawned - used by tests to sanity-check spawn
 ## positions against actual room bounds without duplicating the layout
 ## math in the test script.
@@ -208,10 +209,12 @@ func _build_layout() -> void:
 					atmosphere.air.light_pools(water.spots())
 			if tileset.family == "forest" or tileset.tree_line:
 				_terrain.build_tree_line(_dresser, tileset, graph, cell_size)
+			if journey:
+				journey.build()
 			_terrain.scatter_doodads(_dresser, tileset, graph, cell_size, layout.scatter_per_cell, _cell_to_world(graph.start_cell))
 			if secret:
 				secret.build_outcrop()
-			var dune_crest := _cell_to_world(graph.vault_cell) if park else _terrain.build_dais(_cell_to_world(graph.vault_cell), 1.6, _floor_mat)
+			var dune_crest := _cell_to_world(graph.vault_cell) + Vector3(0, 0.05, 0) if park or _has_boss_landmark() else _terrain.build_dais(_cell_to_world(graph.vault_cell), 1.6, _floor_mat)
 			boss_portal_point = dune_crest
 			_spawn_vault_boss(dune_crest)
 		MapLayout.Kind.STREETS:
@@ -232,10 +235,12 @@ func _build_layout() -> void:
 			_plan_outcrop()
 			_plan_league_sites(_league_candidates_open())
 			_terrain.build_canyon(graph, cell_size)
+			if journey:
+				journey.build()
 			_terrain.scatter_doodads(_dresser, tileset, graph, cell_size, layout.scatter_per_cell, _cell_to_world(graph.start_cell))
 			if secret:
 				secret.build_outcrop()
-			var mesa := _terrain.build_dais(_cell_to_world(graph.vault_cell), 2.0, _wall_mat)
+			var mesa := _cell_to_world(graph.vault_cell) + Vector3(0, 0.05, 0) if _has_boss_landmark() else _terrain.build_dais(_cell_to_world(graph.vault_cell), 2.0, _wall_mat)
 			boss_portal_point = mesa
 			_spawn_vault_boss(mesa)
 		MapLayout.Kind.CAVERN:
@@ -946,6 +951,13 @@ func _plan_organic(canyon: bool, cave: bool = false) -> void:
 					best = minf(best, water._distance_to_channel(c, Vector3(p.x, 0.0, p.y)) - float(c["half"]) - 2.5)
 				return best
 	cell_offset = organic.offsets()
+	if JourneyBuilder.wanted(tileset) and _dresser and not cave:
+		journey = JourneyBuilder.new(self)
+		journey.plan()
+
+## The boss stands before its landmark on level ground instead of a dais.
+func _has_boss_landmark() -> bool:
+	return journey != null and journey.back != Vector2i.ZERO
 
 func _wall_height_of(cell: Vector2i) -> float:
 	return room_wall_height.get(cell, layout.wall_height)
@@ -953,21 +965,9 @@ func _wall_height_of(cell: Vector2i) -> float:
 ## Open layouts: the secret outcrop stands in a cell away from the
 ## start (and dry), whose packs and chest go elsewhere.
 func _plan_outcrop() -> void:
-	var cells: Array = []
-	for cell in graph.rooms:
-		var room: MapGraph.RoomData = graph.rooms[cell]
-		if room.is_start or room.is_vault or room.distance_from_start < 2 or room_floor.has(cell):
-			continue
-		if water and water.is_wet(_cell_to_world(cell), SecretRoomBuilder.OUTCROP_CLEARANCE):
-			continue
-		if park and cell in park.route:
-			continue
-		# Organic layouts: room around it, so the rock never plugs the way
-		# through; dead ends first.
-		# (a dead end needs less room than a cell the way passes through).
-		if organic and not in_field(_cell_to_world(cell), SecretRoomBuilder.OUTCROP_HALF + 3.0 if room.connections.size() == 1 else SecretRoomBuilder.OUTCROP_CLEARANCE + 7.0):
-			continue
-		cells.append(cell)
+	var cells := _outcrop_cells(7.0)
+	if cells.is_empty() and layout.kind == MapLayout.Kind.OPEN_FIELD:  # a narrower way round it (canyons have none)
+		cells = _outcrop_cells(3.0)
 	if organic:
 		var dead_ends := cells.filter(func(c: Vector2i): return graph.rooms[c].connections.size() == 1)
 		if not dead_ends.is_empty():
@@ -982,6 +982,25 @@ func _plan_outcrop() -> void:
 	# Elsewhere, half hide in a cave in a rock hill.
 	elif randf() < 0.5:
 		secret.access = SecretRoomBuilder.Access.CAVE
+
+## Cells an outcrop fits in, leaving way_round metres past it where the way runs through.
+func _outcrop_cells(way_round: float) -> Array:
+	var cells: Array = []
+	for cell in graph.rooms:
+		var room: MapGraph.RoomData = graph.rooms[cell]
+		if room.is_start or room.is_vault or room.distance_from_start < 2 or room_floor.has(cell):
+			continue
+		if water and water.is_wet(_cell_to_world(cell), SecretRoomBuilder.OUTCROP_CLEARANCE):
+			continue
+		if park and cell in park.route:
+			continue
+		# Organic layouts: room around it, so the rock never plugs the way
+		# through; dead ends first.
+		# (a dead end needs less room than a cell the way passes through).
+		if organic and not in_field(_cell_to_world(cell), SecretRoomBuilder.OUTCROP_HALF + 3.0 if room.connections.size() == 1 else SecretRoomBuilder.OUTCROP_CLEARANCE + way_round):
+			continue
+		cells.append(cell)
+	return cells
 
 ## ---- Boundary --------------------------------------------------------------
 

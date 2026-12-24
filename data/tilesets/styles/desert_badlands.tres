@@ -26,6 +26,13 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/GrassTall.tscn" id="21"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/savanna.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/ds_derrick.glb" id="j0"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ds_pipepost.glb" id="j1"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/ds_pipe.glb" id="j2"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ds_drillcamp.glb" id="j3"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ds_pumpjack.glb" id="j4"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ds_tanks.glb" id="j5"]
+
 [resource]
 script = ExtResource("1")
 id = "desert_badlands"
@@ -78,3 +85,9 @@ room_light_energy = 0
 branch_stop_chance = 0.55
 grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(5, 6)])
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("j0")
+route_post = ExtResource("j1")
+route_span = ExtResource("j2")
+route_height = 3.4
+route_step = 11.0
+route_stops = Array[PackedScene]([ExtResource("j3"), ExtResource("j4"), ExtResource("j5"), ExtResource("j4"), ExtResource("j4")])

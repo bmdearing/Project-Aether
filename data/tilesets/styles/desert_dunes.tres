@@ -27,6 +27,12 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushA.tscn" id="22"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/savanna.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/ds_airship.glb" id="j0"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ds_fin.glb" id="j1"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/sites/airship_engine.glb" id="j2"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ds_freight.glb" id="j3"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ds_castaway.glb" id="j4"]
+
 [resource]
 script = ExtResource("1")
 id = "desert_dunes"
@@ -80,3 +86,5 @@ mounds_per_cell = Vector2i(1, 3)
 grid_options = Array[Vector2i]([Vector2i(4, 4), Vector2i(5, 4), Vector2i(5, 5)])
 field_shapes = Array[String](["rect", "blob", "ring", "l"])
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("j0")
+route_stops = Array[PackedScene]([ExtResource("j1"), ExtResource("j2"), ExtResource("j3"), ExtResource("j4"), ExtResource("j3")])

@@ -1975,6 +1975,17 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     pass; Glacier Pass is a long winding chain with narrower passes and
     taller ice cliffs. The boss stands on a mesa with ramps. Geometry for
     both open layouts is `TerrainBuilder.gd`.
+  - **Journeys** (2026-12-24, `JourneyBuilder.gd`): organic open fields and canyons can say
+    what the map is about (`MapTileset`, "Journey"). `boss_landmark` stands behind the Vault
+    on ground of its own (`OrganicField.court`, on the free side the way in leads straight at),
+    and the boss waits before it on the level instead of on the dais; with no free side the
+    dais stays (about 1 map in 40). `route_post` marks the way every `route_step` metres, on both
+    sides with `route_pair`; `route_span` is strung between posts at `route_height`;
+    `route_stops` are passed first to last, facing the way. Keep a landmark under about
+    36 x 20 m. Check: `tests/maps/test_journeys.tscn`.
+    The four Desert maps use it (`tools/blender/build_desert.py`, `ds_*`): Dunes a crashed
+    airship and the trail it left, Badlands a pipeline to a drilling rig, Mesa way-stones to
+    a temple cut in the cliff, Plateau a telegraph line to an observatory.
 The rest of this section describes the Dungeon (`rooms`) layout. Split into two layers on
 purpose: `MapGraph.gd` is pure data (no `Node3D`, no geometry) — a
 randomized spanning-tree room-and-corridor layout on a grid,

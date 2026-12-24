@@ -149,6 +149,19 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 ## Open fields: line the edge with buildings instead of ridges (Park).
 @export var building_boundary: bool = false
 
+@export_group("Journey")
+## Organic open fields and canyons (JourneyBuilder): what stands behind the
+## boss, the posts marking the way there every route_step metres (on both sides
+## with route_pair), the span strung between them at route_height, and what the
+## player passes, first to last.
+@export var boss_landmark: PackedScene
+@export var route_post: PackedScene
+@export var route_span: PackedScene
+@export var route_height: float = 0.0
+@export var route_step: float = 12.0
+@export var route_pair: bool = false
+@export var route_stops: Array[PackedScene] = []
+
 @export_group("Ground")
 @export var floor_albedo: Texture2D
 @export var floor_normal: Texture2D
