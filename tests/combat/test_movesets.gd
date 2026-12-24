@@ -263,7 +263,7 @@ func _test_pirouette() -> void:
 	_player.equipment.primary_weapon = w
 	await _frames(40)
 	var set := _moveset()
-	_check(set.moveset_id == MovesetCatalog.TWIRL, "the Whirling Greatsword style gives the twirl moveset")
+	_check(set.moveset_id == MovesetCatalog.TWIRL, "the Malice style gives the twirl moveset")
 	_check(set.stance != null, "the twirl moveset keeps the Greatsword stance")
 	_player.global_position = Vector3.ZERO
 	var facing := _player.rotation.y

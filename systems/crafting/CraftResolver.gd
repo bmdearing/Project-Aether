@@ -376,7 +376,9 @@ static func item_name(plan: CraftPlan, base: Item) -> String:
 	if key == &"":
 		key = plan.picks.get(&"band", &"")
 	var material := "Damascus" if Damascus.is_billet(key) else MaterialCatalog.name_of(key) if key != &"" else ""
-	return " ".join([RarityText.crafted_name(tier(plan)), material, base.display_name.trim_prefix("Wrought ")].filter(func(s: String) -> bool: return s != ""))
+	# A style with its own moveset names the weapon ("Malice").
+	var kind := StyleText.style_name(plan.style.id) if plan.style.moveset != &"" else base.display_name.trim_prefix("Wrought ")
+	return " ".join([RarityText.crafted_name(tier(plan)), material, kind].filter(func(s: String) -> bool: return s != ""))
 
 ## Scales the material lines by the item's PIECE_SHARE; the card's Alt
 ## breakdown shows it as a "piece" factor.
