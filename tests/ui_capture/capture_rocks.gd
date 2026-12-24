@@ -1,7 +1,8 @@
 extends Node3D
 ## Lines up doodads on a map style's own ground and light, and prints their sizes.
 ## Run windowed: Godot --path . res://tests/ui_capture/capture_rocks.tscn -- <out.png|-> <style_id> <scene or .glb> ...
-## Models wear the style's stone (RockTint) as they would on the map. "-" only prints the sizes.
+## A model given as path@30 is turned 30 degrees. LOOK_DOWN=1 raises the camera (flat things).
+## Models wear the style's stone and bark (RockTint, TreeTint) as they would on the map. "-" only prints the sizes.
 
 const GAP := 1.2
 
@@ -14,12 +15,18 @@ func _run() -> void:
 	var style := MapTileset.load_style(args[1])
 	var x := 0.0
 	var tallest := 1.0
-	for path in args.slice(2):
+	for arg: String in args.slice(2):
+		var path := arg.get_slice("@", 0)
 		var node := (load(path) as PackedScene).instantiate() as Node3D
 		add_child(node)
 		await get_tree().process_frame
 		if ResourceLoader.exists("res://data/tilesets/RockTint.gd"):
 			load("res://data/tilesets/RockTint.gd").call("apply", node, style)
+		if style.flora_palette:
+			TreeTint.apply(node, style.flora_palette)
+		if arg.contains("@"):
+			node.rotation_degrees.y = float(arg.get_slice("@", 1))
+			node.force_update_transform()
 		if path.get_file().to_lower().contains("arch"):
 			node.rotation.y = PI / 2.0  # they span Z; show the way through
 			node.force_update_transform()
@@ -65,7 +72,7 @@ func _shoot(out: String, style: MapTileset, width: float, tallest: float) -> voi
 	cam.make_current()
 	var aspect := get_viewport().get_visible_rect().size.aspect()
 	var dist := maxf(width / aspect, tallest) * 0.5 / tan(deg_to_rad(20.0)) * 1.12 + 2.0
-	cam.position = Vector3(width / 2.0, tallest * 0.5 + dist * 0.16, dist)
+	cam.position = Vector3(width / 2.0, tallest * 0.5 + dist * (0.6 if OS.get_environment("LOOK_DOWN") != "" else 0.16), dist)
 	cam.look_at(Vector3(width / 2.0, tallest * 0.38, 0))
 	for i in 30:
 		await get_tree().process_frame

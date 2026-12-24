@@ -7,15 +7,15 @@ The plan for replacing the Warcraft III and Hive Workshop assets. The full list,
 | | Still used by the game | In the project but used by nothing |
 |---|---|---|
 | Enemies, bosses, item models | 34 | 18 |
-| Map doodads | 129 | 212 |
+| Map doodads | 100 | 241 |
 | Ground textures | 3 | 206 |
 | Sounds | about 114, plus 2 ambience loops and 1 warning voice | not separated |
 | Aurelia's arena rune textures | 8 | 0 |
 
-- **Done:** every rock, spire, stalagmite and stone arch (65 models) is now one of our 27 (`build_rocks.py`). Trees, bushes and plants were done on 2026-12-05.
+- **Done:** every rock, spire, stalagmite and stone arch (65 models) is now one of our 27 (`build_rocks.py`). Logs, stumps, bones, craters, geysers and ground cracks followed the same day (19 models, `build_trees.py`, `build_bones.py`, `build_rocks.py`). Trees, bushes and plants were done on 2026-12-05.
 - **Enemies are not a one-for-one job.** The user designs new monsters around a purpose in the world, so section 1 records what each old model is and is not a to-do list. The Directorate soldiers and the Veilborne no longer use WC3 models (part of that is another session's work, not committed yet).
-- **City props** wait for the verdict on the Downtown pilot, because each city style gets its own redesign.
-- **Next, in order:** logs, stumps, bones and craters; ruins, columns and obelisks (one set for all biomes); dungeon furniture; coral, shells and wrecks; ice; mushrooms.
+- **City props** go style by style with the city redesign: Downtown and Harbor are done, the others follow.
+- **Next, in order:** ruins, columns and obelisks (one set for all biomes); dungeon furniture; coral, shells and wrecks; ice; mushrooms.
 - **Unused files** can be deleted once the user agrees. Textures are shared between folders, so check references first.
 
 The sections below are from 2026-12-06 and their counts are out of date.

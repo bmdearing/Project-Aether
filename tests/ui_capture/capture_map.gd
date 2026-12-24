@@ -262,13 +262,21 @@ func _run() -> void:
 					cam.look_at(c + Vector3(half.x, 0, half.y) * 0.4, Vector3.UP)
 					break
 		"prop":
-			# At the first doodad whose scene path contains LOOK_FOR, from 5 m off.
+			# At a doodad whose scene path contains LOOK_FOR, from the first clear side.
+			var seen := false
 			for node in map.find_children("*", "Node3D", true, false):
-				if node.scene_file_path.contains(OS.get_environment("LOOK_FOR")):
-					var at := (node as Node3D).global_position
-					cam.position = at + Vector3(3.6, 2.6, 3.6)
-					cam.look_at(at + Vector3.UP * 0.5, Vector3.UP)
-					break
+				if seen or not node.scene_file_path.contains(OS.get_environment("LOOK_FOR")):
+					continue
+				var at := (node as Node3D).global_position
+				for i in 8:
+					cam.position = at + Vector3(5.0, 0, 0).rotated(Vector3.UP, TAU * (i + 0.5) / 8.0) + Vector3.UP * 2.6
+					var ray := PhysicsRayQueryParameters3D.create(cam.position, at + Vector3.UP * 2.2)
+					ray.hit_from_inside = true
+					if cam.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+						cam.look_at(at + Vector3.UP * 0.5, Vector3.UP)
+						seen = true
+						break
+			print("PROP VIEW: ", "found" if seen else "none in this map")
 		"shore":
 			# Inland of a shore strip's waterline, looking out to sea.
 			if map.water:

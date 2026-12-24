@@ -705,6 +705,170 @@ def thorn_bush(name, seed=1, size=2.8, parent=None):
     return root
 
 
+# ---------------------------------------------------------------- fallen logs and stumps
+
+HEARTWOOD = (0.62, 0.47, 0.3)
+
+
+def end_grain(m, rim, out, seed, broken=0.0, hollow=0.0):
+    """Closes a cut or snapped end: growth rings drawn in from the bark's rim.
+    broken: how far splinters stand out (metres). hollow: share left open; returns that inner rim."""
+    c = sum(rim, Vector()) / len(rim)
+    steps = [1.0, 0.93, 0.84, 0.74, 0.62, 0.5, 0.37, 0.22, 0.08]
+    steps = [s for s in steps if s > hollow + 0.04] + ([hollow] if hollow else [])
+    prev = None
+    for j, s in enumerate(steps):
+        ring = []
+        for k, p in enumerate(rim):
+            co = c + (p - c) * s
+            if broken and j:
+                spike = noise.noise(Vector((k * 1.9 + seed, s * 7.0, seed * 0.7)))
+                co += out * broken * (max(spike, -0.35) * 1.3 - 0.1) * (1.0 - 0.3 * s)
+            v = (0.62 if j % 2 else 0.95) * (0.86 + 0.24 * noise.noise(Vector((k * 0.8, j * 0.6, seed))))
+            v *= 0.55 if j == 0 else (0.7 + 0.3 * s)  # dark under the bark and at the rotten heart
+            ring.append(m.vert(co, tuple(q * v for q in HEARTWOOD)))
+        if prev:
+            n = len(ring)
+            for k in range(n):
+                m.face([prev[k], prev[(k + 1) % n], ring[(k + 1) % n], ring[k]])
+        prev = ring
+    if not hollow:
+        m.face(prev)
+    return prev
+
+
+def hollow_wall(m, near, far, rings=4):
+    """The rotten inside of a hollow trunk, from one inner rim to the other (or a floor)."""
+    rows = [near]
+    for i in range(1, rings):
+        t = i / rings
+        dark = 0.12 + 0.5 * abs(2 * t - 1) ** 2
+        rows.append([m.vert(a.co.lerp(b.co, t), tuple(q * dark for q in HEARTWOOD)) for a, b in zip(near, far)])
+    rows.append(far)
+    n = len(near)
+    for a, b in zip(rows[:-1], rows[1:]):
+        for k in range(n):
+            m.face([a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]])
+
+
+def ragged(ring, axis, depth, seed):
+    """Tears the last ring of a tube along its axis."""
+    for k, v in enumerate(ring):
+        v.co += axis * depth * noise.noise(Vector((k * 1.3, seed * 2.1, seed)))
+
+
+def branch_stub(bark, wood, at, d, length, radius, col, seed):
+    pts = [at, at + d * length * 0.5, at + d * length]
+    rings = tube(bark, pts, [radius * 1.35, radius, radius * 0.88], 7, col, seed=seed, cap_top=False, sheet=0.9)
+    ragged(rings[-1], d, radius * 0.7, seed)
+    end_grain(wood, [v.co.copy() for v in rings[-1]], d, seed, broken=radius * 0.5)
+
+
+def brackets(m, places, seed):
+    """Shelf fungus: (place, outward direction, width) each."""
+    rnd = random.Random(seed)
+    for p, d, w in places:
+        side = Vector((0, 0, 1)).cross(d).normalized()
+        top, under = [], []
+        for i in range(7):
+            a = math.pi * i / 6
+            q = p + side * math.cos(a) * w * 0.5 + d * (math.sin(a) * w * 0.42 - 0.04)
+            v = rnd.uniform(0.85, 1.05)
+            top.append(m.vert(q + Vector((0, 0, 0.012)), (0.78 * v, 0.62 * v, 0.42 * v)))
+            under.append(m.vert(q - Vector((0, 0, 0.03)), (0.75 * v, 0.7 * v, 0.6 * v)))
+        crown = m.vert(p + Vector((0, 0, w * 0.2)), (0.4, 0.24, 0.14))
+        root = m.vert(p - Vector((0, 0, w * 0.22)), (0.45, 0.38, 0.3))
+        for i in range(6):
+            m.face([crown, top[i], top[i + 1]])
+            m.face([top[i], under[i], under[i + 1], top[i + 1]])
+            m.face([root, under[i + 1], under[i]])
+
+
+def fallen_log(name, seed=1, length=5.4, radius=0.7, bend=0.3, hollow=0.0, stubs=2, fungus=0, bark_rgb=BROAD_BARK, bark_mat="tree_bark_broad", parent=None):
+    """A trunk lying along Y, half settled into the ground, snapped at both ends."""
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    bark, wood, caps = Mesh(), Mesh(), Mesh()
+    sides, n = 16, 7
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        pts.append(Vector((math.sin(t * math.pi) * bend, (t - 0.5) * length, radius * (0.82 - 0.1 * t) + 0.05 * math.sin(t * 5 + seed))))
+    radii = [radius * (1.06 - 0.24 * i / n) for i in range(n + 1)]
+    radii[0] *= 1.08
+    base = bark_colour(bark_rgb, seed)
+    col = lambda h, a, i: base(0.7, a, i)
+    rings = tube(bark, pts, radii, sides, col, wobble=0.1, seed=seed, cap_top=False, sheet=1.5)
+    y = Vector((0, 1, 0))
+    ragged(rings[0], y, 0.35, seed)
+    ragged(rings[-1], y, 0.45, seed + 3)
+    # The near end faces -Y, so its rim runs the other way round.
+    near = [v.co.copy() for v in reversed(rings[0])]
+    far = [v.co.copy() for v in rings[-1]]
+    a = end_grain(wood, near, -y, seed, broken=0.0 if hollow else 0.2, hollow=hollow)
+    b = end_grain(wood, far, y, seed + 1, broken=0.0 if hollow else 0.34, hollow=hollow)
+    if hollow:
+        hollow_wall(wood, a, list(reversed(b)))
+    for k in range(stubs):
+        t = rnd.uniform(0.25, 0.8) if stubs == 1 else 0.25 + 0.5 * k / (stubs - 1) + rnd.uniform(-0.06, 0.06)
+        ang = rnd.uniform(0.35, 1.1) * (1 if k % 2 else -1)
+        d = Vector((math.sin(ang), 0.35, math.cos(ang))).normalized()
+        c = pts[int(t * n)]
+        branch_stub(bark, wood, c + d * radius * 0.7, d, rnd.uniform(0.5, 0.85), radius * rnd.uniform(0.2, 0.28), col, seed + 11 + k)
+    places = []
+    for k in range(fungus):
+        i = rnd.randint(1, n - 1)
+        s = 1 if rnd.random() < 0.7 else -1
+        ang = rnd.uniform(-0.1, 0.5)
+        d = Vector((s * math.cos(ang), 0, math.sin(ang)))
+        places.append((pts[i] + Vector((0, rnd.uniform(-0.3, 0.3), 0)) + d * radii[i] * 0.95, Vector((s, 0, 0)), rnd.uniform(0.34, 0.55)))
+    if places:
+        brackets(caps, places, seed)
+        caps.to_object(name + "_fungus", material("tree_cap"), root)
+    bark.to_object(name + "_bark", material(bark_mat + "_log"), root, smooth=True)
+    wood.to_object(name + "_wood", material("tree_heartwood", rough=0.95), root)
+    return root
+
+
+def stump(name, seed=1, height=2.2, radius=0.6, roots=5, spread=1.0, hollow=0.0, fungus=0, bark_rgb=BROAD_BARK, bark_mat="tree_bark_broad", parent=None):
+    """The foot of a snapped tree: flared roots, a torn top, hollow or splintered."""
+    rnd = random.Random(seed)
+    root = new_root(name, parent)
+    bark, wood, caps = Mesh(), Mesh(), Mesh()
+    sides = roots * 5
+    levels = [-0.12, 0.08, 0.25, 0.5, 0.95, 0.7 * height, 0.86 * height, height]
+    levels = sorted(set(z for z in levels if z <= height))
+    pts = [Vector((0.06 * math.sin(z * 1.7 + seed), 0.05 * z, z)) for z in levels]
+    radii = [radius * (1 + 0.24 * math.exp(-max(z, 0) * 3.0) - 0.1 * z / height) for z in levels]
+
+    def flare(a, i):
+        k = 0.5 + 0.5 * math.cos(roots * a + seed + 0.5 * math.sin(a * 2 + seed))
+        return 1 + spread * 0.85 * k ** 2 * math.exp(-max(levels[i], 0) * 3.4)
+
+    col = bark_colour(bark_rgb, seed)
+    rings = tube(bark, pts, radii, sides, col, wobble=0.1, seed=seed, cap_top=False, flare=flare, sheet=1.4)
+    up = Vector((0, 0, 1))
+    ragged(rings[-1], up, height * 0.32, seed)
+    ragged(rings[-2], up, height * 0.1, seed)
+    rim = [v.co.copy() for v in rings[-1]]
+    inner = end_grain(wood, rim, up, seed, broken=0.0 if hollow else min(0.5, height * 0.3), hollow=hollow)
+    if hollow:
+        floor = [wood.vert(Vector((v.co.x * 0.8, v.co.y * 0.8, height * 0.3)), tuple(c * 0.14 for c in HEARTWOOD)) for v in inner]
+        hollow_wall(wood, inner, floor)
+        wood.face(floor)
+    places = []
+    for k in range(fungus):
+        a, z = rnd.uniform(-0.7, 0.9), rnd.uniform(0.45, 0.72 * height)
+        d = Vector((math.cos(a), math.sin(a), 0))
+        places.append((d * radius * 0.92 + up * z, d, rnd.uniform(0.34, 0.52)))
+    if places:
+        brackets(caps, places, seed)
+        caps.to_object(name + "_fungus", material("tree_cap"), root)
+    bark.to_object(name + "_bark", material(bark_mat + "_log"), root, smooth=True)
+    wood.to_object(name + "_wood", material("tree_heartwood", rough=0.95), root)
+    return root
+
+
 # ---------------------------------------------------------------- bushes
 
 def bush(name, seed=1, width=2.4, height=1.6, parent=None):
@@ -1027,7 +1191,7 @@ def far_tree(name, crown, trunk, seed=1, bark_rgb=BROAD_BARK, bark_mat="tree_bar
     for k, (c, r) in enumerate(crown):
         leaf_clump(leaves, c, r, canopy_colour(seed, bot, top, GREEN_HUE, 0.6), Vector((0, 0, bot)), cards, max(r) * 0.85, seed=seed * 5 + k,
                    heart=0.86, lit=0.95)
-    bark.to_object(name + "_bark", material(bark_mat), root, smooth=True)
+    bark.to_object(name + "_bark", material(bark_mat + "_log"), root, smooth=True)
     leaves.to_object(name + "_leaves", material(leaf_mat, rough=0.95, two_sided=True), root)
     return root
 
@@ -1039,6 +1203,12 @@ def far_greatwood(name, parent=None):
 
 
 VARIANTS = {
+    "log_a": lambda p: fallen_log("log_a", seed=3, stubs=2, fungus=3, parent=p),
+    "log_b": lambda p: fallen_log("log_b", seed=9, length=5.0, radius=0.62, bend=0.75, stubs=3, parent=p),
+    "log_hollow": lambda p: fallen_log("log_hollow", seed=14, length=5.2, radius=0.85, bend=0.2, hollow=0.7, stubs=1, fungus=6, bark_rgb=ASHEN_BARK, bark_mat="tree_bark_ashen", parent=p),
+    "log_pine": lambda p: fallen_log("log_pine", seed=21, length=5.8, radius=0.56, bend=0.12, stubs=4, bark_rgb=PINE_BARK, bark_mat="tree_bark_pine", parent=p),
+    "stump_a": lambda p: stump("stump_a", seed=5, height=2.1, radius=0.62, hollow=0.66, fungus=4, parent=p),
+    "stump_b": lambda p: stump("stump_b", seed=12, height=1.25, radius=0.7, roots=5, spread=1.15, bark_rgb=ASHEN_BARK, bark_mat="tree_bark_ashen", parent=p),
     "greatwood_a": lambda p: greatwood("greatwood_a", seed=5, height=44.0, spread=21.0, limbs=6, parent=p),
     "greatwood_b": lambda p: greatwood("greatwood_b", seed=23, height=38.0, spread=19.0, limbs=5, leaf_hue=0.71, parent=p),
     "greatwood_far": lambda p: far_greatwood("greatwood_far", parent=p),

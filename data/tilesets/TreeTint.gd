@@ -21,6 +21,8 @@ const SWAY := {"leaf": 0.006, "frond": 0.02, "grass": 0.06, "flower": 0.06, "mos
 ## Per bark material: [sheet (tools/blender/bark_textures.py), how much moss it takes].
 const BARK := {"broad": ["furrowed", 1.0], "ashen": ["gnarled", 1.0], "pine": ["plated", 0.8],
 	"palm": ["palm", 0.55], "dead": ["weathered", 0.5]}
+## Moss at the foot climbs this far on logs and stumps (materials ending in _log), or they turn all green.
+const LOG_GROWTH_HEIGHT := 0.35
 const BARK_DIR := "res://assets/textures/bark/"
 
 static var _cache := {}
@@ -76,7 +78,8 @@ static func material_for(palette: TreePalette, source_name: String) -> ShaderMat
 	for k: String in LEAVES:
 		if name.contains(k):
 			sheet_name = LEAVES[k]
-	var key := "%d:%s:%s%s" % [palette.get_instance_id(), part, bark_kind, sheet_name]
+	var fallen := part == "bark" and name.contains("_log")
+	var key := "%d:%s:%s%s%s" % [palette.get_instance_id(), part, bark_kind, sheet_name, ":log" if fallen else ""]
 	if _cache.has(key):
 		return _cache[key]
 	var mat := ShaderMaterial.new()
@@ -102,6 +105,8 @@ static func material_for(palette: TreePalette, source_name: String) -> ShaderMat
 			mat.set_shader_parameter("bark_paint", load(BARK_DIR + sheet[0] + "_paint.png"))
 			mat.set_shader_parameter("bark_normal", load(BARK_DIR + sheet[0] + "_normal.png"))
 			mat.set_shader_parameter("growth", palette.bark_growth * float(sheet[1]))
+			if fallen:
+				mat.set_shader_parameter("growth_height", LOG_GROWTH_HEIGHT)
 			mat.set_shader_parameter("growth_color", palette.moss_shadow.lerp(palette.moss_light, 0.6))
 	else:
 		_set_ramp(mat, palette.foliage_shadow, palette.foliage_mid, palette.foliage_light, palette.foliage_value_top)

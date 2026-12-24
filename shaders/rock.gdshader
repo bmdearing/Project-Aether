@@ -13,6 +13,8 @@ uniform float stone_metres = 10.0;
 uniform float stone_blur = 5.0;
 uniform vec4 stone_tint : source_color = vec4(1.0);
 uniform float brightness = 1.25;
+// Bones keep a colour of their own (alpha: how much), stained by the soil they lie in.
+uniform vec4 own_color : source_color = vec4(0.0);
 uniform float fine_amount : hint_range(0.0, 1.0) = 0.6;
 uniform sampler2D ground : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float ground_metres = 4.0;
@@ -64,6 +66,12 @@ void fragment() {
 	vec3 fine_mean = textureLod(stone, f.zy, 6.0).rgb * w.x + textureLod(stone, f.xz, 6.0).rgb * w.y + textureLod(stone, f.xy, 6.0).rgb * w.z;
 	rock *= mix(1.0, clamp(dot(fine_tone, vec3(0.333)) / max(dot(fine_mean, vec3(0.333)), 0.02), 0.8, 1.45), fine_amount);
 	rock *= stone_tint.rgb * brightness;
+
+	if (own_color.a > 0.0) {
+		float grime = value_noise(world_pos.xz * 3.1 + world_pos.y * 2.0);
+		vec3 ivory = own_color.rgb * mix(vec3(0.62, 0.5, 0.36), vec3(1.0), smoothstep(-0.05, 0.5, foot + (grime - 0.5) * 0.45));
+		rock = mix(rock, ivory, own_color.a);
+	}
 
 	float ao = p.r;
 	float edge = (p.g - 0.5) * 2.0;

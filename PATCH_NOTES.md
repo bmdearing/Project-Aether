@@ -7,6 +7,12 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Logs, stumps, bones and craters
+
+- **Asked for:** the next group of Warcraft III props replaced.
+- **Built:** 19 models: four fallen logs and two stumps, five skeletons and skulls, three lava craters, two hot-spring geysers, a fissure and two cracks glowing with Aether. In place on 19 map styles; the lava, spring water and Aether move.
+- **Judgment calls:** the cracks and fissure are low enough to walk over; bones keep their own ivory colour and take half the usual snow, or they vanish in it.
+
 ## 2026-12-24 — Harbor rebuilt
 
 - **Asked for:** revisit the rest of the maps, after approving Downtown. Harbor is the second City map done.

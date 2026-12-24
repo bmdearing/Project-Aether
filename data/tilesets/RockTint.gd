@@ -5,9 +5,26 @@ extends RefCounted
 ## cliffs, with its ground lying on top and banked round the foot. Only
 ## surfaces whose material is named "rock_stone" change. Materials are cached
 ## per rock and style, so copies still batch.
+## Also dresses "rock_bone" (tools/blender/build_bones.py) in ivory, and the sheets
+## in craters, geysers and cracks (rock_lava, rock_water, rock_aether, rock_pit).
 
 const SHADER := preload("res://shaders/rock.gdshader")
 const MATERIAL_NAME := "rock_stone"
+const BONE_NAME := "rock_bone"
+const POOL_SHADER := preload("res://shaders/rock_pool.gdshader")
+const POOLS := {
+	"rock_lava": {},
+	"rock_water": {"deep_color": Color(0.02, 0.16, 0.2), "mid_color": Color(0.08, 0.42, 0.44), "hot_color": Color(0.14, 0.52, 0.52),
+		"glow": 0.12, "crust": 0.2, "scale": 2.6, "speed": 0.12, "roughness_value": 0.12},
+	"rock_aether": {"deep_color": Color(0.1, 0.03, 0.22), "mid_color": Color(0.42, 0.16, 0.95), "hot_color": Color(0.56, 0.32, 1.0),
+		"glow": 0.95, "crust": 0.25, "scale": 3.0, "speed": 0.06, "rim_from_uv": false},
+}
+
+## Bone colour per family; sun-bleached where nothing else is said.
+const BONE := {"snow": Color(0.6, 0.55, 0.46), "coast": Color(0.66, 0.6, 0.5), "dungeon": Color(0.6, 0.54, 0.44)}
+## Bones hold less snow or sand than a rock does, or they vanish into it.
+const BONE_COVER := 0.5
+const DEFAULT_BONE := Color(0.78, 0.68, 0.52)
 
 ## Ground lying on upward faces, per family: snow settles, moss creeps, sand
 ## drifts; indoors nothing falls.
@@ -33,10 +50,35 @@ static func apply(root: Node, style: MapTileset) -> int:
 			continue
 		for s in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(s) as BaseMaterial3D
-			if src and src.resource_name == MATERIAL_NAME:
-				mi.set_surface_override_material(s, _material(src, style))
+			if src == null:
+				continue
+			var mat: Material = null
+			if src.resource_name in [MATERIAL_NAME, BONE_NAME]:
+				mat = _material(src, style)
+			elif src.resource_name == "rock_pit" or POOLS.has(src.resource_name):
+				mat = _pool(src.resource_name)
+			if mat:
+				mi.set_surface_override_material(s, mat)
 				changed += 1
 	return changed
+
+static func _pool(kind: String) -> Material:
+	if _cache.has(kind):
+		return _cache[kind]
+	if kind == "rock_pit":
+		var dark := StandardMaterial3D.new()
+		dark.albedo_color = Color(0.02, 0.015, 0.012)
+		dark.roughness = 1.0
+		dark.metallic_specular = 0.0
+		_cache[kind] = dark
+		return dark
+	var mat := ShaderMaterial.new()
+	mat.shader = POOL_SHADER
+	var values: Dictionary = POOLS[kind]
+	for key: String in values:
+		mat.set_shader_parameter(key, values[key])
+	_cache[kind] = mat
+	return mat
 
 static func _material(src: BaseMaterial3D, style: MapTileset) -> ShaderMaterial:
 	var key := "%s:%d" % [style.id, src.get_instance_id()]
@@ -57,6 +99,11 @@ static func _material(src: BaseMaterial3D, style: MapTileset) -> ShaderMaterial:
 	mat.set_shader_parameter("ground_metres", style.floor_sheet_metres)
 	mat.set_shader_parameter("ground_tint", style.floor_tint)
 	mat.set_shader_parameter("cover", STYLE_COVER.get(style.id, COVER.get(style.family, 0.2)))
+	if src.resource_name == BONE_NAME:
+		var ivory: Color = BONE.get(style.family, DEFAULT_BONE)
+		mat.set_shader_parameter("own_color", Color(ivory, 0.94))
+		mat.set_shader_parameter("fine_amount", 0.0)
+		mat.set_shader_parameter("cover", BONE_COVER * float(STYLE_COVER.get(style.id, COVER.get(style.family, 0.2))))
 	if style.detail_normal:
 		mat.set_shader_parameter("grit", style.detail_normal)
 	else:

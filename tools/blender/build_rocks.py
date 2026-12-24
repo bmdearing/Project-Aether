@@ -3,6 +3,7 @@
 Run in a background Blender, so an open one is left alone:
   blender -b --factory-startup -P tools/blender/build_rocks.py -- [--no-export] [name ...]
 No names builds them all, to assets/models/doodads/rocks/<name>.glb.
+build_bones.py builds bones on the same sculptor.
 
 Each rock is sculpted from convex chunks (hulls of random points), fused with a
 voxel remesh, then carved: chiselled facets, strata ledges, cracks and grain.
@@ -26,6 +27,7 @@ from mathutils.kdtree import KDTree
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OUT = os.path.join(ROOT, "assets", "models", "doodads", "rocks")
 MAT = "rock_stone"
+POOL = {"lava": "rock_lava", "water": "rock_water", "aether": "rock_aether", "pit": "rock_pit"}
 
 
 # ---------------------------------------------------------------- noise
@@ -68,6 +70,8 @@ class Rock:
         self.rng = np.random.default_rng(seed)
         self.seed = seed
         self.bm = bmesh.new()
+        self.cuts = None   # bones: a mesh of what to cut away after fusing
+        self.pools = []    # flat sheets of lava, water, Aether or dark: (kind, outline)
 
     def chunk(self, at, size, points=16, taper=0.0, lean=(0, 0), yaw=None, flat_top=False, box=0.0, foot=False):
         """One angular lump: the hull of random points on an ellipsoid.
@@ -412,10 +416,151 @@ def arch_c(r):
     _arch(r, 10.4, 2.6, 4.0, (0.2, 0.42), 1)
 
 
+def rim(r, inner, crest, outer, height, count, rough=0.12, turn=0.0, at=(0, 0), low=0.0):
+    """A closed wall round a hole, in wedges: steep inside, sloping out to the ground.
+    inner, crest, outer: radii; height(i): of a wedge's crest; low: height of its inner foot."""
+    u = r.rng.uniform
+    bend = [u(1 - rough, 1 + rough) for _ in range(count)]
+    for i in range(count):
+        h, k = height(i), bend[i]
+        pts = []
+        for e in (-0.62, 0.0, 0.62):
+            a = turn + (i + 0.5 + e) / count * math.tau
+            c, s = math.cos(a), math.sin(a)
+            top = h * (1.0 if e == 0.0 else u(1 - rough * 2.4, 1.0))
+            mid = (crest + outer) / 2
+            for d, z in ((inner, -0.25), (inner, low), (crest * k, top), (crest * k + (outer - crest) * 0.16, top * u(0.86, 0.98)),
+                         (mid * k, top * u(0.36, 0.5)), (outer * k, 0.02), (outer * k, -0.25)):
+                pts.append(r.bm.verts.new((at[0] + c * d, at[1] + s * d, z)))
+        bmesh.ops.convex_hull(r.bm, input=pts)
+
+
+def pool(r, kind, radius, z, squash=1.0, n=20):
+    r.pools.append((kind, [(math.cos(i / n * math.tau) * radius, math.sin(i / n * math.tau) * radius * squash, z) for i in range(n)]))
+
+
+def crater_a(r):
+    """A small volcano: a broken cone round a lava throat."""
+    u = r.rng.uniform
+    rim(r, 0.8, 0.98, 2.15, lambda i: u(1.3, 1.95), 11)
+    rim(r, 1.0, 1.5, 2.3, lambda i: u(0.65, 1.0), 9, turn=0.3)
+    r.sit(1.9, -0.9, (0.8, 0.75, 0.9), box=0.3)
+    r.pebbles(8, 2.2, 2.5, (0.18, 0.4))
+    pool(r, "lava", 1.0, 1.0)
+
+
+def crater_b(r):
+    """A burst vent: a low torn lip round a lava pool."""
+    u = r.rng.uniform
+    rim(r, 0.72, 0.9, 1.45, lambda i: u(0.4, 0.78), 9, rough=0.15)
+    r.sit(-1.15, 0.5, (0.7, 0.65, 0.65), box=0.3)
+    r.pebbles(8, 1.4, 1.7, (0.15, 0.32))
+    pool(r, "lava", 0.85, 0.24)
+
+
+def crater_c(r):
+    """A wide fire pit with a ragged rim, broken down on one side."""
+    u = r.rng.uniform
+    rim(r, 1.1, 1.28, 1.85, lambda i: 0.34 if i == 8 else u(0.65, 1.12), 12, rough=0.13)
+    r.sit(1.45, 0.75, (0.75, 0.7, 0.75), box=0.3)
+    r.pebbles(7, 1.8, 2.05, (0.16, 0.34))
+    pool(r, "lava", 1.22, 0.26)
+
+
+def geyser_a(r):
+    """A hot spring on its own mineral steps."""
+    rim(r, 0.5, 0.62, 0.9, lambda i: 0.17, 13, rough=0.05)
+    rim(r, 0.32, 0.4, 0.66, lambda i: 0.4, 11, rough=0.04, turn=0.2)
+    r.pebbles(5, 0.88, 1.0, (0.1, 0.18))
+    pool(r, "water", 0.38, 0.33)
+
+
+def geyser_b(r):
+    rim(r, 0.7, 1.0, 1.3, lambda i: 0.2, 15, rough=0.05)
+    rim(r, 0.5, 0.74, 0.98, lambda i: 0.52, 13, rough=0.05, turn=0.2)
+    rim(r, 0.32, 0.42, 0.72, lambda i: 0.95, 11, rough=0.05, turn=0.4)
+    rim(r, 0.2, 0.27, 0.45, lambda i: 0.3, 9, rough=0.05, at=(1.0, -0.65))
+    r.pebbles(6, 1.35, 1.55, (0.1, 0.22))
+    pool(r, "water", 0.4, 0.88)
+    r.pools.append(("water", [(1.0 + math.cos(i / 12 * math.tau) * 0.25, -0.65 + math.sin(i / 12 * math.tau) * 0.25, 0.25) for i in range(12)]))
+
+
+def _rift(r, kind, spine, width, slabs, z=0.03):
+    """Broken ground heaved up along a jagged line. spine: (x, y) points; width(t): the
+    gap's half width; slabs: (length, reach out, height at the lip) ranges."""
+    pts = [np.array(p, float) for p in spine]
+    seg = [np.linalg.norm(b - a) for a, b in zip(pts[:-1], pts[1:])]
+    whole = sum(seg)
+    left, right = [], []
+
+    def at(d):
+        for a, b, l in zip(pts[:-1], pts[1:], seg):
+            if d <= l or b is pts[-1]:
+                along = (b - a) / l
+                return a + along * min(d, l), along
+            d -= l
+
+    u = r.rng.uniform
+    for side in (-1, 1):
+        d = 0.0
+        while d < whole:
+            l = u(*slabs[0])
+            c, along = at(min(d + l / 2, whole))
+            t = min((d + l / 2) / whole, 1.0)
+            out = np.array([-along[1], along[0]]) * side
+            fall = 0.45 + 0.55 * math.sin(math.pi * min(max(t, 0.06), 0.94))
+            reach, lip = u(*slabs[1]) * fall, u(*slabs[2]) * fall
+            g = width(t)
+            hull = []
+            for e in (-0.56, 0.56):
+                p = c + along * e * l
+                lift = lip * u(0.75, 1.1)
+                for q, h in ((g * u(0.8, 1.15), lift), (g + reach * 0.35, lift * 0.8), (g + reach, 0.0)):
+                    x, y = p + out * q
+                    hull += [r.bm.verts.new((x, y, h)), r.bm.verts.new((x, y, -0.25))]
+            bmesh.ops.convex_hull(r.bm, input=hull)
+            d += l * 0.93
+    n = 14
+    for i in range(n + 1):
+        t = i / n
+        c, along = at(t * whole)
+        # Runs out to nothing at the ends, or it shows past the last slab.
+        o = np.array([-along[1], along[0]]) * (width(t) + 0.1) * min(1.0, 7 * t, 7 * (1 - t))
+        right.append((*(c - o), z))
+        left.append((*(c + o), z))
+    for i in range(n):
+        r.pools.append((kind, [right[i], right[i + 1], left[i + 1], left[i]]))
+
+
+def fissure_a(r):
+    """A split in dry ground, its lips heaved shin-high."""
+    _rift(r, "pit", [(-1.9, -0.35), (-0.9, 0.2), (0.1, -0.12), (1.0, 0.25), (1.9, -0.1)], lambda t: 0.08 + 0.24 * math.sin(math.pi * t),
+          ((0.4, 0.7), (0.6, 1.0), (0.28, 0.5)))
+    r.pebbles(8, 1.2, 1.6, (0.12, 0.28))
+
+
+def crack_a(r):
+    """Aether showing through a cave floor."""
+    _rift(r, "aether", [(-1.6, -0.5), (-0.7, 0.15), (0.1, -0.2), (0.8, 0.35), (1.6, 0.2)], lambda t: 0.05 + 0.12 * math.sin(math.pi * t),
+          ((0.35, 0.65), (0.3, 0.6), (0.12, 0.26)))
+    _rift(r, "aether", [(0.1, -0.2), (0.45, -0.75), (0.35, -1.35)], lambda t: 0.09 * (1 - t) + 0.03, ((0.3, 0.5), (0.25, 0.45), (0.1, 0.2)))
+    r.pebbles(5, 0.9, 1.3, (0.08, 0.16))
+
+
+def crack_b(r):
+    for a in (0.3, 2.3, 4.5):
+        c, s = math.cos(a), math.sin(a)
+        path = [(c * d - s * w, s * d + c * w) for d, w in ((0.0, 0.0), (0.5, 0.16), (1.0, -0.1), (1.5, 0.08))]
+        _rift(r, "aether", path, lambda t: 0.13 * (1 - t) + 0.03, ((0.3, 0.55), (0.28, 0.5), (0.12, 0.3)))
+    r.pebbles(5, 0.9, 1.3, (0.08, 0.16))
+
+
 # name: (builder, seed, tris, texture px, look). look: facet size and depth, strata
 # (bed height, ledge depth), crack spacing and depth, grain.
 def look(facet, chisel, bed=0.0, ledge=0.0, crack=0.0, cut=0.0, grain=0.012, flute=0.0):
-    return dict(facet=facet, chisel=chisel, bed=bed, ledge=ledge, crack=crack, cut=cut, grain=grain, flute=flute)
+    # reach and cage: occlusion distance and bake cage, shares of the size. voxel: finest detail, metres.
+    return dict(facet=facet, chisel=chisel, bed=bed, ledge=ledge, crack=crack, cut=cut, grain=grain, flute=flute,
+                mat=MAT, reach=0.16, cage=0.045, voxel=0.011)
 
 
 SMALL = look(0.42, 0.05, crack=0.75, cut=0.02)
@@ -423,6 +568,7 @@ BIG = look(0.6, 0.08, crack=1.0, cut=0.03)
 BEDDED = look(0.7, 0.07, bed=0.42, ledge=0.10, crack=1.0, cut=0.03, grain=0.018)
 BEDDED_SMALL = look(0.32, 0.03, bed=0.17, ledge=0.04, crack=0.5, cut=0.014)
 DRIP = look(0.4, 0.03, flute=0.035, grain=0.01)
+TERRACE = look(0.5, 0.01, bed=0.09, ledge=0.018, flute=0.018, grain=0.008)
 ARCH = look(1.5, 0.16, bed=1.1, ledge=0.16, crack=2.2, cut=0.07, grain=0.03)
 
 ROCKS = {
@@ -450,6 +596,14 @@ ROCKS = {
     "stalagmite_b": (stalagmite_b, 32, 900, 512, DRIP),
     "stalagmite_c": (stalagmite_c, 33, 1000, 512, DRIP),
     "stalagmite_d": (stalagmite_d, 34, 1100, 512, DRIP),
+    "crater_a": (crater_a, 41, 1500, 1024, look(0.55, 0.07, crack=0.9, cut=0.035, grain=0.016)),
+    "crater_b": (crater_b, 42, 1000, 512, BIG),
+    "crater_c": (crater_c, 43, 1200, 1024, BIG),
+    "geyser_a": (geyser_a, 44, 700, 512, TERRACE),
+    "geyser_b": (geyser_b, 45, 1000, 512, TERRACE),
+    "fissure_a": (fissure_a, 46, 1100, 1024, SMALL),
+    "crack_a": (crack_a, 47, 900, 512, SMALL),
+    "crack_b": (crack_b, 48, 900, 512, SMALL),
     "arch_a": (arch_a, 35, 2600, 1024, ARCH),
     "arch_b": (arch_b, 36, 2600, 1024, ARCH),
     "arch_c": (arch_c, 37, 2600, 1024, ARCH),
@@ -506,8 +660,20 @@ def sculpt(rock, lk, extent):
     ob.select_set(True)
     mod = ob.modifiers.new("fuse", "REMESH")
     mod.mode = "VOXEL"
-    mod.voxel_size = max(extent / 210.0, 0.011)
+    mod.voxel_size = max(extent / 210.0, lk["voxel"]) if lk["mat"] == MAT else lk["voxel"]
     bpy.ops.object.modifier_apply(modifier=mod.name)
+    if rock.cuts and rock.cuts.verts:
+        cm = bpy.data.meshes.new("cuts")
+        rock.cuts.to_mesh(cm)
+        cutter = bpy.data.objects.new("cuts", cm)
+        bpy.context.collection.objects.link(cutter)
+        cut = ob.modifiers.new("cut", "BOOLEAN")
+        cut.operation, cut.solver, cut.use_self, cut.object = "DIFFERENCE", "EXACT", True, cutter
+        bpy.ops.object.modifier_apply(modifier=cut.name)
+        bpy.data.objects.remove(cutter)
+        again = ob.modifiers.new("even", "REMESH")
+        again.mode, again.voxel_size = "VOXEL", lk["voxel"]
+        bpy.ops.object.modifier_apply(modifier=again.name)
     sm = ob.modifiers.new("soften", "SMOOTH")
     sm.iterations = 2
     bpy.ops.object.modifier_apply(modifier=sm.name)
@@ -677,10 +843,10 @@ def mend(px_data, holes):
     return img
 
 
-def bake(high, low, name, px, extent):
+def bake(high, low, name, px, extent, lk):
     high.data.materials.clear()
-    high.data.materials.append(paint_material(extent * 0.16))
-    m = bpy.data.materials.new(MAT)
+    high.data.materials.append(paint_material(extent * lk["reach"]))
+    m = bpy.data.materials.new(lk["mat"])
     m.use_nodes = True
     t = m.node_tree
     bsdf = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
@@ -692,8 +858,8 @@ def bake(high, low, name, px, extent):
     sc.cycles.samples = 4
     sc.cycles.use_denoising = False
     sc.render.bake.use_selected_to_active = True
-    sc.render.bake.cage_extrusion = extent * 0.045
-    sc.render.bake.max_ray_distance = extent * 0.1
+    sc.render.bake.cage_extrusion = extent * lk["cage"]
+    sc.render.bake.max_ray_distance = extent * lk["cage"] * 2.2
     sc.render.bake.margin = 12
     low.hide_render = False
     select(high, low)
@@ -723,17 +889,43 @@ def bake(high, low, name, px, extent):
             t.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
 
 
-def build(name, export=True):
+def lay_pools(low, pools):
+    """Adds the flat sheets to the model, each on its own material."""
+    obs = []
+    for kind, loop in pools:
+        bm = bmesh.new()
+        c = sum((Vector(p) for p in loop), Vector()) / len(loop)
+        uv = bm.loops.layers.uv.new(low.data.uv_layers[0].name)
+        mid = bm.verts.new(c)
+        rim = [bm.verts.new(p) for p in loop]
+        for i in range(len(rim)):
+            f = bm.faces.new((mid, rim[i], rim[(i + 1) % len(rim)]))
+            for q in f.loops:
+                q[uv].uv = (0.0, 0.0) if q.vert is mid else (1.0, 0.0)  # u: how near the rim
+        bm.normal_update()
+        me = bpy.data.meshes.new(kind)
+        bm.to_mesh(me)
+        me.materials.append(bpy.data.materials.get(POOL[kind]) or bpy.data.materials.new(POOL[kind]))
+        ob = bpy.data.objects.new(kind, me)
+        bpy.context.collection.objects.link(ob)
+        obs.append(ob)
+    if obs:
+        select(*obs, low)
+        bpy.ops.object.join()
+
+
+def build(name, export=True, maker=Rock):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fn, seed, tris, px, lk = ROCKS[name]
-    rock = Rock(seed)
+    rock = maker(seed)
     fn(rock)
     co = np.array([q.co for q in rock.bm.verts])
     extent = float((co.max(0) - co.min(0)).max())
     high = sculpt(rock, lk, extent)
     ground = -1.0 if name.startswith("arch") else -0.12
     low = lowpoly(high, tris, ground)
-    bake(high, low, name, px, extent)
+    bake(high, low, name, px, extent, lk)
+    lay_pools(low, rock.pools)
     low.name = low.data.name = name
     size = [round(d, 2) for d in low.dimensions]
     print(f"ROCK {name}: sculpt {len(high.data.polygons)} faces, low {sum(len(p.vertices) - 2 for p in low.data.polygons)} tris, size {size}", flush=True)
