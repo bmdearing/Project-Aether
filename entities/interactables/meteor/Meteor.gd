@@ -152,8 +152,8 @@ func _strike() -> void:
 	_lay_rubble()
 	var parent := get_parent()
 	var at := global_position
-	SpellFx.flash(parent, at + Vector3.UP * 1.5, Color(1.0, 0.92, 0.78), 20.0, 0.3)
-	SpellFx.flash(parent, at + Vector3.UP * 2.0, EMBER, 22.0, 0.5)
+	SpellFx.flash(parent, at + Vector3.UP * 2.2, Color(1.0, 0.86, 0.66, 0.8), 7.0, 0.22)
+	SpellFx.flash(parent, at + Vector3.UP * 3.2, Color(EMBER, 0.45), 10.0, 0.4)
 	_flames()
 	SpellFx.shockwave(parent, at + Vector3.UP * 0.1, 15.0, EMBER, 0.6)
 	SpellFx.shards(parent, at + Vector3.UP * 0.5, Color(0.24, 0.2, 0.17), 60, Vector2(8, 20), Vector2(0.12, 0.4), 1.6, 65.0, false)
