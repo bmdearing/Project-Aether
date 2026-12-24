@@ -12,7 +12,8 @@ there. Most recent first.
 - **Asked for:** rename the starter "Crude Greatsword" and boil the names down to the movesets: Flamberge halfsword, Zweihander cleave, Claymore guard, Malice dancer's.
 - **Renamed:** the starter is now the **Claymore**, on the new game screen too. The Whirling Greatsword style is now **Malice**, and what it crafts is named Malice.
 - **Judgment call:** the twirl moveset (pirouettes, Halo cut) is taken as the dancer's. Ids are unchanged, so saves load; swords already owned keep their old name.
-- **Not changed:** Flamberge and Zweihander still wait for their movesets, and looted greatswords keep their names.
+- **Looted greatswords:** Greatsword, Crushing Greatsword, Duelist's Greatsword and Charging Blade are all named Claymore too (user), as all four use the guard moveset. Their stats and implicits still differ, and the separate Claymore weapon type keeps its own name.
+- **Not changed:** Flamberge and Zweihander still wait for their movesets.
 
 ---
 

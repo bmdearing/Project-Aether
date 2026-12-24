@@ -115,7 +115,7 @@ the Claymore is the guard moveset (the Greatsword's own), the Zweihander is
 picks one from the crafting style's `moveset`; `cleave` and `halfsword` have no
 chains or styles yet, so only the Claymore is held in play. Twirl is the
 dancer's moveset, named Malice, and keeps the old Greatsword model. Greatswords
-are named by moveset: the starter is "Claymore" (`crude_greatsword`), and a
+are named by moveset: the starter and all four `greatsword_line`s are "Claymore", and a
 style with a `moveset` names what it crafts (`CraftResolver.item_name`). The baked guard rig carries the Claymore through
 `GuardedView.mount`, which needs grips at 0 and -0.12 m and the point at 1.02 m
 (its `blade_tip` bone). The Flamberge's bound ricasso has a `halfsword_grip`
