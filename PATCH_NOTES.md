@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Scout's Vest and Scout's Boots have their own look
+
+- **Asked for:** the leather pair, as the next armour variation.
+- **Scout's Vest:** a short moss-green vest laced up the front over a shirt in your cloth colour, with a bandolier of brass rounds, one shoulder pad, a belt pouch, a sheathed knife and a bedroll across the back.
+- **Scout's Boots:** laced ankle boots with cloth wound up to the knee.
+- **Judgment calls:** the long coat and the tall turned-down boots stay with the Ranger's Coat and Strider's Boots, whose names they fit. Both looks share the Scout's Gloves. The knife and rounds are only decoration.
+
+---
+
 ## 2026-12-24 — Own mushrooms, sea lamp and ember lily
 
 - **Asked for:** "Do the mushrooms." The last fire pot and plant from Warcraft III went with them,

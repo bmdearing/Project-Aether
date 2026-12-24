@@ -2197,8 +2197,8 @@ creator get the default look.
   tassets and tabard, gauntlets, greaves and sabatons), for the Greathelm,
   Guardian's Helm, Warplate, Guardian's Plate, Gauntlets and Sabatons; and
   `leather` (split-tailed coat with scarf, belt and shoulder strap, bracers,
-  turned-down boots, bare flying cap no base uses yet), for the Scout's
-  Vest, Ranger's Coat, Scout's Gloves, Scout's Boots and Strider's Boots; and
+  turned-down boots, bare flying cap no base uses yet), for the Ranger's
+  Coat, Scout's Gloves and Strider's Boots; and
   `robe` (split robe with a dark mantle, stole and Aether-crystal clasp,
   circlet, wrapped hands and shins, slippers), for the Circlet, Robe, Hand Wraps
   and Slippers; and `brigandine` (riveted cloth vest over mail, splinted
@@ -2209,7 +2209,9 @@ creator get the default look.
   skirts) for the Runic Helm, Runic Plate, Vambraces and Runic Sabatons.
   Variations are sets of their own that can leave slots out: `guardian` (sallet
   and bevor, fluted harness, cape) covers only the Guardian's Helm and Guardian's
-  Plate, worn with the plate gloves and boots.
+  Plate, worn with the plate gloves and boots; `scout` (short laced vest,
+  bandolier, ankle boots with leg wraps) covers the Scout's Vest and Scout's
+  Boots, worn with the leather gloves.
   `AvatarDye.gdshader` makes strongly blue or violet gear paint glow. Hair shows under the circlet (`SHOWS_HAIR`). The
   Scout's Hood keeps the creator's hood. The tabard, scarf, leather sleeves, robe and
   brigandine take the character's cloth colour. Pieces you see when looking down are listed
