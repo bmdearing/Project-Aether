@@ -15,7 +15,8 @@ const SEEN_BONES: Array[StringName] = [&"pelvis", &"spine_01", &"spine_02", &"th
 const SEEN_PARTS := ["Body", "Belt", "SorceressSash"]
 ## Pieces of armour sets you see when looking down; their boots always are.
 const SEEN_PIECES := ["Chest_Cuirass", "Chest_Fauld", "Chest_Tabard", "Chest_TabardBack", "Chest_Tasset_l", "Chest_Tasset_r",
-	"Chest_Cuisse_l", "Chest_Cuisse_r"]
+	"Chest_Cuisse_l", "Chest_Cuisse_r", "Chest_Coat", "Chest_Belt", "Chest_Buckle", "Chest_Pouch0", "Chest_Pouch1", "Chest_Pouch2",
+	"Chest_TailFront_l", "Chest_TailFront_r", "Chest_TailBack_l", "Chest_TailBack_r"]
 ## The body stands this far behind the camera, further when crouched.
 const BACK := 0.24
 const CROUCH_BACK := 0.42
@@ -30,9 +31,9 @@ const TURN_RATE := 10.0
 const LANDING := {"Walk": 0.0, "Jog_Fwd": 0.95, "Sprint": 0.85, "Crouch_Fwd": 0.97}
 
 ## Parts that reach up past the waist, cut off there.
-const TRIMMED := ["Body", "Chest_Cuirass"]
+const TRIMMED := ["Body", "Chest_Cuirass", "Chest_Coat"]
 
-static var _trimmed := {}   # mesh -> its cut-off copy
+static var _trimmed := {}   # [mesh, capped] -> its cut-off copy
 
 var model := CharacterModel.new()
 var clip := ""
@@ -80,6 +81,8 @@ func refresh() -> void:
 			_adopt(part)
 		if _seen[part]:
 			_seen[part].visible = model.parts[part].visible
+	# Under a set's chest that piece closes the waist, and the body stops at the hips.
+	_seen.Body.mesh = _trim(model.parts.Body, model.chest_set == "")
 
 func _physics_process(delta: float) -> void:
 	var flat := _player.global_basis.inverse() * _player.velocity
@@ -127,9 +130,10 @@ func _keep_stride(delta: float, direction: float) -> void:
 	model.animator.speed_scale = clampf((rate * direction + error * 6.0) * length, -3.0, 3.0)
 
 ## A mesh without the chest, head and arms, which would fill the view.
-static func _trim(source: MeshInstance3D) -> ArrayMesh:
-	if _trimmed.has(source.mesh):
-		return _trimmed[source.mesh]
+static func _trim(source: MeshInstance3D, capped := true) -> ArrayMesh:
+	var key := [source.mesh, capped]
+	if _trimmed.has(key):
+		return _trimmed[key]
 	var arrays := source.mesh.surface_get_arrays(0)
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
@@ -142,18 +146,20 @@ static func _trim(source: MeshInstance3D) -> ArrayMesh:
 		for i in per:
 			if weights[v * per + i] > weights[heaviest]:
 				heaviest = v * per + i
-		keep[v] = int(source.skin.get_bind_name(bones[heaviest]) in SEEN_BONES)
+		var bone := String(source.skin.get_bind_name(bones[heaviest]))
+		keep[v] = int(bone in SEEN_BONES and (capped or not bone.begins_with("spine")))
 	var kept := PackedInt32Array()
 	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	for i in range(0, all.size(), 3):
 		if keep[all[i]] and keep[all[i + 1]] and keep[all[i + 2]]:
 			kept.append_array([all[i], all[i + 1], all[i + 2]])
-	kept.append_array(_waist_cap(arrays[Mesh.ARRAY_VERTEX], kept))
+	if capped:
+		kept.append_array(_waist_cap(arrays[Mesh.ARRAY_VERTEX], kept))
 	arrays[Mesh.ARRAY_INDEX] = kept
 	var cut := ArrayMesh.new()
 	cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
 		Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
-	_trimmed[source.mesh] = cut
+	_trimmed[key] = cut
 	return cut
 
 ## Triangles closing the cut at the waist, so you can't see down into the body.

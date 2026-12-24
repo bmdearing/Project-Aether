@@ -2164,9 +2164,13 @@ creator get the default look.
   maps an armour base to its set, and each slot shows on its own. A set loads
   when a piece of it is first worn. Built so far: `plate` (great helm, cuirass,
   tassets and tabard, gauntlets, greaves and sabatons), for the Greathelm,
-  Guardian's Helm, Warplate, Guardian's Plate, Gauntlets and Sabatons. The
-  tabard takes the character's cloth colour. Pieces you see when looking down
-  are listed in `PlayerBody.SEEN_PIECES`.
+  Guardian's Helm, Warplate, Guardian's Plate, Gauntlets and Sabatons; and
+  `leather` (split-tailed coat with scarf, belt and shoulder strap, bracers,
+  turned-down boots, flying cap with goggles), for the Ranger's Cap, Scout's
+  Vest, Ranger's Coat, Scout's Gloves, Scout's Boots and Strider's Boots. The
+  Scout's Hood keeps the creator's hood. The tabard, scarf and leather sleeves
+  take the character's cloth colour. Pieces you see when looking down are listed
+  in `PlayerBody.SEEN_PIECES`; under a set's chest the body mesh stops at the hips.
 - **Bases without a set** still use the first version: `CharacterModel.CHEST`
   picks a chest piece and tint by armour family, gloves colour the cuffs,
   `HELMETS` puts a hood up for the Scout's Hood and Cowl, and other helmets and

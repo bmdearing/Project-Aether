@@ -1,6 +1,6 @@
 """Armour the player wears, one .glb per set, fitted to the creator's body (avatar_figure.py).
 
-    blender -b --factory-startup --python tools/blender/build_worn_armour.py -- plate [--review <folder>]
+    blender -b --factory-startup --python tools/blender/build_worn_armour.py -- plate leather [--review <folder> [--shots front,head]]
 
 Meshes are named <Slot>_<Piece>: Helmet, Chest, Gloves, Boots. CharacterModel shows the slots
 that are worn. Without --review it writes assets/models/equipment/worn/<set>.glb.
@@ -15,6 +15,7 @@ from pathlib import Path
 import bpy
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[2]
 kit = {}
@@ -42,13 +43,13 @@ X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
 
 class ArmourSet:
-    def __init__(self, name, size=512, grid=(8, 8)):
+    def __init__(self, name, size=512, grid=(8, 8), sleeves="blackened"):
         self.name = name
         self.fig = shared["figure"](kit, name)
         self.fig.dress([("boot_leather", lambda f: f.tag.startswith("foot")),
                         ("leather_tan", lambda f: f.tag.startswith("hand")),
                         ("leather", lambda f: f.tag.startswith("leg")),
-                        ("blackened", lambda f: f.tag == "torso" or f.tag.startswith("arm"))])
+                        (sleeves, lambda f: f.tag == "torso" or f.tag.startswith("arm"))])
         self.ch = self.fig.realise()
         self.atlas = kit["Atlas"](self.fig, size, look=dict(painter="wc3"))
         self.atlas.gear_grid = grid
@@ -57,6 +58,7 @@ class ArmourSet:
         self.steps = []    # (cell key, t): the upper lame's shadow on the one below it
         self.wraps = []    # cells whose left and right borders are a seam, not an edge
         self.tops = {}     # cell key -> t above which the cell repeats the row below (dome tips)
+        self.plain = set() # cells whose tip (above `tops`) is one flat tone instead of a repeated row
         self.dots = []     # (cell key, (s, t), radius px, rgb)
         trim = self.atlas._paint_trim
         self.atlas._paint_trim = lambda img: (self._decorate(img), trim(img))
@@ -71,7 +73,8 @@ class ArmourSet:
                 img[y0:y1, x1 - 5:x1] = img[y0:y1, x1 - 6:x1 - 5]
             if key in self.tops:
                 top = int(y0 + (y1 - y0) * self.tops[key])
-                img[top:y1, x0:x1] = img[top - 1:top, x0:x1]
+                row = img[top - 1:top, x0:x1]
+                img[top:y1, x0:x1] = row.mean(axis=1, keepdims=True) if key in self.plain else row
         for key, t in self.steps:
             x, y, w, h = self.atlas.cells[key]
             x0, x1, edge = int(x * S), int((x + w) * S), int((y + h * t) * S)
@@ -94,6 +97,11 @@ class ArmourSet:
         """An engraved line: dark, with a lit lip under it."""
         self.line(piece, [(s, t - 0.018) for s, t in pts], (0.93, 0.92, 0.9), width * 0.7)
         self.line(piece, pts, width=width)
+
+    def seam(self, piece, pts, width=1.5):
+        """A sewn seam in leather: a dark line with a lit fold beside it."""
+        self.line(piece, [(s + 0.012, t - 0.01) for s, t in pts], (0.5, 0.33, 0.2), width * 0.8)
+        self.line(piece, pts, (0.05, 0.03, 0.025), width)
 
     def rivets(self, piece, pts, r=1.7, colour=(0.95, 0.8, 0.42)):
         for s, t in pts:
@@ -192,6 +200,67 @@ class ArmourSet:
                 s.f((top, ring[k], ring[(k + 1) % cols]), e2)
         return self.piece(name, s, mat, trim, thick, span, trim_px)
 
+    def skin(self, *tags):
+        """What rays hit in `wrapped`: the body's faces with these tags."""
+        faces = [f for f, t in zip(self.fig.m.faces, self.fig.m.ftag) if t in tags]
+        return BVHTree.FromPolygons(self.fig.m.co, faces), faces
+
+    def wrapped(self, name, skin, rows, offsets, mat, trim=None, closed=False, mirror=False, span=(1, 1),
+                trim_px=2.0, weights=None):
+        """A piece laid on the body: rows of (point outside, point inside), each ray stopping at the
+        skin and stepping back by its row's offset. Weights come from the face it hits."""
+        tree, faces = skin
+        s = Surface(wrap=closed and not mirror)
+        if s.wrap:
+            self.wraps.append(self.key(name))
+        grid, n = [], len(rows[0])
+        for r, (row, off) in enumerate(zip(rows, offsets)):
+            line = []
+            for k, (a, b) in enumerate(row):
+                ray = (b - a).normalized()
+                hit, _, face, _ = tree.ray_cast(a, ray)
+                if hit is None:
+                    hit, _, face, _ = tree.find_nearest(b)
+                w = {}
+                for v in faces[face]:
+                    near = 1.0 / (0.01 + (self.fig.m.co[v] - hit).length)
+                    for bone, x in self.fig.m.w[v].items():
+                        w[bone] = w.get(bone, 0.0) + x * near
+                u = k / (n if closed else n - 1)
+                line.append(s.v(hit - ray * off, weights or w, (1 - abs(2 * u - 1) if mirror else u, 1 - r / (len(rows) - 1))))
+            grid.append(line)
+        for a, b in zip(grid, grid[1:]):
+            for k in range(n if closed else n - 1):
+                k2 = (k + 1) % n
+                out = sum((rows[0][j][0] - rows[0][j][1] for j in (k, k2)), Vector())
+                s.f((a[k], a[k2], b[k2], b[k]), out)
+        return self.piece(name, s, mat, trim, span=span, trim_px=trim_px)
+
+    def block(self, name, centre, out, up, size, weights, mat, trim=None, taper=0.85, sides=4, span=(1, 1)):
+        """A pouch, buckle or lens: a low prism standing on the body. size = (half width, half height,
+        depth). The front fills the middle of the cell and the walls run round it."""
+        out, up = Vector(out).normalized(), Vector(up)
+        up = (up - out * up.dot(out)).normalized()
+        across = up.cross(out)
+        s = Surface()
+        rings = []
+        for depth, k, spread in ((0.0, 1.0, 0.5), (size[2], taper, 0.36)):
+            ring = []
+            for i in range(sides):
+                a = math.tau * (i + 0.5) / sides
+                c, d = math.cos(a), math.sin(a)
+                if sides == 4:
+                    c, d = math.copysign(1, c), math.copysign(1, d)
+                ring.append(s.v(Vector(centre) + out * depth + across * c * size[0] * k + up * d * size[1] * k,
+                                weights, (0.5 + c * spread, 0.5 + d * spread)))
+            rings.append(ring)
+        s.f(rings[1], out)
+        for i in range(sides):
+            j = (i + 1) % sides
+            q = (rings[0][i], rings[0][j], rings[1][j], rings[1][i])
+            s.f(q, sum((s.co[x] for x in q), Vector()) / 4 - Vector(centre) - out * size[2] / 2)
+        return self.piece(name, s, mat, trim, span=span, trim_px=1.6)
+
     @staticmethod
     def key(name):
         return name[:-2] if name[-2:] in ("_l", "_r") else name
@@ -240,7 +309,7 @@ class ArmourSet:
                                   export_yup=True, export_apply=True, export_animations=False, export_def_bones=False)
         print("EXPORTED", path)
 
-    def review(self, folder):
+    def review(self, folder, only=()):
         os.makedirs(folder, exist_ok=True)
         im = self.atlas.image.copy()
         im.filepath_raw, im.file_format = os.path.join(folder, self.name + "_atlas.png"), "PNG"
@@ -254,8 +323,11 @@ class ArmourSet:
         shots = [("front", "Idle_Loop", 0.0, None), ("run", "Jog_Fwd_Loop", 0.25, None),
                  ("swing", "Sword_Attack", 0.45, None), ("head", "Idle_Loop", 0.0, (Vector((0, 0, 1.5)), 0.36))]
         for tag, action, t, focus in shots:
+            if only and tag not in only:
+                continue
             kit["pose"](self.ch, action, t)
-            kit["review"](rig, os.path.join(folder, f"{self.name}_{tag}.png"), size=560, focus=focus)
+            os.makedirs(os.path.join(folder, tag), exist_ok=True)   # one folder a shot, so shots can render side by side
+            kit["review"](rig, os.path.join(folder, tag, f"{self.name}_{tag}.png"), size=560, focus=focus)
 
 
 def plate():
@@ -392,13 +464,200 @@ def plate():
     return A
 
 
-SETS = {"plate": plate}
+def leather():
+    """Ranger's Cap, Scout's Vest, Ranger's Coat, both gloves and boots of the Evasion line: a plastron-front
+    leather coat with split tails, a scarf, and a leather flying cap with goggles pushed up."""
+    A = ArmourSet("Leather", sleeves="wool_green")
+    fig, trunk = A.fig, (-Y, X)
+    tan, dark, glint = "leather_tan", (0.05, 0.03, 0.025), (0.95, 0.8, 0.42)
+
+    # Supple leather: only the sharpest creases of the painter's cracked pattern.
+    hide = kit["PAINTERS"]["leather"]
+    kit["PAINTERS"]["leather"] = lambda base, F, m, pal, NZ: hide(base, F, m, pal, dict(NZ, crease=0.5 + (NZ["crease"] - 0.5) * 5))
+
+    # ---- Helmet: flying cap to the brow and nape, flaps over the ears, a strap under the chin.
+    skull = A.skin("head")
+    centre = Vector((0, -0.012, 1.672))
+
+    def ray(az, lat):    # az from the face, round by the left ear
+        a, b = math.radians(az), math.radians(lat)
+        d = Vector((math.sin(a) * math.sin(b), -math.cos(a) * math.sin(b), math.cos(b)))
+        return centre + d * 0.4, centre
+
+    def rim(az):         # brow, ear flap, nape
+        a = abs((az + 180) % 360 - 180)
+        for (a0, l0), (a1, l1) in zip(CAP, CAP[1:]):
+            if a <= a1:
+                return l0 + (l1 - l0) * (a - a0) / (a1 - a0)
+    CAP = [(0, 60), (40, 66), (62, 88), (75, 116), (105, 119), (130, 110), (180, 112)]
+    turn = [360 * k / 16 for k in range(16)]
+    A.wrapped("Helmet_Cap", skull, [[ray(az, 4 + (rim(az) - 4) * f) for az in turn] for f in (0, 0.22, 0.42, 0.62, 0.81, 1.0)],
+              (0.019, 0.019, 0.018, 0.017, 0.016, 0.015), "leather", tan, closed=True, mirror=True, span=(3, 2), trim_px=2.6)
+    for s in (0.0, 0.32, 0.66, 1.0):
+        A.seam("Helmet_Cap", [(s, 0.0), (s, 1.0)], 1.8)
+    A.rivets("Helmet_Cap", [(0.5, 0.14)], 3.2)
+    under = [math.radians(a) for a in (-104, -75, -45, -15, 15, 45, 75, 104)]
+    jaw = Vector((0, -0.045, 1.625))
+    A.wrapped("Helmet_ChinStrap", skull, [[(jaw + Vector((math.sin(a) * 0.3, dy, -math.cos(a) * 0.3)), jaw + Y * dy) for a in under]
+                                          for dy in (-0.011, 0.011)], (0.005, 0.005), "boot_leather", weights={"Head": 1.0})
+    band = lambda az, dz: (Vector((math.sin(math.radians(az)) * 0.4, -0.012 - math.cos(math.radians(az)) * 0.4, 1.742 + dz)),
+                           Vector((0, -0.012, 1.742 + dz)))
+    A.wrapped("Helmet_Strap", skull, [[band(az, dz) for az in turn] for dz in (0.012, -0.012)], (0.024, 0.024), "boot_leather", None,
+              closed=True, weights={"Head": 1.0})
+    for side, sfx in ((1, "_l"), (-1, "_r")):
+        A.block("Helmet_Goggle" + sfx, (side * 0.034, -0.112, 1.744), (side * 0.22, -1, 0.35), Z, (0.030, 0.027, 0.026),
+                {"Head": 1.0}, "brass", None, taper=0.86, sides=10)
+    A.dots += [("Helmet_Goggle", (0.5, 0.5), 19.0, (0.10, 0.06, 0.03)), ("Helmet_Goggle", (0.5, 0.5), 17.0, (0.035, 0.045, 0.05))]
+    A.line("Helmet_Goggle", [(0.32, 0.44), (0.52, 0.68)], (0.30, 0.36, 0.36), 5)     # light across smoked glass
+    A.line("Helmet_Goggle", [(0.44, 0.40), (0.62, 0.62)], (0.17, 0.21, 0.22), 2.5)
+
+    # ---- Chest: the coat body follows the figure, so it bends with it.
+    coat = kit["body_patch"](fig, lambda f: (f.tag == "torso" and f.c.z > 0.97) or (f.tag == "neck" and f.ring == "collar"), 0.015,
+                             lambda co, n: 0.008 if co.z < 1.2 else 0.005)
+    # The shoulder tops are near flat: they unroll inward, toward the neck.
+    rise = lambda co: co.z + (max(0.0, 0.2 - math.hypot(co.x, co.y - 0.04)) * 0.9 if co.z > 1.42 else 0.0)
+    low, high = min(map(rise, coat.co)), max(map(rise, coat.co))
+    coat.st = [(abs(math.atan2(co.x, -(co.y - 0.02))) / math.pi, rise(co)) for co in coat.co]
+    coat.wrap = False
+    A.piece("Chest_Coat", coat, "leather", tan, span=(3, 3), trim_px=2.6)
+    h = lambda z: (z - low) / (high - low)
+    front = [(0.16, h(1.06)), (0.13, h(1.16)), (0.2, h(1.32)), (0.28, h(1.46))]     # the plastron's edge
+    A.line("Chest_Coat", front, dark, 5.0)
+    A.line("Chest_Coat", front, tan, 2.6)
+    A.rivets("Chest_Coat", [(0.085 + 0.015 * k, h(1.10 + 0.075 * k)) for k in range(5)], 2.3)
+    A.seam("Chest_Coat", [(0.5, 0.0), (0.5, h(1.38))], 1.8)
+    A.seam("Chest_Coat", [(0.36, 0.0), (0.33, h(1.18)), (0.42, h(1.36))], 1.6)
+    A.seam("Chest_Coat", [(0.70, 0.0), (0.74, h(1.2)), (0.66, h(1.42))], 1.6)
+    A.seam("Chest_Coat", [(1.0, 0.0), (1.0, 1.0)], 1.8)
+
+    # Tails: two in front, two behind, split over the legs so they swing with them.
+    hips = A.profile([(0.60, 0.262, -0.205, 0.235), (0.72, 0.240, -0.186, 0.205), (0.84, 0.222, -0.168, 0.180),
+                      (0.93, 0.206, -0.154, 0.158), (1.00, 0.186, -0.144, 0.146), (1.07, 0.165, -0.140, 0.136)])
+
+    def tail(name, a0, a1, zs, slant, n=5):
+        s, grid = Surface(), []
+        for r, z in enumerate(zs):
+            row = []
+            for k in range(n + 1):
+                deg = a0 + (a1 - a0) * k / n
+                f = r / (len(zs) - 1)
+                y = z - slant * f * (k / n if slant > 0 else k / n - 1)
+                c, rf, rb, rs = hips(y)
+                ca, sa = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+                fold = 0.007 * f * (1 if k % 2 else -1)
+                co = c - Y * (math.copysign(abs(ca) ** 0.85, ca) * ((rf if ca > 0 else rb) + fold)) + X * (math.copysign(abs(sa) ** 0.85, sa) * (rs + fold))
+                leg = 0.82 * min(max((1.0 - y) / 0.2, 0.0), 1.0)
+                left = min(max(0.5 + co.x / 0.09, 0.0), 1.0)
+                row.append(s.v(co, {"pelvis": 1 - leg, "thigh_l": leg * left, "thigh_r": leg * (1 - left)}, (k / n, 1 - f)))
+            grid.append((c, row))
+        for (ca, a), (cb, b) in zip(grid, grid[1:]):
+            for k in range(n):
+                q = (a[k], a[k + 1], b[k + 1], b[k])
+                out = sum((s.co[i] for i in q), Vector()) / 4 - ca
+                s.f(q, Vector((out.x, out.y, 0)))
+        A.piece(name, s, "leather", tan, span=(2, 2), trim_px=2.8)
+    for side, sfx in ((1, "_l"), (-1, "_r")):
+        tail("Chest_TailFront" + sfx, side * 7, side * 86, (1.065, 0.99, 0.90, 0.81, 0.73), 0.07)
+        tail("Chest_TailBack" + sfx, side * 94, side * 177, (1.065, 0.98, 0.87, 0.75, 0.63), -0.05)
+    A.seam("Chest_TailFront", [(0.5, 0.0), (0.55, 1.0)], 1.6)
+    A.seam("Chest_TailBack", [(0.5, 0.0), (0.45, 1.0)], 1.6)
+    A.rivets("Chest_TailFront", [(0.13, t) for t in (0.62, 0.78)], 2.2)
+
+    belt = A.profile([(1.02, 0.186, -0.144, 0.146), (1.11, 0.162, -0.140, 0.134)])
+    A.tube("Chest_Belt", belt, [(1.093, 0.014), (1.070, 0.020), (1.042, 0.016)], {"pelvis": 0.6, "spine_01": 0.4}, trunk,
+           mat="boot_leather", trim=None, n=14, mirror=True, span=(2, 1), power=2.3)
+    A.dots += [("Chest_Belt", (0.2 + 0.09 * k, 0.5), 1.6, (0.02, 0.015, 0.01)) for k in range(5)]
+    hold = {"pelvis": 0.7, "spine_01": 0.3}
+    A.block("Chest_Buckle", (0, -0.158, 1.068), -Y, Z, (0.036, 0.031, 0.012), hold, "brass", None, taper=0.9)
+    A.dots += [("Chest_Buckle", (0.5, 0.5), 8.0, (0.05, 0.03, 0.025))]
+    A.line("Chest_Buckle", [(0.5, 0.5), (0.8, 0.5)], glint, 2.5)
+    for n, (x, y, out, size) in enumerate([(0.165, -0.065, (1, -0.75, 0), (0.040, 0.042, 0.036)), (-0.165, -0.065, (-1, -0.75, 0), (0.040, 0.042, 0.036)),
+                                           (-0.150, 0.110, (-0.8, 1, 0), (0.055, 0.052, 0.045))]):
+        A.block("Chest_Pouch%d" % n, (x, y, 1.030), out, Z, size, hold, tan, None)
+        A.line("Chest_Pouch%d" % n, [(0.12, 0.52), (0.5, 0.40), (0.88, 0.52)], dark, 2.2)
+        A.rivets("Chest_Pouch%d" % n, [(0.5, 0.43)], 2.0)
+
+    # Baldric from the right shoulder to the left hip: rays in the strap's own slanted plane.
+    trunk_skin = A.skin("torso", "neck")
+    mid, along = Vector((0.015, 0.035, 1.25)), Vector((-0.135, 0, 0.215)).normalized()
+    normal = along.cross(Y)
+    ring = [math.radians(360 * k / 20) for k in range(20)]
+    spoke = lambda a, w: (mid + normal * w + (along * math.cos(a) - Y * math.sin(a)) * 0.6, mid + normal * w)
+    A.wrapped("Chest_Baldric", trunk_skin, [[spoke(a, w) for a in ring] for w in (0.021, -0.021)], (0.040, 0.040), "boot_leather", tan,
+              closed=True, span=(3, 1), trim_px=1.4)
+    A.dots += [("Chest_Baldric", (0.03 + k / 15, 0.5), 1.8, glint) for k in range(15)]
+
+    # Scarf: the character's own cloth colour.
+    neck = A.profile([(1.480, 0.108, -0.070, 0.125), (1.530, 0.082, -0.042, 0.098), (1.580, 0.078, -0.052, 0.086)])
+    A.tube("Chest_Scarf", neck, [(1.574, 0.006), (1.566, 0.022), (1.540, 0.034), (1.538, 0.026, "step"), (1.508, 0.036), (1.484, 0.020)],
+           lambda z: {"neck_01": 0.6, "spine_03": 0.4} if z > 1.55 else {"neck_01": 0.2, "spine_03": 0.8}, trunk,
+           mat="wool_green", trim=None, n=12, span=(2, 1), power=2.1, lift=lambda a, z: -0.022 * max(0.0, math.cos(math.radians(a))) if z < 1.55 else 0.0)
+
+    for side, sfx in ((1, "_l"), (-1, "_r")):
+        out = X * side
+        leg = A.limb(side, "z", ["thigh_top", "thigh", "knee_pre", "knee", "knee_post", "calf", "shin", "ankle"])
+        arm = A.limb(side, "x", ["deltoid", "bicep", "elbow_pre", "elbow", "elbow_post", "forearm", "wrist"])
+        down, across = (-Y, out), (Z, Y)
+        thigh, calf, upper, lower, foot = ("thigh" + sfx, "calf" + sfx, "upperarm" + sfx, "lowerarm" + sfx, "foot" + sfx)
+        cap = kit["dome"](Vector((side * 0.212, 0.062, 1.440)), Vector((side * 0.55, 0, 1)), (-Y if side > 0 else Y), (0.112, 0.130, 0.124),
+                          lambda az: 86 + 10 * math.cos(math.radians(az)), lambda f: {"clavicle" + sfx: 0.6 - 0.3 * f, upper: 0.4 + 0.3 * f}, n=10, rows=3)
+        A.tops["Chest_Shoulder"] = 0.7
+        A.plain.add("Chest_Shoulder")
+        A.piece("Chest_Shoulder" + sfx, cap, "leather", tan, span=(2, 1), trim_px=2.4)
+        if side > 0:     # the leading arm gets two more lames
+            A.tube("Chest_Lames" + sfx, arm, [(0.268, 0.034), (0.322, 0.038), (0.324, 0.024, "step"), (0.378, 0.028)], {upper: 1.0}, across,
+                   mat="leather", trim=tan, n=10, span=(2, 1))
+            A.rivets("Chest_Lames", [(s, 0.25) for s in (0.3, 0.7)])
+
+        # ---- Gloves: laced bracers over thin gloves.
+        A.tube("Gloves_Bracer" + sfx, arm, [(0.545, 0.018), (0.560, 0.015), (0.650, 0.013), (0.725, 0.010), (0.752, 0.015)], {lower: 1.0}, across,
+               mat=tan, trim="boot_leather", n=10, span=(2, 2))
+        for t in (0.24, 0.5, 0.78):
+            A.line("Gloves_Bracer", [(0.0, t), (1.0, t)], dark, 7)
+            A.line("Gloves_Bracer", [(0.0, t), (1.0, t)], "boot_leather", 4.5)
+        A.rivets("Gloves_Bracer", [(s, t) for t in (0.24, 0.5, 0.78) for s in (0.36, 0.64)], 2.6)
+        glove = kit["body_patch"](fig, lambda f, sfx=sfx: f.tag == "hand" + sfx, 0.004)
+        glove.st = [(0.5 + (co.y - 0.06) / 0.13 * (0.48 if co.z > 1.44 else 0.48), (abs(co.x) - 0.72) / 0.27) for co in glove.co]
+        glove.wrap = False
+        A.piece("Gloves_Hand" + sfx, glove, "boot_leather", None, span=(1, 1))
+        for s in (0.25, 0.42, 0.58, 0.75):
+            A.seam("Gloves_Hand", [(s, 0.52), (s, 0.3)], 1.2)
+
+        # ---- Boots: turned-down tops, straps, and a strapped knee pad.
+        A.tube("Boots_Shaft" + sfx, leg, [(0.470, 0.014), (0.390, 0.012), (0.245, 0.014), (0.150, 0.015), (0.098, 0.022)], {calf: 1.0}, down,
+               mat="boot_leather", trim=None, n=10, span=(1, 2))
+        for t in (0.12, 0.34, 0.56):
+            A.line("Boots_Shaft", [(0.0, t), (1.0, t)], dark, 6)
+            A.line("Boots_Shaft", [(0.0, t), (1.0, t)], tan, 3.4)
+        A.rivets("Boots_Shaft", [(0.62, t) for t in (0.12, 0.34, 0.56)], 2.6)
+        A.tube("Boots_Top" + sfx, leg, [(0.482, 0.014), (0.476, 0.026), (0.425, 0.030), (0.385, 0.032)], {calf: 1.0}, down,
+               mat=tan, trim="boot_leather", n=10, span=(2, 1), lift=lambda a, z: -0.022 * max(0.0, math.cos(math.radians(a - 90))) if z < 0.4 else 0.0)
+        A.tube("Boots_Knee" + sfx, leg, [(0.590, 0.012), (0.560, 0.024), (0.520, 0.028), (0.488, 0.018)], lambda z: {thigh: 0.5, calf: 0.5}, down,
+               mat="leather", trim=tan, n=6, arc=(-78, 78), span=(1, 1))
+        shoe = kit["body_patch"](fig, lambda f, sfx=sfx: f.tag == "foot" + sfx, 0.012)
+        for i, co in enumerate(shoe.co):
+            co.z = max(co.z, 0.0)
+            u = (co.x - side * 0.098) * side
+            low = max(0.0, 0.055 - co.z)
+            shoe.st[i] = (0.5 + (u + math.copysign(low, u)) / 0.24, (0.12 - co.y) / 0.36)
+        shoe.wrap = False
+        A.piece("Boots_Foot" + sfx, shoe, "boot_leather", None, span=(1, 2))
+        for t in (0.34, 0.52):
+            A.line("Boots_Foot", [(0.0, t), (1.0, t)], dark, 6)
+            A.line("Boots_Foot", [(0.0, t), (1.0, t)], tan, 3.4)
+        A.rivets("Boots_Foot", [(0.72, t) for t in (0.34, 0.52)], 2.4)
+    A.finish()
+    return A
+
+
+SETS = {"plate": plate, "leather": leather}
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(SETS)
     folder = args[args.index("--review") + 1] if "--review" in args else None
+    only = args[args.index("--shots") + 1].split(",") if "--shots" in args else ()
     for name in [a for a in args if a in SETS]:
         built = SETS[name]()
         if folder:
-            built.review(folder)
+            built.review(folder, only)
         else:
             built.export(ROOT / f"assets/models/equipment/worn/{name}.glb")

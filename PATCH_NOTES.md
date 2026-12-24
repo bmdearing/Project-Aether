@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Leather armour on your character
+
+- **Asked for:** the Evasion leathers as the second armour set.
+- **Built:** a split-tailed leather coat with shoulder pieces, two extra plates on the left arm, belt with pouches, shoulder strap and scarf; strapped bracers and gloves; turned-down boots with knee pads; a flying cap with goggles pushed up. The scarf and sleeves take your cloth colour.
+- **Judgment calls:** Scout's Vest and Ranger's Coat share one model for now, as do Scout's and Strider's Boots; variations will split them. The Scout's Hood keeps the cloth hood from character creation. The cap leaves the face and beard showing.
+- **Also fixed:** looking straight down in a set's chest piece no longer shows the shirt's cloth at the waist.
+
+---
+
 ## 2026-12-24 — Waiting, sleeping and a day counter
 
 - **Asked for:** a sleep and a wait mechanic, for timed encounters. User ruling: sleeping

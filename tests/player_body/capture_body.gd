@@ -32,17 +32,18 @@ func _run() -> void:
 		if shot[2] != "":
 			Input.action_release(shot[2])
 		await get_tree().create_timer(0.4).timeout
-	# The plate set: legs from above, then from outside with the full body drawn.
-	_put_on(player, 1, 1)
-	player._on_equipment_changed()
-	for shot in [["plate_60", -60.0], ["plate_down", -89.0]]:
-		_pitch(player, shot[1])
-		await _snap(shot[0])
-	Input.action_press("move_forward")
-	await get_tree().create_timer(0.5).timeout
-	await _snap("plate_walk")
-	Input.action_release("move_forward")
-	await get_tree().create_timer(0.4).timeout
+	# The armour sets: legs from above, then from outside with the full body drawn.
+	for worn in [["plate", 1, 1], ["leather", 4, 5]]:
+		_put_on(player, worn[1], worn[2])
+		player._on_equipment_changed()
+		for shot in [["_60", -60.0], ["_down", -89.0]]:
+			_pitch(player, shot[1])
+			await _snap(worn[0] + shot[0])
+		Input.action_press("move_forward")
+		await get_tree().create_timer(0.5).timeout
+		await _snap(worn[0] + "_walk")
+		Input.action_release("move_forward")
+		await get_tree().create_timer(0.4).timeout
 	# Outside view, with the full body drawn.
 	var eye := Camera3D.new()
 	get_tree().root.add_child(eye)
@@ -62,7 +63,7 @@ func _run() -> void:
 		layer.add_child(portrait)
 		add_child(layer)
 		portrait.set_process(false)
-		_put_on(player, [1, 6, 8][i], [1, 3, 4][i])
+		_put_on(player, [1, 4, 3][i], [1, 5, 3][i])
 		portrait.refresh(player.equipment)
 	await get_tree().create_timer(0.5).timeout
 	await _snap("hero")
@@ -72,8 +73,9 @@ func _put_on(player: Player, body: int, helmet: int) -> void:
 	var path := "res://data/armor/instances/%s_line%d.tres"
 	player.equipment.body_armour = load(path % ["body_armour", body])
 	player.equipment.helmet = load(path % ["helmet", helmet])
-	player.equipment.gloves = load(path % ["gloves", helmet])
-	player.equipment.boots = load(path % ["boots", helmet])
+	var light := 2 if body in [3, 4] else helmet
+	player.equipment.gloves = load(path % ["gloves", light])
+	player.equipment.boots = load(path % ["boots", light])
 
 func _pitch(player: Player, degrees: float) -> void:
 	player.head.rotation.x = deg_to_rad(degrees)
