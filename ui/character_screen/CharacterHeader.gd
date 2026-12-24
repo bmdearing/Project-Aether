@@ -2,8 +2,7 @@ extends Control
 class_name CharacterHeader
 ## Top of the Equipment page (Dispatch Terminal): a stepped steel portrait
 ## badge with the level plate under it, the name in brass capitals, the level,
-## and a segmented XP gauge. The portrait is a drawn hooded figure until
-## characters have portrait art.
+## and a segmented XP gauge. Older characters keep the hooded figure.
 
 const PORTRAIT_R := 46.0
 const HEIGHT := 118.0
@@ -28,7 +27,10 @@ func refresh(player: Player) -> void:
 
 func _draw() -> void:
 	var c := Vector2(PORTRAIT_R + 6.0, PORTRAIT_R + 6.0)
-	_draw_portrait(c)
+	if GameState.player_portrait.is_empty():
+		_draw_portrait(c)
+	else:
+		preload("res://ui/character_screen/CharacterPortrait.gd").paint(self, c, PORTRAIT_R, GameState.player_portrait)
 	# Level badge on the medallion's lower rim.
 	var badge := Rect2(c + Vector2(-17, PORTRAIT_R - 8.0), Vector2(34, 20))
 	draw_rect(badge, TerminalStyle.STEEL_DEEP)

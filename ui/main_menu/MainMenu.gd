@@ -325,6 +325,7 @@ func _start_new_game(player_name: String, weapon_path: String, mode: GameState.G
 	GameState.reset_to_defaults()
 	SaveManager.load_shared_stash()  # the stash carries over to new characters
 	GameState.player_name = player_name
+	GameState.player_portrait = new_game.portrait_snapshot()
 	GameState.game_mode = mode
 	GameState.weapon_set_refs = [[weapon_path], []]
 	GameState.game_started = true

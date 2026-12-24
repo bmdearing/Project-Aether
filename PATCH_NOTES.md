@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Your created character in the game
+
+- **Asked for:** the character creator's model as the model in game, and armour showing on it eventually.
+- **Built:** one shared character model for the creator, the Hero panel (it showed a stand-in knight) and the world. Look down to see your legs; your body casts a shadow and walks, runs, crouches and jumps in time with the step sounds.
+- **Armour, first version:** body armour changes the chest piece by type, gloves colour the cuffs, two hoods show. The rest needs models.
+- **Judgment calls:** worn body armour replaces the creator's Outfit; legs keep the pace of the step sounds, so feet slide a little at full speed; the shadow holds no weapon.
+
+---
+
 ## 2026-12-24 — Secret constellations and star shrines
 
 - **Asked for:** secret constellations in the stars, seven shrines for them, and a bonus for attuning to one.

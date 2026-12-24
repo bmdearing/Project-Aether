@@ -745,7 +745,7 @@ one (2026-12-18), shown as two pages of the Tab menu. **Equipment** (`C`, the
 `CharacterHeader` and Basic/Advanced across the top; a Gear list of carried
 gear (filter + search, click to equip); the doll, with armour slots in a
 column left of a turning 3D figure (`HeroPortrait`, a SubViewport;
-`facet_knight.glb` stands in until the player has a body), weapons on its
+your own character in the gear you wear), weapons on its
 right and trinkets under it (`DOLL_CELL` cells, `_layout_doll()`); then one
 stats column (Offense, Defense, Misc, Record, `_merge_stat_columns()`;
 Advanced puts `StatDetailsPanel` there). **Inventory** (`B`,
@@ -2107,6 +2107,29 @@ volume to its ceiling. The files in `assets/sfx/footsteps/` come from
 `tools/sfx_pipeline/build_footsteps.js`, all levelled alike, so volumes live in
 `Footsteps.gd`. Test: `tests/audio/test_footsteps.tscn`.
 
+**The player's character model** (2026-12-24): the character made in New Game is
+the one used everywhere. `ui/character_screen/CharacterModel.gd` holds
+`avatar_base.glb` (made by `tools/blender/build_avatar.py`) and shows the saved
+look (`GameState.player_portrait`) plus worn gear. Characters from before the
+creator get the default look.
+- **Where:** the creator and the View 3D window (`AvatarPreview`), the Hero
+  panel (`HeroPortrait`), and the world (`entities/player/PlayerBody.gd`).
+- **In the world:** you see your legs and waist when you look down, and the
+  whole body casts your shadow. The first-person arms and weapon stay a separate
+  viewmodel, and the shadow holds no weapon. The visible part is the body mesh cut at
+  the waist and capped, on the viewmodel layer (18); the shadow caster is on
+  layer 17, which the hip lantern's light skips.
+- **Clips:** `assets/animations/player_body.res`, copied from the Universal
+  Animation Library by `tools/models/build_player_clips.tscn`. Steps run off
+  `Footsteps.stride_phase`, so a foot lands on each step sound.
+- **Armour on the model** (first version): `CharacterModel.CHEST` picks a chest
+  piece and tint by armour family (Armour, Evasion, Ward and the mixes), gloves
+  colour the cuffs, and `HELMETS` puts a hood up for the Scout's Hood and Cowl.
+  Other helmets, boots and individual armour styles have no models yet. To add
+  one, skin a mesh named `Avatar_<Part>` in `build_avatar.py` and name it in
+  the table.
+- **Look check:** `tests/player_body/capture_body.tscn -- <folder>` (windowed).
+
 **Menus & HUD**: `MainMenu` (Continue/New Game/Settings/About/Quit),
 `PauseMenu` (`Esc` — Resume/Return to Hub/Quit; Inventory/Fate
 Board/Abilities/Character/Map are hotkey-only, not buttons),
@@ -2356,6 +2379,14 @@ the Hub (`GameState.WORLD_SCENE`).
   foes: roaming, grazing, camping or standing still, with a leash. Dead ones stay
   dead for 45 minutes (`GameState.world_wilds`). Two easy groups (`STARTERS`: 2 boars,
   3 wolves) stand 230 and 280 m from the start; one is skipped where a town is built.
+- **Wandering packs** (2026-12-24, numbers unconfirmed): `WorldRoamers` keeps up to three
+  packs roaming round the player, for grinding XP and loot. They come from the same
+  `WorldWilds.TABLE` and Area Level, appear 75-110 m off outside the view (135-170 m
+  inside it), and the nearest calm one wanders over (`CreatureBand.move_to`). A lost pack
+  is replaced within seconds and nothing is saved. None in built towns or near Holdings,
+  rifts, stations and quest areas; settlements not built yet count as open country.
+  Area Level 1 packs are at their smallest, with no champion. Loot 300 m behind you is
+  removed. Test: `test_world_roamers` (`-- town` for just outside Trevinstir).
 - **World Area Levels** (user, 2026-12-23): nothing in the world follows the player's
   level. Each region has one Area Level (`level` in `regions.json`, 1-68, set in the map
   editor's Regions mode); unpainted land takes the nearest region's

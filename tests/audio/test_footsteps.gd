@@ -74,3 +74,15 @@ func _walk() -> void:
 	for i in 90:
 		await get_tree().physics_frame
 	_check(player.footsteps.surface == &"snow", "landing sounds")
+	var feet := player.footsteps
+	for first: StringName in [&"water", &"splash"]:
+		var second := &"water" if first == &"splash" else &"splash"
+		feet._since = 1.0
+		feet.play(first, -7.0)
+		var next_voice := feet._next
+		_check(feet._last in Footsteps.pool(first), "entry plays %s" % first)
+		feet.play(second, -7.0)
+		_check(feet._next == next_voice, "entry suppresses duplicate %s" % second)
+		feet._since = Footsteps.MIN_GAP
+		feet.play(second, -7.0)
+		_check(feet._next != next_voice, "next %s is audible" % second)

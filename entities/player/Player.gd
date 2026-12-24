@@ -4,6 +4,8 @@ class_name Player
 ## camera hosts ArmRig, the viewmodel that builds and animates the held
 ## weapon and off-hand item (PlayerArmRig, WeaponModelLibrary).
 
+const PlayerBody := preload("res://entities/player/PlayerBody.gd")
+
 @export var move_speed: float = 6.0
 @export var sprint_speed: float = 9.0
 ## Forward share of the move input needed to sprint (0.3 = within ~72 degrees of forward).
@@ -167,6 +169,7 @@ var _move_velocity: Vector3 = Vector3.ZERO
 ## Ledge catching and mantling; owns movement while it's busy.
 var ledge_climb: LedgeClimb
 var footsteps: Footsteps
+var body: PlayerBody
 var _lunge_velocity: Vector3 = Vector3.ZERO
 var _lunge_timer: float = 0.0
 var _impulse: Vector3 = Vector3.ZERO
@@ -225,6 +228,8 @@ func _ready() -> void:
 	footsteps = Footsteps.new()
 	footsteps.name = "Footsteps"
 	add_child(footsteps)
+	body = PlayerBody.new(self)
+	add_child(body)
 	add_child(RangeRings.new())
 	shield_block = ShieldBlock.new()
 	shield_block.name = "ShieldBlock"
@@ -336,6 +341,7 @@ func _on_equipment_changed() -> void:
 	if arm_rig:
 		arm_rig.set_loadout(equipment.primary_weapon, equipment.offhand)
 		arm_rig.set_arm_appearance(GameState.player_portrait, equipment.body_armour, equipment.gloves)
+	body.refresh()
 	var active := get_active_weapon()
 	if active != _last_active_weapon:
 		_last_active_weapon = active

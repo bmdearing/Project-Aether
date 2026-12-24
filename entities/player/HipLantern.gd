@@ -45,6 +45,7 @@ func _ready() -> void:
 	light.light_color = Color(1.0, 0.74, 0.45)
 	light.shadow_enabled = true
 	light.shadow_bias = 0.08
+	light.shadow_caster_mask &= ~(1 << (Player.PlayerBody.SHADOW_LAYER - 1))
 	_pivot.add_child(light)
 	var layer := CanvasLayer.new()
 	layer.layer = 5

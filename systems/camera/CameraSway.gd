@@ -105,8 +105,11 @@ func _process(delta: float) -> void:
 		return
 
 	var speed := Vector2(_player.velocity.x, _player.velocity.z).length()
-	var walking := speed > 0.5 and on_floor
-	if walking:
+	var walking := speed > 0.5 and on_floor and not _player._is_sliding and not _player._is_dashing
+	if _player.footsteps:
+		var feet := _player.footsteps
+		_bob_time = lerpf(feet.previous_phase, feet.stride_phase, Engine.get_physics_interpolation_fraction())
+	elif walking:
 		_bob_time += delta * bob_speed * clampf(speed / 6.0, 0.6, 1.5)
 	# Keep phase across brief stops so the horizontal offset never snaps back.
 	_bob_weight = lerpf(_bob_weight, 1.0 if walking else 0.0, _response(return_speed, delta))

@@ -152,8 +152,42 @@ func _ready() -> void:
 var _record_list: VBoxContainer
 var _record_title: Label
 var _header: CharacterHeader
+var _appearance_overlay: ColorRect
 var _character_plate: PanelContainer
 var _bag_plate: PanelContainer
+
+func _inspect_character() -> void:
+	if _appearance_overlay or GameState.player_portrait.is_empty():
+		return
+	_appearance_overlay = ColorRect.new()
+	_appearance_overlay.color = Color(0.01, 0.02, 0.04, 0.84)
+	add_child(_appearance_overlay)
+	_appearance_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	_appearance_overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", AetherStyle.panel_box(24))
+	center.add_child(frame)
+	var box := VBoxContainer.new()
+	frame.add_child(box)
+	var title := Label.new()
+	title.text = GameState.player_name
+	title.add_theme_color_override("font_color", AetherStyle.GOLD)
+	box.add_child(title)
+	var preview := preload("res://ui/character_screen/AvatarPreview.gd").new()
+	box.add_child(preview)
+	preview.display(GameState.player_portrait, _equipment)
+	var dismiss := Button.new()
+	dismiss.text = "Back to equipment"
+	dismiss.pressed.connect(_dismiss_appearance)
+	box.add_child(dismiss)
+	dismiss.grab_focus()
+
+func _dismiss_appearance() -> void:
+	if _appearance_overlay:
+		_appearance_overlay.queue_free()
+		_appearance_overlay = null
 
 ## Deaths, kills and Pinnacle clears, under Offense.
 func _build_record_section() -> void:
@@ -174,6 +208,12 @@ func _dress_panels() -> void:
 	_header = CharacterHeader.new()
 	_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_header)
+	if not GameState.player_portrait.is_empty():
+		var inspect := Button.new()
+		inspect.text = "View 3D"
+		inspect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		inspect.pressed.connect(_inspect_character)
+		top.add_child(inspect)
 	var views := HBoxContainer.new()
 	views.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var group := ButtonGroup.new()
@@ -449,6 +489,7 @@ func open(show_stats: bool = false, show_items: bool = true) -> void:
 	_refresh_stats()
 
 func close() -> void:
+	_dismiss_appearance()
 	_is_open = false
 	visible = false
 	_armed = &""
@@ -508,6 +549,11 @@ func is_showing_items() -> bool:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_open:
+		return
+	if _appearance_overlay:
+		if event.is_action_pressed("ui_cancel"):
+			_dismiss_appearance()
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel"):
 		if _armed != &"":
@@ -1232,6 +1278,7 @@ func _refresh_doll() -> void:
 		return
 	_refresh_weapon_set_label()
 	_refresh_behaviors()
+	_portrait.refresh(_equipment)
 	for row in _doll_rows:
 		var ring_index: int = row.get("ring_index", 0)
 		var equipped: Item = _equipment.get_equipped(row["slot"], ring_index)

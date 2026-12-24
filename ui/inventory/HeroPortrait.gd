@@ -1,15 +1,16 @@
 extends SubViewportContainer
 class_name HeroPortrait
-## The figure in the middle of the Hero panel (GW2 style): a 3D model in its
-## own world, lit from the front, turning slowly. Drag to turn it.
-## The player has no body model yet, so MODEL stands in.
+## The figure in the middle of the Hero panel (GW2 style): your character in
+## what they wear, lit from the front, turning slowly. Drag to turn it.
 
-const MODEL := "res://assets/models/characters/facet_knight.glb"
+const CharacterModel := preload("res://ui/character_screen/CharacterModel.gd")
 const TURN_SPEED := 0.25
-const FRAME_HEIGHT := 2.05
+## Taller than life, to fill the frame.
+const SCALE := 1.12
 
 var _viewport: SubViewport
 var _pivot: Node3D
+var _character := CharacterModel.new()
 var _dragging := false
 
 func _init() -> void:
@@ -41,33 +42,13 @@ func _init() -> void:
 	_viewport.add_child(env)
 
 func _ready() -> void:
-	var scene := load(MODEL) as PackedScene
-	if scene == null:
-		return
-	var model := scene.instantiate() as Node3D
-	_pivot.add_child(model)
-	_fit(model)
-	var anim := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if anim:
-		for name in anim.get_animation_list():
-			if String(name).to_lower().contains("idle"):
-				anim.play(name)
-				break
+	_character.scale = Vector3.ONE * SCALE
+	_pivot.add_child(_character)
+	refresh(null)
 
-## Scales the model to FRAME_HEIGHT tall, feet at the origin.
-func _fit(model: Node3D) -> void:
-	var box := AABB()
-	var first := true
-	for mesh in model.find_children("*", "MeshInstance3D", true, false):
-		var m := mesh as MeshInstance3D
-		var b := m.global_transform * m.get_aabb() if m.is_inside_tree() else m.get_aabb()
-		box = b if first else box.merge(b)
-		first = false
-	if first or box.size.y <= 0.0:
-		return
-	var s := FRAME_HEIGHT / box.size.y
-	model.scale = Vector3.ONE * s
-	model.position = Vector3(-box.get_center().x * s, -box.position.y * s, -box.get_center().z * s)
+## Dresses the figure in the saved look and the gear `equipment` has on.
+func refresh(equipment: EquipmentComponent) -> void:
+	_character.display_worn(GameState.player_portrait, equipment)
 
 func _process(delta: float) -> void:
 	if is_visible_in_tree() and not _dragging:

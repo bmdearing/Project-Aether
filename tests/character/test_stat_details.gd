@@ -32,11 +32,18 @@ func _affix(key: String, value: float) -> ItemAffix:
 func _run() -> void:
 	GameState.reset_to_defaults()
 	GameState.game_started = false  # keeps SaveManager.save_game() a no-op
+	GameState.player_portrait = {"Outfit": "Sorceress", "Skin": "Ash"}
 	var hub: Node = load(HUB).instantiate()
 	add_child(hub)
 	await _frames(5)
 	var player := get_tree().get_first_node_in_group("player") as Player
 	var screen: InventoryScreen = hub.get_node("InventoryScreen")
+	screen.open(true, false)
+	screen._inspect_character()
+	await _frames(2)
+	_check(is_instance_valid(screen._appearance_overlay), "Equipment opens 3D inspection")
+	screen.close()
+	_check(screen._appearance_overlay == null, "Closing equipment releases the preview")
 
 	var helm := Armor.new()
 	helm.equip_slot = Constants.EquipmentSlot.HELMET

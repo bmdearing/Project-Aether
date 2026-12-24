@@ -173,12 +173,9 @@ static func family(piece: Armor) -> int:
 		return FAMILIES[piece.base_line_id]
 	return int(piece.armor_value > 0) + 2 * int(piece.evasion_value > 0) + 4 * int(piece.ward_value > 0)
 
-static func dress(mi: MeshInstance3D, profile: Dictionary, body: Armor, gloves: Armor) -> void:
-	var mat := mi.material_override as ShaderMaterial
-	if not mat or mat.shader != DYE:
-		mat = ShaderMaterial.new()
-		mat.shader = DYE
-		mi.material_override = mat
+## Palm, cuff and sleeve colours for a profile and what it wears, shared by the
+## first-person arms and the whole-body model (CharacterModel).
+static func palette(profile: Dictionary, body: Armor, gloves: Armor) -> Dictionary:
 	var hand := family(gloves)
 	var coat := family(body)
 	var leather := Color("74452e")
@@ -188,14 +185,25 @@ static func dress(mi: MeshInstance3D, profile: Dictionary, body: Armor, gloves: 
 		Color("d5bb90"), Color("353447"), Color("302938"), Color("414247")]
 	var trims := [CUFF[profile.Outfit], steel, Color("955839"), Color("947859"),
 		Color("bba785"), Color("bd9052"), Color("49394f"), steel]
-	mat.set_shader_parameter("skin", shades[hand])
-	mat.set_shader_parameter("cuff", trims[hand])
 	var sleeve := cloth if coat == 0 else cloth.lerp(trims[coat], 0.68)
 	if body and body.base_line_id == "body_armour_line2":
 		sleeve = sleeve.darkened(0.32)
 	elif body and body.base_line_id == "body_armour_line4":
 		sleeve = cloth.lerp(leather, 0.22)
-	mat.set_shader_parameter("sleeve", sleeve)
+	return {"palm": shades[hand], "cuff": trims[hand], "sleeve": sleeve}
+
+static func dress(mi: MeshInstance3D, profile: Dictionary, body: Armor, gloves: Armor) -> void:
+	var mat := mi.material_override as ShaderMaterial
+	if not mat or mat.shader != DYE:
+		mat = ShaderMaterial.new()
+		mat.shader = DYE
+		mi.material_override = mat
+	var look := palette(profile, body, gloves)
+	var hand := family(gloves)
+	var coat := family(body)
+	mat.set_shader_parameter("skin", look.palm)
+	mat.set_shader_parameter("cuff", look.cuff)
+	mat.set_shader_parameter("sleeve", look.sleeve)
 	mat.set_shader_parameter("metal", 0.65 if hand & 1 or (hand == 0 and profile.Outfit != "Ranger") else 0.0)
 	mat.set_shader_parameter("glove", hand)
 	mat.set_shader_parameter("coat", coat)

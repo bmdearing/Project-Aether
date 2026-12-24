@@ -34,7 +34,8 @@ var _sway: CameraSway
 var _voices: Array[AudioStreamPlayer] = []
 var _next := 0
 var _last: AudioStream
-var _clock := 0.0               ## the bob's phase when camera motion is off
+var stride_phase := 0.0
+var previous_phase := 0.0
 var _strides := 0
 var _since := 1.0
 var _was_on_floor := true
@@ -50,6 +51,7 @@ func _ready() -> void:
 		_voices.append(voice)
 	for s in GroundSurface.SURFACES:
 		pool(s)
+	pool(&"splash")
 
 ## The sounds of a surface ("splash" for stepping into water).
 static func pool(s: StringName) -> Array[AudioStream]:
@@ -72,11 +74,11 @@ func _physics_process(delta: float) -> void:
 	_fall_speed = 0.0 if on_floor else maxf(-_player.velocity.y, 0.0)
 
 	var speed := Vector2(_player.velocity.x, _player.velocity.z).length()
-	var walking := on_floor and speed > MIN_SPEED
+	var walking := on_floor and speed > MIN_SPEED and not _player._is_sliding and not _player._is_dashing
 	var strides := _stride_count(delta, speed, walking)
 	var stepped := strides > _strides
 	_strides = strides
-	if stepped and walking and _since >= MIN_GAP and not _player._is_sliding and not _player._is_dashing:
+	if stepped and walking and _since >= MIN_GAP:
 		if _player._is_crouching:
 			step(CROUCH_DB)
 		else:
@@ -84,13 +86,12 @@ func _physics_process(delta: float) -> void:
 
 ## Counts the bob's low points: that is when a foot lands.
 func _stride_count(delta: float, speed: float, walking: bool) -> int:
+	previous_phase = stride_phase
 	if _sway == null and _player.camera:
 		_sway = _player.camera.get_node_or_null("CameraSway") as CameraSway
-	if _sway and GameState.camera_motion:
-		_clock = _sway._bob_time
-	elif walking:
-		_clock += delta * (_sway.bob_speed if _sway else 12.0) * clampf(speed / 6.0, 0.6, 1.5)
-	return floori((_clock + PI * 0.5) / TAU)
+	if walking:
+		stride_phase += delta * (_sway.bob_speed if _sway else 12.0) * clampf(speed / 6.0, 0.6, 1.5)
+	return floori((stride_phase + PI * 0.5) / TAU)
 
 ## One footfall on whatever is underfoot.
 func step(volume_db: float, pitch: float = 1.0) -> void:
@@ -98,6 +99,9 @@ func step(volume_db: float, pitch: float = 1.0) -> void:
 	play(surface, volume_db, pitch)
 
 func play(s: StringName, volume_db: float, pitch: float = 1.0) -> void:
+	# WaterWakes can signal entry on the same tick as a landing, in either order.
+	if _since < MIN_GAP and ((s == &"water" and _last in pool(&"splash")) or (s == &"splash" and _last in pool(&"water"))):
+		return
 	var sounds := pool(s)
 	if sounds.is_empty():
 		return

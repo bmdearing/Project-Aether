@@ -167,6 +167,7 @@ func save_game() -> void:
 		"portal_map_state": GameState.portal_map_state,
 		"portals_opened": GameState.portals_opened,
 		"player_name": GameState.player_name,
+		"player_portrait": GameState.player_portrait,
 		"game_mode": GameState.game_mode,
 		"deaths": GameState.deaths,
 		"kills": GameState.kills,
@@ -276,6 +277,10 @@ func load_game() -> void:
 	GameState.portal_map_state = portal_raw if typeof(portal_raw) == TYPE_DICTIONARY else {}
 	GameState.portals_opened = int(parsed.get("portals_opened", 0))
 	GameState.player_name = str(parsed.get("player_name", ""))
+	var portrait: Variant = parsed.get("player_portrait", {})
+	GameState.player_portrait = {}
+	if portrait is Dictionary and not portrait.is_empty():
+		GameState.player_portrait = preload("res://ui/character_screen/CharacterPortrait.gd").normalize(portrait)
 	var webs: Variant = parsed.get("skill_webs", {})
 	GameState.skill_webs = webs if webs is Dictionary else {}
 	GameState.game_mode = int(parsed.get("game_mode", GameState.GameMode.FRAGMENTED_REALITY)) as GameState.GameMode
