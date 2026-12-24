@@ -2004,7 +2004,9 @@ pieces), dressed by the Figment's tileset style (below). The generation
     `exposure`. Shadow-casting light energies are Forward+ values; set them
     through `ShadowLight.directional()` / `omni()`, which divides them back
     down on the Compatibility fallback (it lights shadowed lights about
-    twice over). `CAPTURE_TIMING=<file>` on the capture harnesses records
+    twice over). The day/night sun turns every frame (stepping it made shadows
+    jump), and `ShadowLight.soften_moving()` gives it the wide, high quality
+    filter that hides the shimmer a turning light puts on shadow edges. `CAPTURE_TIMING=<file>` on the capture harnesses records
     frame times.
   - `levels/test_arena/TestArena.tscn` still exists as a static hand-built
     sandbox for direct-from-editor testing, but the Reality Engine no longer

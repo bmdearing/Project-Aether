@@ -62,7 +62,8 @@ const FALL_HEIGHT := 14.0
 const WEATHER_LAYER := 20
 ## Thick weather never closes in tighter than this.
 const MAX_FOG_DENSITY := 0.045
-## Sky, light and fog follow the clock this often (lightning flashes every frame).
+## Colours, sky and fog follow the clock this often (lightning flashes every frame).
+## The sun itself turns every frame, or its shadows would move in jumps.
 const APPLY_INTERVAL := 0.2
 ## Ambient motes drifting around the camera, per family: colour, size,
 ## count and whether they glow (spores in the dark).
@@ -129,6 +130,7 @@ func setup(style: MapTileset, env: Environment, sun: DirectionalLight3D, map_see
 	_style = style
 	_env = env
 	_sun = sun
+	ShadowLight.soften_moving(sun)
 	_rng.seed = map_seed ^ 0x5eed_a7
 	_map_seed = map_seed
 	time_of_day = roll_time(_rng) if style.fixed_time < 0.0 else style.fixed_time
@@ -213,6 +215,8 @@ func _process(delta: float) -> void:
 	if _flash > 0.0 or _apply_in <= 0.0:
 		_apply_in = APPLY_INTERVAL
 		_apply()
+	else:
+		_turn_sun()
 	_flash = maxf(_flash - delta * 3.0, 0.0)
 	_follow_camera()
 
@@ -227,6 +231,14 @@ func daylight() -> float:
 func is_night() -> bool:
 	return sun_elevation() < -0.05
 
+## Points the light from where the sun (or, by night, the moon) stands.
+func _turn_sun() -> void:
+	var angle := (time_of_day - SUNRISE) * TAU
+	var toward := Vector3(cos(angle), absf(sin(angle)) * (1.0 - SUN_TILT) + 0.05, SUN_TILT).normalized()
+	if sun_elevation() < 0.0:
+		toward = Vector3(-toward.x, toward.y, -toward.z)
+	_sun.look_at_from_position(Vector3.ZERO, -toward, Vector3.UP if absf(toward.y) < 0.99 else Vector3.FORWARD)
+
 func _apply() -> void:
 	var look: Dictionary = WEATHER_LOOK[weather]
 	var el := sun_elevation()
@@ -234,12 +246,8 @@ func _apply() -> void:
 	var dusk := clampf(1.0 - absf(el) / 0.3, 0.0, 1.0)
 	var tint: Color = look["tint"]
 	# Light: the sun by day, the moon by night, both faint near the horizon.
+	_turn_sun()
 	var up := absf(el)
-	var angle := (time_of_day - SUNRISE) * TAU
-	var toward := Vector3(cos(angle), absf(sin(angle)) * (1.0 - SUN_TILT) + 0.05, SUN_TILT).normalized()
-	if el < 0.0:
-		toward = Vector3(-toward.x, toward.y, -toward.z)
-	_sun.look_at_from_position(Vector3.ZERO, -toward, Vector3.UP if absf(toward.y) < 0.99 else Vector3.FORWARD)
 	var rise := smoothstep(0.0, 0.25, up)
 	if el >= 0.0:
 		_sun.light_color = DUSK_COLOR.lerp(_style.sun_color, smoothstep(0.05, 0.4, el))

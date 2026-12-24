@@ -15,3 +15,14 @@ static func directional(energy: float) -> float:
 
 static func omni(energy: float) -> float:
 	return energy / OMNI_COMPAT if _compat else energy
+
+## For a light that turns with the clock. Each turn lays the shadow map's pixels
+## differently over the world, so its edges shimmer; a wide, well sampled filter
+## hides that. Wider than this and thin posts lose their shadows.
+const MOVING_BLUR := 2.0
+
+static func soften_moving(light: DirectionalLight3D) -> void:
+	if _compat:
+		return
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+	light.shadow_blur = MOVING_BLUR
