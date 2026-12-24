@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Release 0.20: loot pickups and the version label
+
+- **Found by the tests:** a smashed barrel could fail to drop its elixir, oil or potion, with a script error.
+  Same cause as the chests earlier today: a preloaded pickup scene caught in a script cycle is empty.
+- **Fixed** for barrels, enemies and meteors, which now use `LootPickup.create()` too.
+- The title screen shows v0.20.0 instead of v4.23.
+
+---
+
 ## 2026-12-24 — Area banners grouped
 
 - Area banners that would have followed one another now share one. Travelling to Trevinstir shows its

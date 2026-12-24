@@ -22,7 +22,6 @@ const STONE := 1.25
 const EMBER := Color(1.0, 0.45, 0.12)
 const CRUST := preload("res://assets/materials/starborn/starborn_crust.tres")
 const TAIL_SHADER := preload("res://shaders/meteor_tail.gdshader")
-const LOOT_PICKUP_SCENE := preload("res://entities/pickups/loot_pickup/LootPickup.tscn")
 
 ## Placeholder numbers.
 const IMPACT_RADIUS := 6.0
@@ -363,7 +362,7 @@ func _drop_loot() -> void:
 func _drop(item: Item, currency: StringName) -> void:
 	if item == null and currency == &"":
 		return
-	var pickup: LootPickup = LOOT_PICKUP_SCENE.instantiate()
+	var pickup: LootPickup = LootPickup.create()
 	pickup.item = item
 	if item == null:
 		pickup.currency_id = currency

@@ -1351,7 +1351,6 @@ const AETHER_DROP_COUNT := Vector2i(1, 3)
 const CRAFTING_CONSUMABLE_DROP_CHANCE := 0.05
 const SLATE_DROP_CHANCE := 0.10
 const FIGMENT_DROP_CHANCE := 0.06
-const LOOT_PICKUP_SCENE := preload("res://entities/pickups/loot_pickup/LootPickup.tscn")
 const GOLD_PICKUP_SCENE := preload("res://entities/pickups/gold_pickup/GoldPickup.tscn")
 
 ## XP for this kill: xp_reward is the level-1 value; it's credited at the
@@ -1592,7 +1591,7 @@ func _drop_converted(affix: EnemyAffix) -> void:
 			pass  # other conversion types ("brands", etc.) have no seeded affix yet to reach this
 
 func _spawn_pickup(item: Item) -> void:
-	var pickup: LootPickup = LOOT_PICKUP_SCENE.instantiate()
+	var pickup: LootPickup = LootPickup.create()
 	pickup.item = item
 	get_parent().add_child(pickup)
 	pickup.global_position = _drop_position()
@@ -1659,14 +1658,14 @@ func _maybe_drop_aether() -> void:
 	_spawn_currency_pickup(Ability.AETHER_CURRENCY, randi_range(AETHER_DROP_COUNT.x, AETHER_DROP_COUNT.y) + rank_bonus + floori((drop_area_level() - 1) / 4.0))
 
 func _spawn_currency_pickup(currency_id: StringName, count: int = 1) -> void:
-	var pickup: LootPickup = LOOT_PICKUP_SCENE.instantiate()
+	var pickup: LootPickup = LootPickup.create()
 	pickup.currency_id = currency_id
 	pickup.currency_count = count
 	get_parent().add_child(pickup)
 	pickup.global_position = _drop_position()
 
 func _spawn_slate_pickup(slate: Slate) -> void:
-	var pickup: LootPickup = LOOT_PICKUP_SCENE.instantiate()
+	var pickup: LootPickup = LootPickup.create()
 	pickup.slate = slate
 	get_parent().add_child(pickup)
 	pickup.global_position = _drop_position()

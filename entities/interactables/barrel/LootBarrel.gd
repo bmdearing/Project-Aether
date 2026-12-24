@@ -132,7 +132,7 @@ func _spill() -> void:
 		gold.global_position = global_position + Vector3(randf_range(-0.3, 0.3), 0.4, randf_range(-0.3, 0.3))
 	var id := _roll_contents()
 	if id != &"":
-		var pickup: LootPickup = Enemy.LOOT_PICKUP_SCENE.instantiate()
+		var pickup: LootPickup = LootPickup.create()
 		pickup.currency_id = id
 		pickup.currency_count = 1
 		parent.add_child(pickup)
