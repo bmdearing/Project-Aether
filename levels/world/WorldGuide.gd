@@ -39,7 +39,7 @@ func _on_level_up(level: int) -> void:
 	var r := region_for(level)
 	if r.is_empty() or r == region_for(level - 1):
 		return
-	_say(str(r.name), "Suits your level now  ·  %s to travel there" % GameSettings.key_name("open_map"), LEVEL_WAIT)
+	_say(str(r.name), "Suits your level now", LEVEL_WAIT)
 
 func _say(title: String, subtitle: String, wait: float) -> void:
 	await get_tree().create_timer(wait, false).timeout

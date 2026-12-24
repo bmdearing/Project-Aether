@@ -44,6 +44,7 @@ func _ready() -> void:
 	if nodes == null:
 		nodes = WorldNodes.load_file()
 	banner = PlaceBanner.new()
+	banner.add_to_group(&"quest_banner")  # quest news queues here too
 	add_child(banner)
 
 func _exit_tree() -> void:
@@ -75,6 +76,10 @@ func update_at(px: Vector2, dt: float) -> void:
 			_pending = -1
 			_announce_region(idx, px)
 	var near := _place_at(px)
+	if near != "" and near != place and idx != region:
+		region = idx  # a new place settles its region, so both share a banner
+		_pending = -1
+		_announce_region(idx, px)
 	GameState.safe_zone = near if near != "" and str(nodes.node_by_id(near).get("type", "")) == "settlement" else ""
 	if near != place:
 		place = near
@@ -106,7 +111,7 @@ func _show(key: String, title: String, sub: String) -> void:
 	var first := not GameState.world_discovered.has(key)
 	if first:
 		GameState.world_discovered.append(key)
-	banner.announce(title, sub, first)
+	banner.announce(title, sub, first, PlaceBanner.Rank.REGION if key.begins_with("region:") or key.begins_with("country:") else PlaceBanner.Rank.PLACE)
 
 ## The named node whose grounds hold `px`; the current place keeps hold
 ## until LEAVE x its radius.

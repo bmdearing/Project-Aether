@@ -1,7 +1,7 @@
 extends Node
 ## Windowed check of the place banners in the Campaign world: border hold,
-## place enter/leave radius, discovery, then screenshots of the region and
-## place banners at Brack. Saves to the folder after "--" (default user://).
+## place enter/leave radius, discovery, then a screenshot of the grouped
+## banner at Brack. Saves to the folder after "--" (default user://).
 ## Never saves the game.
 
 var _out := "user://"
@@ -29,14 +29,17 @@ func _run() -> void:
 	GameState.game_started = false
 	GameState.world_discovered = []
 	var w := get_parent() as CampaignWorld
+	while w.places == null:  # the first town loads before the tracker exists
+		await get_tree().process_frame
 	w.atmosphere.time_of_day = 0.4
 	w.atmosphere.weather = 0
 	var brack := w.places.nodes.node_by_id("settlement_001")
-	var korvinia := w.places.regions.by_index(1)
-	if brack.is_empty() or korvinia.is_empty():
-		print("FAIL  needs Brack and Korvinia in data/world")
+	var home := w.places.regions.region_at(WorldNodes.pixel_of(brack, w.world.mpp)) if not brack.is_empty() else {}
+	if home.is_empty():
+		print("FAIL  needs settlement_001 in a region in data/world")
 		get_tree().quit()
 		return
+	var home_idx := w.places.regions.index_at(WorldNodes.pixel_of(brack, w.world.mpp))
 	var mpp := w.world.mpp
 	var at := WorldNodes.pixel_of(brack, mpp)
 	var r := WorldPlaceTracker.radius(brack)
@@ -55,19 +58,30 @@ func _run() -> void:
 			break
 		outside.x -= 50.0
 	t.update_at(outside, 0.25)
+	var far := t.region
+	t.place = "settlement_001"  # already in the place: only the border is crossed
 	t.update_at(at, 0.25)
-	_check(t.region != 1, "region border has to hold before it counts")
+	_check(t.region != home_idx, "region border has to hold before it counts")
 	for i in 4:
 		t.update_at(at, 0.25)
-	_check(t.region == 1, "region counts after holding")
-	var queued: Dictionary = t.banner._queue.back() if not t.banner._queue.is_empty() else {}
-	_check(queued.get("title", "") == str(korvinia.name) and queued.get("sub", "") == "Tressermore", "region banner names its country")
+	_check(t.region == home_idx, "region counts after holding")
+	t.region = far
+	t.place = ""
+	t._last_shown.clear()
+	t.banner._queue.clear()
+	t.update_at(at, 0.25)
+	_check(t.region == home_idx, "a new place settles its region at once")
+	var group := t.banner._take_group() if not t.banner._queue.is_empty() else {}
+	_check(group.get("title", "") == str(brack.name) and group.get("lines", []) == PackedStringArray(["%s  ·  Tressermore" % home.name]), "place and region share one banner, the place leading: %s" % group)
+	t.banner.announce("One", "", false, PlaceBanner.Rank.PLACE)
+	_check(t.banner.showing and t.banner._queue.size() == 1, "a lone banner waits its moment")
+	t.banner._queue.clear()
 	_check(t.place == "settlement_001", "entering Brack's grounds")
 	t.update_at(at + Vector2(r * 1.2 / mpp, 0), 0.25)
 	_check(t.place == "settlement_001", "still in Brack a little past its edge")
 	t.update_at(at + Vector2(r * 1.6 / mpp, 0), 0.25)
 	_check(t.place == "", "left Brack well past its edge")
-	_check(GameState.world_discovered.has("region:region_001") and GameState.world_discovered.has("place:settlement_001"), "discovered saved")
+	_check(GameState.world_discovered.has("region:" + str(home.id)) and GameState.world_discovered.has("place:settlement_001"), "discovered saved")
 	t.update_at(at, 0.25)
 	_check(t.banner._queue.size() <= 1, "no repeat banner within the repeat time")
 	t.queue_free()
@@ -83,9 +97,8 @@ func _run() -> void:
 	w.places.region = -1
 	w.places.place = ""
 	w.places._last_shown.clear()
-	await _wait(2.2)
-	await _shot("banner_region.png")
-	await _wait(7.0)
-	await _shot("banner_place.png")
+	await _wait(3.2)
+	await _shot("banner_grouped.png")
+	_check(w.places.banner._queue.is_empty(), "nothing left waiting behind the grouped banner")
 	print("DONE fails=%d" % _fails)
 	get_tree().quit()

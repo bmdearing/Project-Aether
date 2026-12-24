@@ -2,16 +2,26 @@ class_name PlaceBanner
 extends CanvasLayer
 ## Big centred title shown on entering a region or place: the name, a gold rule
 ## that grows from the middle, and a small line under it. A first visit is
-## larger and stays longer. Banners queue so two never overlap.
+## larger and stays longer. Banners asked for together, or while one is up, share
+## the next one: the highest rank is the title, the rest are lines under it.
 
 const TITLE_COLOR := Color(0.95, 0.92, 0.85)
 const FIRST := {"size": 62, "fade_in": 1.1, "hold": 3.6, "fade_out": 1.6}
 const AGAIN := {"size": 46, "fade_in": 0.6, "hold": 2.0, "fade_out": 1.0}
 
+## What wins the title when banners are grouped.
+enum Rank { REGION, PLACE, NEWS }
+## Wait before showing, so banners asked for together arrive as one.
+const GATHER := 0.3
+const MAX_GROUP := 4
+## Extra hold per grouped line, to leave time to read it.
+const LINE_HOLD := 0.6
+
 var _root: Control
 var _title: Label
 var _rule: Control
 var _sub: Label
+var _others: Label
 var _queue: Array[Dictionary] = []
 var _tween: Tween
 var _grow := 0.0
@@ -47,6 +57,11 @@ func _ready() -> void:
 	_sub.add_theme_constant_override("shadow_outline_size", 4)
 	_sub.add_theme_constant_override("shadow_offset_y", 1)
 	box.add_child(_sub)
+	_others = _label(AetherStyle.serif_italic(), TITLE_COLOR)
+	_others.add_theme_font_size_override("font_size", 22)
+	_others.add_theme_constant_override("shadow_outline_size", 4)
+	_others.add_theme_constant_override("shadow_offset_y", 1)
+	box.add_child(_others)
 
 func _label(font: Font, color: Color) -> Label:
 	var l := Label.new()
@@ -61,31 +76,52 @@ func _label(font: Font, color: Color) -> Label:
 	return l
 
 ## Queues a banner. `first` = never seen before: bigger and slower.
-func announce(title: String, subtitle := "", first := false) -> void:
-	if _queue.size() >= 2:
+func announce(title: String, subtitle := "", first := false, rank := Rank.NEWS) -> void:
+	_queue.append({"title": title, "sub": subtitle, "first": first, "rank": rank})
+	if _queue.size() > MAX_GROUP:
 		_queue.pop_front()
-	_queue.append({"title": title, "sub": subtitle, "first": first})
 	if not showing:
-		_next()
+		showing = true
+		_tween = create_tween()
+		_tween.tween_interval(GATHER)
+		_tween.tween_callback(_next)
+
+## Empties the queue into one banner: the highest rank leads (the newest of
+## equals), and the others become lines under it.
+func _take_group() -> Dictionary:
+	var lead: Dictionary = _queue[0]
+	for b in _queue:
+		if b.rank >= lead.rank:
+			lead = b
+	var lines := PackedStringArray()
+	var first := false
+	for b in _queue:
+		first = first or b.first
+		if not is_same(b, lead):
+			lines.append(b.title if b.sub == "" else "%s  ·  %s" % [b.title, b.sub])
+	_queue.clear()
+	return {"title": lead.title, "sub": lead.sub, "first": first, "lines": lines}
 
 func _next() -> void:
 	if _queue.is_empty():
 		showing = false
 		return
 	showing = true
-	var b: Dictionary = _queue.pop_front()
+	var b: Dictionary = _take_group()
 	var s: Dictionary = FIRST if b.first else AGAIN
 	_title.text = b.title
 	_title.add_theme_font_size_override("font_size", int(s.size))
 	_sub.text = b.sub
 	_sub.visible = b.sub != ""
+	_others.text = "\n".join(b.lines)
+	_others.visible = not b.lines.is_empty()
 	_grow = 0.0
 	if _tween:
 		_tween.kill()
 	_tween = create_tween()
 	_tween.tween_property(_root, "modulate:a", 1.0, s.fade_in)
 	_tween.parallel().tween_method(_set_grow, 0.0, 1.0, s.fade_in + 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	_tween.tween_interval(s.hold - 0.6)
+	_tween.tween_interval(s.hold - 0.6 + LINE_HOLD * b.lines.size())
 	_tween.tween_property(_root, "modulate:a", 0.0, s.fade_out)
 	_tween.tween_interval(0.4)
 	_tween.tween_callback(_next)
