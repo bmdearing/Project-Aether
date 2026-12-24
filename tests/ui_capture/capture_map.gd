@@ -268,12 +268,16 @@ func _run() -> void:
 				if seen or not node.scene_file_path.contains(OS.get_environment("LOOK_FOR")):
 					continue
 				var at := (node as Node3D).global_position
+				var own: Array[RID] = []
+				for body in node.find_children("*", "CollisionObject3D", true, false):
+					own.append((body as CollisionObject3D).get_rid())
 				for i in 8:
-					cam.position = at + Vector3(5.0, 0, 0).rotated(Vector3.UP, TAU * (i + 0.5) / 8.0) + Vector3.UP * 2.6
+					cam.position = at + Vector3(float(OS.get_environment("LOOK_BACK")) if OS.get_environment("LOOK_BACK") != "" else 5.0, 0, 0).rotated(Vector3.UP, TAU * (i + 0.5) / 8.0) + Vector3.UP * 2.6
 					var ray := PhysicsRayQueryParameters3D.create(cam.position, at + Vector3.UP * 2.2)
 					ray.hit_from_inside = true
+					ray.exclude = own
 					if cam.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
-						cam.look_at(at + Vector3.UP * 0.5, Vector3.UP)
+						cam.look_at(at + Vector3.UP * (1.8 if own.size() > 0 else 0.5), Vector3.UP)
 						seen = true
 						break
 			print("PROP VIEW: ", "found" if seen else "none in this map")

@@ -1,0 +1,5 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/doodads/rocks/ruin_arch_a.glb" id="1"]
+
+[node name="RuinArchA" instance=ExtResource("1")]

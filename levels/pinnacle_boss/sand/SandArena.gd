@@ -85,7 +85,7 @@ func _build_floor() -> void:
 ## Rock pillars around the rim, with an invisible ring wall just outside.
 func _build_edge() -> void:
 	var pillars: Array[PackedScene] = []
-	for path in ["res://entities/environment/doodads/rocks/HoodooA.tscn", "res://entities/environment/doodads/desert/Ruinedwall.tscn", "res://entities/environment/doodads/rocks/SpireA.tscn"]:
+	for path in ["res://entities/environment/doodads/rocks/HoodooA.tscn", "res://entities/environment/doodads/rocks/RuinWallB.tscn", "res://entities/environment/doodads/rocks/SpireA.tscn"]:
 		if ResourceLoader.exists(path):
 			pillars.append(load(path))
 	var stone := MapTileset.load_style("desert_dunes")

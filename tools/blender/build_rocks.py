@@ -10,6 +10,7 @@ voxel remesh, then carved: chiselled facets, strata ledges, cracks and grain.
 A decimated copy ships, wearing two sheets baked from the sculpt:
   <name>_paint   R ambient occlusion, G edge wear (0.5 = flat), B facet tone and cracks
   <name>_normal  tangent-space normal
+The paint sheet's alpha is 1, less where build_ruins.py lets Aether glow.
 The stone's colour is NOT in the model: data/tilesets/RockTint.gd takes it from
 the map style's own cliff and ground sheets, so one set serves every biome.
 Blender metres, Z up; an arch spans Y (Godot Z), as the doorway code expects.
@@ -71,6 +72,7 @@ class Rock:
         self.seed = seed
         self.bm = bmesh.new()
         self.cuts = None   # bones: a mesh of what to cut away after fusing
+        self.slots = []    # ruins: slots pressed into the stone: (slot to world, (depth, half width, half height), glows)
         self.pools = []    # flat sheets of lava, water, Aether or dark: (kind, outline)
 
     def chunk(self, at, size, points=16, taper=0.0, lean=(0, 0), yaw=None, flat_top=False, box=0.0, foot=False):
@@ -560,7 +562,7 @@ def crack_b(r):
 def look(facet, chisel, bed=0.0, ledge=0.0, crack=0.0, cut=0.0, grain=0.012, flute=0.0):
     # reach and cage: occlusion distance and bake cage, shares of the size. voxel: finest detail, metres.
     return dict(facet=facet, chisel=chisel, bed=bed, ledge=ledge, crack=crack, cut=cut, grain=grain, flute=flute,
-                mat=MAT, reach=0.16, cage=0.045, voxel=0.011)
+                mat=MAT, reach=0.16, cage=0.045, voxel=0.011, detail=210.0)
 
 
 SMALL = look(0.42, 0.05, crack=0.75, cut=0.02)
@@ -649,6 +651,26 @@ def nearest(points, seeds, k):
     return idx, dist
 
 
+def press(me, slots):
+    """Sinks each slot's floor below the face it is cut in. Far quicker than a boolean.
+    Floors that glow go into the "glow" colour layer."""
+    v, _n = get_vn(me)
+    lit = np.zeros(len(v))
+    for m, (d, w, h), glows in slots:
+        back = np.linalg.inv(m)
+        q = v @ back[:3, :3].T + back[:3, 3]
+        near = np.flatnonzero((np.abs(q[:, 0]) < d * 1.8) & (np.abs(q[:, 1]) < w * 1.4) & (np.abs(q[:, 2]) < h + w * 0.4))
+        p = q[near]
+        f = (1 - smoothstep(w * 0.8, w * 1.25, np.abs(p[:, 1]))) * (1 - smoothstep(h - w * 0.2, h + w * 0.25, np.abs(p[:, 2])))
+        v[near] += (f * np.minimum(-d - p[:, 0], 0))[:, None] * m[:3, 0]
+        if glows:
+            lit[near] = np.maximum(lit[near], smoothstep(0.45, 0.8, f))
+    set_v(me, v)
+    if lit.any():
+        g = me.color_attributes.new("glow", "FLOAT_COLOR", "POINT")
+        g.data.foreach_set("color", np.stack([lit, lit, lit, np.ones(len(lit))], 1).ravel())
+
+
 def sculpt(rock, lk, extent):
     """Fused, carved dense mesh. Returns the object, with a "tone" vertex colour."""
     me = bpy.data.meshes.new("sculpt")
@@ -660,7 +682,7 @@ def sculpt(rock, lk, extent):
     ob.select_set(True)
     mod = ob.modifiers.new("fuse", "REMESH")
     mod.mode = "VOXEL"
-    mod.voxel_size = max(extent / 210.0, lk["voxel"]) if lk["mat"] == MAT else lk["voxel"]
+    mod.voxel_size = voxel = max(extent / lk["detail"], lk["voxel"]) if lk["mat"] == MAT else lk["voxel"]
     bpy.ops.object.modifier_apply(modifier=mod.name)
     if rock.cuts and rock.cuts.verts:
         cm = bpy.data.meshes.new("cuts")
@@ -672,13 +694,15 @@ def sculpt(rock, lk, extent):
         bpy.ops.object.modifier_apply(modifier=cut.name)
         bpy.data.objects.remove(cutter)
         again = ob.modifiers.new("even", "REMESH")
-        again.mode, again.voxel_size = "VOXEL", lk["voxel"]
+        again.mode, again.voxel_size = "VOXEL", voxel
         bpy.ops.object.modifier_apply(modifier=again.name)
     sm = ob.modifiers.new("soften", "SMOOTH")
     sm.iterations = 2
     bpy.ops.object.modifier_apply(modifier=sm.name)
     me = ob.data
     rng, seed = rock.rng, rock.seed
+    if rock.slots:
+        press(me, rock.slots)
     v, n = get_vn(me)
     tone = np.zeros(len(v))
 
@@ -786,7 +810,9 @@ def lowpoly(high, tris, ground):
     select(*[o for o, _a in keep[1:]], low)
     if len(keep) > 1:
         bpy.ops.object.join()
-    low.data.color_attributes.remove(low.data.color_attributes["tone"])
+    for layer in ("tone", "glow"):
+        if layer in low.data.color_attributes:
+            low.data.color_attributes.remove(low.data.color_attributes[layer])
     low.data.shade_smooth()
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
@@ -864,7 +890,7 @@ def bake(high, low, name, px, extent, lk):
     low.hide_render = False
     select(high, low)
     for kind, tag in (("EMIT", "paint"), ("NORMAL", "normal")):
-        img = bpy.data.images.new(f"{name}_{tag}", px, px)
+        img = bpy.data.images.new(f"{name}_{tag}", px, px, alpha=tag == "paint" and "glow" in high.data.color_attributes)
         img.colorspace_settings.name = "Non-Color"
         node = t.nodes.new("ShaderNodeTexImage")
         node.image = img
@@ -877,6 +903,9 @@ def bake(high, low, name, px, extent, lk):
             holes = buf[..., 0] < 0.09
         buf = mend(buf, holes)
         buf[..., 3] = 1
+        if tag == "paint" and "glow" in high.data.color_attributes:
+            lit = bake_glow(high, t, node, px)
+            buf[..., 3] = 1 - 0.8 * lit
         img.pixels.foreach_set(buf.ravel())
         img.update()
         img.file_format = "PNG"
@@ -887,6 +916,24 @@ def bake(high, low, name, px, extent, lk):
             nm = t.nodes.new("ShaderNodeNormalMap")
             t.links.new(node.outputs["Color"], nm.inputs["Color"])
             t.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def bake_glow(high, tree, node, px):
+    """The glowing slot floors, 0..1 per texel."""
+    paint = high.data.materials[0].node_tree
+    em = next(n for n in paint.nodes if n.type == "EMISSION")
+    old = em.inputs["Color"].links[0].from_socket
+    col = paint.nodes.new("ShaderNodeVertexColor")
+    col.layer_name = "glow"
+    paint.links.new(col.outputs["Color"], em.inputs["Color"])
+    keep, node.image = node.image, bpy.data.images.new("glow", px, px)
+    node.image.colorspace_settings.name = "Non-Color"
+    bpy.ops.object.bake(type="EMIT")
+    buf = np.empty(px * px * 4, np.float32)
+    node.image.pixels.foreach_get(buf)
+    node.image = keep
+    paint.links.new(old, em.inputs["Color"])
+    return np.clip(buf.reshape(px, px, 4)[..., 0], 0, 1)
 
 
 def lay_pools(low, pools):
@@ -922,7 +969,7 @@ def build(name, export=True, maker=Rock):
     co = np.array([q.co for q in rock.bm.verts])
     extent = float((co.max(0) - co.min(0)).max())
     high = sculpt(rock, lk, extent)
-    ground = -1.0 if name.startswith("arch") else -0.12
+    ground = -1.0 if "arch" in name else -0.12
     low = lowpoly(high, tris, ground)
     bake(high, low, name, px, extent, lk)
     lay_pools(low, rock.pools)

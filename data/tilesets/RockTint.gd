@@ -1,7 +1,7 @@
 class_name RockTint
 extends RefCounted
 ## Dresses the map rocks (assets/models/doodads/rocks/, built by
-## tools/blender/build_rocks.py) in a map style's own stone: the colour of its
+## tools/blender/build_rocks.py; ruins by build_ruins.py) in a map style's own stone: the colour of its
 ## cliffs, with its ground lying on top and banked round the foot. Only
 ## surfaces whose material is named "rock_stone" change. Materials are cached
 ## per rock and style, so copies still batch.
@@ -34,6 +34,9 @@ const STYLE_COVER := {"coast_volcanic_island": 0.0, "coast_ocean": 0.35, "desert
 ## The cliff sheets are painted for big shaded walls; lone rocks need lifting.
 const BRIGHTNESS := {"deep": 1.5, "dungeon": 1.35, "snow": 1.45}
 const DEFAULT_BRIGHTNESS := 1.3
+## How much of the cliff sheet's fine drawing shows; dungeon sheets are brickwork, wrong on a boulder or a cut block.
+const FINE := {"dungeon": 0.12}
+const DEFAULT_FINE := 0.6
 ## Blur the cliff sheet to about this many metres a texel, past its drawn cracks.
 const BLUR_METRES := 0.45
 
@@ -95,6 +98,7 @@ static func _material(src: BaseMaterial3D, style: MapTileset) -> ShaderMaterial:
 		mat.set_shader_parameter("stone_blur", maxf(log(texels * BLUR_METRES) / log(2.0), 0.0))
 	mat.set_shader_parameter("stone_tint", style.wall_tint)
 	mat.set_shader_parameter("brightness", BRIGHTNESS.get(style.family, DEFAULT_BRIGHTNESS))
+	mat.set_shader_parameter("fine_amount", FINE.get(style.family, DEFAULT_FINE))
 	mat.set_shader_parameter("ground", style.floor_albedo)
 	mat.set_shader_parameter("ground_metres", style.floor_sheet_metres)
 	mat.set_shader_parameter("ground_tint", style.floor_tint)

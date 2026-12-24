@@ -4,7 +4,7 @@ shader_type spatial;
 // cliff sheet, read blurred so the beds of colour carry over without the
 // sheet's drawn cracks, and the map's ground settles on top and round the foot.
 
-// R occlusion, G edge wear (0.5 = flat), B facet tone and cracks
+// R occlusion, G edge wear (0.5 = flat), B facet tone and cracks, A below 1 where Aether glows (ruins)
 uniform sampler2D paint : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D carving : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D stone : source_color, filter_linear_mipmap, repeat_enable;
@@ -24,6 +24,8 @@ uniform float cover : hint_range(0.0, 1.0) = 0.3;
 uniform float bank = 0.18;
 uniform sampler2D grit : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float grit_strength = 0.35;
+uniform vec4 glow_color : source_color = vec4(0.42, 0.16, 0.95, 1.0);
+uniform float glow_energy = 1.3;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -49,7 +51,8 @@ float value_noise(vec2 p) {
 }
 
 void fragment() {
-	vec3 p = texture(paint, UV).rgb;
+	vec4 sheet = texture(paint, UV);
+	vec3 p = sheet.rgb;
 	vec3 carved = texture(carving, UV).rgb;
 	vec3 tn = carved * 2.0 - 1.0;
 	vec3 n = normalize(mat3(INV_VIEW_MATRIX) * (TANGENT * tn.x + BINORMAL * tn.y + NORMAL * tn.z));
@@ -96,6 +99,14 @@ void fragment() {
 	vec3 soil = texture(ground, u.zy).rgb * gw.x + texture(ground, u.xz).rgb * gw.y + texture(ground, u.xy).rgb * gw.z;
 	soil *= ground_tint.rgb * mix(0.6, 1.0, ao);
 	ALBEDO = mix(rock, soil, g);
+	float lit = clamp((0.97 - sheet.a) / 0.7, 0.0, 1.0);
+	if (lit > 0.0) {
+		// A slow swell runs up the slot; the foot stays dimmer.
+		float swell = 0.62 + 0.38 * sin(world_pos.y * 2.2 - TIME * 0.9);
+		swell *= 0.45 + 0.75 * value_noise(vec2(world_pos.x + world_pos.z, world_pos.y * 1.5 - TIME * 0.25) * 4.0);
+		ALBEDO = mix(ALBEDO, glow_color.rgb * 0.3, lit);
+		EMISSION = glow_color.rgb * lit * swell * glow_energy;
+	}
 
 	float cam = length(CAMERA_POSITION_WORLD - world_pos);
 	vec3 fine = (texture(grit, world_pos.zy).rgb * w.x + texture(grit, world_pos.xz).rgb * w.y + texture(grit, world_pos.xy).rgb * w.z) * 2.0 - 1.0;

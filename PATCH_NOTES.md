@@ -7,6 +7,25 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Ruins, columns and obelisks
+
+- **Asked for:** our own ruins, columns and obelisks in place of the Warcraft III ones.
+- **Built:** 17 models in one style of masonry: four columns, two obelisks, three doorway
+  arches, two wall pieces, a statue of a veiled warden and its broken twin, a grave, a
+  tombstone and two rubble heaps. They take each map's own stone colour, like the rocks.
+  They replace 25 old models on 19 map styles and in Aurelia's and the Sand arena. Beach,
+  Tropical Island and Glacier Pass use our natural rock arches instead.
+- **Changed:** rocks and ruins in dungeons no longer show the wall's brick pattern on their
+  stone.
+- **Found:** open-field maps never place doorway arches or wall props, so the ruins listed as
+  such for the forests, Dunes, Tundra and Jungle do not appear there. The old ones never did.
+- **Checked:** the map sweep on 19 styles (two seeds each) passes except one Plains map whose
+  Vault the path does not reach; it fails the same with the old props and with none. Pictures
+  from the Undercroft, Cellblock, Frozen Crypt, Jungle and Underground Sea.
+- **Judgment calls:** all ruins come from one lost people, whose mark is a diamond on a straight
+  channel; only the obelisks still glow violet with Aether. The names and the idea are
+  placeholders.
+
 ## 2026-12-24 — Coral, shells, seaweed and shipwrecks
 
 - **Asked for:** the Warcraft III coast props replaced (the ruins are another session's).

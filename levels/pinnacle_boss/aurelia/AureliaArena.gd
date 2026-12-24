@@ -126,7 +126,7 @@ func _build_floor() -> void:
 func _build_edge() -> void:
 	_build_braziers()
 	var props: Array[PackedScene] = []
-	for path in ["res://entities/environment/doodads/dungeon/Dungeonobilisk.tscn", "res://entities/environment/doodads/rocks/StalagmiteB.tscn", "res://entities/environment/doodads/rocks/RockPairB.tscn", "res://entities/environment/doodads/rocks/StalagmiteA.tscn"]:
+	for path in ["res://entities/environment/doodads/rocks/ObeliskA.tscn", "res://entities/environment/doodads/rocks/StalagmiteB.tscn", "res://entities/environment/doodads/rocks/RockPairB.tscn", "res://entities/environment/doodads/rocks/StalagmiteA.tscn"]:
 		if ResourceLoader.exists(path):
 			props.append(load(path))
 	var stone := MapTileset.load_style("deep_caves")
