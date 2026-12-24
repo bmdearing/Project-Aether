@@ -109,9 +109,18 @@ pop; run it after any rig, clip or solver change. Authoring tools:
 (per-frame jumps), `probe_pose_search.tscn` (wrist-friendly tip/face pairs
 for a hand offset); `grid.sh` takes sample times as a 7th arg.
 
+**One-handed sword models by moveset** (2026-12-23, `tools/blender/build_swords.py`,
+on the greatsword builder's shaders, geometry and bake): Shortsword guard,
+Gladius `low`, Saber `rapid`, Katana `iaijutsu`, Rapier `thrust`, Estoc
+`readied_parry`. The Shortsword, Saber, Katana and Rapier types hold theirs now;
+a Shortsword crafted from a style with one of those movesets holds that model
+(`MOVESET_MODELS`). None of these moveset ids has chains or a style yet, so the
+Gladius and Estoc aren't in play, and the Shortsword type still has the Readied
+Parry stance, not a guard.
+
 **Greatsword models by moveset** (2026-12-23, `tools/blender/build_greatswords.py`):
 the Claymore is the guard moveset (the Greatsword's own), the Zweihander is
-`cleave` and the Flamberge is `halfsword`. `WeaponModelLibrary.GREATSWORD_MODELS`
+`cleave` and the Flamberge is `halfsword`. `WeaponModelLibrary.MOVESET_MODELS`
 picks one from the crafting style's `moveset`; `cleave` and `halfsword` have no
 chains or styles yet, so only the Claymore is held in play. Twirl is the
 dancer's moveset, named Malice, and keeps the old Greatsword model. Greatswords

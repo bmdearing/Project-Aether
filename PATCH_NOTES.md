@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Six one-handed swords
+
+- **Asked for:** Shortsword (guard), Gladius (low), Saber (rapid), Katana (iaijutsu strike), Rapier (thrust), Estoc (readied parry).
+- **Built:** `tools/blender/build_swords.py`, 2.1-4.0k triangles each with baked maps. Shortsword, Saber, Katana and Rapier replace the old flat models in game. Gladius and Estoc wait for their movesets.
+- **Estoc guard (user's reference):** a long plain cross of round bars whose ends turn sideways, one toward each flat, with ball tips. It replaced a pronged guard.
+- **Fixed in the shared builder:** bevelled edges took the blade's steel instead of their own metal. The three greatswords were not re-exported, so they still have it.
+- **Judgment calls:** lengths, colours, the blued Saber. `low`, `rapid`, `iaijutsu`, `thrust` and `readied_parry` as moveset ids on the Shortsword type.
+
+---
+
 ## 2026-12-23 — Greatswords named by moveset
 
 - **Asked for:** rename the starter "Crude Greatsword" and boil the names down to the movesets: Flamberge halfsword, Zweihander cleave, Claymore guard, Malice dancer's.

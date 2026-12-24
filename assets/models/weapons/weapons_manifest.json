@@ -541,5 +541,17 @@
       0.21,
       0
     ]
+  },
+  "gladius": {
+    "file": "res://assets/models/weapons/gladius.glb",
+    "family": "blade",
+    "weapon_type": "Gladius",
+    "hide_hand": false
+  },
+  "estoc": {
+    "file": "res://assets/models/weapons/estoc.glb",
+    "family": "thrust",
+    "weapon_type": "Estoc",
+    "hide_hand": false
   }
 }

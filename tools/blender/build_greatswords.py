@@ -129,8 +129,9 @@ class Nodes:
             self.t.links.new(self.emit.outputs[0], self.out.inputs[0])
 
 
-def metal(name, base, stain, bright, rough, metallic, stain_k=0.5, wear=1.0, brush=1.0, pits=0.25):
-    """Worked metal: lengthwise polish lines, stains, darker recesses, rubbed edges."""
+def metal(name, base, stain, bright, rough, metallic, stain_k=0.5, wear=1.0, brush=1.0, pits=0.25, temper=None, blued=None):
+    """Worked metal: lengthwise polish lines, stains, darker recesses, rubbed edges.
+    temper = (depth, wave, colour): a hardened band along the edge. blued = (from z, to z, colour): heat colour that fades out."""
     n = Nodes(name)
     cloud = n.step(0.42, 0.72, n.noise(38, 5, offset=3.0))
     fine = n.noise(700, 2, (1, 1, 0.03), 1.0)
@@ -138,6 +139,16 @@ def metal(name, base, stain, bright, rough, metallic, stain_k=0.5, wear=1.0, bru
     cavity = n.ao(0.014)
     col = n.mix(n.math("MULTIPLY", cloud, stain_k), base, stain)
     col = n.mix(n.math("MULTIPLY", pit, pits), col, stain)
+    if blued:
+        z = n.math("ADD", n.z, n.math("MULTIPLY", n.math("SUBTRACT", n.noise(60, 3, offset=9.0), 0.5), 0.05))
+        col = n.mix(n.step(blued[0], blued[1], z), n.mix(n.math("MULTIPLY", cloud, 0.4), blued[2], stain), col)
+    if temper:
+        d = n.new("ShaderNodeAttribute", attribute_name="edge_d").outputs["Fac"]
+        wave = n.math("MULTIPLY", n.math("SUBTRACT", n.noise(75, 2, (0, 0, 1), 4.0), 0.5), temper[1] * 2)
+        off = n.math("SUBTRACT", n.math("ADD", d, wave), temper[0])
+        hard = n.math("SUBTRACT", 1.0, n.step(-0.0004, 0.0009, off))
+        line_ = n.math("SUBTRACT", 1.0, n.step(0.0, 0.0011, n.math("ABSOLUTE", off)))
+        col = n.mix(n.math("MULTIPLY", line_, 0.8), n.mix(hard, col, temper[2]), bright)
     line = n.math("MULTIPLY_ADD", fine, 0.36 * brush, 1.0 - 0.18 * brush)
     col = n.mix(1.0, col, n.mix(line, (0, 0, 0), (1, 1, 1)), "MULTIPLY")
     rub = n.math("MULTIPLY", n.edges(0.0016), n.math("MULTIPLY", n.step(0.55, 0.9, cavity), wear))
@@ -208,7 +219,7 @@ class Sword:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         if bevel:
             sharp = [e for e in bm.edges if e.is_manifold and e.calc_face_angle(0) > math.radians(32)]
-            bmesh.ops.bevel(bm, geom=sharp, offset=bevel, segments=1, affect="EDGES", clamp_overlap=True)
+            bmesh.ops.bevel(bm, geom=sharp, offset=bevel, segments=1, affect="EDGES", clamp_overlap=True, material=-1)
         bm.to_mesh(ob.data)
         bm.free()
         return self
@@ -218,53 +229,59 @@ class Sword:
         self.add(geo, mat, matrix, **kw)
         return self.add(geo, mat, Matrix.Rotation(math.pi, 4, "Z") @ matrix, **kw)
 
-    def blade(self, stations, plain_below, mats=("edge", "blade", "fuller")):
+    def blade(self, stations, plain_below, mats=("edge", "blade", "fuller"), strips=3):
         """stations: dicts z, w (half width), b (bevel's inner half width), t (half thickness), tb (at the bevel),
-        f / fd (fuller or rib half width and depth), c (sideways offset). plain_below: no edge under this z."""
+        f / fd (fuller or rib half width and depth), c (sideways offset). plain_below: no edge under this z.
+        b2 / tb2 / f2 / m reshape the -X half for a single edge (m: where the fuller's middle runs); then give six
+        mats, edge to spine. Every vertex keeps its distance from the edge in the attribute edge_d."""
         z0, z1 = stations[0]["z"], stations[-1]["z"]
-        cuts = [z0 + (z1 - z0) * k / 3 for k in range(4)]
+        single = len(mats) == 6
+        cuts = [z0 + (z1 - z0) * k / strips for k in range(strips + 1)]
         rows = []
         for s in stations:
             rows.append(s)
-        for cut in cuts[1:3]:                                       # the strips need a ring on each cut
+        for cut in cuts[1:-1]:                                      # the strips need a ring on each cut
             i = next(k for k, s in enumerate(rows) if s["z"] >= cut)
             if rows[i]["z"] - cut < 1e-5:
                 continue
             a, b = rows[i - 1], rows[i]
             f = (cut - a["z"]) / (b["z"] - a["z"])
             rows.insert(i, {k: a[k] + (b[k] - a[k]) * f for k in a})
-        self.scale = 0.985 / ((z1 - z0) / 3)                        # atlas units per metre
-        verts, arcs = [], []
+        self.scale = 0.985 / ((z1 - z0) / strips)                   # atlas units per metre
+        verts, arcs, from_edge = [], [], []
         for s in rows:
             c, w, b, t, tb, f, fd = (s[k] for k in ("c", "w", "b", "t", "tb", "f", "fd"))
-            half = [(w, 0), (b, -tb), (f, -t), (0, -(t - fd)), (-f, -t), (-b, -tb), (-w, 0)]
-            verts += [(c + x, y, s["z"]) for x, y in half] + [(c - x, -y, s["z"]) for x, y in half[1:6]]
+            half = [(w, 0), (b, -tb), (f, -t), (s["m"], -(t - fd)), (-s["f2"], -t), (-s["b2"], -s["tb2"]), (-w, 0)]
+            ring = half + [(x, -y) for x, y in half[5:0:-1]]
+            verts += [(c + x, y, s["z"]) for x, y in ring]
+            from_edge += [w - x if single else w - abs(x) for x, y in ring]
             arc = [0.0]
             for p, q in zip(half, half[1:]):
                 arc.append(arc[-1] + math.dist(p, q))
             arcs.append([a - arc[3] for a in arc])
-        self.strip = 2 * max(a[6] for a in arcs) * self.scale + PAD * 2
-        self.blade_top = 1.0 - 3 * self.strip
+        self.strip = 2 * max(max(a[6], -a[0]) for a in arcs) * self.scale + PAD * 2
+        self.blade_top = 1.0 - strips * self.strip
         faces, mat_ids, uvs = [], [], []
         def uv(r, k, seg, back):
             return ((rows[r]["z"] - cuts[seg]) * self.scale + 0.0075 + (2.0 if back else 0.0), 1.0 - self.strip * (seg + 0.5) + arcs[r][k] * self.scale)
         for r in range(len(rows) - 1):
             mid = (rows[r]["z"] + rows[r + 1]["z"]) / 2
-            seg = min(2, int((mid - z0) / (z1 - z0) * 3))
+            seg = min(strips - 1, int((mid - z0) / (z1 - z0) * strips))
             for i in range(12):
                 j = (i + 1) % 12
                 back = i >= 6
                 # Ring index -> front index. The back (6..11, 0) runs from -X to +X in its own mirrored copy.
-                ki, kj = (i, i + 1) if not back else (i - 6, i - 5)
+                ki, kj = (i, i + 1) if not back else (12 - i, 11 - i) if single else (i - 6, i - 5)
                 faces.append((r * 12 + i, r * 12 + j, (r + 1) * 12 + j, (r + 1) * 12 + i))
                 uvs.append([uv(r, ki, seg, back), uv(r, kj, seg, back), uv(r + 1, kj, seg, back), uv(r + 1, ki, seg, back)])
-                m = mats[1] if mid < plain_below else mats[(0, 1, 2, 2, 1, 0)[ki]]
+                m = mats[1] if mid < plain_below else mats[min(ki, kj)] if single else mats[(0, 1, 2, 2, 1, 0)[ki]]
                 mat_ids.append(self.slots.index(m))
         for ring in (range(12), range((len(rows) - 1) * 12, len(rows) * 12)):
             faces.append(tuple(ring))
             uvs.append([(2.5, 0.5)] * 12)
             mat_ids.append(self.slots.index(mats[1]))
         ob = self._object("Blade", (verts, faces), mat_ids, 180.0)
+        ob.data.attributes.new("edge_d", "FLOAT", "POINT").data.foreach_set("value", from_edge)
         layer = ob.data.uv_layers.new(name="UVMap")
         for poly in ob.data.polygons:
             for li, p in zip(poly.loop_indices, uvs[poly.index]):
@@ -438,8 +455,10 @@ def flip(path):
     return [(-x, z) for x, z in path]
 
 
-def station(z, w, t, b=None, tb=None, f=0.004, fd=0.0, c=0.0):
-    return dict(z=z, w=w, b=w * 0.7 if b is None else b, t=t, tb=t if tb is None else tb, f=f, fd=fd, c=c)
+def station(z, w, t, b=None, tb=None, f=0.004, fd=0.0, c=0.0, b2=None, tb2=None, f2=None, m=0.0):
+    b, tb = w * 0.7 if b is None else b, t if tb is None else tb
+    return dict(z=z, w=w, b=b, t=t, tb=tb, f=f, fd=fd, c=c, m=m,
+                b2=b if b2 is None else b2, tb2=tb if tb2 is None else tb2, f2=f if f2 is None else f2)
 
 
 def bolt(r, h, seg=6):
@@ -683,6 +702,7 @@ def bake(sword, samples):
     me.materials.clear()
     me.materials.append(mat)
     me.polygons.foreach_set("material_index", [0] * len(me.polygons))
+    me.attributes.remove(me.attributes["edge_d"])
     # The blade's back was parked outside the atlas so it would not bake twice; it now reads the front's texels.
     for d in me.uv_layers.active.data:
         if d.uv.x > 1.5:
@@ -725,7 +745,7 @@ def review(sword, folder, views=()):
     cam.data.lens = 60
     lo, hi = min(v.co.z for v in sword.mesh.data.vertices), max(v.co.z for v in sword.mesh.data.vertices)
     for tag, d, z, r, res in (("full", (0.25, -1, 0.1), (lo + hi) / 2, (hi - lo) * 0.52, (520, 1500)), ("hilt", (0.5, -1, 0.35), 0.1, 0.24, (1100, 1100)),
-                              ("back", (-0.7, 0.8, 0.45), 0.12, 0.24, (900, 900)), ("tip", (0.45, -1, 0.2), hi - 0.17, 0.2, (700, 1100))):
+                              ("back", (-0.7, 0.8, 0.45), 0.12, 0.24, (900, 900)), ("top", (0.12, -0.35, 1), 0.06, 0.17, (1100, 700)), ("tip", (0.45, -1, 0.2), hi - 0.17, 0.2, (700, 1100))):
         if views and tag not in views:
             continue
         d = Vector(d).normalized()
@@ -738,7 +758,7 @@ def review(sword, folder, views=()):
         bpy.ops.render.render(write_still=True)
 
 
-def export(key, sword, markers):
+def export(key, sword, markers, family):
     path = os.path.abspath(os.path.join(OUT, key + ".glb"))
     for o in bpy.context.view_layer.objects:
         o.select_set(o is sword.root or o.parent is sword.root)
@@ -747,7 +767,7 @@ def export(key, sword, markers):
     file = os.path.join(OUT, "weapons_manifest.json")
     raw = open(file, encoding="utf-8", newline="").read()
     data = json.loads(raw)
-    row = {"file": "res://assets/models/weapons/%s.glb" % key, "family": "heavy", "weapon_type": sword.name, "hide_hand": False}
+    row = {"file": "res://assets/models/weapons/%s.glb" % key, "family": family, "weapon_type": sword.name, "hide_hand": False}
     for name, (x, y, z) in markers.items():
         row[name] = [round(x, 4), round(z, 4), round(-y, 4)]
     data[key] = row
@@ -757,20 +777,20 @@ def export(key, sword, markers):
     print("exported", path)
 
 
-def main():
+def main(swords=SWORDS, family=lambda key: "heavy"):
     args = sys.argv[sys.argv.index("--") + 1:]
     key = args[0]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if "cycles" not in bpy.context.preferences.addons:
         bpy.ops.preferences.addon_enable(module="cycles")
-    sword, markers = SWORDS[key]()
+    sword, markers = swords[key]()
     sword.join()
     for name, spot in markers.items():
         marker(sword.root, name, spot)
     print(key, "tris:", len(sword.mesh.data.polygons))
     bake(sword, 12 if "--draft" in args else 48)
     if "--draft" not in args:
-        export(key, sword, markers)
+        export(key, sword, markers, family(key))
     if "--review" in args:
         review(sword, args[args.index("--review") + 1], args[args.index("--views") + 1].split(",") if "--views" in args else ())
 
