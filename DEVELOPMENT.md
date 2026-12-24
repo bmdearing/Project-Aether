@@ -2202,7 +2202,7 @@ creator get the default look.
 - **Armour sets** (2026-12-24): a set is one .glb in
   `assets/models/equipment/worn/`, made by `tools/blender/build_worn_armour.py`
   (headless; `--review <folder>` renders it), with meshes named
-  `<Slot>_<Piece>` for Helmet, Chest, Gloves and Boots. `CharacterModel.SETS`
+  `<Slot>_<Piece>` for Helmet, Chest, Gloves and Boots. `ArmourSets.SETS`
   maps an armour base to its set, and each slot shows on its own. A set loads
   when a piece of it is first worn. Built so far: `plate` (great helm, cuirass,
   tassets and tabard, gauntlets, greaves and sabatons), for the Greathelm,
@@ -2227,6 +2227,14 @@ creator get the default look.
   Scout's Hood keeps the creator's hood. The tabard, scarf, leather sleeves, robe and
   brigandine take the character's cloth colour. Pieces you see when looking down are listed
   in `PlayerBody.SEEN_PIECES`; under a set's chest the body mesh stops at the hips.
+- **First-person arms** wear the same sets: `ArmGear` (entities/player/viewmodel/)
+  moves a set's arm pieces onto the arms' own skeleton, the chest's from the
+  body armour and the bracer and hand plate from the gloves. It skips pieces that
+  reach the shoulder and anything weighted to fingers (mittens, finger plates),
+  because these hands have real fingers; `ArmourSets.PALMS` colours them instead.
+  A new set needs a `PALMS` entry for its gloves, and a `FULL_SLEEVES` entry if its
+  chest covers the elbow. The greatsword's own rig (`GuardedView`) uses it too.
+  Look check: `tests/viewmodel/capture_arms.tscn -- <out.png> [weapons] [strike]`.
 - **Bases without a set** still use the first version: `CharacterModel.CHEST`
   picks a chest piece and tint by armour family, gloves colour the cuffs,
   `HELMETS` puts a hood up for the Scout's Hood and Cowl, and other helmets and

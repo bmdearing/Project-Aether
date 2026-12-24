@@ -6,10 +6,11 @@ extends Node3D
 ## which meshes show and how AvatarDye colours them.
 ##
 ## Armour comes in sets (tools/blender/build_worn_armour.py), one .glb each with
-## meshes named <Slot>_<Piece>. To add one: build it, then list its bases in SETS.
+## meshes named <Slot>_<Piece>. To add one: build it, then list its bases in ArmourSets.
 ## A set loads the first time one of its pieces is worn.
 
 const Profile := preload("res://ui/character_screen/CharacterPortrait.gd")
+const Sets := preload("res://entities/player/viewmodel/ArmourSets.gd")
 const Arms := preload("res://entities/player/viewmodel/CharacterArms.gd")
 const DYE := preload("res://ui/character_screen/AvatarDye.gdshader")
 const BASE_MODEL := "res://assets/models/characters/avatar_base.glb"
@@ -17,26 +18,7 @@ const CLIPS := preload("res://assets/animations/player_body.res")
 
 const OUTFITS := {"Ranger": "RangerVest", "Knight": "KnightPlate", "Sorceress": "SorceressSash"}
 const STYLES := {"Sweep": "HairSweep", "Bob": "HairBob", "Crest": "HairCrest", "Hood": "Hood"}
-const SET_FOLDER := "res://assets/models/equipment/worn/"
-## Armour base -> set whose pieces it shows. Bases missing here use the older
-## CHEST and HELMETS parts, or show nothing.
-const SETS := {
-	"helmet_line1": "plate", "helmet_line2": "guardian",
-	"body_armour_line1": "plate", "body_armour_line2": "guardian",
-	"gloves_line1": "plate", "boots_line1": "plate",
-	"body_armour_line3": "scout", "body_armour_line4": "leather",
-	"gloves_line2": "leather", "boots_line2": "scout", "boots_line4": "leather",
-	"helmet_line4": "robe", "body_armour_line5": "robe", "gloves_line3": "robe", "boots_line3": "robe",
-	"helmet_line5": "brigandine", "body_armour_line6": "brigandine",
-	"gloves_line4": "brigandine", "boots_line5": "brigandine",
-	"helmet_line6": "shroud", "body_armour_line7": "shroud", "gloves_line5": "shroud", "boots_line6": "shroud",
-	"helmet_line7": "runic", "body_armour_line8": "runic", "gloves_line6": "runic", "boots_line7": "runic",
-}
-## Colour of the body's cloth under a set's chest, so gaps between plates stay
-## dark. Other sets leave the sleeves in the character's cloth colour.
-const UNDERSUIT := {"plate": Color(0.035, 0.035, 0.045), "guardian": Color(0.035, 0.035, 0.045),
-	"brigandine": Color(0.13, 0.12, 0.13),
-	"shroud": Color(0.075, 0.065, 0.095), "runic": Color(0.035, 0.035, 0.045)}
+const SETS := Sets.SETS
 ## Sets whose helmet leaves the face, and so a beard, showing.
 const OPEN_FACED := ["leather", "robe", "brigandine"]
 ## Sets whose helmet leaves the hair showing too.
@@ -89,7 +71,7 @@ func _dye(part: String, mesh: MeshInstance3D) -> void:
 ## Puts a set's meshes on this skeleton, hidden, as parts named <set>/<Slot>_<Piece>.
 func _load_set(set_name: String) -> void:
 	_sets[set_name] = {}
-	var scene := (load(SET_FOLDER + set_name + ".glb") as PackedScene).instantiate()
+	var scene := (load(Sets.FOLDER + set_name + ".glb") as PackedScene).instantiate()
 	for mesh: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		var slot := String(mesh.name).get_slice("_", 0)
 		var part := set_name + "/" + String(mesh.name)
@@ -146,7 +128,7 @@ func display(raw: Dictionary, helmet: Armor = null, body: Armor = null, gloves: 
 	var colors := Arms.palette(profile, body, gloves)
 	var sleeve: Color = colors.sleeve
 	if plated:
-		sleeve = UNDERSUIT.get(chest_set, Color(Profile.COLORS[profile.Mantle]))
+		sleeve = Sets.UNDERSUIT.get(chest_set, Color(Profile.COLORS[profile.Mantle]))
 	for part in materials:
 		var mat: ShaderMaterial = materials[part]
 		mat.set_shader_parameter("complexion", Color(Profile.COLORS[profile.Skin]))

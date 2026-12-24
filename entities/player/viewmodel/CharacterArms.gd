@@ -4,6 +4,7 @@ extends RefCounted
 ## first-person hands because the portrait has a single mitten finger loop.
 const AVATAR := preload("res://assets/models/characters/avatar_base.glb")
 const Profile := preload("res://ui/character_screen/CharacterPortrait.gd")
+const Sets := preload("res://entities/player/viewmodel/ArmourSets.gd")
 const DYE := preload("res://entities/player/viewmodel/ArmDye.gdshader")
 const CUFF := {"Ranger": Color("784632"), "Knight": Color("c2c9d7"), "Sorceress": Color("edbe64")}
 enum Part { SLEEVE, CUFFS, HANDS }
@@ -16,8 +17,10 @@ var bones := PackedInt32Array()
 var weights := PackedFloat32Array()
 var indices := PackedInt32Array()
 
-func build(hands: Mesh, skin: Skin, build_name: String, plate: bool) -> ArrayMesh:
-	var key := build_name + ("_plate" if plate else "")
+## `geared` leaves the avatar's own cuffs off, for gloves that ArmGear shows.
+## `covered` slims the sleeve to a lining under armour (ArmourSets.FULL_SLEEVES).
+func build(hands: Mesh, skin: Skin, build_name: String, plate: bool, geared := false, covered := false) -> ArrayMesh:
+	var key := build_name + ("_geared" if geared else "_plate" if plate else "") + ("_covered" if covered else "")
 	if meshes.has(key):
 		return meshes[key]
 	var avatar := AVATAR.instantiate()
@@ -25,11 +28,13 @@ func build(hands: Mesh, skin: Skin, build_name: String, plate: bool) -> ArrayMes
 	for i in skin.get_bind_count():
 		binds[skin.get_bind_name(i)] = i
 	var width: float = Profile.WIDTH[build_name]
-	_append(avatar.find_child("Avatar_Body", true, false), Part.SLEEVE, binds, width)
+	var sleeve := width * (0.72 if covered else 1.0)
+	_append(avatar.find_child("Avatar_Body", true, false), Part.SLEEVE, binds, sleeve)
 	for side in ["r", "l"]:
-		_append(avatar.find_child("Avatar_Cuff_" + side, true, false), Part.CUFFS, binds, width * (1.09 if plate else 1.0))
+		if not geared:
+			_append(avatar.find_child("Avatar_Cuff_" + side, true, false), Part.CUFFS, binds, width * (1.09 if plate else 1.0))
 		_wrist(side, binds, width)
-		_joint(side, binds, 0.463012, -0.073, 0.059 * width, Color.GREEN)
+		_joint(side, binds, 0.463012, -0.073, 0.059 * sleeve, Color.GREEN)
 		_joint(side, binds, 0.706487, -0.0654, 0.031 * width, Color.BLUE)
 	var detail := MeshInstance3D.new()
 	detail.mesh = hands
@@ -98,6 +103,16 @@ func _joint(side: String, binds: Dictionary, x: float, z: float, radius: float, 
 				var b := start + (row - 1) * N + (j + 1) % N
 				indices.append_array([a, a + N, b, b, a + N, b + N])
 
+## A point on the avatar's T-pose arm, moved to the first-person skeleton's:
+## shoulder, elbow and wrist line up without scaling grip distances. `cuff` is
+## how much it draws back from the wrist with the forearm's gear.
+static func fit(v: Vector3, width: float, cuff := 0.0) -> Vector3:
+	var d := absf(v.x)
+	var t := (d - 0.4663) / (0.2744 if d < 0.4663 else 0.2726)
+	var x := 0.463012 + t * (0.251 if t < 0 else 0.243475)
+	return Vector3(signf(v.x) * (x - cuff * 0.015 * smoothstep(0.56, 0.69, x)), 1.4555 + (v.y - 1.440801) * width,
+		-0.073 + absf(t) * 0.0076 + (v.z + 0.0701 - absf(t) * 0.0047) * width)
+
 func _append(source: MeshInstance3D, part: Part, binds: Dictionary, width: float) -> void:
 	var a := source.mesh.surface_get_arrays(0)
 	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -122,14 +137,9 @@ func _append(source: MeshInstance3D, part: Part, binds: Dictionary, width: float
 			indices.append(vertices.size())
 			var v := pos[j]
 			if part != Part.HANDS:
-				# Match shoulder, elbow and wrist without scaling grip distances.
 				var d := absf(v.x)
 				var t := (d - 0.4663) / (0.2744 if d < 0.4663 else 0.2726)
-				v.x = signf(v.x) * (0.463012 + t * (0.251 if t < 0 else 0.243475))
-				v.y = 1.4555 + (v.y - 1.440801) * width
-				v.z = -0.073 + absf(t) * 0.0076 + (v.z + 0.0701 - absf(t) * 0.0047) * width
-				if part == Part.CUFFS:
-					v.x -= signf(v.x) * 0.015 * smoothstep(0.56, 0.69, absf(v.x))
+				v = fit(v, width, 1.0 if part == Part.CUFFS else 0.0)
 				if part == Part.SLEEVE:
 					v.x = signf(v.x) * minf(absf(v.x), 0.655)
 					# Sink both sleeve ends into the rounded elbow instead of
@@ -207,3 +217,15 @@ static func dress(mi: MeshInstance3D, profile: Dictionary, body: Armor, gloves: 
 	mat.set_shader_parameter("metal", 0.65 if hand & 1 or (hand == 0 and profile.Outfit != "Ranger") else 0.0)
 	mat.set_shader_parameter("glove", hand)
 	mat.set_shader_parameter("coat", coat)
+	# Under a set's own pieces (ArmGear) the arm is only the lining.
+	var chest_set := Sets.of(body)
+	if chest_set != "":
+		mat.set_shader_parameter("sleeve", Sets.UNDERSUIT.get(chest_set, Color(Profile.COLORS[profile.Mantle])))
+		mat.set_shader_parameter("coat", 0)
+	var glove_set := Sets.of(gloves)
+	if glove_set != "":
+		var palm: Color = Sets.PALMS[glove_set]
+		mat.set_shader_parameter("skin", palm)
+		mat.set_shader_parameter("cuff", palm.lightened(0.08))
+		mat.set_shader_parameter("metal", 0.0)
+		mat.set_shader_parameter("glove", hand & 4 if glove_set == "robe" else 2)

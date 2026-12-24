@@ -137,6 +137,7 @@ func set_appearance(source: MeshInstance3D, profile: Dictionary, body: Armor, gl
 		target.skin = skin
 		target.set_meta(&"avatar_bound", true)
 	ViewmodelArms.Appearance.dress(target, profile, body, gloves)
+	ViewmodelArms.Gear.dress(target, source.skin, profile, body, gloves, false)
 
 func _play(clip: StringName, fade: float) -> void:
 	_restore_base()

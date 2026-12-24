@@ -12,6 +12,7 @@ class_name ViewmodelArms
 
 const SCENE := preload("res://assets/models/viewmodel/fp_arms.glb")
 const Appearance := preload("res://entities/player/viewmodel/CharacterArms.gd")
+const Gear := preload("res://entities/player/viewmodel/ArmGear.gd")
 const Profile := preload("res://ui/character_screen/CharacterPortrait.gd")
 const CUFF := Appearance.CUFF
 const FRAMES_JSON := "res://assets/models/viewmodel/fp_arms.json"
@@ -125,8 +126,9 @@ func _ready() -> void:
 
 func set_appearance(raw: Dictionary, body: Armor, gloves: Armor) -> void:
 	var profile := Profile.normalize(raw)
-	surface.mesh = Appearance.new().build(_source_mesh, surface.skin, profile.Build, Appearance.family(gloves) & 1 != 0)
+	surface.mesh = Appearance.new().build(_source_mesh, surface.skin, profile.Build, Appearance.family(gloves) & 1 != 0, Gear.Sets.of(gloves) != "", Gear.Sets.of(body) in Gear.Sets.FULL_SLEEVES)
 	Appearance.dress(surface, profile, body, gloves)
+	Gear.dress(surface, surface.skin, profile, body, gloves)
 
 func _read_poses(player: AnimationPlayer) -> void:
 	for anim_name in player.get_animation_list():

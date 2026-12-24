@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://shaders/viewmodel.gdshaderinc"
 
 // Facet hero atlases share a mirrored half-face tile in the top left.
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic;
@@ -15,6 +16,10 @@ uniform vec4 repaint : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 // Compatibility samples in sRGB, while Forward+ samples in linear space.
 float shade(float factor) {
 	return OUTPUT_IS_SRGB ? sqrt(factor) : factor;
+}
+
+void vertex() {
+	viewmodel_projection(PROJECTION_MATRIX);   // does nothing outside the first-person arms
 }
 
 void fragment() {

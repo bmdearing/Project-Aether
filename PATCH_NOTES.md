@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — First-person arms match your armour
+
+- **Asked for:** "Match the arms".
+- The arms you see while playing now wear the same armour as your character. Gloves bring their own bracer, hand plate and glove colour; body armour brings its elbow plates, mail or wide robe sleeve. They change as soon as you equip a piece.
+- **Judgment calls:** first-person hands keep their moving fingers, so gauntlet finger plates show only on the full character. Hand plates are a little smaller here than on the character, to sit on the slimmer hand. Weapons that cover the hand still hide the glove.
+- With no armour on, the arms look as before.
+
+---
+
 ## 2026-12-24 — Unused Warcraft III models deleted
 
 - **Asked for:** delete the unused Warcraft III models.
