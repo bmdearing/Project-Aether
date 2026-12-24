@@ -43,9 +43,28 @@ const STREET_SPAWN_MIN_LENGTH := 12.0
 const SPAWN_CLEAR := 3.0
 const RAIL_GAUGE := 1.5
 const SLEEPER_SPACING := 0.8
-const QUAY_HEIGHT := 0.8
-const WATER_REACH := 45.0
-const PIER_SPACING := 12.0
+## The waterfront (tools/blender/build_harbor.py, build_trevinstir.py): how far
+## the sea lies below the quay and reaches out and past the ends, one wall
+## piece's length, the shortest quay in cells, and how far the paving runs on
+## beyond the streets.
+const SEA_DROP := 1.9
+const QUAY_WALL := 0.6
+const SEA_REACH := 150.0
+const SEA_ENDS := 120.0
+const QUAY_FACE := 10.0
+const QUAY_CELLS := 3
+const QUAY_ENDS := 40.0
+## A crane stands CRANE_INSET in from the edge, its legs at CRANE_LEGS (x along
+## the quay, y toward the water and away from it).
+const CRANE_INSET := 4.5
+const CRANE_LEGS := [Vector2(-4, 3), Vector2(4, 3), Vector2(-4, -4), Vector2(4, -4)]
+const CRANE_CHANCE := 0.8
+## Clear water between the wall and a hull, and between two moored ships.
+const FENDER := 1.1
+const MOORING_GAP := Vector2(6.0, 20.0)
+const LIGHT_OUT := Vector2(70.0, 95.0)
+const ROADS_OUT := Vector2(75.0, 125.0)
+const QUAY_PROP_DENSITY := 0.12
 ## Pavement left either side of the carriageway, on the avenue and elsewhere.
 const PAVEMENT := Vector2(2.6, 1.6)
 const KERB := 0.2
@@ -83,7 +102,7 @@ var _dresser: RoomDresser
 var _wall_mat: Material
 var _street_w: float
 var _bounds: Dictionary = {}            # PackedScene -> AABB
-## Harbor: which side of the map is water, and the outermost row/column on it.
+## Harbor: which side of the map is water, and the outer row/column that is the quay.
 var _water_side := Vector2i.ZERO
 ## Squares and streets (XZ), so a deep building can't reach through a thin
 ## block into the street or plaza behind it.
@@ -110,8 +129,11 @@ func build(graph: MapGraph, cell_size: float) -> void:
 	_pick_secret_square(graph)
 	_pick_league_squares(graph)
 	var extent := Vector2(graph.dims) * cell_size
-	var centre := Vector3((graph.dims.x - 1) * cell_size / 2.0, 0.0, (graph.dims.y - 1) * cell_size / 2.0)
-	_map._build_floor(centre, extent.x, extent.y, 0.0, GeneratedMap.ROOM_FLOOR_COLORS[0])
+	var ground := Rect2(-Vector2.ONE * cell_size / 2.0, extent)
+	if _water_side != Vector2i.ZERO:
+		ground = _dry_part(ground)
+		_build_harbor(ground)
+	_map._build_floor(Vector3(ground.get_center().x, 0.0, ground.get_center().y), ground.size.x, ground.size.y, 0.0, GeneratedMap.ROOM_FLOOR_COLORS[0])
 	_collect_edges(graph)
 	_build_causeway(graph)
 	_plan_spawns(graph)
@@ -126,7 +148,7 @@ func build(graph: MapGraph, cell_size: float) -> void:
 			_build_wall(e)
 			_line_with_buildings(e)
 	if _water_side != Vector2i.ZERO:
-		_build_harbor(graph, cell_size)
+		_place_cranes(graph)
 	_dress_squares(graph)
 	_place_vents()
 	_place_lamps()
@@ -148,10 +170,14 @@ func line_edges(segments: Array[Dictionary]) -> void:
 func _width_between(a: Vector2i, b: Vector2i) -> float:
 	var i := avenue.find(a)
 	var j := avenue.find(b)
+	if _on_water_line(a) and _on_water_line(b):
+		return _tileset.quay_width
 	return _tileset.avenue_width if i >= 0 and j >= 0 and absi(i - j) == 1 else _street_w
 
 ## Half-size of a cell that is just a crossing.
 func _junction_half(cell: Vector2i) -> float:
+	if _on_water_line(cell):
+		return _tileset.quay_width / 2.0
 	return (_tileset.avenue_width if cell in avenue else _street_w) / 2.0
 
 func _is_wide(cell: Vector2i) -> bool:
@@ -173,11 +199,11 @@ func _plan_squares(graph: MapGraph) -> void:
 		elif randf() < _map.layout.plaza_chance and not _on_water_line(cell):
 			h = randf_range(PLAZA_HALF.x, PLAZA_HALF.y)
 			plazas += 1
-		else:
+		elif not _on_water_line(cell):
 			plain.append(cell)
 		half[cell] = h
-	# An avenue leaves fewer cells to roll a plaza on; the secret needs one.
-	if plazas == 0 and not avenue.is_empty() and not plain.is_empty():
+	# An avenue or a quay leaves fewer cells to roll a plaza on; the secret needs one.
+	if plazas == 0 and (not avenue.is_empty() or _water_side != Vector2i.ZERO) and not plain.is_empty():
 		half[plain.pick_random()] = PLAZA_HALF.x
 	for cell in graph.rooms:
 		var h: float = half[cell]
@@ -206,6 +232,8 @@ func _build_causeway(graph: MapGraph) -> void:
 		var length := a.distance_to(b) + randf() * 0.5  # ties broken at random
 		if i == 0 and path.size() > 2 and not avenue.is_empty():
 			length -= _map.cell_size  # an avenue opens on a clear view down it
+		if _on_water_line(path[i]) and _on_water_line(path[i + 1]):
+			length -= _map.cell_size * 2.0  # the quay stays open for its cranes
 		if length > best:
 			best = length
 			from = a
@@ -223,7 +251,7 @@ func _build_causeway(graph: MapGraph) -> void:
 	_dresser.reserve(rect.grow(1.5))
 	var a_end := mid - along * length / 2.0
 	var b_end := mid + along * length / 2.0
-	if not avenue.is_empty():
+	if not avenue.is_empty() or _water_side != Vector2i.ZERO:
 		_trim_causeway(mid, along, length, width)
 	causeway = {"rect": rect, "a": a_end - along * 1.1, "b": b_end + along * 1.1}
 	_map._add_climb_link(a_end - along * 1.1, a_end + along * 1.1 + Vector3.UP * CAUSEWAY_HEIGHT)
@@ -311,6 +339,11 @@ func _collect_edges(graph: MapGraph) -> void:
 			else:
 				var water := _on_water_line(c) and d == _water_side
 				_add_edge(side - tangent * h, side + tangent * h, -out, grand, water, true, true, true, true)
+				if _on_water_line(c) and d.x * _water_side.x + d.y * _water_side.y == 0:
+					# The quay's end: neither wall nor building past the edge.
+					var far := "to" if _water_side.x + _water_side.y > 0 else "from"
+					edges[-1]["overhang_" + far] = false
+					edges[-1]["sea_" + far] = true
 		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
 			var n: Vector2i = c + d
 			if not graph.has_connection(c, n):
@@ -323,8 +356,9 @@ func _collect_edges(graph: MapGraph) -> void:
 			var g := Vector2i(roundi(tangent.x), roundi(tangent.z))
 			var street := Rect2(Vector2(a.x, a.z), Vector2.ZERO).expand(Vector2(b.x, b.z))
 			_walkable.append(street.grow_individual(tangent.x * w, tangent.z * w, tangent.x * w, tangent.z * w))
-			_add_edge(a + tangent * w, b + tangent * w, -tangent, false, false, _street_end_inside(graph, c, g, w), _street_end_inside(graph, n, g, w))
-			_add_edge(a - tangent * w, b - tangent * w, tangent, false, false, _street_end_inside(graph, c, -g, w), _street_end_inside(graph, n, -g, w))
+			var quay := _on_water_line(c) and _on_water_line(n)
+			_add_edge(a + tangent * w, b + tangent * w, -tangent, false, quay and g == _water_side, _street_end_inside(graph, c, g, w), _street_end_inside(graph, n, g, w))
+			_add_edge(a - tangent * w, b - tangent * w, tangent, false, quay and -g == _water_side, _street_end_inside(graph, c, -g, w), _street_end_inside(graph, n, -g, w))
 
 ## A street side ending at `cell` continues straight along the junction's
 ## closed side (true), or turns a block corner (false): past a plaza's
@@ -376,6 +410,10 @@ func _build_wall(e: Dictionary) -> void:
 	var reach := WALL_SETBACK + WALL_THICKNESS
 	var lo := -reach if e.get("extend_from", true) else WALL_SETBACK
 	var hi := length + (reach if e.get("extend_to", true) else -WALL_SETBACK)
+	if e.get("sea_from", false):
+		lo = -QUAY_WALL
+	if e.get("sea_to", false):
+		hi = length + QUAY_WALL
 	if hi - lo < 0.1:
 		return
 	var mid := from + along * (lo + hi) / 2.0 - n * (WALL_SETBACK + WALL_THICKNESS / 2.0)
@@ -436,7 +474,7 @@ func _fill_edge(e: Dictionary, pool: Array[PackedScene], grand_pool: Array[Packe
 		for attempt in 5:
 			if _landmarks_left.is_empty():
 				_landmarks_left = grand_pool.duplicate()
-			var scene: PackedScene = (grand_pool if avenue.is_empty() else _landmarks_left).pick_random() if e["grand"] and not grand_pool.is_empty() and randf() < LANDMARK_CHANCE else pool.pick_random()
+			var scene: PackedScene = (grand_pool if avenue.is_empty() and _water_side == Vector2i.ZERO else _landmarks_left).pick_random() if e["grand"] and not grand_pool.is_empty() and randf() < LANDMARK_CHANCE else pool.pick_random()
 			if attempt == 4:
 				scene = _narrowest(pool)  # last try: whatever fits best
 			var b := _measure(scene)
@@ -591,6 +629,9 @@ func _build_skyline(graph: MapGraph) -> void:
 			var cell := Vector2i(x, y)
 			if graph.rooms.has(cell) or randf() > SKYLINE_CHANCE:
 				continue
+			var past := (cell.x - _water_line) * _water_side.x + (cell.y - _water_line) * _water_side.y
+			if _water_side != Vector2i.ZERO and past > 0:
+				continue  # open sea
 			var tower := _stand(pool.pick_random(), _map._cell_to_world(cell), PI / 2.0 * (randi() % 4))
 			tower.scale = Vector3.ONE * randf_range(SKYLINE_SCALE.x, SKYLINE_SCALE.y)
 
@@ -645,85 +686,182 @@ func _lay(rect: Rect2, y: float, mat: Material) -> void:
 
 ## ---- Waterfront ------------------------------------------------------------
 
-## The outer row or column with the most cells and neither the start nor the
-## boss square on it (their bigger squares would reach into the water).
+## The outer row or column with the most cells, preferring the start's (you
+## arrive on the quay). Never the boss's: its courtyard is wider than the quay.
 func _pick_water_side(graph: MapGraph) -> void:
-	var best := 1
+	var best := 0.0
 	for side in DIRS:
 		var axis_x := side.x != 0
 		var extreme := -1 if (side.x + side.y) > 0 else 999
 		for cell in graph.rooms:
 			var v: int = (cell as Vector2i).x if axis_x else (cell as Vector2i).y
 			extreme = maxi(extreme, v) if (side.x + side.y) > 0 else mini(extreme, v)
-		var count := 0
-		var blocked := false
+		var score := 0.0
 		for cell in graph.rooms:
 			var room: MapGraph.RoomData = graph.rooms[cell]
 			if ((cell as Vector2i).x if axis_x else (cell as Vector2i).y) == extreme:
-				count += 1
-				blocked = blocked or room.is_start or room.is_vault
-		if not blocked and count > best:
-			best = count
+				score += 1.0 + (1.5 if room.is_start else 0.0) - (100.0 if room.is_vault else 0.0)
+		if score > best:
+			best = score
 			_water_side = side
 			_water_line = extreme
+	if _water_side != Vector2i.ZERO:
+		_join_quay(graph)
+
+## Fills the quay row's gaps and draws it out to QUAY_CELLS, so it is one long
+## street, open from end to end wherever that isn't a way round the climb.
+func _join_quay(graph: MapGraph) -> void:
+	var step := Vector2i(absi(_water_side.y), absi(_water_side.x))
+	var row := Vector2i(absi(_water_side.x), absi(_water_side.y)) * _water_line
+	var lo := 999
+	var hi := -1
+	for cell: Vector2i in graph.rooms:
+		if _on_water_line(cell):
+			lo = mini(lo, cell.x * step.x + cell.y * step.y)
+			hi = maxi(hi, cell.x * step.x + cell.y * step.y)
+	for t in range(lo + 1, hi):
+		if not graph.rooms.has(row + step * t):
+			graph.add_cell(row + step * t, row + step * (t - 1))
+	var size := graph.dims.x * step.x + graph.dims.y * step.y
+	while hi - lo + 1 < mini(QUAY_CELLS, size):
+		if hi + 1 < size:
+			hi += 1
+			graph.add_cell(row + step * hi, row + step * (hi - 1))
+		else:
+			lo -= 1
+			graph.add_cell(row + step * lo, row + step * (lo + 1))
+	for t in range(lo, hi):
+		graph.link(row + step * t, row + step * (t + 1))
 
 func _on_water_line(cell: Vector2i) -> bool:
 	if _water_side == Vector2i.ZERO:
 		return false
 	return (cell.x if _water_side.x != 0 else cell.y) == _water_line
 
-## One water ribbon along the whole waterfront, from the quay line outward.
-func _build_harbor(graph: MapGraph, cell_size: float) -> void:
+## The quay's edge, as metres along _water_side's axis.
+func _quay_line() -> float:
+	return _water_line * _map.cell_size + _tileset.quay_width / 2.0 * (_water_side.x + _water_side.y)
+
+## The ground up to the quay's edge.
+func _dry_part(ground: Rect2) -> Rect2:
+	var line := _quay_line()
+	var a := ground.position
+	var b := ground.end
+	match _water_side:
+		Vector2i.RIGHT: b.x = line
+		Vector2i.LEFT: a.x = line
+		Vector2i.DOWN: b.y = line
+		Vector2i.UP: a.y = line
+	return Rect2(a, b - a)
+
+## The quay wall along the whole ground, the sea below it, ships alongside and
+## out in the roads. Only to be seen: _build_quay stops you at the edge.
+func _build_harbor(ground: Rect2) -> void:
 	var out := Vector3(_water_side.x, 0, _water_side.y)
 	var tangent := Vector3(absi(_water_side.y), 0, absi(_water_side.x))
-	var near := _water_line * cell_size + _street_w / 2.0 * (_water_side.x + _water_side.y)
-	var centre_line := out * (near * (_water_side.x + _water_side.y)) + out * (WATER_REACH / 2.0)
+	var edge := out * absf(_quay_line()) * signf(_quay_line() * (_water_side.x + _water_side.y))
+	var lo := ground.position.x * tangent.x + ground.position.y * tangent.z
+	var hi := ground.end.x * tangent.x + ground.end.y * tangent.z
+	var sea := Vector3.DOWN * SEA_DROP
 	var pts := PackedVector3Array()
-	var t := -cell_size * 2.0
-	while t <= cell_size * (maxi(graph.dims.x, graph.dims.y) + 1):
-		pts.append(centre_line + tangent * t + Vector3(0, WaterBuilder.SURFACE_Y, 0))
+	var t := lo - SEA_ENDS
+	while t <= hi + SEA_ENDS:
+		pts.append(edge + out * SEA_REACH / 2.0 + tangent * t + sea)
 		t += WaterBuilder.STEP
-	var ribbon := WaterBuilder.new(_map)._ribbon(pts, WATER_REACH / 2.0, 1.0)
+	var ribbon := WaterBuilder.new(_map)._ribbon(pts, SEA_REACH / 2.0, 1.0)
 	ribbon.name = "Harbor"
 	_map.add_child(ribbon)
+	# The paving runs on past the last streets, so the quay doesn't stop dead.
+	for end: Array in [[lo - QUAY_ENDS, lo], [hi, hi + QUAY_ENDS]]:
+		var a := edge + tangent * float(end[0])
+		var b := edge + tangent * float(end[1]) - out * 30.0
+		_lay(Rect2(Vector2(a.x, a.z), Vector2.ZERO).expand(Vector2(b.x, b.z)), 0.0, _map._floor_mat)
+	var seaward := atan2(out.x, out.z)  # local +Z -> out
+	if _tileset.quay_face:
+		var length := hi - lo + QUAY_ENDS * 2.0
+		var count := maxi(1, roundi(length / QUAY_FACE))
+		for i in count:
+			var face := _stand(_tileset.quay_face, edge + tangent * (lo - QUAY_ENDS + length * (i + 0.5) / count), seaward)
+			face.scale.x = length / count / QUAY_FACE
+	_lay_crane_rails(edge, out, tangent, lo - QUAY_ENDS, hi + QUAY_ENDS)
+	_moor_ships(edge, out, tangent, lo, hi)
+	if _tileset.sea_landmark:
+		_stand(_tileset.sea_landmark, edge + sea + out * randf_range(LIGHT_OUT.x, LIGHT_OUT.y) + tangent * lerpf(lo, hi, randf_range(0.1, 0.9)), seaward + PI)
 
-## A low quay wall (with full-height invisible collision) and open water
-## beyond, with piers jutting out.
+func _lay_crane_rails(edge: Vector3, out: Vector3, tangent: Vector3, lo: float, hi: float) -> void:
+	if _tileset.quay_crane == null:
+		return
+	var steel: Material = load("res://assets/materials/building/railhead.tres")
+	for leg: Vector2 in [CRANE_LEGS[0], CRANE_LEGS[2]]:
+		var rail := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = tangent * (hi - lo) + out.abs() * 0.14 + Vector3.UP * 0.08
+		rail.mesh = box
+		rail.material_override = steel
+		rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rail.position = edge + out * (leg.y - CRANE_INSET) + tangent * (lo + hi) / 2.0 + Vector3.UP * 0.02
+		_map.add_child(rail)
+
+## Ships end to end along the quay, one anchored far out.
+func _moor_ships(edge: Vector3, out: Vector3, tangent: Vector3, lo: float, hi: float) -> void:
+	var pool := _valid(_tileset.moored)
+	if pool.is_empty():
+		return
+	var along := atan2(-tangent.z, tangent.x)  # local +X -> along the quay
+	var sea := Vector3.DOWN * SEA_DROP
+	var queue := pool.slice(1)
+	queue.shuffle()
+	queue.insert(randi() % (queue.size() + 1), pool[0])  # the biggest always, anywhere in line
+	var cursor := lo + randf_range(MOORING_GAP.x, MOORING_GAP.y)
+	while cursor < hi:
+		var scene: PackedScene = queue.pop_front() if not queue.is_empty() else pool.pick_random()
+		var b := _measure(scene)
+		if cursor + b.size.x > hi:
+			if queue.is_empty():
+				break
+			continue
+		var turned := PI if randf() < 0.5 else 0.0
+		var ship := _stand(scene, edge + sea + out * (FENDER + b.size.z / 2.0) + tangent * (cursor + b.size.x / 2.0), along + turned)
+		ship.set_meta(&"moored", true)
+		cursor += b.size.x + randf_range(MOORING_GAP.x, MOORING_GAP.y)
+	_stand(pool[0], edge + sea + out * randf_range(ROADS_OUT.x, ROADS_OUT.y) + tangent * lerpf(lo, hi, randf()), along + randf_range(-0.5, 0.5))
+
+## The unseen wall at the quay's edge.
 func _build_quay(e: Dictionary) -> void:
 	var from: Vector3 = e["from"]
 	var to: Vector3 = e["to"]
 	var n: Vector3 = e["normal"]
 	var along := (to - from).normalized()
-	var length := from.distance_to(to)
-	var mid := (from + to) / 2.0 - n * 0.3
 	var body := StaticBody3D.new()
 	LedgeClimb.forbid(body)
-	body.position = mid
+	body.position = (from + to) / 2.0 - n * QUAY_WALL / 2.0 + Vector3.UP * WALL_HEIGHT / 2.0
 	body.rotation.y = atan2(-along.z, along.x)
-	_map.add_child(body)
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(length + WALL_THICKNESS * 2.0, QUAY_HEIGHT, 0.6)
-	mesh.mesh = box
-	mesh.position.y = QUAY_HEIGHT / 2.0
-	if _wall_mat:
-		mesh.material_override = _wall_mat
-	body.add_child(mesh)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(length + WALL_THICKNESS * 2.0, WALL_HEIGHT, 0.6)
+	shape.size = Vector3(from.distance_to(to) + WALL_THICKNESS * 2.0, WALL_HEIGHT, QUAY_WALL)
 	collision.shape = shape
-	collision.position.y = WALL_HEIGHT / 2.0
 	body.add_child(collision)
-	var piers := _valid(_tileset.water_props)
-	if piers.is_empty():
+	_map.add_child(body)
+
+## Portal cranes over the quay's streets; you walk between their legs.
+func _place_cranes(graph: MapGraph) -> void:
+	if _tileset.quay_crane == null:
 		return
-	var t := PIER_SPACING * 0.5
-	while t < length:
-		var pier: Node3D = _dresser._spawn(piers.pick_random())
-		pier.rotation.y = atan2(n.z, -n.x)  # long axis (+X) out over the water
-		pier.position = from + along * t - n * 4.5
-		t += PIER_SPACING
+	var out := Vector3(_water_side.x, 0, _water_side.y)
+	var step := Vector2i(absi(_water_side.y), absi(_water_side.x))
+	var stood := 0
+	var spots: Array[Vector3] = []
+	for cell: Vector2i in graph.rooms:
+		if _on_water_line(cell) and graph.has_connection(cell, cell + step):
+			spots.append((_map._cell_to_world(cell) + _map._cell_to_world(cell + step)) / 2.0)
+	spots.shuffle()
+	for spot in spots:
+		if stood > 0 and randf() > CRANE_CHANCE:
+			continue
+		var crane := _stand(_tileset.quay_crane, spot + out * (_tileset.quay_width / 2.0 - CRANE_INSET), atan2(out.x, out.z))
+		for leg: Vector2 in CRANE_LEGS:
+			_add_column(crane, Vector3(leg.x, 0, leg.y))
+		stood += 1
 
 ## ---- Dressing ----------------------------------------------------------------
 
@@ -787,14 +925,12 @@ func _scatter_props() -> void:
 	if pool.is_empty():
 		return
 	for e in edges:
-		if e["water"]:
-			continue
 		var from: Vector3 = e["from"]
 		var to: Vector3 = e["to"]
 		var n: Vector3 = e["normal"]
 		var along := (to - from).normalized()
 		var length := from.distance_to(to)
-		for i in roundi(length * PROP_DENSITY + randf() * 0.5):
+		for i in roundi(length * (QUAY_PROP_DENSITY if e["water"] else PROP_DENSITY) + randf() * 0.5):
 			var p := from + along * randf_range(1.0, maxf(length - 1.0, 1.0)) + n * randf_range(PROP_INSET.x, PROP_INSET.y)
 			_dresser.place_loose(p, pool.pick_random())
 

@@ -4,7 +4,7 @@ extends Node
 ## Views: top (whole map from above), boss (inside the boss room), rarity
 ## (an Elite pack, a Champion pack and an Ascendant in front of you), spawn
 ## (the player's view), room (a camera in the first ordinary room), stairs (up a
-## dungeon staircase), avenue / alley / plaza / vault (street maps), birds (a flock flying over, outdoor styles with birds).
+## dungeon staircase), avenue / alley / plaza / vault (street maps), quay (along the waterfront) / sea (out over it), birds (a flock flying over, outdoor styles with birds).
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -233,8 +233,17 @@ func _run() -> void:
 				var a := map._cell_to_world(way[i])
 				var b := map._cell_to_world(way[i + 1])
 				var dir := (b - a).normalized()
-				cam.position = (a if view == "avenue" else b - dir * 21.0) + Vector3(0, 1.7, 0) + dir.cross(Vector3.UP) * 3.6
+				cam.position = (a if view == "avenue" else b - dir * 12.0) + Vector3(0, 1.7, 0) + dir.cross(Vector3.UP) * (3.6 if view == "avenue" else 1.5)
 				cam.look_at(b + dir * 13.0 + Vector3.UP * (4.0 if view == "avenue" else 9.0), Vector3.UP)
+		"quay", "sea":
+			var sb := map.streets
+			var seaward := Vector3(sb._water_side.x, 0, sb._water_side.y)
+			var step := Vector3(absf(seaward.z), 0, absf(seaward.x))
+			var row: Array = map.graph.rooms.keys().filter(sb._on_water_line)
+			row.sort()
+			var at := map._cell_to_world(row[0])
+			cam.position = at + Vector3.UP * 1.7 + seaward * 5.0 - step * 6.0
+			cam.look_at(at + step * 30.0 + (seaward * 8.0 if view == "quay" else seaward * 45.0) + Vector3.UP * 4.0, Vector3.UP)
 		"stairs":
 			# Up a dungeon staircase from the floor below it.
 			var flights := get_tree().get_nodes_in_group(&"stairs")
@@ -251,6 +260,14 @@ func _run() -> void:
 					var half: Vector2 = map.room_half.get(cell, Vector2(8, 8))
 					cam.position = c + Vector3(-half.x + 1.5, 3.2, -half.y + 1.5)
 					cam.look_at(c + Vector3(half.x, 0, half.y) * 0.4, Vector3.UP)
+					break
+		"prop":
+			# At the first doodad whose scene path contains LOOK_FOR, from 5 m off.
+			for node in map.find_children("*", "Node3D", true, false):
+				if node.scene_file_path.contains(OS.get_environment("LOOK_FOR")):
+					var at := (node as Node3D).global_position
+					cam.position = at + Vector3(3.6, 2.6, 3.6)
+					cam.look_at(at + Vector3.UP * 0.5, Vector3.UP)
 					break
 		"shore":
 			# Inland of a shore strip's waterline, looking out to sea.

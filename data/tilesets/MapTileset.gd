@@ -112,8 +112,17 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var rails: bool = false
 ## Steam vents (SteamVent) scattered along street edges.
 @export var steam_vents: int = 0
-## Harbor: the far row's outer edge opens onto water instead of buildings.
+## Harbor: one outer row is a quay, open to the sea on its far side.
 @export var waterfront: bool = false
+@export var quay_width: float = 18.0
+## A length of quay wall (StreetBuilder.QUAY_FACE metres, water side = +Z).
+@export var quay_face: PackedScene
+## A portal crane astride its rails (jib toward +Z), some over every quay street.
+@export var quay_crane: PackedScene
+## Ships lying along the quay (long axis = X), tried in order from the biggest.
+@export var moored: Array[PackedScene] = []
+## A lighthouse out on the water.
+@export var sea_landmark: PackedScene
 ## Open fields: line the edge with buildings instead of ridges (Park).
 @export var building_boundary: bool = false
 

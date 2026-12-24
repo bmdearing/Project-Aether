@@ -7,6 +7,13 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Harbor rebuilt
+
+- **Asked for:** revisit the rest of the maps, after approving Downtown. Harbor is the second City map done.
+- **Built:** 15 models (an ironclad on its slip, four bonded stores, a net loft, a cannery, a gasometer, a powerhouse, the quay wall, five kinds of quayside clutter) beside Trevinstir's ships, crane and lighthouse. No Warcraft III props are left on the map.
+- **Layout:** one long quay, open to the sea from end to end. Before, the sea lay level with the cobbles, showed only at crossings, and was missing altogether when the start and the boss held the outer rows.
+- **Judgment calls:** the start may be on the quay; you can't fall in or board the ships; the quay adds a few squares to some maps, so slightly more enemies there.
+
 ## 2026-12-24 — Swamps and bogs
 
 - **Asked for:** assets for swamps and bogs.

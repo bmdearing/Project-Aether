@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=47 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/harbor/floor_albedo.png" id="kit_fa"]
@@ -13,40 +13,38 @@
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/harbor/wall_orm.png" id="kit_wo"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/harbor/wall_height.png" id="kit_wh"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/harbor/detail_normal.png" id="kit_dn"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Grainwarehouse.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Goblinshipyard.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingrow0.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingrow1.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingrow2.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Tavern.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall00.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall01.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall02.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Cityclocktower.tscn" id="20"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Merchant.tscn" id="21"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Crates1.tscn" id="22"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Marketstalllarge.tscn" id="23"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/CityOblisk.tscn" id="24"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Barrelsunit.tscn" id="25"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Lanternpost.tscn" id="26"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Crates0.tscn" id="27"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Emptycrates0.tscn" id="28"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Emptycrates2.tscn" id="29"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Minecart.tscn" id="30"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/WoodDebris01.tscn" id="31"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/WoodDebrisBarrels01.tscn" id="32"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Pottedplant.tscn" id="33"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Pier.tscn" id="34"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Piertrashed.tscn" id="35"]
-
-[ext_resource type="Resource" path="res://data/tilesets/tree_palettes/summer.tres" id="flora_palette"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/crate_stack.glb" id="prop_crate_stack"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/drums.glb" id="prop_drums"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/cable_reel.glb" id="prop_cable_reel"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/pipe_pile.glb" id="prop_pipe_pile"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/girder_stack.glb" id="prop_girder_stack"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/grain_sacks.glb" id="prop_grain_sacks"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/scrap_bin.glb" id="prop_scrap_bin"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/HbStore01.tscn" id="h01"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/HbStore02.tscn" id="h02"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/HbStore03.tscn" id="h03"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/HbStore04.tscn" id="h04"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/HbNetloft.tscn" id="h05"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/TvWarehouse.tscn" id="h06"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/TvRow06.tscn" id="h07"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/TvRow09.tscn" id="h08"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/TvRow12.tscn" id="h09"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/TvInn.tscn" id="h10"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/HbCannery.tscn" id="h11"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/TvSteamhouse.tscn" id="h12"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/hb_buoys.glb" id="h13"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/hb_anchor.glb" id="h14"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/hb_cargo.glb" id="h15"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/tv_stall.glb" id="h16"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/hb_nets.glb" id="h17"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/tv_lamp.glb" id="h18"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/hb_pots.glb" id="h19"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/crate_stack.glb" id="h20"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/drums.glb" id="h21"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/cable_reel.glb" id="h22"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/grain_sacks.glb" id="h23"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/hand_cart.glb" id="h24"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/HbIronclad.tscn" id="h25"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/hb_gasometer.glb" id="h26"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/hb_powerhouse.glb" id="h27"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/hb_quayface.glb" id="h28"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/tv_gantry.glb" id="h29"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/tv_steamer.glb" id="h30"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/tv_barge.glb" id="h31"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/tv_lighthouse.glb" id="h32"]
 
 [resource]
 script = ExtResource("1")
@@ -81,14 +79,13 @@ floor_wide = false
 patch_wide = true
 patch_amount = 0.3
 wall_wide = false
-buildings = Array[PackedScene]([ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19")])
-landmarks = Array[PackedScene]([ExtResource("12"), ExtResource("20"), ExtResource("21")])
-plaza_props = Array[PackedScene]([ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("25")])
-street_lights = Array[PackedScene]([ExtResource("26")])
-floor_props = Array[PackedScene]([ExtResource("prop_crate_stack"), ExtResource("prop_drums"), ExtResource("prop_cable_reel"), ExtResource("prop_pipe_pile"), ExtResource("prop_girder_stack"), ExtResource("prop_grain_sacks"), ExtResource("prop_scrap_bin"), ExtResource("27"), ExtResource("22"), ExtResource("25"), ExtResource("28"), ExtResource("29"), ExtResource("30")])
-clusters = Array[PackedScene]([ExtResource("31"), ExtResource("32"), ExtResource("33")])
-water_props = Array[PackedScene]([ExtResource("34"), ExtResource("35")])
-building_scale = 1.3
+buildings = Array[PackedScene]([ExtResource("h01"), ExtResource("h02"), ExtResource("h03"), ExtResource("h04"), ExtResource("h05"), ExtResource("h06"), ExtResource("h07"), ExtResource("h08"), ExtResource("h09")])
+landmarks = Array[PackedScene]([ExtResource("h10"), ExtResource("h11"), ExtResource("h12"), ExtResource("h06")])
+plaza_props = Array[PackedScene]([ExtResource("h13"), ExtResource("h14"), ExtResource("h15"), ExtResource("h16"), ExtResource("h17")])
+street_lights = Array[PackedScene]([ExtResource("h18")])
+floor_props = Array[PackedScene]([ExtResource("h15"), ExtResource("h17"), ExtResource("h19"), ExtResource("h14"), ExtResource("h20"), ExtResource("h21"), ExtResource("h22"), ExtResource("h23"), ExtResource("h24")])
+clusters = Array[PackedScene]([ExtResource("h15"), ExtResource("h19"), ExtResource("h20")])
+building_scale = 1.0
 steam_vents = 4
 waterfront = true
 background_color = Color(0.5, 0.56, 0.62, 1)
@@ -97,17 +94,25 @@ ambient_energy = 0.55
 sun_energy = 2.02
 sun_color = Color(1, 0.88, 0.72, 1)
 fog_color = Color(0.52, 0.56, 0.6, 1)
-fog_density = 0.012
+fog_density = 0.009
 light_color = Color(1, 0.72, 0.4, 1)
 light_energy = 1.6
 light_range = 11
 room_light_energy = 0
 lights_per_room = 0
 grid_size = 5
-cell_size = 30
+cell_size = 36
 room_count = Vector2i(9, 13)
 branch_stop_chance = 0.35
-street_width = 11
-plaza_chance = 0.15
+street_width = 9
+plaza_chance = 0.3
 grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4)])
-flora_palette = ExtResource("flora_palette")
+vault_landmark = ExtResource("h25")
+skyline = Array[PackedScene]([ExtResource("h26"), ExtResource("h27")])
+quay_face = ExtResource("h28")
+quay_crane = ExtResource("h29")
+moored = Array[PackedScene]([ExtResource("h30"), ExtResource("h31"), ExtResource("h31")])
+sea_landmark = ExtResource("h32")
+quay_width = 18.0
+shallow_water_color = Color(0.1, 0.17, 0.18, 0.9)
+deep_water_color = Color(0.02, 0.06, 0.08, 0.97)

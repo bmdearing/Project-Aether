@@ -5,7 +5,7 @@ extends Node
 ## courtyard and every pack spot are reachable on the navmesh, packs stand
 ## clear of walls, plus the per-style extras (rails, harbor, the Park's
 ## building ring) and per-band tree points with the City family.
-## Run: Godot --headless --path . res://tests/v473/test_v473.tscn --quit-after 12000
+## Run: Godot --headless --path . res://tests/v473/test_v473.tscn --quit-after 12000 [-- <street style>]
 ## Exits 0 when every check passes. Never writes the save file.
 
 const MAP := "res://levels/generated_map/GeneratedMap.tscn"
@@ -62,7 +62,8 @@ func _build(style_id: String, map_seed: int) -> GeneratedMap:
 	return map
 
 func _test_streets() -> void:
-	for style_id in STREET_STYLES:
+	var only := OS.get_cmdline_user_args()
+	for style_id: String in (STREET_STYLES if only.is_empty() else Array(only)):
 		for map_seed in SEEDS:
 			var map := _build(style_id, map_seed)
 			await _frames(6)
@@ -92,12 +93,13 @@ func _test_streets() -> void:
 			_check_reachable(map, label)
 			if style_id == "city_trainyard":
 				_check(map.get_node_or_null("Sleepers") != null, "%s lays rails" % label)
-			if style_id == "city_harbor" and sb._water_side != Vector2i.ZERO:
+			if style_id == "city_harbor":
 				_check(map.get_node_or_null("Harbor") != null, "%s has its harbor" % label)
 				for cell in map.graph.rooms:
 					var room: MapGraph.RoomData = map.graph.rooms[cell]
 					if sb._on_water_line(cell):
-						_check(not room.is_start and not room.is_vault, "%s keeps the start and boss off the waterfront" % label)
+						_check(not room.is_vault, "%s keeps the boss off the waterfront" % label)
+				_check_quay(map, label)
 			map.queue_free()
 			await _frames(3)
 	_finished += 1
@@ -127,6 +129,20 @@ func _check_sealed(map: GeneratedMap, label: String) -> void:
 					print("  open ray at ", origin, " toward ", -n, " edge ", from, "->", to)
 				leaks += 1
 	_check(leaks == 0, "%s: every street edge is closed (%d open rays)" % [label, leaks])
+
+## The quay is one row with no gaps, open to the sea all along, and joining it
+## up left the climb on the way to the Vault the only way there.
+func _check_quay(map: GeneratedMap, label: String) -> void:
+	var sb := map.streets
+	var row: Array = map.graph.rooms.keys().filter(sb._on_water_line)
+	row.sort()
+	_check(row.size() >= StreetBuilder.QUAY_CELLS and row.size() == 1 + absi(row[-1].x - row[0].x) + absi(row[-1].y - row[0].y), "%s has an unbroken quay (%s)" % [label, row])
+	var out := Vector3(sb._water_side.x, 0, sb._water_side.y)
+	_check(not sb.edges.any(func(e: Dictionary) -> bool: return not e["water"] and e["normal"] == -out and absf((e["from"] as Vector3).dot(out.abs()) - sb._quay_line()) < 0.1), "%s has nothing built on the quay's edge" % label)
+	var way := map._path_to_vault()
+	for i in way.size() - 1:
+		_check(map.graph._splits(way[i], way[i + 1]), "%s: no way round %s-%s" % [label, way[i], way[i + 1]])
+	_check(sb.secret_cell != StreetBuilder.NO_CELL, "%s has its secret" % label)
 
 func _check_spawns_clear(map: GeneratedMap, label: String) -> void:
 	var space := map.get_world_3d().direct_space_state

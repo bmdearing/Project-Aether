@@ -192,6 +192,48 @@ func _add_loops(loop_chance: float) -> void:
 		rooms[b].connections.append(a)
 	_compute_distances()
 
+## Adds a dead-end cell joined to `from`, a cell next to it.
+func add_cell(cell: Vector2i, from: Vector2i) -> void:
+	var room := RoomData.new()
+	room.cell = cell
+	rooms[cell] = room
+	room.connections.append(from)
+	rooms[from].connections.append(cell)
+	_compute_distances()
+
+## Joins two neighbouring rooms unless that opens a second way round some step
+## of the way from the start to the Vault (see _add_loops).
+func link(a: Vector2i, b: Vector2i) -> bool:
+	if has_connection(a, b):
+		return true
+	if a == vault_cell or b == vault_cell:
+		return false
+	var main := _tree_path(start_cell, vault_cell)
+	rooms[a].connections.append(b)
+	rooms[b].connections.append(a)
+	for i in main.size() - 1:
+		if not _splits(main[i], main[i + 1]):
+			rooms[a].connections.erase(b)
+			rooms[b].connections.erase(a)
+			return false
+	_compute_distances()
+	return true
+
+## Whether the Vault can't be reached from the start without the step a-b.
+func _splits(a: Vector2i, b: Vector2i) -> bool:
+	var seen := {start_cell: true}
+	var queue: Array[Vector2i] = [start_cell]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		for n in rooms[c].connections:
+			if seen.has(n) or (c == a and n == b) or (c == b and n == a):
+				continue
+			if n == vault_cell:
+				return false
+			seen[n] = true
+			queue.append(n)
+	return true
+
 static func _edge_key(a: Vector2i, b: Vector2i) -> String:
 	return "%s|%s" % [a, b] if a < b else "%s|%s" % [b, a]
 

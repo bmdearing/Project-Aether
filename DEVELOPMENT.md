@@ -1910,6 +1910,16 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     face +X (`eave_depth` meta = how far steps and canopies stand out). Their
     exact "Solid" bodies are dropped for plain boxes. Look checks:
     `capture_map` views `avenue`, `alley`, `plaza`, `vault`.
+    **Harbor** (2026-12-24, `tools/blender/build_harbor.py` plus Trevinstir's ships,
+    crane and lighthouse, wrapped in `entities/environment/doodads/harbor/`):
+    `waterfront` makes one outer row the quay (never the boss's row; the start's when
+    it can), `quay_width` wide. `_join_quay` fills its gaps and draws it out to
+    `QUAY_CELLS`, using `MapGraph.link`, which refuses a link that would open a way
+    round the climb to the Vault. The floor stops at the edge, the sea lies `SEA_DROP`
+    below it with ships moored (`moored`, the biggest always), and an unseen wall holds
+    you on the quay. Cranes (`quay_crane`) stand on their own columns, so you walk
+    between the legs. `hb_ironclad` closes the courtyard; gasometers and a powerhouse are
+    the skyline. Views `quay` and `sea`.
   - **Canyon** (Badlands, Glacier Pass): open basins on a spanning tree,
     separated by jagged cliff lines. Connected basins meet through one
     pass; Glacier Pass is a long winding chain with narrower passes and
