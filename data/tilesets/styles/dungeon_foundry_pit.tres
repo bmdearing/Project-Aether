@@ -26,6 +26,11 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgScrap.tscn" id="dg_DgScrap"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgBrazier.tscn" id="dg_DgBrazier"]
 
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/iv_furnace.glb" id="iv_furnace"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_hammer.glb" id="in_hammer"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_casting.glb" id="in_casting"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_boilers.glb" id="in_boilers"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/is_slag.glb" id="is_slag"]
 [resource]
 script = ExtResource("1")
 id = "dungeon_foundry_pit"
@@ -88,3 +93,7 @@ wall_height = 7.5
 pillar_chance = 0.5
 grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(6, 5)])
 wall_edge_darken = 0.5
+vault_piece = ExtResource("iv_furnace")
+room_sets = Array[PackedScene]([ExtResource("in_hammer"), ExtResource("in_casting"), ExtResource("in_boilers")])
+way_strip = ExtResource("is_slag")
+wall_props_per_room = Vector2i(1, 2)

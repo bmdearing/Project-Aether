@@ -45,6 +45,7 @@ var tier_cut: Callable
 var clip_tiers := false
 ## Ground laid out past the Vault for its landmark (JourneyBuilder), level with the Vault.
 var court := Rect2()
+var cave := false
 
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -65,7 +66,8 @@ const SEPARATOR_HALF := 2.5
 const CAVE_SHAPE := {"site_r": Vector2(0.36, 0.5), "corridor": Vector2(0.18, 0.28), "jitter": 0.18,
 	"noise_amp": 2.4, "noise_size": 10.0, "detail_amp": 1.0, "detail_size": 3.5}
 
-func _init(map_graph: MapGraph, size: float, canyon: bool, cave: bool = false) -> void:
+func _init(map_graph: MapGraph, size: float, canyon: bool, in_cave: bool = false) -> void:
+	cave = in_cave
 	graph = map_graph
 	cell_size = size
 	_shape = CAVE_SHAPE if cave else (CANYON_SHAPE if canyon else OPEN_SHAPE)

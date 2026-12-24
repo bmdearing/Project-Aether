@@ -19,6 +19,9 @@ const LANE_WIDTH := 3.0             # doorway-to-doorway lanes through the centr
 const CENTRE_CLEAR := 3.5           # half-size of the clear square packs stand in
 const FOOTPRINT_GAP := 0.35         # minimum space between two props
 const PLACE_ATTEMPTS := 8
+const SET_GAP := 0.1                # room sets: gap to the wall
+const SET_CENTRE := 2.8             # and how near the middle they may come
+const SET_TRIES := 9
 const ARCH_OVERHANG := 1.4          # arch span = doorway width + this
 const MIN_COLLISION_HEIGHT := 0.6   # smaller doodads (grass, bones) don't block movement
 const COLLISION_SHRINK := 0.75      # collision box vs. visual bounds, so props don't snag
@@ -30,6 +33,9 @@ const TRUNK_RADIUS := 0.45
 const TRUNK_FOOTPRINT := 1.6
 
 var _tileset: MapTileset
+## Room sets placed so far, and whose turn is next.
+var sets: Array[Node3D] = []
+var _set_turn := -1
 var _parent: Node3D
 var _wall_thickness: float
 var _doorway_width: float
@@ -60,6 +66,8 @@ func dress(origin: Vector3, half: Vector2, open_sides: Array, sparse: bool = fal
 		var lane_len := (Vector2(half.x, half.y) * d.abs()).length()
 		var lane_size := along * LANE_WIDTH + d.abs() * lane_len
 		reserve(Rect2(o + d * lane_len / 2.0 - lane_size / 2.0, lane_size))
+	if not sparse and not _tileset.room_sets.is_empty():
+		_place_room_sets(origin, half, open_sides)
 	reserve(Rect2(o - Vector2.ONE * CENTRE_CLEAR, Vector2.ONE * CENTRE_CLEAR * 2.0))
 
 	for dir in open_sides:
@@ -85,6 +93,38 @@ func dress(origin: Vector3, half: Vector2, open_sides: Array, sparse: bool = fal
 			var spot := Vector3(randf_range(-half.x + 2.0, half.x - 2.0), 0, randf_range(-half.y + 2.0, half.y - 2.0))
 			if place_loose(origin + spot, scene):
 				break
+
+## The style's scenes, one to three by the room's size, walls without a doorway first.
+func _place_room_sets(origin: Vector3, half: Vector2, open_sides: Array) -> void:
+	var sides: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
+	sides.shuffle()
+	sides.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return not (a in open_sides) and b in open_sides)
+	if _set_turn < 0:
+		_set_turn = randi() % _tileset.room_sets.size()
+	var left := clampi(int(minf(half.x, half.y) / 4.0), 1, 3)
+	for dir in sides:
+		if left <= 0:
+			return
+		var node := _stand_set(origin, half, _tileset.room_sets[_set_turn % _tileset.room_sets.size()], dir)
+		if node:
+			sets.append(node)
+			_set_turn += 1
+			left -= 1
+
+## A scene (front +Z) with its back to a wall, near its middle if it can; null if nowhere fits.
+func _stand_set(origin: Vector3, half: Vector2, scene: PackedScene, dir: Vector2i) -> Node3D:
+	var box := measure(scene)
+	var out := Vector3(dir.x, 0, dir.y)
+	var wall := (half.x if dir.x != 0 else half.y) - _wall_thickness / 2.0 - SET_GAP
+	if wall - box.size.z < SET_CENTRE:
+		return null
+	var limit := (half.y if dir.x != 0 else half.x) - _wall_thickness / 2.0 - box.size.x / 2.0 - 0.3
+	for i in SET_TRIES:
+		var along := limit * i / (SET_TRIES - 1) * (1.0 if randf() < 0.5 else -1.0)
+		var node := place_at(origin + out * (wall + box.position.z) + _along_vector(dir) * along, scene, atan2(-out.x, -out.z))
+		if node:
+			return node
+	return null
 
 func _place_archway(origin: Vector3, half: Vector2, dir: Vector2i) -> void:
 	if _tileset.archways.is_empty():

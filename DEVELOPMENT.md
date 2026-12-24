@@ -2006,6 +2006,18 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     trapper's sled and a smokehouse to a hunting lodge, Taiga wayside shrines to a stave church,
     Tundra fire drums past an expedition's camp to a mammoth being cut from the ice, Glacier Pass
     a guide rope past bronze wreckage to a colossus frozen in the glacier.
+    The three caverns too (`tools/blender/build_interiors.py`): the landmark gets a hollow of its
+    own with its back sunk in the rock, the altar goes, and stops stand with their backs to a
+    chamber's wall. Caves lamp stakes to a great geode, Underground Sea way-lamps to a wrecked
+    submarine, Mine a rail track (`way_strip`) to a tunnel borer.
+  - **Interiors** (2026-12-24, `InteriorBuilder.gd`): the same for built rooms (`MapTileset`,
+    "Interior"). `vault_piece` fills the back wall of the boss's room, whose ceiling rises to
+    fit; the boss waits in the middle, with no altar. `room_sets` stand against the walls, one to
+    three a room by its size, in turn so neighbours differ (`RoomDresser._place_room_sets`). `way_strip`
+    lies along the floor to the piece, broken at ledges, stairs and league sites. Cellblock a
+    breached vault door, Foundry Pit a blast furnace fed by the molten runnel, Undercroft an archive
+    engine at the end of a carpet. Keep a piece within the room (boss room = largest room
+    + 5 m, 20 to 32 m) and under about 7.5 m deep. Checked by `test_journeys.tscn` too.
   - **Flooded fields** (2026-12-24: Ocean, Tropical and Volcanic Island): an OrganicField in its
     rolled shape (`field_shapes`), so the coast is irregular. `TerrainBuilder._build_sea_floor` slopes
     the ground down past the edge and cuts rivers into it; one water sheet covers shallows and

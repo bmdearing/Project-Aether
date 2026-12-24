@@ -25,6 +25,11 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgLectern.tscn" id="dg_DgLectern"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgAetherLamp.tscn" id="dg_DgAetherLamp"]
 
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/iv_engine.glb" id="iv_engine"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_stacks.glb" id="in_stacks"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_specimens.glb" id="in_specimens"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_press.glb" id="in_press"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/is_carpet.glb" id="is_carpet"]
 [resource]
 script = ExtResource("1")
 id = "dungeon_undercroft"
@@ -87,3 +92,7 @@ wall_height = 6.5
 pillar_chance = 1.0
 grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4), Vector2i(4, 6)])
 wall_edge_darken = 0.55
+vault_piece = ExtResource("iv_engine")
+room_sets = Array[PackedScene]([ExtResource("in_stacks"), ExtResource("in_specimens"), ExtResource("in_press")])
+way_strip = ExtResource("is_carpet")
+wall_props_per_room = Vector2i(1, 2)

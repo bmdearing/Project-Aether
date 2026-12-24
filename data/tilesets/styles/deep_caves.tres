@@ -32,6 +32,11 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgBrazier.tscn" id="dg_DgBrazier"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/fungi/MushroomPatch.tscn" id="MushroomPatch"]
 
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/iv_geode.glb" id="iv_geode"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_survey.glb" id="in_survey"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_growth.glb" id="in_growth"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_remains.glb" id="in_remains"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_ropepost.glb" id="in_ropepost"]
 [resource]
 script = ExtResource("1")
 id = "deep_caves"
@@ -96,3 +101,7 @@ light_color = Color(1, 0.74, 0.44, 1)
 light_energy = 3.6
 light_range = 9
 room_light_energy = 1.5
+boss_landmark = ExtResource("iv_geode")
+route_stops = Array[PackedScene]([ExtResource("in_survey"), ExtResource("in_growth"), ExtResource("in_remains")])
+route_post = ExtResource("in_ropepost")
+route_step = 9.0

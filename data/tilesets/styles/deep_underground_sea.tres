@@ -40,6 +40,11 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/ReefArch.tscn" id="35"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/CoralStagB.tscn" id="CoralStagB"]
 
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/iv_submarine.glb" id="iv_submarine"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_divers.glb" id="in_divers"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_idol.glb" id="in_idol"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_salvage.glb" id="in_salvage"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_buoypost.glb" id="in_buoypost"]
 [resource]
 script = ExtResource("1")
 id = "deep_underground_sea"
@@ -105,3 +110,7 @@ light_range = 10
 room_light_energy = 0.6
 shallow_water_color = Color(0.12, 0.36, 0.38, 0.6)
 deep_water_color = Color(0.03, 0.14, 0.16, 0.9)
+boss_landmark = ExtResource("iv_submarine")
+route_stops = Array[PackedScene]([ExtResource("in_divers"), ExtResource("in_idol"), ExtResource("in_salvage")])
+route_post = ExtResource("in_buoypost")
+route_step = 9.0

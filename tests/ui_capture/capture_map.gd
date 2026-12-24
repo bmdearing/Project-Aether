@@ -79,6 +79,21 @@ func _run() -> void:
 			var back := to_altar.normalized() if to_altar.length() > 0.1 else Vector3.FORWARD
 			cam.position = vault - back * 11.0 + Vector3(0, 6.0, 0)
 			cam.look_at(map.boss_portal_point, Vector3.UP)
+		"set":
+			# A room set or a stop on the way, from in front of it.
+			var node: Node3D = map._dresser.sets[(int(args[3]) if args.size() > 3 else 0) % map._dresser.sets.size()]
+			cam.position = node.global_position + node.global_basis.z * 5.6 + Vector3.UP * 2.0
+			cam.look_at(node.global_position + Vector3.UP * 1.3, Vector3.UP)
+		"way" when map.journey == null:
+			var path := map._path_to_vault()
+			var a := map._cell_to_world(path[path.size() / 2 - 1])
+			var b := map._cell_to_world(path[path.size() / 2])
+			cam.position = a - a.direction_to(b) * 3.0 + Vector3.UP * 2.4
+			cam.look_at(Vector3(b.x, a.y + 1.0, b.z), Vector3.UP)
+		"landmark" when map.journey == null:
+			var back := map.interior.piece.global_basis.z * -1.0
+			cam.position = vault - back * 9.0 + back.cross(Vector3.UP) * 2.0 + Vector3.UP * 2.6
+			cam.look_at(vault + back * 9.0 + Vector3.UP * 2.6, Vector3.UP)
 		"landmark", "way":
 			# Journeys: the boss's landmark from the way in, or the marked way from a third along it.
 			var line := map.journey._route()

@@ -162,6 +162,14 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var route_pair: bool = false
 @export var route_stops: Array[PackedScene] = []
 
+@export_group("Interior")
+## Built rooms (InteriorBuilder, RoomDresser): what fills the back wall of the
+## boss's room, and scenes standing against a wall, taken in turn so neighbouring
+## rooms differ. way_strip lies along the floor to the Vault, in caverns too.
+@export var vault_piece: PackedScene
+@export var room_sets: Array[PackedScene] = []
+@export var way_strip: PackedScene
+
 @export_group("Ground")
 @export var floor_albedo: Texture2D
 @export var floor_normal: Texture2D

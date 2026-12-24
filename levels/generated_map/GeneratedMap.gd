@@ -83,6 +83,7 @@ var _terrain: TerrainBuilder
 ## City (STREETS) geometry, spawn points and counts.
 var streets: StreetBuilder
 var journey: JourneyBuilder
+var interior: InteriorBuilder
 ## Populated as rooms are spawned - used by tests to sanity-check spawn
 ## positions against actual room bounds without duplicating the layout
 ## math in the test script.
@@ -169,8 +170,12 @@ func _ready() -> void:
 func _build_layout() -> void:
 	match layout.kind:
 		MapLayout.Kind.ROOMS:
+			if InteriorBuilder.wanted(tileset) and _dresser:
+				interior = InteriorBuilder.new(self)
 			_roll_room_sizes()
 			_roll_room_floors()
+			if interior:
+				room_wall_height[graph.vault_cell] = interior.vault_height(layout.wall_height)
 			_plan_stairs()
 			secret = SecretRoomBuilder.plan_in_rooms(self)
 			_plan_league_sites(_league_candidates_rooms())
@@ -178,6 +183,8 @@ func _build_layout() -> void:
 			for cell in graph.rooms:
 				_build_room(graph.rooms[cell])
 			_build_corridors()
+			if interior:
+				interior.lay_way()
 			if _floor_kit:
 				_floor_kit.finish()
 			if water:
@@ -263,7 +270,13 @@ func _build_layout() -> void:
 			var altar := vault + back * 5.0
 			if not in_field(altar, OrganicField.VAULT_MIN_R * 0.25):
 				altar = vault
-			_add_altar(altar)
+			if journey:
+				journey.build()
+			if _has_boss_landmark():
+				altar = vault
+				back = Vector3.ZERO
+			else:
+				_add_altar(altar)
 			boss_portal_point = altar
 			_terrain.scatter_doodads(_dresser, tileset, graph, cell_size, layout.scatter_per_cell, _cell_to_world(graph.start_cell))
 			if secret:
@@ -951,7 +964,7 @@ func _plan_organic(canyon: bool, cave: bool = false) -> void:
 					best = minf(best, water._distance_to_channel(c, Vector3(p.x, 0.0, p.y)) - float(c["half"]) - 2.5)
 				return best
 	cell_offset = organic.offsets()
-	if JourneyBuilder.wanted(tileset) and _dresser and not cave:
+	if JourneyBuilder.wanted(tileset) and _dresser:
 		journey = JourneyBuilder.new(self)
 		journey.plan()
 
@@ -1581,8 +1594,14 @@ func _build_boss_room(origin: Vector3, half: Vector2, open_sides: Array) -> void
 	var entrance: Vector2i = open_sides[0] if not open_sides.is_empty() else Vector2i.DOWN
 	var back := -Vector3(entrance.x, 0, entrance.y)
 	var back_reach: float = half.x if entrance.x != 0 else half.y
+	var filled := interior != null and interior.place_vault_piece(origin, back, back_reach)
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		_add_pillar(origin + Vector3(corner.x * (half.x - 5.5), 0, corner.y * (half.y - 5.5)))
+		if not filled or corner.dot(Vector2(back.x, back.z)) < 0.0:
+			_add_pillar(origin + Vector3(corner.x * (half.x - 5.5), 0, corner.y * (half.y - 5.5)), _wall_height_of(graph.vault_cell))
+	if filled:
+		boss_portal_point = origin
+		_spawn_vault_boss(origin + Vector3(0, 0.05, 0))
+		return
 	var altar := origin + back * (back_reach - ALTAR_INSET)
 	_add_altar(altar)
 	boss_portal_point = altar
@@ -1628,11 +1647,11 @@ func _add_outcrops(origin: Vector3, half: Vector2, open_sides: Array) -> void:
 			_dresser.reserve(Rect2(Vector2(pos.x, pos.z) - Vector2.ONE * r, Vector2.ONE * r * 2.0))
 
 ## A full-height square column with collision; reserved so props avoid it.
-func _add_pillar(pos: Vector3) -> void:
+func _add_pillar(pos: Vector3, height: float = layout.wall_height) -> void:
 	var body := StaticBody3D.new()
-	body.position = pos + Vector3(0, layout.wall_height / 2.0, 0)
+	body.position = pos + Vector3(0, height / 2.0, 0)
 	add_child(body)
-	var size := Vector3(PILLAR_SIZE, layout.wall_height, PILLAR_SIZE)
+	var size := Vector3(PILLAR_SIZE, height, PILLAR_SIZE)
 	var mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = size

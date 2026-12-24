@@ -31,6 +31,21 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Dungeon and Deep maps rebuilt
+
+- **Boss rooms:** each has one big thing at its back. Cellblock a vault door torn off from inside,
+  Foundry Pit a blast furnace, Undercroft an archive engine, Caves a split geode, Underground Sea
+  a wrecked submarine, Mine a tunnel borer.
+- **The way there:** a lit drain, a runnel of molten iron, a carpet, lamp stakes, way-lamps, a rail track.
+- **Rooms:** 18 new wall scenes (cells, a surgery, a steam hammer, specimen cabinets, a pump engine and more),
+  three per map, taken in turn. Fewer loose props against the walls.
+- **Changed:** on these maps the boss waits in the middle of its room and there is no altar.
+  Cellblock rooms are a little larger (13.5 to 17 m, was 12 to 15) so a scene fits beside a pack.
+- **Judgment calls:** all themes; the molten runnel does no damage.
+- **Checked:** map sweep and journey tests pass on the six maps, and the journey test on the 17 outdoor ones. Not played by hand.
+
+---
+
 ## 2026-12-24 — Memory Nexus rebuilt without Warcraft III assets
 
 - **Asked for:** redesign the Memory Nexus, lose the Warcraft III assets, keep its colours.

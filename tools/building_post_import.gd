@@ -13,6 +13,9 @@ const LIGHTS := {
 	"amber": [Color(1.0, 0.68, 0.34), 1.4],
 	"aether": [Color(0.6, 0.35, 1.0), 1.1],
 	"flood": [Color(1.0, 0.82, 0.55), 3.0],
+	"aetherflood": [Color(0.72, 0.52, 1.0), 4.0],
+	"seaflood": [Color(0.55, 1.0, 0.88), 4.0],
+	"sea": [Color(0.35, 1.0, 0.82), 1.3],
 	"memory": [Color(0.18, 0.48, 1.0), 1.4],
 	"lantern": [Color(1.0, 0.74, 0.45), 1.3],
 }

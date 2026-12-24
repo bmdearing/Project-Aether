@@ -26,6 +26,11 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgCrates.tscn" id="dg_DgCrates"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgMineLantern.tscn" id="dg_DgMineLantern"]
 
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/iv_borer.glb" id="iv_borer"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_minecamp.glb" id="in_minecamp"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_winch.glb" id="in_winch"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/in_pump.glb" id="in_pump"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/is_rails.glb" id="is_rails"]
 [resource]
 script = ExtResource("1")
 id = "dungeon_mine"
@@ -86,3 +91,6 @@ wall_height = 4.0
 pillar_chance = 0.0
 cave_walls = true
 grid_options = Array[Vector2i]([Vector2i(6, 6), Vector2i(8, 4), Vector2i(7, 5)])
+boss_landmark = ExtResource("iv_borer")
+route_stops = Array[PackedScene]([ExtResource("in_minecamp"), ExtResource("in_winch"), ExtResource("in_pump")])
+way_strip = ExtResource("is_rails")
