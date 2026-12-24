@@ -10,11 +10,12 @@ static var _cache: Dictionary = {}
 ## of the weapon type's default. Twirl keeps the type's stance; the others
 ## bring their own. GUARD is the Greatsword's default, so it isn't listed.
 const GUARD := &"guard"
+const MONTANTE := &"montante"
 const CLEAVE := &"cleave"
 const HALFSWORD := &"halfsword"
 const TWIRL := &"twirl"
-const NAMED: Array[StringName] = [CLEAVE, HALFSWORD, TWIRL]
-const NAMES := {GUARD: "Guard", CLEAVE: "Cleave", HALFSWORD: "Halfsword", TWIRL: "Twirl"}
+const NAMED: Array[StringName] = [MONTANTE, CLEAVE, HALFSWORD, TWIRL]
+const NAMES := {MONTANTE: "Montante", GUARD: "Guard", CLEAVE: "Cleave", HALFSWORD: "Halfsword", TWIRL: "Twirl"}
 ## The name a type's default moveset goes by; types without one show none.
 const DEFAULTS := {"Greatsword": GUARD}
 
@@ -47,6 +48,9 @@ static func get_moveset(weapon_type: String, behaviors: Dictionary, moveset_id: 
 	match moveset_id:
 		TWIRL:
 			_twirl(moveset)
+		MONTANTE:
+			_montante(moveset)
+			stance_id = &"cleave_block"
 		CLEAVE:
 			_cleave(moveset)
 			stance_id = &"cleave_block"
@@ -157,7 +161,33 @@ static func _twirl(ms: MeleeMoveset) -> void:
 		m.glances = false
 		ms.heavy.append(m)
 
-## Cleave (the Zweihander's): long flat cuts that run into each other, for
+## Alternate sides even across the loop. The low return feeds the rising
+## forehand, which finishes high enough to roll into the last backhand.
+static func _montante(ms: MeleeMoveset) -> void:
+	var rise := _side("Rising crosscut", 1, &"RISING")
+	var turn := _side("Turning backhand", -1, &"MONTANTE_BACK", &"MONTANTE_BACK")
+	turn.mirror = false
+	ms.light = [_side("Passing cut", 1), _side("Low return", -1), rise, turn]
+	for m in ms.light:
+		m.windup_mult = 0.84 if m == ms.light[0] else 0.66
+		m.strike_mult = 0.88
+		m.recovery_mult = 0.52
+		m.motion_mult = 0.81
+		m.stance_damage_mult = 0.82
+		m.half_angle_min = 65.0 if m == rise else 72.0
+		m.extra_targets = 2
+		m.trail = true
+	var back := _side("Sweeping return", -1)
+	back.half_angle_min = 85.0
+	back.extra_targets = 2
+	ms.heavy = [_heavy(_sweep("Passing sweep")), _heavy(back)]
+	for m in ms.heavy:
+		m.windup_mult = 0.92 if m == ms.heavy[0] else 0.72
+		m.recovery_mult = 0.78
+		m.glances = false
+		m.trail = true
+
+## Cleave: long flat cuts that run into each other, for
 ## crowds. Shared clips until it has its own.
 static func _cleave(ms: MeleeMoveset) -> void:
 	var fall := _row("Falling cut", &"DIAGONAL")
@@ -175,24 +205,19 @@ static func _cleave(ms: MeleeMoveset) -> void:
 	for m in ms.heavy:
 		m.glances = false
 
-## Halfsword (the Flamberge's): tight cuts, thrusts and the hilt, for armour
-## and small rooms. Shared clips until it has its own.
+## The lead hand guides the point through a narrow line.
 static func _halfsword(ms: MeleeMoveset) -> void:
-	ms.light = [_side("Short cut from the right", 1), _side("Short cut from the left", -1), _thrust("Short thrust", &"STAB")]
+	ms.light = [_thrust("Short jab", &"HALF_JAB"), _thrust("Rising thrust", &"HALF_RISE"), _thrust("Straight drive", &"HALF_DRIVE")]
 	for m in [ms.light[0], ms.light[1]]:
-		m.half_angle_min = -1.0
-		m.half_angle_max = 40.0
-		m.max_targets = 3
-		m.extra_targets = 0
+		m.reach_add = 0.0
 		m.glances = false
 	ms.light[2].motion_mult = 1.15
-	var hilt := _row("Hilt blow", &"POMMEL")
+	var hilt := _row("Hilt blow", &"HALF_HILT")
 	hilt.reach_add = -0.8
 	hilt.max_targets = 1
-	hilt.one_hand = true
 	hilt.motion_mult = 0.8
 	hilt.stance_damage_mult = 2.0
-	ms.heavy = [_heavy(_thrust("Two-handed thrust", &"LUNGE")), _heavy(hilt)]
+	ms.heavy = [_heavy(_thrust("Two-handed thrust", &"HALF_DRIVE")), _heavy(hilt)]
 
 static func _stance(id: StringName) -> MeleeStance:
 	match id:
@@ -225,18 +250,18 @@ static func _stance(id: StringName) -> MeleeStance:
 			s.stance_name = "Half-Sword"
 			s.defence = MeleeStance.Defence.PARRY
 			s.move_speed = 0.8
-			var jab := _thrust("Short thrust", &"STAB")
+			var jab := _thrust("Short thrust", &"HALF_JAB")
 			jab.windup_mult = 0.6
 			jab.reach_add = -0.4
 			jab.motion_mult = 1.1
 			jab.ignore_armor = true
-			var hook := _row("Guard hook", &"DIAGONAL")
+			var hook := _row("Guard hook", &"HALF_HOOK")
 			hook.motion_mult = 0.7
 			hook.stance_damage_mult = 2.5
 			hook.reach_add = -0.6
 			hook.half_angle_max = 30.0
 			hook.max_targets = 1
-			var drive := _thrust("Driven stab", &"LUNGE")
+			var drive := _thrust("Driven stab", &"HALF_DRIVE")
 			drive.motion_mult = 1.7
 			drive.ignore_armor = true
 			s.chain = [jab, hook, drive]

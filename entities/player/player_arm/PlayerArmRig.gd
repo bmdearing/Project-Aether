@@ -263,6 +263,14 @@ const SIDE_CUT := [
 	["s", 1.0, Vector3(-0.32, -0.02, -0.1), Vector3(-1, -0.05, 0.1), Vector3(0, 1, 0), 0.55],
 	["r", 0.25, Vector3(-0.33, -0.04, -0.08), Vector3(-0.95, -0.1, 0.05), Vector3(0, 1, 0), 0.5],
 ]
+## Roll the high left finish over the shoulder, then extend through centre.
+const MONTANTE_BACK := [
+	["w", 0.48, Vector3(-0.22, 0.17, -0.05), Vector3(-0.78, 0.62, -0.12), Vector3(-0.5, -0.7, 0.5), 0.8],
+	["w", 1.0, Vector3(-0.19, 0.19, 0.04), Vector3(-1, 0.24, 0.12), Vector3(-0.2, -0.9, 0.35), 0.75],
+	["s", 0.46, Vector3(-0.03, 0.08, -0.21), Vector3(0.14, -0.02, -1), Vector3(-0.3, -1, 0), 2.1],
+	["s", 1.0, Vector3(0.23, -0.05, -0.1), Vector3(1, -0.28, -0.08), Vector3(-0.25, -1, 0), 0.7],
+	["r", 0.38, Vector3(0.24, -0.03, -0.04), Vector3(1, -0.13, 0.15), Vector3(-0.1, -0.9, 0.4), 0.55],
+]
 const SIDE_CUT_BACK := [
 	["w", 1.0, Vector3(-0.22, 0.1, 0.04), Vector3(-0.97, 0.0, -0.26), Vector3(-0.22, -0.5, 0.84), 0.45],
 	["s", 0.5, Vector3(0.02, 0.05, -0.22), Vector3(0.55, 0.1, -0.85), Vector3(0.05, -1, -0.08), 2.2],
@@ -504,6 +512,7 @@ var _weapon_type: String = ""
 const AIM_SIGHT_DROP := {"Machine Gun": 0.08}
 var _wand_alt: bool = false
 var _off_mode: OffMode = OffMode.HIDDEN
+var _halfsword := false
 var _offhand_grip: Vector3 = Vector3.ZERO
 var _off_family: StringName = &"blade"
 
@@ -660,7 +669,14 @@ func set_loadout(weapon: Weapon, offhand: Item) -> void:
 			_guarded.mount(WeaponModelLibrary.build(weapon))
 		_grip.add_child(_weapon_model)
 		_right_hand.visible = not _weapon_model.get_meta("hide_hand", false)
-	if weapon and _weapon_model.has_meta("offhand_grip"):
+	_halfsword = weapon != null and _weapon_model.has_meta("halfsword_grip") and WeaponStance.moveset_id_for(weapon) == &"halfsword"
+	if _halfsword:
+		_off_mode = OffMode.TWO_HAND
+		# Anchor the rear fist at the lower wrap, leaving the guard between hands.
+		var rear: Vector3 = _weapon_model.get_meta("offhand_grip", Vector3.ZERO)
+		_weapon_model.position = -rear
+		_offhand_grip = _weapon_model.get_meta("halfsword_grip") - rear
+	elif weapon and _weapon_model.has_meta("offhand_grip"):
 		_off_mode = OffMode.TWO_HAND
 		_offhand_grip = _weapon_model.get_meta("offhand_grip")
 	elif weapon and weapon.can_dual_wield() and offhand is Weapon and (offhand as Weapon).can_dual_wield():
@@ -721,7 +737,38 @@ func play_attack(kind: Attack, windup: float, strike: float, recovery: float, ba
 const CANCEL_RETURN := 0.18
 
 const MOVE_CLIPS := {
-	&"DIAGONAL": DIAGONAL, &"RISING": RISING, &"SIDE_CUT": SIDE_CUT, &"SIDE_CUT_BACK": SIDE_CUT_BACK, &"HALO_CUT": HALO_CUT, &"PIROUETTE": PIROUETTE, &"PIROUETTE_BACK": PIROUETTE_BACK, &"HORIZONTAL": HORIZONTAL, &"OVERHEAD": OVERHEAD, &"BACKHAND": BACKHAND,
+	&"HALF_HILT": [
+		["w", 1.0, Vector3(0.09, 0.01, 0.03), Vector3(-1, 0.44, -0.36), Vector3.UP, 0.5],
+		["s", 1.0, Vector3(-0.04, 0.11, -0.24), Vector3(-1, 0.22, -0.12), Vector3.UP, 0.65],
+		["r", 0.48, Vector3(0.01, 0.04, -0.06), Vector3(-1, 0.31, -0.39), Vector3.UP, 0.55],
+	],
+	&"HALF_HOOK": [
+		["w", 1.0, Vector3(0.07, 0.02, 0.0), Vector3(-0.28, 0.48, -1), Vector3(0.45, 1, 0), 0.5],
+		["s", 0.6, Vector3(-0.04, 0.07, -0.19), Vector3(-0.52, 0.33, -1), Vector3.UP, 0.6],
+		["s", 1.0, Vector3(-0.18, 0.03, -0.1), Vector3(-0.64, 0.24, -1), Vector3.UP, 0.6],
+		["r", 0.42, Vector3(-0.08, 0.02, 0.02), Vector3(-0.32, 0.19, -1), Vector3.UP, 0.55],
+	],
+	# Offsets from the half-sword guard. Set the point before extending,
+	# then pull back along the blade before returning to guard.
+	&"HALF_JAB": [
+		["w", 1.0, Vector3(0.02, 0.04, 0.06), Vector3(-0.20, 0.15, -1), Vector3.UP, 0.5],
+		["s", 0.78, Vector3(-0.11, 0.09, -0.26), Vector3(-0.08, 0.13, -1), Vector3.UP, 0.65],
+		["s", 1.0, Vector3(-0.11, 0.09, -0.28), Vector3(-0.08, 0.13, -1), Vector3.UP, 0.5],
+		["r", 0.48, Vector3(-0.07, 0.06, -0.05), Vector3(-0.13, 0.16, -1), Vector3.UP, 0.7],
+	],
+	&"HALF_RISE": [
+		["w", 1.0, Vector3(-0.09, -0.07, 0.06), Vector3(-0.09, 0.32, -1), Vector3(0.35, 1, 0), 0.5],
+		["s", 1.0, Vector3(-0.13, 0.05, -0.31), Vector3(-0.06, 0.18, -1), Vector3(0.18, 1, 0), 0.6],
+		["r", 0.45, Vector3(-0.09, 0.01, -0.13), Vector3(-0.09, 0.22, -1), Vector3.UP, 0.6],
+	],
+	&"HALF_DRIVE": [
+		["w", 0.65, Vector3(0.025, 0.05, 0.08), Vector3(-0.27, 0.15, -1), Vector3(0.32, 1, 0), 0.5],
+		["w", 1.0, Vector3(-0.02, 0.09, 0.09), Vector3(-0.16, 0.12, -1), Vector3(0.5, 1, 0), 0.6],
+		["s", 1.0, Vector3(-0.15, 0.13, -0.39), Vector3(-0.04, 0.10, -1), Vector3.UP, 0.7],
+		["r", 0.19, Vector3(-0.15, 0.13, -0.37), Vector3(-0.04, 0.10, -1), Vector3(-0.32, 1, 0), 0.5],
+		["r", 0.65, Vector3(-0.08, 0.07, 0.02), Vector3(-0.12, 0.14, -1), Vector3.UP, 0.55],
+	],
+	&"DIAGONAL": DIAGONAL, &"RISING": RISING, &"SIDE_CUT": SIDE_CUT, &"SIDE_CUT_BACK": SIDE_CUT_BACK, &"MONTANTE_BACK": MONTANTE_BACK, &"HALO_CUT": HALO_CUT, &"PIROUETTE": PIROUETTE, &"PIROUETTE_BACK": PIROUETTE_BACK, &"HORIZONTAL": HORIZONTAL, &"OVERHEAD": OVERHEAD, &"BACKHAND": BACKHAND,
 	&"STAB": STAB, &"LUNGE": LUNGE, &"POLE_JAB": POLE_JAB, &"SPEAR_JAB": SPEAR_JAB, &"SPEAR_DRIVE": SPEAR_DRIVE, &"POLE_DRIVE": POLE_DRIVE,
 	&"WHIP_CRACK": WHIP_CRACK, &"PUNCH": PUNCH, &"HOOK": HOOK, &"UPPERCUT": UPPERCUT, &"POMMEL": POMMEL,
 }
@@ -757,6 +804,8 @@ func play_move(move: MeleeMove, kind: Attack, windup: float, strike: float, reco
 		play_attack(kind, windup, strike, recovery)
 		return
 	var shift: Vector3 = MOVE_RECENTRE.get(_family, Vector3.ZERO)
+	if _halfsword:
+		shift = Vector3.ZERO if move.clip.begins_with("HALF_") else shift + _main_rest(true).pos - _main_rest().pos
 	if _guarded:
 		shift += _pose_from(RESTS[_family].rest).pos - _main_rest().pos
 	if shift != Vector3.ZERO:
@@ -1204,7 +1253,7 @@ func _process(delta: float) -> void:
 	var off_side := "r" if left_main else "l"
 	_arms.grip_tilt[main_side] = move_toward(_arms.grip_tilt[main_side], 1.0 if _main_track.active() and SWING_GRIP_FAMILIES.has(_family) else 0.0, delta * GRIP_TILT_SPEED)
 	_arms.grip_tilt[off_side] = _arms.grip_tilt[main_side] if _off_mode == OffMode.TWO_HAND else move_toward(_arms.grip_tilt[off_side], 1.0 if _off_track.active() and SWING_GRIP_FAMILIES.has(_off_family) else 0.0, delta * GRIP_TILT_SPEED)
-	if wrist_limit and _main_drop < 1.0:
+	if wrist_limit and not _halfsword and _main_drop < 1.0:
 		_limit_wrist("l" if left_main else "r", _main, _main_drop, _hold(_family))
 
 	match _off_mode:
@@ -1243,6 +1292,10 @@ func _apply(node: Node3D, pose: Pose) -> void:
 	node.basis = pose.basis()
 
 func _main_rest(family_only: bool = false) -> Pose:
+	if _halfsword and not family_only:
+		var ready := Pose.new(Vector3(0.16, -0.20, -0.36), Vector3(-0.86, 0.27, -1), Vector3(0.32, 1, 0))
+		var parry := Pose.new(Vector3(0.14, -0.16, -0.41), Vector3(-1, 0.48, -0.52), Vector3(0.7, 1, 0))
+		return ready.lerp_to(parry, _smooth(_guard_w))
 	if _guarded:
 		var idle := _guarded.neutral
 		return Pose.new(idle.origin, idle.basis.y, -idle.basis.z)
@@ -1549,6 +1602,18 @@ func _solve_arm(side: String, hand: Node3D, drop: float, hold: StringName, finge
 		_hook_k = 0.0
 		_arms.elbow_down[side] = ViewmodelArms.ELBOW_DOWN
 		_arms.elbow_follow[side] = ViewmodelArms.ELBOW_FOLLOW
+	if _halfsword and hold == &"grip":
+		# Roll each palm toward its own elbow. Correct the wrist locally so
+		# the hilt and point always follow the authored attack line.
+		var axis := target.basis.y.normalized()
+		var back := Vector3(0.65 if right else -0.65, -1, 0.45)
+		var across := axis.cross(back)
+		if across.length_squared() > 0.001:
+			across = across.normalized()
+			target.basis = Basis(across, axis, across.cross(axis))
+		_arms.grip_tilt[side] = smoothstep(0.72, 1.0, -axis.z) * 0.85
+		if wrist_limit:
+			target.basis = _arms.limit_wrist(side, target, shoulder, pole, hold)
 	_arms.solve(side, target, shoulder, pole, hold, fingers, delta, hide_hand)
 
 func _build_bow_parts() -> void:

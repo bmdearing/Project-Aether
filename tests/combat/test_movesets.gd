@@ -296,7 +296,7 @@ func _test_pirouette() -> void:
 func _test_recipes() -> void:
 	var expect := {
 		&"claymore": ["Claymore", "Guard"], &"headsmans_claymore": ["Claymore", "Cleave"],
-		&"zweihander": ["Zweihander", "Cleave"], &"wardens_zweihander": ["Zweihander", "Guard"],
+		&"zweihander": ["Zweihander", "Montante"], &"wardens_zweihander": ["Zweihander", "Guard"],
 		&"flamberge": ["Flamberge", "Halfsword"], &"whirling_greatsword": ["Greatsword", "Twirl"],
 	}
 	for id: StringName in expect:

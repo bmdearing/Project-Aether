@@ -12,6 +12,6 @@ category = &"blades"
 station = &"forge"
 profession = &"weaponsmith"
 recipe_weight = 0.16
-moveset = &"cleave"
+moveset = &"montante"
 weapon_group = &"greatsword"
 shape = &"Zweihander"

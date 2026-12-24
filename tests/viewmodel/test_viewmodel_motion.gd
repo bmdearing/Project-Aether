@@ -9,7 +9,7 @@ const CASES := [
 	["Shortsword", &"", false], ["Greatsword", &"", true], ["Mace", &"", false],
 	["Rapier", &"", false], ["Katana", &"", false], ["Halberd", &"", true],
 	["Spear", &"", true], ["Greataxe", &"", true], ["Maul", &"", true], ["Greatsword", &"twirl", true],
-	["Greatsword", &"cleave", true], ["Greatsword", &"halfsword", true],
+	["Greatsword", &"montante", true], ["Greatsword", &"cleave", true], ["Greatsword", &"halfsword", true],
 ]
 ## Most wrist bend allowed (degrees); ViewmodelArms.WRIST_MAX is 55.
 const BEND_MAX := 63.0
@@ -58,6 +58,8 @@ func _run() -> void:
 		var c: Array = CASES[case_index]
 		var w := Weapon.new()
 		w.weapon_type = c[0]
+		if c[1] == &"halfsword":
+			w.recipe = &"flamberge"
 		w.is_two_handed = c[2]
 		w.base_damage_min = 1.0
 		w.base_damage_max = 1.0
@@ -66,6 +68,13 @@ func _run() -> void:
 		player.equipment.equipment_changed.emit()
 		for i in 30:
 			await get_tree().process_frame
+		if c[1] == &"halfsword":
+			_check(rig._offhand_grip.y > 0.30, "Flamberge hands span the guard")
+			var lead := rig._off.position + PlayerArmRig.PIVOT
+			var rear := rig._main.position + PlayerArmRig.PIVOT
+			_check(lead.x < -0.02 and rear.x > 0.1 and lead.z < rear.z, "Flamberge ready with left hand forward and left of centre")
+			var marker: Vector3 = rig._weapon_model.get_meta("halfsword_grip")
+			_check(rig._off.global_position.distance_to(rig._weapon_model.to_global(marker)) < 0.001, "Lead palm on the wrapped ricasso")
 		var side := "l" if c[0] == "Spear" else "r"
 		var lower: int = arms._arms[side].lower
 		var label := "%s%s" % [c[0], "@" + String(c[1]) if c[1] != &"" else ""]
@@ -103,6 +112,8 @@ func _run() -> void:
 					if pop == "" and jf > maxf(jc, jw) * POP_FACTOR + FOREARM_SLACK:
 						pop = "forearm turned %.0f\u00b0 in a frame (weapon %.0f\u00b0)" % [jf, jw]
 					bend = maxf(bend, rad_to_deg(arms.wrist_bend[side]))
+					if c[1] == &"halfsword":
+						bend = maxf(bend, rad_to_deg(arms.wrist_bend["l"]))
 					prev_w = qw
 					prev_c = qc
 					prev_f = qf
