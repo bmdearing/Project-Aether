@@ -26,9 +26,9 @@ func _post_import(scene: Node) -> Object:
 					mesh.surface_set_material(s, _own_shader(mesh.surface_get_material(s)))
 	return scene
 
-## Peat moss and pool water (build_bog.py), coral and seaweed (build_coast.py) wear their own shaders.
+## Peat moss and pool water (build_bog.py), coral and seaweed (build_coast.py), mushrooms (build_fungi.py) wear their own shaders.
 func _own_shader(mat: Material) -> Material:
-	for k: String in ["bog_moss", "bog_water", "coast_reef", "coast_weed"]:
+	for k: String in ["bog_moss", "bog_water", "coast_reef", "coast_weed", "fungus"]:
 		if mat and mat.resource_name.begins_with(k):
 			return load("res://assets/materials/%s.tres" % k)
 	return null

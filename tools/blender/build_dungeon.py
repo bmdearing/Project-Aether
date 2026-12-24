@@ -532,6 +532,29 @@ def dg_frost_lamp():
     return b
 
 
+def dg_sea_lamp():
+    """A diver's helmet of a lamp: a globe of sea-light behind brass bars, green with age."""
+    b = Build("dg_sea_lamp", 431)
+    old, worn = (0.36, 0.62, 0.54), (0.52, 0.66, 0.5)
+    b.cyl("cutstone", 0, 0, 0, 0.16, 0.36, 0.32, 8, (0.5, 0.58, 0.58))
+    b.cyl("cutstone", 0, 0, 0.16, 0.36, 0.25, 0.17, 8, (0.5, 0.58, 0.58))
+    b.tube("metal", [(0, 0, z) for z in (0.36, 0.46, 0.56, 1.02, 1.12, 1.2, 1.28)], [0.11, 0.13, 0.065, 0.055, 0.1, 0.24, 0.27], 12, old)
+    b.ring("metal", (0, 0, 1.27), (0, 0, 1), 0.28, 0.035, 12, worn)
+    for i in range(8):
+        a = math.tau * i / 8
+        p = Vector((math.cos(a) * 0.285, math.sin(a) * 0.285, 1.3))
+        b.tube("metal", [p, p + UP * 0.035], [0.022, 0.014], 5, worn)
+    globe = [math.pi * i / 7 for i in range(1, 7)]
+    b.tube("sealight", [(0, 0, 1.54 - math.cos(t) * 0.25) for t in globe], [math.sin(t) * 0.25 for t in globe], 12, WHITE)
+    for i in range(6):
+        a = math.tau * i / 6
+        b.tube("metal", [(math.cos(a) * math.sin(t) * 0.285, math.sin(a) * math.sin(t) * 0.285, 1.54 - math.cos(t) * 0.285) for t in globe], 0.016, 5, old)
+    b.ring("metal", (0, 0, 1.54), (0, 0, 1), 0.285, 0.022, 12, worn)
+    b.tube("metal", [(0, 0, z) for z in (1.78, 1.82, 1.86, 1.9)], [0.14, 0.13, 0.05, 0.03], 10, old)
+    b.ring("metal", (0, 0, 1.96), (0, 1, 0), 0.055, 0.014, 8, worn)
+    return b
+
+
 def dg_mine_lantern():
     """An oil lantern on a prop driven into a rubble foot."""
     b = Build("dg_mine_lantern", 414)

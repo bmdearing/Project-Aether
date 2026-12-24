@@ -7,6 +7,19 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Own mushrooms, sea lamp and ember lily
+
+- **Asked for:** "Do the mushrooms." The last fire pot and plant from Warcraft III went with them,
+  so no map prop comes from it any more; enemies, items and sounds still do.
+- **Caves:** three giant mushrooms (teal parasol, blue twin bells, violet dish on a stepped stalk),
+  a man-high clump and a knee-high patch. Gills glow and slowly swell; the giants light the ground.
+  Every Caves map now has at least one of each giant.
+- **Underground Sea:** the fire pot became a green old lamp like a diver's helmet, in the map's sea light.
+- **Volcanic Island:** the ember lily, dark leaves veined with ember and a bud lit from inside.
+- **Checked:** the map tests of the three styles pass (108 checks).
+
+---
+
 ## 2026-12-24 — Guardian's plate has its own look
 
 - **Asked for:** armour variations, plate first.

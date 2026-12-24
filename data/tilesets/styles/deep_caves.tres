@@ -17,10 +17,10 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/ObeliskA.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StalagmiteA.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StalagmiteC.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/deep/Shroomsblue.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/deep/Outlandmushroomtree0.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/deep/Outlandmushroomtree3.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/deep/Outlandmushroomtree6.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/fungi/MushroomClump.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/fungi/MushroomTreeA.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/fungi/MushroomTreeB.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/fungi/MushroomTreeC.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/CrackA.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/CrackB.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StalagmiteB.tscn" id="18"]
@@ -30,6 +30,7 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/BoulderA.tscn" id="22"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StalagmiteD.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgBrazier.tscn" id="dg_DgBrazier"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/fungi/MushroomPatch.tscn" id="MushroomPatch"]
 
 [resource]
 script = ExtResource("1")
@@ -66,8 +67,9 @@ patch_amount = 0.38
 wall_wide = false
 archways = Array[PackedScene]([ExtResource("8")])
 wall_props = Array[PackedScene]([ExtResource("9"), ExtResource("10"), ExtResource("11")])
-floor_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18")])
-clusters = Array[PackedScene]([ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("12")])
+floor_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("MushroomPatch")])
+clusters = Array[PackedScene]([ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("12"), ExtResource("MushroomPatch"), ExtResource("MushroomPatch")])
+landmarks = Array[PackedScene]([ExtResource("13"), ExtResource("14"), ExtResource("15")])
 wall_lights = Array[PackedScene]([ExtResource("dg_DgBrazier")])
 water_props = Array[PackedScene]([])
 grid_options = Array[Vector2i]([Vector2i(6, 5), Vector2i(7, 4), Vector2i(5, 6)])
