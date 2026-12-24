@@ -7,6 +7,26 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Our own furniture in the dungeons
+
+- **Asked for:** the props of the Dungeon tileset.
+- **Built:** 21 models (`build_dungeon.py`) in place of the 19 Warcraft III ones, plus nine of our
+  yard and foundry pieces. *Undercroft:* a wall of books with a ladder, bookcase, reading tables,
+  chairs, a chained book, violet crystal lamps. *Cellblock:* an iron coffin worked by steam,
+  shackle post, hanging cage, bunks, bench, restraint table, chains, refuse, caged lamps.
+  *Foundry Pit:* pipes, a pressure drum, crucible, ingots, tools, scrap, coal braziers. *Mine:*
+  timber sets, a pump, lumber, ore carts and heaps, crates, lanterns. The brazier also stands in
+  the Caves and in the Darkness Dragon's light wells.
+- **Fixed on the way:** wide props against a wall could run through the corner of a room. The Mine's
+  wall props never appeared, because caverns ignored them; they now line the rock there.
+- **Checked:** 144 map checks over the four dungeons and the Caves, 26 checks of the Darkness
+  Dragon fight, and pictures of the props standing in the maps.
+- **Judgment calls:** the torture props left the Foundry Pit for a working foundry's gear. The
+  Undercroft's braziers became crystal lamps; its light keeps its cool white.
+- **Seen, not touched:** a cave pillar in the Mine can have a hole you see the far wall through.
+
+---
+
 ## 2026-12-24 — Leather armour on your character
 
 - **Asked for:** the Evasion leathers as the second armour set.

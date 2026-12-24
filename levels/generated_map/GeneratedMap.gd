@@ -911,7 +911,7 @@ func _build_cavern_lights() -> void:
 			light.light_color = tileset.light_color
 			light.light_energy = tileset.light_energy
 			light.omni_range = tileset.light_range
-			light.position = Vector3(0, 2.2, 0)
+			light.position = RoomDresser.light_spot(node, 2.2)
 			node.add_child(light)
 			placed += 1
 

@@ -18,8 +18,9 @@ func _run() -> void:
 	var map: GeneratedMap = load("res://levels/generated_map/GeneratedMap.tscn").instantiate()
 	get_tree().root.add_child(map)
 	await get_tree().create_timer(1.5).timeout
-	map.atmosphere.set(&"time_of_day", 0.4)
-	map.atmosphere.set(&"weather", 0)
+	if map.atmosphere:
+		map.atmosphere.set(&"time_of_day", 0.4)
+		map.atmosphere.set(&"weather", 0)
 	for e in get_tree().get_nodes_in_group("enemy"):
 		e.set_physics_process(false)
 	var cam := Camera3D.new()

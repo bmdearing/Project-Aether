@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=25 format=3]
+[gd_resource type="Resource" script_class="MapTileset" format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/mine/floor_albedo.png" id="kit_fa"]
@@ -14,16 +14,17 @@
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/mine/wall_height.png" id="kit_wh"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/mine/detail_normal.png" id="kit_dn"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RuinArchA.tscn" id="8"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Supportbeam.tscn" id="9"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Sewerwallpipes1.tscn" id="10"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Junkpile1.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Minecart.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Junkpile0.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Treasurepile0.tscn" id="14"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StalagmiteA.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StalagmiteB.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockPairA.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Torchhuman0.tscn" id="18"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgPitSet.tscn" id="dg_DgPitSet"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgPipesB.tscn" id="dg_DgPipesB"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgLumber.tscn" id="dg_DgLumber"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgOreCart.tscn" id="dg_DgOreCart"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgOreIron.tscn" id="dg_DgOreIron"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgOreCoal.tscn" id="dg_DgOreCoal"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgCrates.tscn" id="dg_DgCrates"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgMineLantern.tscn" id="dg_DgMineLantern"]
 
 [resource]
 script = ExtResource("1")
@@ -59,10 +60,11 @@ patch_wide = false
 patch_amount = 0.4
 wall_wide = false
 archways = Array[PackedScene]([ExtResource("8")])
-wall_props = Array[PackedScene]([ExtResource("9"), ExtResource("10"), ExtResource("11")])
-floor_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14")])
+wall_props = Array[PackedScene]([ExtResource("dg_DgPitSet"), ExtResource("dg_DgPipesB"), ExtResource("dg_DgLumber")])
+floor_props = Array[PackedScene]([ExtResource("dg_DgOreCart"), ExtResource("dg_DgOreCart"), ExtResource("dg_DgOreIron"), ExtResource("dg_DgOreCoal"), ExtResource("dg_DgCrates")])
 clusters = Array[PackedScene]([ExtResource("15"), ExtResource("16"), ExtResource("17")])
-wall_lights = Array[PackedScene]([ExtResource("18")])
+line_cavern_walls = true
+wall_lights = Array[PackedScene]([ExtResource("dg_DgMineLantern")])
 lights_per_room = 2
 background_color = Color(0.02, 0.018, 0.012, 1)
 ambient_color = Color(0.5, 0.45, 0.35, 1)

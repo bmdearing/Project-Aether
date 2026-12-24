@@ -441,6 +441,7 @@ func build_cavern(graph: MapGraph, cell_size: float) -> void:
 	_map._link_organic_tiers()
 	_reserve_link_ends()
 	reserve_lanes(_map._dresser, graph)
+	_line_cavern_walls()
 	_dress_cavern_walls()
 
 ## A rock face along a loop of the cavern's edge, from under the floor to
@@ -545,6 +546,47 @@ func _build_stalactites(graph: MapGraph, org: OrganicField) -> void:
 			mi.position = Vector3(p.x, cavern_ceiling - 0.4 - length / 2.0, p.y)
 			mi.rotation = Vector3(randf_range(-0.12, 0.12), randf() * TAU, randf_range(-0.12, 0.12))
 			_map.add_child(mi)
+
+const LINING_SPACING := Vector2(9.0, 17.0)   # metres of wall between two props
+const LINING_INSET := 1.1                    # out from the foot of the rock
+const LINING_STRAIGHT := 0.93                # how closely the wall keeps its direction across a prop
+
+## The style's wall props backed onto the rock, on stretches straight enough.
+func _line_cavern_walls() -> void:
+	var dresser: RoomDresser = _map._dresser
+	if dresser == null or _map.tileset == null or not _map.tileset.line_cavern_walls or _map.tileset.wall_props.is_empty():
+		return
+	for loop in _field_loops:
+		var travelled := 0.0
+		var next_at := randf_range(3.0, LINING_SPACING.y)
+		for i in loop.size():
+			if travelled >= next_at:
+				var out := OrganicField.outward(loop, i)
+				var scene: PackedScene = _map.tileset.wall_props.pick_random()
+				var half := dresser.measure(scene).size.z * 0.5
+				if _straight(loop, i, out, half) and _line_with(dresser, scene, loop[i] - out * LINING_INSET, out):
+					next_at = travelled + half + randf_range(LINING_SPACING.x, LINING_SPACING.y)
+			travelled += loop[i].distance_to(loop[(i + 1) % loop.size()])
+
+func _line_with(dresser: RoomDresser, scene: PackedScene, p: Vector2, out: Vector2) -> bool:
+	var at := Vector3(p.x, 0.0, p.y)
+	if not _map.in_field(at, 0.5) or _face_clearance(at) < 1.5 or _map.in_league_site(at, 3.0):
+		return false
+	at.y = _map.terrace_top(at)
+	return dresser.place_at(at, scene, atan2(out.y, -out.x)) != null
+
+## Whether a loop keeps its direction for `half` metres to both sides of point i.
+func _straight(loop: PackedVector2Array, i: int, out: Vector2, half: float) -> bool:
+	for step: int in [-1, 1]:
+		var k := i
+		var gone := 0.0
+		while gone < half:
+			var n := posmod(k + step, loop.size())
+			gone += loop[k].distance_to(loop[n])
+			k = n
+			if OrganicField.outward(loop, k).dot(out) < LINING_STRAIGHT:
+				return false
+	return true
 
 ## Rocks and stalagmites (the style's clusters) along the foot of the walls.
 func _dress_cavern_walls() -> void:

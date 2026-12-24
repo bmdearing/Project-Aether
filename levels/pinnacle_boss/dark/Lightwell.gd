@@ -15,7 +15,7 @@ const RELIGHT_SEC := 1.5
 const FLAME_COLOR := Color(1.0, 0.7, 0.36)
 const LIGHT_ENERGY := 7.0
 const LIGHT_HEIGHT := 3.4
-const BRAZIER_SCENE := "res://entities/environment/doodads/dungeon/Brazier0.tscn"
+const BRAZIER_SCENE := "res://entities/environment/doodads/dungeon_kit/DgBrazier.tscn"
 
 var lit := true
 var locked := false
@@ -38,7 +38,7 @@ func _ready() -> void:
 func _build() -> void:
 	if ResourceLoader.exists(BRAZIER_SCENE):
 		var brazier := (load(BRAZIER_SCENE) as PackedScene).instantiate() as Node3D
-		brazier.scale = Vector3.ONE * 1.6
+		brazier.scale = Vector3.ONE * 2.5
 		add_child(brazier)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()

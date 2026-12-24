@@ -230,6 +230,8 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var archways: Array[PackedScene] = []  # one per doorway, fitted to its width
 @export var wall_props: Array[PackedScene] = []
 @export var floor_props: Array[PackedScene] = []
+## Caverns: stand the wall props along the rock too (rooms always use them).
+@export var line_cavern_walls: bool = false
 @export var clusters: Array[PackedScene] = []  # rocks/plants in corners and along edges
 @export var wall_lights: Array[PackedScene] = []
 ## Reeds and lilypads along rivers and streams.

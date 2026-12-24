@@ -2611,6 +2611,11 @@ the Hub (`GameState.WORLD_SCENE`).
   materials ending `_log` keep moss low. The `prop` view of
   `tests/ui_capture/capture_map.tscn` photographs one in a generated map
   (`LOOK_FOR=rocks/Bones`).
+- **Dungeon props** (2026-12-24): `tools/blender/build_dungeon.py` (pieces in `props/dg_*`), worn by
+  the wrappers in `entities/environment/doodads/dungeon_kit/`, which turn the front to +X. A
+  lamp's wrapper undoes `RoomDresser.LIGHT_PROP_SCALE` and says where its light goes with
+  `light_at` (metres); lamps without it keep the old height. `MapTileset.line_cavern_walls`
+  stands a cavern's wall props along the rock (`TerrainBuilder._line_cavern_walls`).
 - **Ruins** (2026-12-24): `build_ruins.py` makes the columns, obelisks, arches, walls,
   statues, graves and rubble in the rocks' folder, coloured by `RockTint`. Slots are pressed
   into the sculpt (`Rock.slots`, no boolean); one cut with `glow=True` is written to the

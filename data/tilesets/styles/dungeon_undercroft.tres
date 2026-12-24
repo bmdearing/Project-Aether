@@ -1,32 +1,29 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=28 format=3]
+[gd_resource type="Resource" script_class="MapTileset" format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/floor_albedo.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/floor_normal.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/floor_orm.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/dungeon/ground/ggreystones_diffuse.dds" id="5"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/dungeon/ground/ggreystones_normal.dds" id="6"]
-[ext_resource type="Texture2D" path="res://assets/models/doodads/dungeon/ground/cave_greystones_orm.dds" id="7"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/wall_albedo.png" id="8"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/wall_normal.png" id="9"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/wall_orm.png" id="10"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RuinArchA.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Bookshelfwall.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Bookshelf.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/ObeliskA.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Bench.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Table.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Tablenchair.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Chair.tscn" id="18"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockPairB.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StalagmiteA.tscn" id="20"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon/Brazier0.tscn" id="21"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/trim_albedo.png" id="22"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/trim_normal.png" id="23"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/trim_orm.png" id="24"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/floor_height.png" id="25"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/wall_height.png" id="26"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/undercroft/detail_normal.png" id="27"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgLibrary.tscn" id="dg_DgLibrary"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgBookcase.tscn" id="dg_DgBookcase"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgChair.tscn" id="dg_DgChair"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgTable.tscn" id="dg_DgTable"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgTableSet.tscn" id="dg_DgTableSet"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgLectern.tscn" id="dg_DgLectern"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/DgAetherLamp.tscn" id="dg_DgAetherLamp"]
 
 [resource]
 script = ExtResource("1")
@@ -42,9 +39,9 @@ floor_seamless = true
 floor_sheet_metres = 8.0
 ground_drift = 0.22
 floor_height = ExtResource("25")
-patch_albedo = ExtResource("5")
-patch_normal = ExtResource("6")
-patch_orm = ExtResource("7")
+patch_albedo = ExtResource("2")
+patch_normal = ExtResource("3")
+patch_orm = ExtResource("4")
 patch_wide = true
 patch_amount = 0.0
 skirting_height = 0.34
@@ -65,10 +62,10 @@ wall_seamless = true
 wall_sheet_metres = 4.0
 wall_height_map = ExtResource("26")
 archways = Array[PackedScene]([ExtResource("11")])
-wall_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15")])
-floor_props = Array[PackedScene]([ExtResource("16"), ExtResource("17"), ExtResource("18")])
+wall_props = Array[PackedScene]([ExtResource("dg_DgLibrary"), ExtResource("dg_DgBookcase"), ExtResource("14"), ExtResource("dg_DgChair")])
+floor_props = Array[PackedScene]([ExtResource("dg_DgTable"), ExtResource("dg_DgTableSet"), ExtResource("dg_DgLectern")])
 clusters = Array[PackedScene]([ExtResource("19"), ExtResource("20")])
-wall_lights = Array[PackedScene]([ExtResource("21")])
+wall_lights = Array[PackedScene]([ExtResource("dg_DgAetherLamp")])
 lights_per_room = 2
 background_color = Color(0.015, 0.02, 0.03, 1)
 ambient_color = Color(0.38, 0.44, 0.55, 1)

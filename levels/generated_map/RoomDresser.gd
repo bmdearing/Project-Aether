@@ -115,7 +115,7 @@ func _place_against_wall(origin: Vector3, half: Vector2, scene: PackedScene, dir
 	var wall_dist := (half.x if dir.x != 0 else half.y) - _wall_thickness / 2.0
 	var wall_len := half.y if dir.x != 0 else half.x
 	for attempt in PLACE_ATTEMPTS:
-		var along := _wall_spot(dir, open_sides, wall_len)
+		var along := _wall_spot(dir, open_sides, wall_len, bounds.size.z * node.scale.x * 0.5)
 		if is_nan(along):
 			continue
 		var wall_point := Vector3(dir.x, 0, dir.y) * wall_dist + _along_vector(dir) * along
@@ -142,8 +142,14 @@ func _place_wall_light(origin: Vector3, half: Vector2, dir: Vector2i, open_sides
 	light.light_color = _tileset.light_color
 	light.light_energy = _tileset.light_energy
 	light.omni_range = _tileset.light_range
-	light.position = Vector3(0, top + 0.15, 0)
+	light.position = light_spot(node, top + 0.15)
 	node.add_child(light)
+
+## Where a lamp's light sits in its own space: its light_at (metres, +X in
+## front), whatever scale it was placed at, or height above its foot.
+static func light_spot(node: Node3D, height: float) -> Vector3:
+	var at: Vector3 = node.get_meta(&"light_at", Vector3.ZERO)
+	return at / node.scale.x if at != Vector3.ZERO else Vector3(0, height, 0)
 
 ## Places a prop at position with a random turn, unless its footprint would
 ## overlap something already placed. Returns whether it was placed.
@@ -245,9 +251,12 @@ func _overlaps(rect: Rect2) -> bool:
 			return true
 	return false
 
-## A point along the wall (local, -half_len..half_len) clear of doorways and corners, or NAN.
-func _wall_spot(dir: Vector2i, open_sides: Array, half_len: float) -> float:
-	var limit := half_len - 1.4
+## A point along the wall (local, -half_len..half_len) clear of doorways and
+## corners for a prop reaching half_width to both sides, or NAN.
+func _wall_spot(dir: Vector2i, open_sides: Array, half_len: float, half_width: float) -> float:
+	var limit := half_len - _wall_thickness / 2.0 - maxf(1.2, half_width + 0.5)
+	if limit < 0.0:
+		return NAN
 	for attempt in 6:
 		var t := randf_range(-limit, limit)
 		if not (dir in open_sides) or absf(t) > DOORWAY_CLEARANCE:
