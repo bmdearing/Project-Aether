@@ -504,6 +504,8 @@ var _off_track := Track.new()
 var _main_pose := Pose.new()
 var _off_pose := Pose.new()
 var _guard: bool = false
+const GuardedView = preload("res://entities/player/guarded/GuardedView.gd")
+var _guarded: GuardedView
 var _aiming: bool = false
 var _guard_w: float = 0.0
 var _shield_w: float = 0.0
@@ -573,6 +575,7 @@ func _ready() -> void:
 		weapon_mesh.mesh = null
 	_snap_to_rest()
 	EventBus.hit_landed.connect(_on_hit_landed)
+	EventBus.hit_blocked.connect(_on_guarded_block)
 	EventBus.reload_started.connect(_on_reload_started)
 	EventBus.reload_interrupted.connect(_on_reload_stopped)
 	EventBus.reload_finished.connect(_on_reload_stopped)  # Active Reload can end it early
@@ -588,6 +591,9 @@ func _ready() -> void:
 ## tip) gets the viewmodel projection too; again next frame for materials
 ## set after add_child.
 func _on_node_added(node: Node) -> void:
+	# The baked rig shares the world camera projection.
+	if _guarded and _guarded.is_ancestor_of(node):
+		return
 	if node is GeometryInstance3D and is_ancestor_of(node):
 		_vm_materials.apply_node(node as GeometryInstance3D)
 		_reapply.call_deferred(node)
@@ -603,6 +609,11 @@ func _node(n: String, parent: Node3D) -> Node3D:
 	return node
 
 # --- public API ---
+
+func set_arm_appearance(raw: Dictionary, body: Armor, gloves: Armor) -> void:
+	_arms.set_appearance(raw, body, gloves)
+	if _guarded:
+		_guarded.set_appearance(_arms.surface, ViewmodelArms.Profile.normalize(raw), body, gloves)
 
 ## Rebuilds the held models. Safe to call every equipment change; only
 ## replays the raise animation when the weapon itself changed.
@@ -620,10 +631,25 @@ func set_loadout(weapon: Weapon, offhand: Item) -> void:
 		_off_model = null
 	_family = WeaponModelLibrary.get_family(weapon.weapon_type) if weapon else &"blade"
 	_weapon_type = weapon.weapon_type if weapon else ""
+	if _guarded:
+		_guarded.reset()
+	if _weapon_type == "Greatsword" and WeaponStance.moveset_id_for(weapon) == &"":
+		if not _guarded:
+			_guarded = GuardedView.new()
+			add_child(_guarded)
+		_guarded.set_held(_guard)
+	elif _guarded:
+		_guarded.hide()
+		_guarded.queue_free()
+		_guarded = null
+	_arms.surface.visible = _guarded == null
 	_offhand_grip = Vector3.ZERO
 	_right_hand.visible = weapon != null
 	if weapon:
 		_weapon_model = WeaponModelLibrary.build(weapon)
+		if _guarded:
+			_weapon_model.hide()
+			_guarded.mount(WeaponModelLibrary.build(weapon))
 		_grip.add_child(_weapon_model)
 		_right_hand.visible = not _weapon_model.get_meta("hide_hand", false)
 	if weapon and _weapon_model.has_meta("offhand_grip"):
@@ -696,14 +722,35 @@ const MOVE_CLIPS := {
 ## shifted onto the blade's line, so a swing crosses the same part of the view.
 const MOVE_RECENTRE := {&"heavy": Vector3(-0.15, 0.16, 0.0), &"halberd": Vector3(0.0, 0.0, -0.1), &"staff": Vector3(0.0, 0.0, -0.06)}
 
+## Camera jolt (pitch, yaw, roll) as each guard attack lands, hit or miss: the
+## view drops and leans the way the weapon goes.
+const GUARD_JOLTS := {
+	&"pommel": Vector3(-0.030, 0.008, 0.012),
+	&"diagonal": Vector3(-0.030, 0.014, 0.032),
+	&"sweep": Vector3(-0.014, -0.022, -0.036),
+}
+var _swing_jolt := Vector3.ZERO
+
 ## A moveset chain's swing. A move without a clip plays
 ## the family's own clip for `kind`.
 func play_move(move: MeleeMove, kind: Attack, windup: float, strike: float, recovery: float) -> void:
+	if _guarded and move.stance_clip != &"":
+		_guarded.attack(move, _arms)
+		_swing_jolt = GUARD_JOLTS.get(move.stance_clip, Vector3.ZERO)
+		if move.trail:
+			_start_smear(windup, strike)
+		return
+	if _guarded:
+		_guarded.cancel()
+		if move.light_clip != &"":
+			_guarded.light.start(_guarded.skeleton, move, Vector3(windup, strike, recovery))
 	var clip: Array = MOVE_CLIPS.get(move.clip, [])
 	if clip.is_empty():
 		play_attack(kind, windup, strike, recovery)
 		return
 	var shift: Vector3 = MOVE_RECENTRE.get(_family, Vector3.ZERO)
+	if _guarded:
+		shift += _pose_from(RESTS[_family].rest).pos - _main_rest().pos
 	if shift != Vector3.ZERO:
 		clip = clip.map(func(k: Array) -> Array: return [k[0], k[1], (k[2] as Vector3) + shift, k[3], k[4], k[5]])
 	if move.mirror:
@@ -711,16 +758,21 @@ func play_move(move: MeleeMove, kind: Attack, windup: float, strike: float, reco
 	_start(_main_track, clip, windup, strike, recovery, _main_rest())
 	_release = {"on": move.one_hand or move.elbow_out > 0.0, "one_hand": move.one_hand, "elbow": move.elbow_out, "t": 0.0, "w": windup, "s": strike, "r": recovery}
 	if move.trail:
-		_trail_delay = windup
-		_trail_left = windup + strike * TRAIL_STRIKE_SHARE
-		_trail_color = SMEAR_COLOR
-		_trail_inner = SMEAR_INNER
-		_trail_reach = SMEAR_REACH
-		_trail_points.clear()
-		_trail_length = _weapon_length()
+		_start_smear(windup, strike)
+
+func _start_smear(windup: float, strike: float) -> void:
+	_trail_delay = windup
+	_trail_left = windup + strike * TRAIL_STRIKE_SHARE
+	_trail_color = SMEAR_COLOR
+	_trail_inner = SMEAR_INNER
+	_trail_reach = SMEAR_REACH
+	_trail_points.clear()
+	_trail_length = _weapon_length()
 
 ## A dodge drops the swing: the weapon eases straight back to rest.
 func cancel_swing() -> void:
+	if _guarded:
+		_guarded.cancel()
 	_release["on"] = false
 	var rest := _main_rest()
 	_start(_main_track, [["r", 1.0, Vector3.ZERO, rest.tip, rest.face, 0.5]], 0.0, 0.0, CANCEL_RETURN, rest)
@@ -728,6 +780,8 @@ func cancel_swing() -> void:
 
 ## Public glance: the swing bounced off scenery.
 func play_glance() -> void:
+	if _guarded:
+		_guarded.light.stop(_guarded.skeleton)
 	_reactions.play(&"glance", 1.0, 1.0)
 	_camera_kick(Vector3(0.03, 0.0, -0.025))
 
@@ -753,6 +807,8 @@ func play_thrust(windup: float, strike: float, recovery: float) -> void:
 ## effects that should leave from the weapon itself (Puncture's spike). Null
 ## when nothing is held.
 func weapon_tip_node() -> Node3D:
+	if _guarded and _guarded.visible:
+		return _guarded.tip
 	if not is_instance_valid(_weapon_model):
 		return null
 	var tip := _weapon_model.get_node_or_null("TipAnchor") as Node3D
@@ -765,6 +821,8 @@ func weapon_tip_node() -> Node3D:
 
 ## The held weapon's point in world space (the grip when nothing is held).
 func weapon_tip_position() -> Vector3:
+	if _guarded and _guarded.visible:
+		return _guarded.tip.global_position
 	if not is_instance_valid(_weapon_model):
 		return global_position
 	return ViewmodelMaterials.to_world(get_viewport().get_camera_3d(), _weapon_model.global_transform * Vector3(0, _weapon_length(), 0))
@@ -795,6 +853,8 @@ const SMEAR_REACH := 1.05
 
 ## The held model's reach along its tip axis (+Y), from its meshes.
 func _weapon_length() -> float:
+	if _guarded:
+		return _guarded.blade_length
 	if _weapon_model == null:
 		return 0.6
 	var top := 0.0
@@ -805,13 +865,30 @@ func _weapon_length() -> float:
 			top = maxf(top, ((to_model * mi.global_transform) * mi.get_aabb()).end.y)
 	return clampf(top, 0.25, 1.4)
 
+## The trail's samples with curved steps between them: a fast cut covers a third
+## of the view per frame, which straight steps draw as a bent line.
+func _curved_trail() -> Array:
+	var out := []
+	var last := _trail_points.size() - 1
+	for i in last:
+		var a: Array = _trail_points[maxi(i - 1, 0)]
+		var b: Array = _trail_points[i]
+		var c: Array = _trail_points[i + 1]
+		var d: Array = _trail_points[mini(i + 2, last)]
+		for step in 5:
+			var w := step / 5.0
+			out.append([(b[0] as Vector3).cubic_interpolate(c[0], a[0], d[0], w), (b[1] as Vector3).cubic_interpolate(c[1], a[1], d[1], w), lerpf(b[2], c[2], w)])
+	out.append(_trail_points[last])
+	return out
+
 func _update_trail(delta: float) -> void:
 	var now := _time
 	if _trail_left > 0.0:
 		_trail_left -= delta
 		_trail_delay -= delta
 		if _trail_delay <= 0.0 and _weapon_model:
-			var xf := global_transform.affine_inverse() * _weapon_model.global_transform
+			var weapon_xf := _guarded.sword_transform() if _guarded else _weapon_model.global_transform
+			var xf := global_transform.affine_inverse() * weapon_xf
 			_trail_points.append([xf * Vector3(0, _trail_length * _trail_inner, 0), xf * Vector3(0, _trail_length * _trail_reach, 0), now])
 	while not _trail_points.is_empty() and now - float(_trail_points[0][2]) > TRAIL_LIFE:
 		_trail_points.pop_front()
@@ -838,7 +915,7 @@ func _update_trail(delta: float) -> void:
 	# the blade, white-hot at the outer edge; everything fades with age.
 	var edge_color := _trail_color.lerp(Color(1.6, 1.7, 1.7), 0.35)
 	var rows: Array = []
-	for p in _trail_points:
+	for p in (_curved_trail() if _guarded else _trail_points):
 		var fade := pow(1.0 - (now - float(p[2])) / TRAIL_LIFE, 2.0)
 		var inner: Vector3 = p[0]
 		var outer: Vector3 = p[1]
@@ -915,12 +992,18 @@ func _deflect(track: Track, rest: Pose, push: Vector3) -> void:
 ## shield only comes up while ShieldBlock is actually raised.
 func set_guard(on: bool) -> void:
 	_guard = on
+	if _guarded:
+		_guarded.set_held(on)
+
+func _on_guarded_block(defender: Node) -> void:
+	if _guarded and defender == _player:
+		_guarded.block_hit()
 
 func set_aiming(on: bool) -> void:
 	_aiming = on
 
 func is_animating() -> bool:
-	return _main_track.active() or _off_track.active()
+	return _main_track.active() or _off_track.active() or (_guarded != null and _guarded.strike != &"")
 
 # --- clip playback ---
 
@@ -1089,12 +1172,21 @@ func _process(delta: float) -> void:
 	_time += delta
 	_main_track.time += delta
 	_off_track.time += delta
-	var attacking := _main_track.active()
+	var attacking := _main_track.active() or (_guarded != null and _guarded.strike != &"")
 	_guard_w = move_toward(_guard_w, 1.0 if _guard and not attacking else 0.0, delta * 6.0)
 	var shield_up := _player != null and _player.shield_block != null and _player.shield_block.is_raised
 	_shield_w = move_toward(_shield_w, 1.0 if shield_up else 0.0, delta * 8.0)
 	_aim_w = move_toward(_aim_w, 1.0 if _aiming else 0.0, delta * 7.0)
 	_update_sway(delta, attacking)
+	if _guarded and _player:
+		_guarded.tick(delta, _player.melee_attack)
+		if _swing_jolt != Vector3.ZERO:
+			if _guarded.strike == &"":
+				_swing_jolt = Vector3.ZERO
+			elif _guarded.swings.phase >= 1.5:
+				_camera_kick(_swing_jolt)
+				_swing_jolt = Vector3.ZERO
+		_guarded.transform = _sway.transform.translated_local(-PIVOT)
 
 	_main_pose = _main_track.sample(_main_rest())
 	_apply(_main, _main_pose)
@@ -1121,9 +1213,13 @@ func _process(delta: float) -> void:
 	_off.visible = _off_mode != OffMode.HIDDEN or _off_track.active()
 
 	_update_bow(delta)
-	_update_trail(delta)
 	_update_hand_cast(delta)
 	_update_arms(delta)
+	if _guarded:
+		var hilt := _main.transform
+		hilt.origin += PIVOT
+		_guarded.drive(_arms, hilt, _main_track.active() or _hand_cast_t > 0.0, _off_drop, delta)
+	_update_trail(delta)
 	_cast_glow_t = maxf(_cast_glow_t - delta, 0.0)
 	_cast_glow.visible = _cast_glow_t > 0.0
 	if _cast_glow.visible:
@@ -1138,6 +1234,9 @@ func _apply(node: Node3D, pose: Pose) -> void:
 	node.basis = pose.basis()
 
 func _main_rest() -> Pose:
+	if _guarded:
+		var idle := _guarded.neutral
+		return Pose.new(idle.origin, idle.basis.y, -idle.basis.z)
 	var spec: Dictionary = RESTS.get(_family, RESTS[&"blade"])
 	var pose := _pose_from(spec["rest"])
 	if spec.has("guard") and _guard_w > 0.0:
@@ -1208,15 +1307,17 @@ func _update_sway(delta: float, attacking: bool) -> void:
 		vertical = _player.velocity.y
 
 	# Mouse lag: the weapon trails the view a little, then catches up.
-	var md := _mouse_delta
+	# The input accumulator contains pixels per rendered frame. Express
+	# that as pixels per 60 Hz frame at real mouse speed, even in hitstop.
+	var md := _mouse_delta * (Engine.time_scale / maxf(60.0 * delta, 0.000001))
 	_mouse_delta = Vector2.ZERO
 	var aim_damp := lerpf(1.0, 0.3, _aim_w)
 	var sway_target := Vector3(-md.x, md.y, 0.0) * 0.00045 * aim_damp
 	sway_target = sway_target.limit_length(0.05)
-	_sway_offset = _sway_offset.lerp(sway_target, clampf(delta * 9.0, 0.0, 1.0))
+	_sway_offset = _sway_offset.lerp(sway_target, 1.0 - pow(0.85, delta * 60.0))
 	var tilt_target := Vector3(md.y * 0.0018, md.x * 0.0018, md.x * 0.0025) * aim_damp
 	tilt_target = tilt_target.limit_length(0.14)
-	_sway_tilt = _sway_tilt.lerp(tilt_target, clampf(delta * 8.0, 0.0, 1.0))
+	_sway_tilt = _sway_tilt.lerp(tilt_target, 1.0 - pow(1.0 - 8.0 / 60.0, delta * 60.0))
 
 	# Walk bob: figure-eight, bigger when sprinting, faded out while aiming.
 	var moving := on_floor and speed > 0.5
@@ -1284,13 +1385,18 @@ func _wall_closeness() -> float:
 	return 0.0
 
 func _spring(delta: float) -> void:
-	var k := 180.0
-	var c := 18.0
-	var dt := minf(delta, 0.033)
-	_kick_pos_v += (-k * _kick_pos - c * _kick_pos_v) * dt
-	_kick_pos += _kick_pos_v * dt
-	_kick_rot_v += (-k * _kick_rot - c * _kick_rot_v) * dt
-	_kick_rot += _kick_rot_v * dt
+	# Exact damped spring for x'' + 18 x' + 180 x = 0. A long render
+	# frame now advances the same motion as several shorter frames.
+	var omega := sqrt(99.0)
+	var decay := exp(-9.0 * delta)
+	var c := decay * cos(omega * delta)
+	var s := decay * sin(omega * delta) / omega
+	var pos := _kick_pos
+	var rot := _kick_rot
+	_kick_pos = pos * (c + 9.0 * s) + _kick_pos_v * s
+	_kick_rot = rot * (c + 9.0 * s) + _kick_rot_v * s
+	_kick_pos_v = _kick_pos_v * (c - 9.0 * s) - pos * (180.0 * s)
+	_kick_rot_v = _kick_rot_v * (c - 9.0 * s) - rot * (180.0 * s)
 
 # --- hands, arms, effects ---
 
@@ -1590,7 +1696,9 @@ func _update_hand_cast(delta: float) -> void:
 	var casting := _hand_cast_t > 0.0
 	_hand_cast_t = maxf(_hand_cast_t - delta, 0.0)
 	if is_instance_valid(_weapon_model) and _family != &"thrown":
-		_weapon_model.visible = not casting
+		_weapon_model.visible = not casting and _guarded == null
+	if _guarded:
+		_guarded.set_casting(casting)
 	if is_instance_valid(_off_model) and _off_mode == OffMode.DUAL:
 		_off_model.visible = not casting
 	# Gathers over the windup, then flares on the release.

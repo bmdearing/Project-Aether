@@ -34,12 +34,19 @@ func _check(ok: bool, what: String) -> void:
 
 func _run() -> void:
 	GameState.reset_to_defaults()
+	if "--custom-arms" in OS.get_cmdline_user_args():
+		GameState.player_portrait = {"Outfit": "Knight", "Skin": "Umber", "Mantle": "Wine"}
 	var player: Player = load("res://entities/player/Player.tscn").instantiate()
 	add_child(player)
 	for i in 5:
 		await get_tree().process_frame
 	var rig: PlayerArmRig = player.find_children("*", "PlayerArmRig", true, false)[0]
 	var arms: ViewmodelArms = rig.find_children("*", "ViewmodelArms", true, false)[0]
+	if "--custom-arms" in OS.get_cmdline_user_args():
+		var mesh := arms.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var material := mesh.get_active_material(0) as ShaderMaterial
+		_check(material != null and material.get_shader_parameter("skin") == Color("854832"), "Saved hand color")
+		_check(material != null and material.get_shader_parameter("sleeve") == Color("8d3543"), "Saved sleeve color")
 	var skel: Skeleton3D = arms.find_children("*", "Skeleton3D", true, false)[0]
 	for c in CASES:
 		var w := Weapon.new()
@@ -95,6 +102,9 @@ func _run() -> void:
 				var what := "%s %s #%d %s" % [label, chain_name, i + 1, move.move_name]
 				_check(bend <= BEND_MAX, "%s: wrist bent %.0f\u00b0 (max %.0f)" % [what, bend, BEND_MAX])
 				_check(pop == "", "%s: %s" % [what, pop])
+	player.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	print("viewmodel motion tests: %d checks, %d failures" % [_checks, _failures])
 	print("VIEWMODEL_MOTION_DONE")
 	get_tree().quit(1 if _failures > 0 else 0)

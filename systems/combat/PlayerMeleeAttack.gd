@@ -70,6 +70,8 @@ const JAB_DURATION_MULTIPLIER := 0.6
 @export var hitstop_duration: float = 0.07
 @export var shake_strength: float = 0.04
 @export var shake_duration: float = 0.15
+var _impact_tween: Tween
+var _impact_origin: Vector3
 
 ## Impact scales with swing weight (see _swing_weight()).
 const HITSTOP_CRIT_MULT := 1.3
@@ -116,6 +118,7 @@ var _attack_type: AttackType = AttackType.THRUST
 ## instance id -> true for every enemy this swing already hit.
 var _hit_this_swing: Dictionary = {}
 var _strike_total: float = 0.0
+var _windup_total: float = 0.0
 var _swing_side: bool = false
 var _active_hitstops: int = 0
 ## Which hit of the combo the current swing is (0-2).
@@ -188,6 +191,44 @@ func current_move() -> MeleeMove:
 	if _state == State.IDLE:
 		return null
 	return _move
+
+## Visual phase of the normal chain. Use the combat timer through hitstop
+## and the same fractional step as the guarded actor.
+func light_phase() -> float:
+	var step := Engine.time_scale / Engine.physics_ticks_per_second
+	var fraction := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
+	var remaining := _timer - fraction * clampf(_timer, 0.0, step)
+	match _state:
+		State.WINDUP: return 1.0 - remaining / _windup_total
+		State.STRIKE: return 2.0 - remaining / _strike_total
+		State.RECOVERY: return 3.0 - remaining / _recovery_total
+	return 3.0
+
+## The combat clock owns contact and cancel timing, even during hitstop.
+## Negative values mean the action has ended or was interrupted.
+func stance_clip_time(clip: StringName, commit: float, contact: float, hit_end: float, length: float, fraction := 0.0) -> float:
+	if _move == null or _move.stance_clip != clip:
+		return -1.0
+	# Render between physics samples without advancing gameplay. The final
+	# tick of a phase can be shorter than one step. Spread that remainder
+	# over the tick rather than hitting the marker early and holding it.
+	var step := Engine.time_scale / Engine.physics_ticks_per_second
+	var remaining := _timer
+	if _state == State.RECOVERY and clip != &"sweep":
+		remaining -= _recovery_total * (1.0 - CHAIN_CANCEL_SHARE)
+	var visual_timer := _timer - fraction * clampf(remaining, 0.0, step)
+	match _state:
+		State.WINDUP:
+			return lerpf(0.0, commit, 1.0 - visual_timer / _windup_total)
+		State.STRIKE:
+			var t := 1.0 - visual_timer / _strike_total
+			if t < STRIKE_CONTACT_START:
+				return lerpf(commit, contact, t / STRIKE_CONTACT_START)
+			return lerpf(contact, hit_end, inverse_lerp(STRIKE_CONTACT_START, 1.0, t))
+		State.RECOVERY:
+			var share := 1.0 if clip == &"sweep" else CHAIN_CANCEL_SHARE
+			return lerpf(hit_end, length, minf(1.0, (1.0 - visual_timer / _recovery_total) / share))
+	return -1.0
 
 ## Moveset chains are for one melee weapon in the main hand.
 func uses_moveset() -> bool:
@@ -484,13 +525,15 @@ func _strike_time() -> float:
 func _recovery_time() -> float:
 	if _stance_release.has("recovery"):
 		return _stance_release["recovery"]
-	return _effective_duration(recovery_duration, MIN_RECOVERY) * _stance_release.get("recovery_mult", 1.0)
+	var mult := _move.recovery_mult if _move else 1.0
+	return _effective_duration(recovery_duration * mult, MIN_RECOVERY) * _stance_release.get("recovery_mult", 1.0)
 
 func _enter_windup() -> void:
 	_state = State.WINDUP
 	_player.attack_hand = Player.Hand.OFF if _strike_hands == Strike.OFF else Player.Hand.MAIN
 	_swing_side = not _swing_side
 	_timer = _windup_time()
+	_windup_total = _timer
 	_play_swing()
 	_play_swing_sound()
 
@@ -565,6 +608,7 @@ func _glance(point: Vector3) -> void:
 	_kick_camera(Vector3(0.6, -_swing_yaw(), 0.0) * SWING_KICK)
 	_state = State.RECOVERY
 	_timer = _recovery_time() * GLANCE_RECOVERY_SHARE
+	_recovery_total = _timer
 
 ## A swing that meets a CrackedWall within reach knocks at it; one that
 ## sweeps a LootBarrel (in reach and inside the swing's arc) breaks it.
@@ -953,12 +997,20 @@ func _trigger_hit_feedback(big: bool = false, critical: bool = false, killed: bo
 	var camera := _player.camera
 	if camera == null:
 		return
-	var base_pos: Vector3 = camera.position
 	var strength := shake_strength * (3.0 if big else weight)
 	var offset := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * strength
-	var tween := create_tween()
-	tween.tween_property(camera, "position", base_pos + offset, shake_duration * 0.3).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(camera, "position", base_pos, shake_duration * 0.7).set_trans(Tween.TRANS_SINE)
+	_camera_impact(camera, offset)
+
+func _camera_impact(camera: Camera3D, offset: Vector3) -> void:
+	# A cleave can hit several targets while the previous kick is returning.
+	# Retarget from the current position and keep the original rest point.
+	if _impact_tween and _impact_tween.is_valid():
+		_impact_tween.kill()
+	else:
+		_impact_origin = camera.position
+	_impact_tween = create_tween()
+	_impact_tween.tween_property(camera, "position", _impact_origin + offset, shake_duration * 0.3).set_trans(Tween.TRANS_SINE)
+	_impact_tween.tween_property(camera, "position", _impact_origin, shake_duration * 0.7).set_trans(Tween.TRANS_SINE)
 
 func hitstop(duration: float, time_scale: float = hitstop_time_scale) -> void:
 	Engine.time_scale = time_scale

@@ -60,6 +60,7 @@ Everything the player holds is shown by `PlayerArmRig` (entities/player/player_a
 
 ## Feedback log
 Newest first.
+- 2026-12-23: greatsword guard chain (pommel, diagonal, slash) and side resting pose approved ("Commit and push"). What got it there: let strikes follow through off screen, never keep the hilt boxed in view; each cut starts where the last blow ended; the pommel strikes forward with the blade laid back over the shoulder, not sideways; little sleeve in view; the sword rests off to the right, not over the crosshair. Poses live in `entities/player/guarded/GuardSwings.gd` and `GuardedView.gd` (`REST_GRIP`, `REST_BLADE`); film with `tests/viewmodel/capture_guard_moveset.tscn`.
 - 2026-12-23: user liked the building models and asked for weapons at that level, starting with three greatswords (Zweihander, Claymore, Flamberge). Built with baked textures; no verdict yet.
 - 2026-12-21: user: hands not on the greatsword during the pommel smack. The face pointed the wrists away from the elbows, so the hands rolled about 90 degrees and the left hand's fingers came off the handle; fixed by pointing the face down toward the elbows.
 - 2026-12-21: user: greatsword "jerky and doesn't work at all anymore"; wants work locked in, not lost to regressions. Causes: key blending flipped facings, the wrist fix spun the weapon and flipped the forearm, impossible backhand/pirouette keys. Fixed, and test_viewmodel_motion added as the guard. No verdict yet.

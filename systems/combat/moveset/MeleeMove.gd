@@ -11,12 +11,17 @@ class_name MeleeMove
 @export_group("Clip")
 ## A PlayerArmRig clip constant name (OVERHEAD, HORIZONTAL, STAB...).
 @export var clip: StringName = &""
+## Optional skeletal stance clip. The procedural clip remains the fallback.
+@export var stance_clip: StringName = &""
+@export var light_clip: StringName = &""
 @export var mirror: bool = false
 
 ## Windup length multiplier (a twirl or a pirouette takes a beat longer).
 @export var windup_mult: float = 1.0
 ## Strike length multiplier (a pirouette's blade goes round twice).
 @export var strike_mult: float = 1.0
+## Recovery length multiplier; the next hit of the chain can start 40% in.
+@export var recovery_mult: float = 1.0
 ## A faint steel smear behind the blade through the strike.
 @export var trail: bool = false
 ## Hit pause and camera jolt on contact, times the swing's own.

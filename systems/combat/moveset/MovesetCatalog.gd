@@ -41,6 +41,38 @@ static func get_moveset(weapon_type: String, behaviors: Dictionary, moveset_id: 
 	else:
 		_chains(moveset, WeaponModelLibrary.get_family(weapon_type))
 	moveset.stance = _stance(STANCES.get(weapon_type, &""))
+	if weapon_type == "Greatsword" and moveset_id == &"":
+		moveset.light[0].light_clip = &"right_cut"
+		moveset.light[1].light_clip = &"return_cut"
+		moveset.light[2].light_clip = &"down_cut"
+		var pommel := moveset.stance.chain[0]
+		pommel.stance_clip = &"pommel"
+		var cut := _row("Diagonal cut", &"DIAGONAL")
+		cut.stance_clip = &"diagonal"
+		cut.motion_mult = 1.2
+		cut.half_angle_max = 30.0
+		cut.max_targets = 1
+		var sweep := _sweep("Cleaving sweep")
+		sweep.stance_clip = &"sweep"
+		sweep.side = -1
+		sweep.mirror = true
+		sweep.glances = false
+		sweep.motion_mult = 1.8
+		sweep.stance_damage_mult = 2.0
+		# The pommel loads; the cuts then follow from wherever the last blow left
+		# the sword, so they need almost no windup of their own.
+		pommel.windup_mult *= 0.75
+		cut.windup_mult = 0.31
+		sweep.windup_mult = 0.36
+		pommel.recovery_mult = 0.55
+		cut.recovery_mult = 0.5
+		for move in [pommel, cut, sweep]:
+			move.strike_mult *= 0.75
+		pommel.impact = 1.35
+		sweep.impact = 1.25
+		cut.trail = true
+		sweep.trail = true
+		moveset.stance.chain = [pommel, cut, sweep]
 	_cache[key] = moveset
 	return moveset
 

@@ -334,6 +334,7 @@ func _on_equipment_changed() -> void:
 	_apply_derived_stats()
 	if arm_rig:
 		arm_rig.set_loadout(equipment.primary_weapon, equipment.offhand)
+		arm_rig.set_arm_appearance(GameState.player_portrait, equipment.body_armour, equipment.gloves)
 	var active := get_active_weapon()
 	if active != _last_active_weapon:
 		_last_active_weapon = active

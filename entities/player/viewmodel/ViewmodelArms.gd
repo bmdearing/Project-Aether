@@ -11,6 +11,9 @@ class_name ViewmodelArms
 ## attached.
 
 const SCENE := preload("res://assets/models/viewmodel/fp_arms.glb")
+const Appearance := preload("res://entities/player/viewmodel/CharacterArms.gd")
+const Profile := preload("res://ui/character_screen/CharacterPortrait.gd")
+const CUFF := Appearance.CUFF
 const FRAMES_JSON := "res://assets/models/viewmodel/fp_arms.json"
 const FINGER_BLEND := 14.0
 ## Share of the hand's roll the forearm turns with.
@@ -64,6 +67,10 @@ class Arm:
 	var finger_now: Dictionary = {}
 
 var _skeleton: Skeleton3D
+var surface: MeshInstance3D
+var _source_mesh: Mesh
+## The creation preview can inspect an unsaved draft without modifying GameState.
+var preview_profile: Dictionary = {}
 var _arms: Dictionary = {}
 ## Last solved wrist bend per side (radians), for checks.
 var wrist_bend := {"r": 0.0, "l": 0.0}
@@ -98,6 +105,9 @@ static func _basis_from(y: Vector3, z: Vector3) -> Basis:
 
 func _ready() -> void:
 	var model := SCENE.instantiate()
+	surface = model.find_child("Lo_FPArms", true, false)
+	_source_mesh = surface.mesh
+	set_appearance(GameState.player_portrait if preview_profile.is_empty() else preview_profile, null, null)
 	add_child(model)
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var player := model.find_children("*", "AnimationPlayer", true, false)
@@ -112,6 +122,11 @@ func _ready() -> void:
 	var frames: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FRAMES_JSON))
 	for side in SIDES:
 		_arms[side] = _make_arm(side, frames["hands"][side])
+
+func set_appearance(raw: Dictionary, body: Armor, gloves: Armor) -> void:
+	var profile := Profile.normalize(raw)
+	surface.mesh = Appearance.new().build(_source_mesh, surface.skin, profile.Build, Appearance.family(gloves) & 1 != 0)
+	Appearance.dress(surface, profile, body, gloves)
 
 func _read_poses(player: AnimationPlayer) -> void:
 	for anim_name in player.get_animation_list():
@@ -226,7 +241,7 @@ func solve(side: String, target: Transform3D, shoulder: Vector3, pole: Vector3, 
 	_skeleton.set_bone_global_pose(a.hand, hand)
 
 	var pose: Dictionary = _poses.get(finger_pose, {})
-	var k := clampf(delta * FINGER_BLEND, 0.0, 1.0) if delta > 0.0 else 1.0
+	var k := 1.0 - pow(1.0 - FINGER_BLEND / 60.0, 60.0 * delta) if delta > 0.0 else 1.0
 	for b in a.fingers:
 		var want: Quaternion = pose.get(b, _skeleton.get_bone_rest(b).basis.get_rotation_quaternion())
 		a.finger_now[b] = (a.finger_now[b] as Quaternion).slerp(want, k)

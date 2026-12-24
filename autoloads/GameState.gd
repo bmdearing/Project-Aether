@@ -124,6 +124,8 @@ var shop_stock_time: float = 0.0
 
 ## Character record, shown on the character sheet.
 var player_name: String = ""
+## Empty keeps the original hooded portrait for legacy characters.
+var player_portrait: Dictionary = {}
 ## Campaign starts in the open world (World.tscn); Fragmented Reality in the Hub.
 enum GameMode { CAMPAIGN, FRAGMENTED_REALITY }
 var game_mode: GameMode = GameMode.FRAGMENTED_REALITY
@@ -285,6 +287,7 @@ func reset_to_defaults() -> void:
 	shop_stock_level = 0
 	shop_stock_time = 0.0
 	player_name = ""
+	player_portrait = {}
 	game_mode = GameMode.FRAGMENTED_REALITY
 	world_spot = {}
 	world_discovered = []
