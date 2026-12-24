@@ -10,7 +10,7 @@ render_mode unshaded, blend_disabled;
 #include "res://shaders/world_water_level.gdshaderinc"
 
 const int LAYERS = 24;
-const int MAX_CLEAR = 16;
+const int MAX_CLEAR = 40;
 
 uniform vec2 field_at;       // local x, z of the first texel
 uniform float base_height;

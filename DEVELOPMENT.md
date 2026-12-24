@@ -2282,6 +2282,15 @@ the Hub (`GameState.WORLD_SCENE`).
   ground shader tints forests. Trunks and boulders near the player are solid.
   Roads, settlements and cave entrances stay clear. River valley forests grow
   greatwoods: 40 m trees with a closed violet canopy (`greatwood.tres`).
+- **Swamps and bogs** (2026-12-24, look and numbers unconfirmed): the bayou ground grows
+  its own set (`tools/blender/build_bog.py`): cypresses, willows, stilt-rooted trees, drowned
+  snags, logs and stumps, knees, tussocks, bog cotton, pitcher plants, arum and peat moss.
+  The world's map has almost no water there, so `WorldFlora` lays peat pools (`pools` in
+  `TABLE`, `POOLS`) on near-level ground: each brings its own bank and water, standing just
+  over the ground, with reeds, lilypads and bog flowers round it. They come from the ground
+  alone (`_pools_in`), so both rings and `WorldGrass`'s clearings agree on where they are. A
+  pool is a model, not world water: no wading, splashes or swimming. Logs and stumps are
+  solid but low (`LOW`). Pictures: `capture_bog`.
 - **Grass** (2026-12-23, look awaiting the user's verdict): `WorldGrass` keeps a field
   of blades round the player out to 110 m. `KINDS` are the grasses (17: meadow, fescue,
   timothy, savannah, rushes, marram and so on: height, width, lean, colour, seed heads or

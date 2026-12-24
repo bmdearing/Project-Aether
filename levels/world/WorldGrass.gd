@@ -24,7 +24,7 @@ const LODS := [
 const REACH := 110.0
 const FIELD := 256          ## metres and texels across the map of where grass stands
 const MapAtmosphere := preload("res://levels/generated_map/MapAtmosphere.gd")
-const MAX_CLEAR := 16
+const MAX_CLEAR := 40
 ## Camps, dens and landmarks are bare this far from their middle at most.
 const CLEAR_MOST := 14.0
 const CLEAR_SEEN := 160.0
@@ -253,6 +253,7 @@ func _send_clearings(here: Vector2) -> void:
 	var all := flora._clearings
 	if flora.wilds:
 		all = all + flora.wilds.clearings(here + Vector2(_offset), CLEAR_SEEN)
+	all = all + flora.pools_near(here + Vector2(_offset), REACH)
 	for c in all:
 		var at := Vector2(wrapf(c.x - _offset.x, -w * 0.5, w * 0.5), c.y - _offset.y)
 		if at.distance_to(here) < CLEAR_SEEN:

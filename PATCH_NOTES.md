@@ -7,6 +7,13 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Swamps and bogs
+
+- **Asked for:** assets for swamps and bogs.
+- **Built:** 25 models (three kinds of swamp tree with far versions, two drowned snags, logs, a stump, cypress knees, nine bog plants, three peat pools), a water shader with duckweed and a peat moss shader; the bayou in the open world grows them instead of broadleaf trees.
+- **Decided:** pools carry their own bank and water, because under 1% of the bayou is under water on the map.
+- **Judgment calls:** how thick the trees and pools stand, fewer giant greatwoods there (0.2 to 0.06), pools are scenery (no splashing or slowing), the bayou Figment map and the jungle are unchanged.
+
 ## 2026-12-24 — Plate armour on your character
 
 - **Asked for:** a full plate set first, then the other armour types one at a time, then variations.

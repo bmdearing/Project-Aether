@@ -21,6 +21,7 @@ const TREE_STEP := 16.0
 const GIANT_STEP := 32.0
 const ROCK_STEP := 32.0
 const UNDER_STEP := 4.0
+const POOL_STEP := 40.0
 const MAX_TASKS := 6
 ## Milliseconds a frame spent turning planned chunks into nodes.
 const BUILD_MS := 1.5
@@ -42,16 +43,38 @@ const MODELS := {
 	"grass_short": ["", 0.0, 0.9, 1.4], "grass_medium": ["", 0.0, 0.8, 1.2], "grass_tall": ["", 0.0, 0.8, 1.1],
 	"flowers_a": ["", 0.0, 0.8, 1.2], "flowers_b": ["", 0.0, 0.8, 1.1], "fern_a": ["", 0.0, 1.0, 1.7], "fern_b": ["", 0.0, 1.0, 1.6],
 	"mushrooms_violet": ["", 0.0, 0.8, 1.4], "mushrooms_brown": ["", 0.0, 0.8, 1.4],
+	# Swamps and bogs (build_bog.py)
+	"cypress_a": ["cypress_far", 0.85, 1.5, 2.3], "cypress_b": ["cypress_far", 0.75, 1.4, 2.2],
+	"willow_a": ["willow_far", 0.5, 1.2, 1.8], "stilt_tree_a": ["broadleaf_far", 0.7, 1.3, 1.9], "stilt_tree_b": ["broadleaf_far", 0.6, 1.2, 1.8],
+	"snag_a": ["", 0.4, 1.1, 1.8], "snag_b": ["", 0.27, 1.1, 1.8],
+	"cypress_knees_a": ["", 0.0, 0.9, 1.6], "cypress_knees_b": ["", 0.0, 0.9, 1.7],
+	"bog_log_a": ["", 0.4, 1.0, 1.7], "bog_log_b": ["", 0.3, 1.0, 1.8], "bog_stump": ["", 0.6, 1.0, 1.9],
+	"tussock_a": ["", 0.0, 0.8, 1.3], "tussock_b": ["", 0.0, 0.9, 1.5], "bog_cotton": ["", 0.0, 1.0, 1.6], "pitcher_plants": ["", 0.0, 1.0, 1.7],
+	"bog_arum": ["", 0.0, 0.9, 1.6], "moss_hummock": ["", 0.0, 0.8, 1.8], "bog_reeds": ["", 0.0, 0.8, 1.2], "bog_cattails": ["", 0.0, 0.8, 1.2],
+	"lilypads_a": ["", 0.0, 1.0, 1.8], "lilypads_b": ["", 0.0, 1.0, 1.8],
 }
+## Pools: file -> [half its water's length and width, smallest and largest scale].
+const POOLS := {"bog_pool_a": [4.0, 4.0, 0.8, 1.5], "bog_pool_b": [6.7, 4.6, 0.8, 1.35], "bog_pool_small": [2.2, 2.2, 0.8, 1.5]}
+## A pool's water stands this far over its origin (build_bog.py), its bank this far out from the water.
+const POOL_WATER := 0.1
+const BOG_WATER := preload("res://assets/materials/bog_water.tres")
+const BOG_MOSS := preload("res://assets/materials/bog_moss.tres")
+const POOL_BANK := 1.7
+## What grows round a pool: on the water, at its edge, on the bank.
+const POOL_FLOATS := ["lilypads_a", "lilypads_b", "lilypads_b"]
+const POOL_EDGE := ["bog_cattails", "bog_reeds", "bog_cattails", "bog_reeds", "cypress_knees_a", "cypress_knees_b", "tussock_a"]
+const POOL_BANKS := ["moss_hummock", "pitcher_plants", "bog_cotton", "tussock_b", "bog_arum", "bog_cotton", "pitcher_plants"]
+## Solid things lower than a trunk: [height, half length along x], at scale 1.
+const LOW := {"bog_log_a": [0.95, 2.1], "bog_log_b": [0.7, 1.3], "bog_stump": [1.2, 0.0]}
 ## Models that throw a shadow up close besides the trees.
-const UNDER_SHADOW := ["bush_a", "bush_b", "bush_small", "thorns_a"]
+const UNDER_SHADOW := ["bush_a", "bush_b", "bush_small", "thorns_a", "cypress_knees_a", "bog_log_a", "bog_log_b", "bog_stump", "bog_arum"]
 
 const BROAD := ["broadleaf_a", "broadleaf_b", "broadleaf_c"]
 const PINES := ["pine_a", "pine_b", "pine_a", "pine_b", "pine_small"]
 const PALMS := ["palm_a", "palm_b", "palm_short"]
 const MEADOW := ["bush_small", "bush_small", "bush_a", "fern_a"]
 const WOODS := ["fern_a", "fern_b", "bush_a", "bush_b", "bush_small", "fern_a"]
-## Per ground style. giants, trees, under, rocks: chance per grid cell. The grass
+## Per ground style. giants, trees, under, rocks, pools, wood (logs and stumps): chance per grid cell. The grass
 ## between them is WorldGrass's.
 const TABLE := {
 	"forest_plains": {"trees": 0.14, "tree": BROAD, "giants": 0.015, "under": 0.07, "plant": MEADOW, "rocks": 0.05},
@@ -68,7 +91,9 @@ const TABLE := {
 	"desert_mesa": {"trees": 0.02, "tree": ["dead_tree_b", "cactus_a"], "under": 0.015, "plant": ["thorns_a"], "rocks": 0.18},
 	"desert_badlands": {"trees": 0.02, "tree": ["dead_tree_a", "cactus_a"], "under": 0.015, "plant": ["thorns_a"], "rocks": 0.2},
 	"wetland_jungle": {"trees": 0.5, "tree": ["broadleaf_b", "broadleaf_c", "palm_a", "palm_b", "palm_short"], "giants": 0.3, "under": 0.36, "plant": ["fern_a", "fern_b", "bush_a", "bush_b"], "rocks": 0.05},
-	"wetland_bayou": {"trees": 0.3, "tree": ["broadleaf_a", "broadleaf_b", "dead_tree_a"], "giants": 0.2, "under": 0.26, "plant": ["fern_a", "bush_b", "mushrooms_brown"], "rocks": 0.03},
+	"wetland_bayou": {"trees": 0.5, "tree": ["cypress_a", "cypress_b", "cypress_a", "cypress_b", "willow_a", "stilt_tree_a", "stilt_tree_b", "snag_a", "snag_b"], "giants": 0.06,
+		"under": 0.3, "plant": ["tussock_a", "tussock_b", "tussock_b", "moss_hummock", "bog_arum", "bog_cotton", "pitcher_plants", "fern_a", "bush_b", "mushrooms_brown", "cypress_knees_b"],
+		"rocks": 0.02, "pools": 0.6, "wood": 0.2},
 	"coast_beach": {"trees": 0.05, "tree": PALMS, "under": 0.01, "plant": ["bush_small"], "rocks": 0.06},
 }
 const GIANTS := ["greatwood_a", "greatwood_b"]
@@ -86,8 +111,10 @@ class Chunk:
 	var planned := false
 	## [model, style] -> PackedFloat32Array (MultiMesh buffer with custom data)
 	var groups := {}
-	## [offset, radius] of every solid trunk and boulder
+	## [offset, radius, height if it is a low thing] of every solid trunk, boulder and log
 	var solids: Array = []
+	## Bog pools: x, z, reach of the bank (world metres)
+	var pools: Array[Vector3] = []
 	## The groups standing now: same keys -> MultiMeshInstance3D
 	var parts := {}
 	## The player changed chunk since the parts were last checked.
@@ -321,6 +348,70 @@ func _keep_clear(chunk: Chunk, half: float) -> Array[Vector3]:
 		out.append(Vector3(door.at.x, door.at.z, 14.0))
 	return out
 
+## The bog pools of a square: [x, z, y, model, scale, yaw, tone]. Both rings ask, so
+## it depends on the ground alone.
+func _pools_in(chunk: Chunk, half: float) -> Array:
+	var out: Array = []
+	var keep: Array[Vector3] = []
+	var kept := false
+	for iz in range(floori((chunk.origin.z - half) / POOL_STEP), floori((chunk.origin.z + half) / POOL_STEP) + 1):
+		for ix in range(floori((chunk.origin.x - half) / POOL_STEP), floori((chunk.origin.x + half) / POOL_STEP) + 1):
+			var x := (ix + lerpf(0.25, 0.75, _roll(ix, iz, 71))) * POOL_STEP
+			var z := (iz + lerpf(0.25, 0.75, _roll(ix, iz, 72))) * POOL_STEP
+			var row: Dictionary = TABLE.get(_style_of(_layer_at(x, z)), {})
+			if _roll(ix, iz, 73) >= row.get("pools", 0.0):
+				continue
+			if not kept:
+				keep = _keep_clear(chunk, half + 30.0)
+				kept = true
+			var model: String = POOLS.keys()[int(_roll(ix, iz, 74) * POOLS.size()) % POOLS.size()]
+			var info: Array = POOLS[model]
+			var k := lerpf(info[2], info[3], _roll(ix, iz, 75))
+			var tone := _roll(ix, iz, 76)
+			var yaw := tone * 63.0
+			var top := _spot(x, z, 0.12, 6.0 + info[0] * k, keep)
+			if is_nan(top):
+				continue
+			# Its bank hides a fall of the ground of up to this much.
+			var low := top
+			for i in 8:
+				var a := TAU * i / 8.0
+				var at := _turned(Vector2(cos(a) * (info[0] + POOL_BANK), sin(a) * (info[1] + POOL_BANK)) * k, yaw)
+				var g := world.ground_at(x + at.x, z + at.y)
+				top = maxf(top, g)
+				low = minf(low, g)
+			if top - low < 0.5 * k:
+				out.append([x, z, top - 0.04, model, k, yaw, tone])
+	return out
+
+## A spot of a model standing at `yaw`, as _put() turns it.
+static func _turned(p: Vector2, yaw: float) -> Vector2:
+	return Vector2(p.x * cos(yaw) + p.y * sin(yaw), -p.x * sin(yaw) + p.y * cos(yaw))
+
+## The pool whose water or bank covers a spot (0 = its middle, 1 = where the water ends), or INF.
+static func _in_pool(pools: Array, x: float, z: float, beyond := 0.0) -> float:
+	for p: Array in pools:
+		var info: Array = POOLS[p[3]]
+		var k: float = p[4]
+		var d := _turned(Vector2(x - p[0], z - p[1]), -p[5]) / k
+		var f := (d / (Vector2(info[0], info[1]) + Vector2.ONE * beyond / k)).length()
+		if f < 1.0:
+			return f
+	return INF
+
+## Pools within `reach` of a spot: x, z, radius that grows no grass.
+func pools_near(at: Vector2, reach: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var ring := _rings[0]
+	var here := Vector2i((at / ring.size).floor())
+	var r := ceili(reach / ring.size)
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var chunk: Chunk = ring.chunks.get(_wrap(ring, here + Vector2i(dx, dy)))
+			if chunk and chunk.task < 0:
+				out.append_array(chunk.pools)
+	return out
+
 func _put(chunk: Chunk, model: String, style: String, x: float, y: float, z: float, scale_by: float, yaw: float, tone: float) -> void:
 	var key := [model, style]
 	if not chunk.groups.has(key):
@@ -338,7 +429,16 @@ func _plan_trees(chunk: Chunk) -> void:
 	var z0 := chunk.origin.z - size * 0.5
 	var keep := _keep_clear(chunk, size * 0.5 + 16.0)
 	var giants: Array[Vector2] = []
-	for spec: Array in [["giants", GIANT_STEP, 11], ["trees", TREE_STEP, 23], ["rocks", ROCK_STEP, 37]]:
+	var pools := _pools_in(chunk, size * 0.5 + 12.0)
+	for p: Array in pools:
+		if absf(p[0] - chunk.origin.x) <= size * 0.5 and absf(p[1] - chunk.origin.z) <= size * 0.5:
+			_put(chunk, p[3], _style_of(_layer_at(p[0], p[1])), p[0], p[2], p[1], p[4], p[5], p[6])
+			# Grass clearings are round: one for a round pool, three along a long one.
+			var info: Array = POOLS[p[3]]
+			for f: float in ([0.0] if info[0] == info[1] else [-0.45, 0.0, 0.45]):
+				var at := _turned(Vector2(f * info[0] * p[4], 0.0), p[5])
+				chunk.pools.append(Vector3(p[0] + at.x, p[1] + at.y, (info[1] + 0.35) * p[4]))
+	for spec: Array in [["giants", GIANT_STEP, 11], ["trees", TREE_STEP, 23], ["rocks", ROCK_STEP, 37], ["wood", TREE_STEP, 83]]:
 		var what: String = spec[0]
 		var step: float = spec[1]
 		var salt: int = spec[2]
@@ -360,6 +460,9 @@ func _plan_trees(chunk: Chunk) -> void:
 						chance *= 0.35 + 1.3 * WorldData.value_noise(x / 170.0 + 31.0, z / 170.0)
 				if _roll(ix, iz, salt + 2) >= chance:
 					continue
+				# Trees stand at the edge of a pool, never in the middle of it.
+				if not pools.is_empty() and _in_pool(pools, x, z, 3.0 if what in ["giants", "wood"] else -1.0) < INF:
+					continue
 				var pick := _roll(ix, iz, salt + 3)
 				var size_roll := _roll(ix, iz, salt + 4)
 				var tone := _roll(ix, iz, salt + 5)
@@ -373,7 +476,7 @@ func _plan_trees(chunk: Chunk) -> void:
 					if k > 1.0:
 						chunk.solids.append([Vector3(x - chunk.origin.x, y, z - chunk.origin.z), k * 0.8])
 					continue
-				var list: Array = GIANTS if what == "giants" else row.tree
+				var list: Array = GIANTS if what == "giants" else (LOW.keys() if what == "wood" else row.tree)
 				var model: String = list[int(pick * list.size()) % list.size()]
 				var info: Array = MODELS[model]
 				var scale_by := lerpf(info[2], info[3], size_roll)
@@ -385,11 +488,20 @@ func _plan_trees(chunk: Chunk) -> void:
 				elif giants.any(func(g: Vector2) -> bool: return g.distance_squared_to(Vector2(x, z)) < 144.0):
 					continue
 				_put(chunk, model, style, x, y - 0.12 * scale_by, z, scale_by, yaw, tone)
+				if LOW.has(model):
+					var low: Array = LOW[model]
+					for f: float in ([0.0] if low[1] == 0.0 else [-1.0, -0.5, 0.0, 0.5, 1.0]):
+						var at := _turned(Vector2(f * low[1] * scale_by, 0.0), yaw)
+						chunk.solids.append([Vector3(x + at.x - chunk.origin.x, y, z + at.y - chunk.origin.z), info[1] * scale_by, low[0] * scale_by])
+					continue
 				chunk.solids.append([Vector3(x - chunk.origin.x, y, z - chunk.origin.z), info[1] * scale_by])
 	chunk.planned = true
 
 func _plan_under(chunk: Chunk) -> void:
 	var size: float = UNDER.chunk
+	var pools := _pools_in(chunk, size * 0.5 + 14.0)
+	for p: Array in pools:
+		_plan_pool_side(chunk, p, size * 0.5)
 	var keep := _keep_clear(chunk, size * 0.5)
 	# Undergrowth comes right up to the houses.
 	for i in keep.size():
@@ -416,7 +528,7 @@ func _plan_under(chunk: Chunk) -> void:
 			if _roll(ix, iz, 53) >= chance:
 				continue
 			var y := _spot(x, z, 0.9, 0.8, keep)
-			if is_nan(y):
+			if is_nan(y) or (not pools.is_empty() and _in_pool(pools, x, z, POOL_BANK) < INF):
 				continue
 			var list: Array = row.plant
 			var model: String = list[int(_roll(ix, iz, 54) * list.size()) % list.size()]
@@ -424,6 +536,42 @@ func _plan_under(chunk: Chunk) -> void:
 			var tone := _roll(ix, iz, 55)
 			_put(chunk, model, style, x, y - 0.05, z, lerpf(info[2], info[3], _roll(ix, iz, 56)), tone * 63.0, tone)
 	chunk.planned = true
+
+## Lilypads on a pool, reeds and knees at its edge, moss and bog flowers on its bank:
+## the ones that fall in this chunk.
+func _plan_pool_side(chunk: Chunk, p: Array, half: float) -> void:
+	var info: Array = POOLS[p[3]]
+	var k: float = p[4]
+	var ix := roundi(p[0] * 3.0)
+	var iz := roundi(p[1] * 3.0)
+	var style := _style_of(_layer_at(p[0], p[1]))
+	var wide := sqrt(info[0] * info[1]) * k
+	for ring: Array in [[POOL_FLOATS, 0.2, 0.75, wide * 1.1, 101], [POOL_EDGE, 0.86, 1.0, wide * 2.6, 211], [POOL_BANKS, 1.16, 1.45, wide * 2.4, 307]]:
+		for i in int(ring[3]):
+			var salt: int = ring[4] + i * 5
+			# Bunched to one side, so part of the bank stays open.
+			var a := tone_angle(p[6], _roll(ix, iz, salt))
+			var f := lerpf(ring[1], ring[2], _roll(ix, iz, salt + 1))
+			var at := _turned(Vector2(cos(a) * info[0], sin(a) * info[1]) * k * f, p[5])
+			var x: float = p[0] + at.x
+			var z: float = p[1] + at.y
+			if absf(x - chunk.origin.x) > half or absf(z - chunk.origin.z) > half:
+				continue
+			var list: Array = ring[0]
+			var model: String = list[int(_roll(ix, iz, salt + 2) * list.size()) % list.size()]
+			var tone := _roll(ix, iz, salt + 3)
+			var y: float = p[2] + POOL_WATER * k
+			if f < 0.8:
+				y += 0.005
+			elif f <= 1.0:
+				y -= 0.2
+			else:
+				y = maxf(world.ground_at(x, z), p[2] + 0.02)
+			var m: Array = MODELS[model]
+			_put(chunk, model, style, x, y, z, lerpf(m[2], m[3], _roll(ix, iz, salt + 4)), tone * 63.0, tone)
+
+static func tone_angle(lean: float, roll: float) -> float:
+	return lean * TAU + (roll + 0.13 * sin(roll * TAU * 3.0)) * TAU * 0.8
 
 # ---------------------------------------------------------------- building (main thread)
 
@@ -452,7 +600,7 @@ func _build(ring: Ring, chunk: Chunk) -> void:
 static func _seen(ring: Ring, model: String) -> float:
 	if ring.size == UNDER.chunk:
 		return 150.0
-	if model.begins_with("rock_"):
+	if model.begins_with("rock_") or POOLS.has(model):
 		return 700.0
 	return NEAR_END if MODELS[model][0] != "" else 600.0
 
@@ -505,7 +653,9 @@ func _mesh_for(model: String, style: String) -> Mesh:
 			for s in mi.mesh.get_surface_count():
 				var mat := mi.mesh.surface_get_material(s)
 				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(s))
-				var tinted := TreeTint.material_for(pal, mat.resource_name if mat else "")
+				var tinted: Material = TreeTint.material_for(pal, mat.resource_name if mat else "")
+				if mat and mat.resource_name.begins_with("bog_"):
+					tinted = BOG_WATER if mat.resource_name.begins_with("bog_water") else BOG_MOSS
 				out.surface_set_material(out.get_surface_count() - 1, tinted if tinted else mat)
 		scene.free()
 	_meshes[key] = out
@@ -540,16 +690,19 @@ func _update_solids(abs_p: Vector3) -> void:
 			chunk.body = StaticBody3D.new()
 			for s: Array in chunk.solids:
 				var r := maxf(snappedf(s[1], 0.25), 0.25)
-				PhysicsServer3D.body_add_shape(chunk.body.get_rid(), _cylinder(r).get_rid(), Transform3D(Basis(), (s[0] as Vector3) + Vector3.UP * minf(4.0, r)))
+				var tall: float = snappedf(s[2], 0.2) if s.size() > 2 else 10.0
+				var up := tall * 0.5 - 0.2 if s.size() > 2 else minf(4.0, r)
+				PhysicsServer3D.body_add_shape(chunk.body.get_rid(), _cylinder(r, tall).get_rid(), Transform3D(Basis(), (s[0] as Vector3) + Vector3.UP * up))
 			chunk.node.add_child(chunk.body)
 		elif not near and chunk.body:
 			chunk.body.queue_free()
 			chunk.body = null
 
-func _cylinder(r: float) -> CylinderShape3D:
-	if not _shapes.has(r):
+func _cylinder(r: float, tall: float) -> CylinderShape3D:
+	var key := Vector2(r, tall)
+	if not _shapes.has(key):
 		var c := CylinderShape3D.new()
 		c.radius = r
-		c.height = 10.0
-		_shapes[r] = c
-	return _shapes[r]
+		c.height = tall
+		_shapes[key] = c
+	return _shapes[key]

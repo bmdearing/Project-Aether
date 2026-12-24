@@ -31,6 +31,7 @@
   "assets/models/creatures/": "facet_quadruped",
   "assets/models/constructs/": "construct",
   "assets/models/doodads/grove/greatwood_": "doodad_giant_tree",
+  "assets/models/doodads/grove/bog_pool": "doodad_bog_pool",
   "assets/models/doodads/grove/": "doodad_flora",
   "assets/models/doodads/bridges/": "doodad_bridge",
   "assets/models/doodads/rail/": "doodad_rail",
@@ -42,6 +43,7 @@
   "assets/models/doodads/town/": "doodad_prop"
  },
  "categories": {
+  "doodad_bog_pool": {"max_tris": 1000, "max_materials": 2, "max_texture": 0, "size_min": [6.0, 0.5, 6.0], "size_max": [22.0, 1.5, 22.0], "no_animations": true},
   "critter": {"max_tris": 1500, "max_materials": 1, "max_texture": 0, "size_min": [0.1, 0.03, 0.1], "size_max": [1.0, 2.2, 1.8], "no_animations": true},
   "weapon": {"max_tris": 4000, "max_materials": 8, "max_texture": 1024, "size_max": [0.7, 2.0, 0.7], "origin_within": 0.05, "no_animations": true},
   "weapon_2h": {"max_tris": 5000, "max_materials": 8, "max_texture": 1024, "size_min": [0.05, 0.9, 0.03], "size_max": [0.7, 2.0, 0.7], "origin_within": 0.05, "required_nodes": ["offhand_grip"], "no_animations": true},
