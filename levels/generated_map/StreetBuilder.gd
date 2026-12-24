@@ -46,6 +46,22 @@ const SLEEPER_SPACING := 0.8
 const QUAY_HEIGHT := 0.8
 const WATER_REACH := 45.0
 const PIER_SPACING := 12.0
+## Pavement left either side of the carriageway, on the avenue and elsewhere.
+const PAVEMENT := Vector2(2.6, 1.6)
+const KERB := 0.2
+const ROAD_Y := 0.03
+## Vehicles at the kerb: chance per lamp-length of avenue, distance from the edge.
+const PARKED_CHANCE := 0.45
+const PARKED_INSET := 3.7
+## The elevated railway (tools/blender/build_downtown.py EL_*): one span's
+## length, how far out its columns stand, the columns' size and clear height,
+## the top of the rails.
+const EL_LENGTH := 10.0
+const EL_LEG := 7.0
+const EL_COLUMN := Vector3(0.9, 6.4, 0.9)
+const EL_DECK := 7.1
+const SKYLINE_CHANCE := 0.8
+const SKYLINE_SCALE := Vector2(0.75, 1.2)
 
 var half: Dictionary = {}               # cell -> square half-size
 ## Boundary segments: {from, to, normal (into the street), grand, water}.
@@ -73,6 +89,10 @@ var _water_side := Vector2i.ZERO
 ## block into the street or plaza behind it.
 var _walkable: Array[Rect2] = []
 var _water_line := 0
+## Avenue styles: landmarks not used yet; refilled when they run out, so few repeat.
+var _landmarks_left: Array[PackedScene] = []
+## The way from the start to the Vault, when the style makes it an avenue.
+var avenue: Array[Vector2i] = []
 
 func _init(map: GeneratedMap, tileset: MapTileset, dresser: RoomDresser, wall_mat: Material) -> void:
 	_map = map
@@ -82,6 +102,8 @@ func _init(map: GeneratedMap, tileset: MapTileset, dresser: RoomDresser, wall_ma
 
 func build(graph: MapGraph, cell_size: float) -> void:
 	_street_w = _map.layout.street_width
+	if _tileset.avenue_width > 0.0:
+		avenue = _map._path_to_vault()
 	if _tileset.waterfront:
 		_pick_water_side(graph)
 	_plan_squares(graph)
@@ -93,6 +115,10 @@ func build(graph: MapGraph, cell_size: float) -> void:
 	_collect_edges(graph)
 	_build_causeway(graph)
 	_plan_spawns(graph)
+	_pave(graph)
+	_place_vault_landmark(graph)
+	_build_viaduct()
+	_build_skyline(graph)
 	for e in edges:
 		if e["water"]:
 			_build_quay(e)
@@ -104,6 +130,7 @@ func build(graph: MapGraph, cell_size: float) -> void:
 	_dress_squares(graph)
 	_place_vents()
 	_place_lamps()
+	_park_vehicles()
 	_scatter_props()
 	if _tileset.rails:
 		_lay_rails(graph)
@@ -117,18 +144,43 @@ func line_edges(segments: Array[Dictionary]) -> void:
 
 ## ---- Planning -------------------------------------------------------------
 
+## Width of the street joining two neighbouring cells.
+func _width_between(a: Vector2i, b: Vector2i) -> float:
+	var i := avenue.find(a)
+	var j := avenue.find(b)
+	return _tileset.avenue_width if i >= 0 and j >= 0 and absi(i - j) == 1 else _street_w
+
+## Half-size of a cell that is just a crossing.
+func _junction_half(cell: Vector2i) -> float:
+	return (_tileset.avenue_width if cell in avenue else _street_w) / 2.0
+
+func _is_wide(cell: Vector2i) -> bool:
+	return float(half[cell]) > _junction_half(cell) + 0.1
+
 func _plan_squares(graph: MapGraph) -> void:
-	var junction := _street_w / 2.0
+	var plazas := 0
+	var plain: Array[Vector2i] = []
 	for cell in graph.rooms:
 		var room: MapGraph.RoomData = graph.rooms[cell]
+		var junction := _junction_half(cell)
 		var h := junction
 		if room.is_vault:
 			h = COURTYARD_HALF
 		elif room.is_start:
 			h = maxf(START_HALF, junction)
+		elif cell in avenue:
+			pass  # plazas open off the avenue, never on it
 		elif randf() < _map.layout.plaza_chance and not _on_water_line(cell):
 			h = randf_range(PLAZA_HALF.x, PLAZA_HALF.y)
+			plazas += 1
+		else:
+			plain.append(cell)
 		half[cell] = h
+	# An avenue leaves fewer cells to roll a plaza on; the secret needs one.
+	if plazas == 0 and not avenue.is_empty() and not plain.is_empty():
+		half[plain.pick_random()] = PLAZA_HALF.x
+	for cell in graph.rooms:
+		var h: float = half[cell]
 		_map.room_half[cell] = Vector2(h, h)
 		var o := _map._cell_to_world(cell)
 		_walkable.append(Rect2(o.x - h, o.z - h, h * 2.0, h * 2.0))
@@ -146,30 +198,56 @@ func _build_causeway(graph: MapGraph) -> void:
 	var best := -INF
 	var from := Vector3.ZERO
 	var to := Vector3.ZERO
+	var street := _street_w
 	for i in path.size() - 1:
 		var dir := Vector3(path[i + 1].x - path[i].x, 0, path[i + 1].y - path[i].y)
 		var a := _map._cell_to_world(path[i]) + dir * float(half[path[i]])
 		var b := _map._cell_to_world(path[i + 1]) - dir * float(half[path[i + 1]])
 		var length := a.distance_to(b) + randf() * 0.5  # ties broken at random
+		if i == 0 and path.size() > 2 and not avenue.is_empty():
+			length -= _map.cell_size  # an avenue opens on a clear view down it
 		if length > best:
 			best = length
 			from = a
 			to = b
+			street = _width_between(path[i], path[i + 1])
 	if best == -INF:
 		return
 	var along := (to - from).normalized()
 	var length := clampf(from.distance_to(to) - CAUSEWAY_END_MARGIN * 2.0, CAUSEWAY_LENGTH.x, CAUSEWAY_LENGTH.y)
 	var mid := (from + to) / 2.0
-	var width := _street_w + (WALL_SETBACK + WALL_THICKNESS / 2.0) * 2.0
+	var width := street + (WALL_SETBACK + WALL_THICKNESS / 2.0) * 2.0
 	var size := Vector2(absf(along.x) * length + absf(along.z) * width, absf(along.z) * length + absf(along.x) * width)
 	var rect := Rect2(Vector2(mid.x, mid.z) - size / 2.0, size)
 	_map._build_terrace(rect, CAUSEWAY_HEIGHT)
 	_dresser.reserve(rect.grow(1.5))
 	var a_end := mid - along * length / 2.0
 	var b_end := mid + along * length / 2.0
+	if not avenue.is_empty():
+		_trim_causeway(mid, along, length, width)
 	causeway = {"rect": rect, "a": a_end - along * 1.1, "b": b_end + along * 1.1}
 	_map._add_climb_link(a_end - along * 1.1, a_end + along * 1.1 + Vector3.UP * CAUSEWAY_HEIGHT)
 	_map._add_climb_link(b_end + along * 1.1, b_end - along * 1.1 + Vector3.UP * CAUSEWAY_HEIGHT)
+
+## Iron edging, rubbing strakes and uprights on the two ends you climb, so
+## the block reads as a loading dock and not a bare wall. Visual only.
+func _trim_causeway(mid: Vector3, along: Vector3, length: float, width: float) -> void:
+	var iron: Material = load("res://assets/materials/building/plate.tres")
+	for side: float in [-1.0, 1.0]:
+		var face := mid + along * side * (length / 2.0 + 0.03)
+		var pieces: Array = [[Vector3(0.24, 0.3, width), 0.0, CAUSEWAY_HEIGHT - 0.14], [Vector3(0.12, 0.22, width), 0.0, 1.45], [Vector3(0.16, 0.3, width), 0.0, 0.15]]
+		var n := maxi(2, roundi(width / 2.4))
+		for i in n + 1:
+			pieces.append([Vector3(0.18, CAUSEWAY_HEIGHT, 0.26), lerpf(-width / 2.0, width / 2.0, float(i) / n), CAUSEWAY_HEIGHT / 2.0])
+		for piece in pieces:
+			var mi := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = piece[0]
+			mi.mesh = box
+			mi.material_override = iron
+			_map.add_child(mi)
+			mi.rotation.y = atan2(-along.z, along.x)
+			mi.position = face + Vector3(-along.z, 0, along.x) * float(piece[1]) + Vector3.UP * float(piece[2])
 
 ## A random plaza away from the start, kept clear for the outcrop.
 func _pick_secret_square(graph: MapGraph) -> void:
@@ -198,7 +276,7 @@ func _pick_league_squares(graph: MapGraph) -> void:
 		if room.is_start or room.is_vault or cell == secret_cell or _on_water_line(cell):
 			continue
 		squares.append(cell)
-	squares.sort_custom(func(a: Vector2i, b: Vector2i): return float(half[a]) > float(half[b]) or (is_equal_approx(float(half[a]), float(half[b])) and a < b))
+	squares.sort_custom(func(a: Vector2i, b: Vector2i): return a not in avenue if (a in avenue) != (b in avenue) else float(half[a]) > float(half[b]) or (is_equal_approx(float(half[a]), float(half[b])) and a < b))
 	var want := randi_range(GeneratedMap.LEAGUE_SITES.x, GeneratedMap.LEAGUE_SITES.y)
 	for cell in squares:
 		if league_squares.size() >= want:
@@ -215,16 +293,16 @@ func _pick_league_squares(graph: MapGraph) -> void:
 const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 
 func _collect_edges(graph: MapGraph) -> void:
-	var w := _street_w / 2.0
 	for cell in graph.rooms:
 		var c: Vector2i = cell
 		var origin := _map._cell_to_world(c)
 		var h: float = half[c]
-		var grand: bool = h > w + 0.1
+		var grand := _is_wide(c)
 		for d in DIRS:
 			var out := Vector3(d.x, 0, d.y)
 			var tangent := Vector3(absi(d.y), 0, absi(d.x))
 			var side := origin + out * h
+			var w := _width_between(c, c + d) / 2.0
 			if graph.has_connection(c, c + d):
 				if h > w + 0.1:
 					# Corner end extended (seals the corner), opening end not.
@@ -239,19 +317,20 @@ func _collect_edges(graph: MapGraph) -> void:
 				continue
 			var dir := Vector3(d.x, 0, d.y)
 			var tangent := Vector3(absi(d.y), 0, absi(d.x))
+			var w := _width_between(c, n) / 2.0
 			var a := origin + dir * h
 			var b := _map._cell_to_world(n) - dir * float(half[n])
 			var g := Vector2i(roundi(tangent.x), roundi(tangent.z))
 			var street := Rect2(Vector2(a.x, a.z), Vector2.ZERO).expand(Vector2(b.x, b.z))
 			_walkable.append(street.grow_individual(tangent.x * w, tangent.z * w, tangent.x * w, tangent.z * w))
-			_add_edge(a + tangent * w, b + tangent * w, -tangent, false, false, _street_end_inside(graph, c, g), _street_end_inside(graph, n, g))
-			_add_edge(a - tangent * w, b - tangent * w, tangent, false, false, _street_end_inside(graph, c, -g), _street_end_inside(graph, n, -g))
+			_add_edge(a + tangent * w, b + tangent * w, -tangent, false, false, _street_end_inside(graph, c, g, w), _street_end_inside(graph, n, g, w))
+			_add_edge(a - tangent * w, b - tangent * w, tangent, false, false, _street_end_inside(graph, c, -g, w), _street_end_inside(graph, n, -g, w))
 
 ## A street side ending at `cell` continues straight along the junction's
 ## closed side (true), or turns a block corner (false): past a plaza's
 ## edge, or where the junction opens toward `side` too.
-func _street_end_inside(graph: MapGraph, cell: Vector2i, side: Vector2i) -> bool:
-	return float(half[cell]) <= _street_w / 2.0 + 0.01 and not graph.has_connection(cell, cell + side)
+func _street_end_inside(graph: MapGraph, cell: Vector2i, side: Vector2i, w: float) -> bool:
+	return float(half[cell]) <= w + 0.01 and not graph.has_connection(cell, cell + side)
 
 func _add_edge(from: Vector3, to: Vector3, normal: Vector3, grand: bool, water: bool, extend_from: bool, extend_to: bool, overhang_from: bool = false, overhang_to: bool = false) -> void:
 	if from.distance_to(to) < 0.2:
@@ -267,7 +346,7 @@ func _plan_spawns(graph: MapGraph) -> void:
 		var centre := _map._cell_to_world(cell)
 		var h: float = half[cell]
 		# Plazas keep their centre for the fountain or statue.
-		var offset := Vector3(h * 0.45 * (1 if randf() < 0.5 else -1), 0, h * 0.45 * (1 if randf() < 0.5 else -1)) if h > _street_w / 2.0 + 0.1 else Vector3.ZERO
+		var offset := Vector3(h * 0.45 * (1 if randf() < 0.5 else -1), 0, h * 0.45 * (1 if randf() < 0.5 else -1)) if _is_wide(cell) else Vector3.ZERO
 		if cell != secret_cell:
 			_add_spawn(centre + offset)
 		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
@@ -334,16 +413,30 @@ func _line_with_buildings(e: Dictionary) -> void:
 	var to: Vector3 = e["to"]
 	var n: Vector3 = e["normal"]
 	var along := (to - from).normalized()
-	var length := from.distance_to(to)
-	var yaw := atan2(-n.z, n.x)                  # local +X -> n
-	var tz := Vector3(-n.z, 0, n.x)              # local +Z in the world
+	var full := from.distance_to(to)
 	# Square corners (extend_*) may take an overhang; street mouths may not.
-	var cursor := -CORNER_OVERHANG if e.get("overhang_from", false) else 0.0
-	var limit := length + (CORNER_OVERHANG if e.get("overhang_to", false) else 0.0)
+	var start := -CORNER_OVERHANG if e.get("overhang_from", false) else 0.0
+	var stop := full + (CORNER_OVERHANG if e.get("overhang_to", false) else 0.0)
+	if e.has("taken"):  # the Vault's landmark: fill in either side of it
+		var taken: Vector2 = e["taken"]
+		_fill_edge(e, pool, grand_pool, start, taken.x - BUILDING_GAP, taken.x)
+		_fill_edge(e, pool, grand_pool, taken.y + BUILDING_GAP, stop, full)
+	else:
+		_fill_edge(e, pool, grand_pool, start, stop, full)
+
+## Buildings from `cursor` to `limit` metres along the edge; no more are
+## started within MIN_FILL of `length`.
+func _fill_edge(e: Dictionary, pool: Array[PackedScene], grand_pool: Array[PackedScene], cursor: float, limit: float, length: float) -> void:
+	var from: Vector3 = e["from"]
+	var n: Vector3 = e["normal"]
+	var along := ((e["to"] as Vector3) - from).normalized()
+	var yaw := atan2(-n.z, n.x)                  # local +X -> n
 	while length - cursor >= MIN_FILL:
 		var placed := false
 		for attempt in 5:
-			var scene: PackedScene = grand_pool.pick_random() if e["grand"] and not grand_pool.is_empty() and randf() < LANDMARK_CHANCE else pool.pick_random()
+			if _landmarks_left.is_empty():
+				_landmarks_left = grand_pool.duplicate()
+			var scene: PackedScene = (grand_pool if avenue.is_empty() else _landmarks_left).pick_random() if e["grand"] and not grand_pool.is_empty() and randf() < LANDMARK_CHANCE else pool.pick_random()
 			if attempt == 4:
 				scene = _narrowest(pool)  # last try: whatever fits best
 			var b := _measure(scene)
@@ -358,8 +451,7 @@ func _line_with_buildings(e: Dictionary) -> void:
 					continue
 				s = fit
 				w = b.size.z * s
-			var centre_z := (b.position.z + b.end.z) / 2.0
-			var pos := from + along * (cursor + w / 2.0) - tz * (centre_z * s) + n * (FRONT_PROTRUDE - b.end.x * s)
+			var pos := _frontage(e, cursor + w / 2.0, b, s)
 			if _reaches_walkable(_dresser._footprint(pos, yaw, b, s)):
 				continue
 			var node := _dresser._spawn(scene)
@@ -368,12 +460,21 @@ func _line_with_buildings(e: Dictionary) -> void:
 			node.position = pos
 			_add_building_collision(node, b)
 			building_count += 1
+			_landmarks_left.erase(scene)
 			e["placed"] = int(e.get("placed", 0)) + 1
 			cursor += w + BUILDING_GAP
 			placed = true
 			break
 		if not placed:
 			break
+
+## Where a building stands so that its middle is `t` along the edge and its
+## front just over the street line.
+func _frontage(e: Dictionary, t: float, b: AABB, s: float) -> Vector3:
+	var from: Vector3 = e["from"]
+	var n: Vector3 = e["normal"]
+	var tz := Vector3(-n.z, 0, n.x)              # local +Z in the world
+	return from + ((e["to"] as Vector3) - from).normalized() * t - tz * (b.get_center().z * s) + n * (FRONT_PROTRUDE - b.end.x * s)
 
 func _narrowest(pool: Array[PackedScene]) -> PackedScene:
 	var best: PackedScene = pool[0]
@@ -394,6 +495,153 @@ func _rect_behind(from: Vector3, to: Vector3, n: Vector3, depth: float) -> Rect2
 	for p in pts:
 		r = r.expand(Vector2(p.x, p.z))
 	return r
+
+## ---- Avenue ----------------------------------------------------------------
+
+## The style's landmark closes the courtyard, on the side facing the way in
+## (or the next closed side, if a street leaves there).
+func _place_vault_landmark(graph: MapGraph) -> void:
+	if _tileset.vault_landmark == null:
+		return
+	var path := _map._path_to_vault()
+	if path.size() < 2:
+		return
+	var vault := graph.vault_cell
+	var ahead := vault - path[path.size() - 2]
+	var sides: Array[Vector2i] = [ahead, Vector2i(-ahead.y, ahead.x), Vector2i(ahead.y, -ahead.x)]
+	for side in sides:
+		if graph.has_connection(vault, vault + side):
+			continue
+		var line := _map._cell_to_world(vault) + Vector3(side.x, 0, side.y) * float(half[vault])
+		for e in edges:
+			var mid := ((e["from"] as Vector3) + (e["to"] as Vector3)) / 2.0
+			if mid.distance_to(line) > 0.5 or e["water"]:
+				continue
+			var b := _measure(_tileset.vault_landmark)
+			var length := (e["from"] as Vector3).distance_to(e["to"])
+			var n: Vector3 = e["normal"]
+			var pos := _frontage(e, length / 2.0, b, 1.0)
+			var yaw := atan2(-n.z, n.x)
+			if _reaches_walkable(_dresser._footprint(pos, yaw, b, 1.0)):
+				break
+			var node := _dresser._spawn(_tileset.vault_landmark)
+			node.rotation.y = yaw
+			node.position = pos
+			_add_building_collision(node, b)
+			building_count += 1
+			e["placed"] = 1
+			e["taken"] = Vector2(length - b.size.z, length + b.size.z) / 2.0
+			return
+
+## The elevated railway: a platform over every crossing of the avenue but the
+## courtyard, spans between them. Only its columns are solid.
+func _build_viaduct() -> void:
+	if _tileset.viaduct_span == null or avenue.size() < 3:
+		return
+	var spans: Array[Node3D] = []
+	for i in avenue.size() - 1:
+		var here := _map._cell_to_world(avenue[i])
+		if _tileset.viaduct_station:
+			var station := _stand(_tileset.viaduct_station, here, 0.0)
+			for x in [-EL_LEG, EL_LEG]:
+				for z in [-EL_LEG, EL_LEG]:
+					_add_column(station, Vector3(x, 0, z))
+		if i == avenue.size() - 2:
+			break
+		var next := _map._cell_to_world(avenue[i + 1])
+		var dir := (next - here).normalized()
+		var run := here.distance_to(next) - EL_LENGTH
+		var count := maxi(1, roundi(run / EL_LENGTH))
+		for k in count:
+			var span := _stand(_tileset.viaduct_span, here + dir * (EL_LENGTH / 2.0 + run * (k + 0.5) / count), atan2(-dir.z, dir.x))
+			span.scale.x = run / count / EL_LENGTH
+			_add_column(span, Vector3(0, 0, -EL_LEG))
+			_add_column(span, Vector3(0, 0, EL_LEG))
+			spans.append(span)
+	if _tileset.viaduct_car and not spans.is_empty():
+		var under := spans[randi() % spans.size()]
+		_stand(_tileset.viaduct_car, under.position + Vector3.UP * EL_DECK, under.rotation.y)
+
+func _stand(scene: PackedScene, at: Vector3, yaw: float) -> Node3D:
+	var node := _dresser._spawn(scene)
+	_drop_solid(node)
+	node.position = at
+	node.rotation.y = yaw
+	return node
+
+func _add_column(under: Node3D, at: Vector3) -> void:
+	var body := StaticBody3D.new()
+	LedgeClimb.forbid(body)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = EL_COLUMN
+	shape.shape = box
+	body.add_child(shape)
+	_map.add_child(body)
+	body.position = under.position + at.rotated(Vector3.UP, under.rotation.y) + Vector3.UP * EL_COLUMN.y / 2.0
+	_dresser.reserve(Rect2(Vector2(body.position.x, body.position.z) - Vector2.ONE * EL_COLUMN.x / 2.0, Vector2.ONE * EL_COLUMN.x))
+
+## Towers in the grid's empty cells and one row beyond it, only to be seen.
+func _build_skyline(graph: MapGraph) -> void:
+	var pool := _valid(_tileset.skyline)
+	if pool.is_empty():
+		return
+	for x in range(-1, graph.dims.x + 1):
+		for y in range(-1, graph.dims.y + 1):
+			var cell := Vector2i(x, y)
+			if graph.rooms.has(cell) or randf() > SKYLINE_CHANCE:
+				continue
+			var tower := _stand(pool.pick_random(), _map._cell_to_world(cell), PI / 2.0 * (randi() % 4))
+			tower.scale = Vector3.ONE * randf_range(SKYLINE_SCALE.x, SKYLINE_SCALE.y)
+
+## ---- Carriageway -----------------------------------------------------------
+
+## The road: a flat strip down every street and over every crossing, a paler
+## kerb showing round it. Visual only; overlapping strips share one plane and
+## a world-projected texture, so they read as one surface.
+func _pave(graph: MapGraph) -> void:
+	var road := _tileset.make_road_material()
+	if road == null:
+		return
+	var kerb := StandardMaterial3D.new()
+	kerb.albedo_color = Color(0.5, 0.48, 0.45)
+	kerb.roughness = 0.9
+	var strips: Array[Rect2] = []
+	for cell in graph.rooms:
+		var c: Vector2i = cell
+		var at := _map._cell_to_world(c)
+		var o := Vector2(at.x, at.z)
+		if not _is_wide(c):
+			var r := _junction_half(c) - _pavement(_junction_half(c) * 2.0)
+			strips.append(Rect2(o - Vector2.ONE * r, Vector2.ONE * r * 2.0))
+		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
+			var n: Vector2i = c + d
+			if not graph.has_connection(c, n):
+				continue
+			var w := _width_between(c, n)
+			var r := w / 2.0 - _pavement(w)
+			var end := _map._cell_to_world(n)
+			var dir := Vector2(d)
+			# Into a crossing the strip runs to its middle, into a square it stops at the edge.
+			var a := o + dir * (float(half[c]) if _is_wide(c) else 0.0)
+			var b := Vector2(end.x, end.z) - dir * (float(half[n]) if _is_wide(n) else 0.0)
+			strips.append(Rect2(a, Vector2.ZERO).expand(b).grow_individual(absf(dir.y) * r, absf(dir.x) * r, absf(dir.y) * r, absf(dir.x) * r))
+	for strip in strips:
+		_lay(strip.grow(KERB), ROAD_Y / 2.0, kerb)
+		_lay(strip, ROAD_Y, road)
+
+func _pavement(street: float) -> float:
+	return PAVEMENT.x if street > _street_w + 0.1 else PAVEMENT.y
+
+func _lay(rect: Rect2, y: float, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = rect.size
+	mi.mesh = plane
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(rect.get_center().x, y, rect.get_center().y)
+	_map.add_child(mi)
 
 ## ---- Waterfront ------------------------------------------------------------
 
@@ -486,7 +734,7 @@ func _dress_squares(graph: MapGraph) -> void:
 	for cell in graph.rooms:
 		var room: MapGraph.RoomData = graph.rooms[cell]
 		var h: float = half[cell]
-		if room.is_vault or room.is_start or h <= _street_w / 2.0 + 0.1 or cell == secret_cell:
+		if room.is_vault or room.is_start or not _is_wide(cell) or cell == secret_cell:
 			continue
 		var centre := _map._cell_to_world(cell)
 		_dresser.place_at(centre, pool[0] if randf() < 0.5 else pool.pick_random(), randf() * TAU)
@@ -524,7 +772,7 @@ func _place_lamps() -> void:
 			var lamp := _dresser.place_at(from + along * t + n * LAMP_INSET, pool.pick_random(), atan2(-n.z, n.x))
 			if lamp:
 				lamp_count += 1
-				if lamp_count <= MAX_LAMP_LIGHTS:
+				if lamp_count <= MAX_LAMP_LIGHTS and lamp.find_children("*", "OmniLight3D", true, false).is_empty():
 					var light := OmniLight3D.new()
 					light.light_color = _tileset.light_color
 					light.light_energy = _tileset.light_energy
@@ -571,6 +819,28 @@ func _place_vents() -> void:
 		_map.add_child(vent)
 		vent.position = p
 		vent_count += 1
+
+## Vehicles along the avenue's kerbs, all facing the way that side drives.
+func _park_vehicles() -> void:
+	var pool := _valid(_tileset.parked)
+	if pool.is_empty():
+		return
+	for e in edges:
+		var from: Vector3 = e["from"]
+		var to: Vector3 = e["to"]
+		if e["water"] or e["grand"] or from.distance_to(to) < LAMP_SPACING:
+			continue
+		var n: Vector3 = e["normal"]
+		var across := from + n * (_street_w + 1.0)
+		if avenue.is_empty() or not _walkable.any(func(r: Rect2) -> bool: return r.has_point(Vector2(across.x, across.z) + Vector2((to - from).x, (to - from).z) * 0.5)):
+			continue  # a side street is too narrow to park in
+		var along := n.cross(Vector3.UP)
+		var t := LAMP_SPACING * 0.5
+		while t < from.distance_to(to) - 2.0:
+			if randf() < PARKED_CHANCE:
+				var p := from + (to - from).normalized() * (t + randf_range(-1.5, 1.5)) + n * PARKED_INSET
+				_dresser.place_at(p, pool.pick_random(), atan2(-along.z, along.x) + randf_range(-0.06, 0.06))
+			t += LAMP_SPACING
 
 ## Two steel rails and wooden sleepers down every street, centre to centre.
 func _lay_rails(graph: MapGraph) -> void:
@@ -633,16 +903,25 @@ static func _valid(scenes: Array[PackedScene]) -> Array[PackedScene]:
 
 ## A box from the back of the building to just behind its eaves.
 func _add_building_collision(node: Node3D, b: AABB) -> void:
+	_drop_solid(node)
 	var body := StaticBody3D.new()
 	LedgeClimb.forbid(body)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	var front := b.end.x - EAVE_DEPTH / maxf(node.scale.x, 0.01)
+	var front := b.end.x - float(node.get_meta(&"eave_depth", EAVE_DEPTH)) / maxf(node.scale.x, 0.01)
 	box.size = Vector3(maxf(front - b.position.x, 0.5), b.size.y, b.size.z * 0.92)
 	shape.shape = box
 	shape.position = Vector3((b.position.x + front) / 2.0, b.get_center().y, b.get_center().z)
 	body.add_child(shape)
 	node.add_child(body)
+
+## Our own buildings bring a body of every sill and step; a plain box is
+## steadier to fight against and can't be climbed.
+func _drop_solid(node: Node3D) -> void:
+	var solid := node.find_child("Solid", true, false)
+	if solid:
+		solid.get_parent().remove_child(solid)
+		solid.free()
 
 ## True when a building footprint (minus its eaves over its own street)
 ## overlaps any square or street.

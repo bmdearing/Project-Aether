@@ -1826,6 +1826,17 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     buildings fronting the street (`MapTileset.buildings`/`landmarks`,
     `building_scale`), lamps, props, steam vents, rails (`rails`) and a
     waterfront (`waterfront`). Park is an open field with `building_boundary`.
+    Opt-in extras, so far only Downtown (2026-12-23): `avenue_width` widens the
+    way from the start to the Vault, with `parked` vehicles and no plazas on it;
+    `viaduct_*` runs an elevated railway over it (a platform per crossing, 10 m
+    spans, stretched to fit unless `cell_size` is a multiple of 10; only the columns
+    are solid); `vault_landmark` closes the courtyard; `skyline` towers fill
+    empty cells and a ring outside; `road_*` lays a carriageway with kerbs.
+    Downtown is built from `tools/blender/build_downtown.py` models and
+    Trevinstir pieces, wrapped in `entities/environment/doodads/downtown/` to
+    face +X (`eave_depth` meta = how far steps and canopies stand out). Their
+    exact "Solid" bodies are dropped for plain boxes. Look checks:
+    `capture_map` views `avenue`, `alley`, `plaza`, `vault`.
   - **Canyon** (Badlands, Glacier Pass): open basins on a spanning tree,
     separated by jagged cliff lines. Connected basins meet through one
     pass; Glacier Pass is a long winding chain with narrower passes and
@@ -2136,15 +2147,6 @@ the Hub (`GameState.WORLD_SCENE`).
     wall when the floating origin moves: a town's 1,000 lamps cost 0.2 s a time.
   - `tests/perf/probe_world_streaming.tscn` prints nodes, bodies, memory and frame times at
     a few spots and in flight, a sprint and far faster. Run it after adding a kind of thing.
-- **Leaves** (2026-12-23, look awaiting the user's verdict): crowns, bushes, palms and
-  ferns are cards of painted leaves round dark cores (`leaf_clump`, `spray`,
-  `frond_strip` in `build_trees.py`), not solid lumps. The sheets in
-  `assets/textures/leaves/` come from `tools/blender/leaf_textures.py`: value in red, a
-  random number per leaf in blue / red. `tree_leaves.gdshader` lights each crown as one
-  soft mass and mixes three hues leaf by leaf: the palette's ramp, `foliage_warm` (sunlit)
-  and `foliage_cool` (shade), by `hue_variety`. `TreeTint.LEAVES` maps materials to sheets.
-  These .glb files import with LODs off. Costs 1-4 ms more GPU time than the old lumps at
-  1440p on an RTX 2070 Super, most under the giants.
 - **Leaves** (2026-12-23, look awaiting the user's verdict): crowns, bushes, palms and
   ferns are cards of painted leaves round dark cores (`leaf_clump`, `spray`,
   `frond_strip` in `build_trees.py`), not solid lumps. The sheets in

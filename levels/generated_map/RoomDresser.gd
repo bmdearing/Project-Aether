@@ -280,6 +280,9 @@ func _add_collision(node: Node3D, bounds: AABB) -> void:
 	# Soft plants (grass, reeds, ferns) are walked through.
 	if bounds.size.y * node.scale.y < MIN_COLLISION_HEIGHT or node.get_meta(&"soft", false):
 		return
+	# Our own street pieces come with their exact shape (building_post_import.gd).
+	if node.find_child("Solid", true, false):
+		return
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

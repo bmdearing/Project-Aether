@@ -103,7 +103,7 @@ func _sweep(style: String, map_seed: int) -> void:
 		var clutter := 0
 		var what: Array[String] = []
 		for child in map.get_children():
-			if child is Node3D and (child as Node3D).get_script() == MdxModelScript:
+			if child is Node3D and ((child as Node3D).get_script() == MdxModelScript or child.scene_file_path.contains("/doodads/props/") or child.scene_file_path.contains("/doodads/town/")):
 				var p := (child as Node3D).global_position
 				if Vector2(p.x - c.x, p.z - c.z).length() < r - 0.5:
 					clutter += 1

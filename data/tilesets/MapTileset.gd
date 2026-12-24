@@ -85,6 +85,8 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 ## Streets (City): street width, the chance a junction is a wider plaza.
 @export var street_width: float = 0.0
 @export_range(0.0, 1.0) var plaza_chance: float = -1.0
+## Width of the main street from the start to the Vault; 0 = the same as the rest.
+@export var avenue_width: float = 0.0
 
 @export_group("City")
 ## Facades lining every street edge (front = +X), and grander ones that
@@ -94,6 +96,17 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 ## Fountains, statues and stalls in plazas; lamps along the streets.
 @export var plaza_props: Array[PackedScene] = []
 @export var street_lights: Array[PackedScene] = []
+## Vehicles standing along the kerb (long axis = X).
+@export var parked: Array[PackedScene] = []
+## The building closing the boss courtyard, facing the way in.
+@export var vault_landmark: PackedScene
+## Towers standing in the empty blocks and round the map, out of reach.
+@export var skyline: Array[PackedScene] = []
+## An elevated railway over the avenue: a 10 m span along X, a platform over
+## each crossing, and a railcar standing on the line. None without a span.
+@export var viaduct_span: PackedScene
+@export var viaduct_station: PackedScene
+@export var viaduct_car: PackedScene
 @export var building_scale: float = 1.0
 ## Trainyard: rails down the middle of every street.
 @export var rails: bool = false
@@ -131,6 +144,14 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var patch_emission_color: Color = Color(1.0, 0.35, 0.06)
 @export var patch_emission_energy: float = 0.0
 @export var floor_tint: Color = Color.WHITE
+
+## Streets: a carriageway laid down the middle of every street (seamless
+## sheet), leaving the floor as pavement; none without a road_albedo.
+@export var road_albedo: Texture2D
+@export var road_normal: Texture2D
+@export var road_orm: Texture2D
+@export var road_sheet_metres: float = 2.0
+@export var road_tint: Color = Color.WHITE
 
 @export_group("Floor kit")
 ## Dressed-stone blocks along the foot of every wall and pillar, and a lip on
@@ -325,6 +346,15 @@ func make_floor_material() -> ShaderMaterial:
 			mat.set_shader_parameter("emission_b_color", patch_emission_color)
 			mat.set_shader_parameter("emission_b_energy", patch_emission_energy)
 	_apply_pits(mat, floor_pit_amount)
+	return mat
+
+## The carriageway's material, or null for a style without one.
+func make_road_material() -> ShaderMaterial:
+	if road_albedo == null:
+		return null
+	var mat := _ground_material(road_albedo, road_normal, road_orm, false, road_tint)
+	_set_seamless(mat, road_sheet_metres, null)
+	mat.set_shader_parameter("drift_amount", ground_drift)
 	return mat
 
 func make_wall_material() -> ShaderMaterial:

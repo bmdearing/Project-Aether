@@ -4,7 +4,7 @@ extends Node
 ## Views: top (whole map from above), boss (inside the boss room), rarity
 ## (an Elite pack, a Champion pack and an Ascendant in front of you), spawn
 ## (the player's view), room (a camera in the first ordinary room), stairs (up a
-## dungeon staircase), birds (a flock flying over, outdoor styles with birds).
+## dungeon staircase), avenue / alley / plaza / vault (street maps), birds (a flock flying over, outdoor styles with birds).
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -212,6 +212,29 @@ func _run() -> void:
 					cam.position = link.start_position - dir.normalized() * 5.0 + Vector3(0, 1.6, 0)
 					cam.look_at(link.end_position + Vector3(0, 1.0, 0), Vector3.UP)
 					break
+		"avenue", "alley", "plaza", "vault":
+			# Streets: down the middle of the avenue, down a side street, across a
+			# plaza from its corner, and at the courtyard from the way in.
+			var sb := map.streets
+			var way := map._path_to_vault()
+			for cell: Vector2i in map.graph.rooms:
+				var at := map._cell_to_world(cell)
+				if view == "plaza" and sb._is_wide(cell) and cell != sb.secret_cell and not map.graph.rooms[cell].is_vault and not map.graph.rooms[cell].is_start:
+					var h: float = sb.half[cell]
+					cam.position = at + Vector3(-h + 1.5, 1.7, -h + 1.5)
+					cam.look_at(at + Vector3(h, 3.5, h), Vector3.UP)
+				for n: Vector2i in map.graph.rooms[cell].connections:
+					if view == "alley" and not (cell in way and n in way) and not map.graph.rooms[cell].is_vault:
+						var dir := (map._cell_to_world(n) - at).normalized()
+						cam.position = at + dir * (float(sb.half[cell]) - 1.0) + Vector3(0, 1.7, 0) + dir.cross(Vector3.UP) * 1.0
+						cam.look_at(map._cell_to_world(n) + Vector3.UP * 3.0, Vector3.UP)
+			if view == "avenue" or view == "vault":
+				var i := way.size() / 2 - 1 if view == "avenue" else way.size() - 2
+				var a := map._cell_to_world(way[i])
+				var b := map._cell_to_world(way[i + 1])
+				var dir := (b - a).normalized()
+				cam.position = (a if view == "avenue" else b - dir * 21.0) + Vector3(0, 1.7, 0) + dir.cross(Vector3.UP) * 3.6
+				cam.look_at(b + dir * 13.0 + Vector3.UP * (4.0 if view == "avenue" else 9.0), Vector3.UP)
 		"stairs":
 			# Up a dungeon staircase from the floor below it.
 			var flights := get_tree().get_nodes_in_group(&"stairs")

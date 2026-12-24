@@ -204,9 +204,9 @@ func _test_climb(map: GeneratedMap, label: String, links: Array[NavigationLink3D
 	for i in 3:
 		await get_tree().physics_frame
 	Input.action_press("move_forward")
-	Input.action_press("jump")
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	Input.action_press("jump")  # held: a two-frame tap is cut to a short hop
+	for i in 12:
+		await get_tree().physics_frame
 	Input.action_release("jump")
 	for i in 150:
 		await get_tree().physics_frame

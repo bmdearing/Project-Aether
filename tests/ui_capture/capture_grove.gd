@@ -4,12 +4,15 @@ extends Node3D
 ## A model given as path@palette.tres is recoloured with TreeTint first.
 ## Writes <out_prefix>_eye.png, _wide.png and _close.png (the middle model's trunk up close).
 
-const GAP := 11.0
+## Metres between models; LINEUP_GAP overrides it for wide ones.
+var GAP := 11.0
 
 func _ready() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	if OS.get_environment("LINEUP_GAP") != "":
+		GAP = float(OS.get_environment("LINEUP_GAP"))
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0]
 	var paths := args.slice(1)

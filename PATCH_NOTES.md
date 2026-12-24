@@ -7,6 +7,18 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Downtown rebuilt (first of the Figment tileset redesigns)
+
+- **Asked for:** a redesign of the Figment tilesets, starting with City. Downtown is the pilot; the other four City styles wait for a verdict.
+- **New layout:** a 17 m avenue from the start to the Vault under an elevated railway, 9 m side streets (all were 13 m), plazas only off the avenue. The Aether Exchange closes the boss courtyard and towers stand behind the roofs.
+- **New models:** 17 (`build_downtown.py`): five offices, theatre, store, Exchange, tower, railway span, station and tram, two cars, kiosk, clock, advertising pillar. All WC3 props are gone from this style.
+- **Cost:** faster than before at 1600x900 in rain: 13.6 to 10.7 ms and 10.4 to 8.3 ms on two seeds.
+- **Fixed in a test:** `test_verticality` tapped jump for two frames, which the short-hop rule cuts too low to reach a 3 m ledge. It now holds the button.
+- **Known, older than this:** in Residence seed 11 a tavern covers a pack spot; Dunes rolls no secret outcrop in `test_verticality`.
+- **Judgment calls:** street widths, 8-11 cells, 40 m between crossings, and the whole look.
+
+---
+
 ## 2026-12-23 — Trees with real leaves
 
 - **Asked for:** leaves that aren't so blocky and one-dimensional in colour.
