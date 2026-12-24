@@ -159,7 +159,7 @@ func _test_dps_balance() -> void:
 			best[w.weapon_type] = w
 	var sustained := func(w: Weapon) -> float:
 		if not w.is_ranged:
-			return w.predict_damage(PlayerMeleeAttack.WEAPON_TYPE_MOTION_VALUE.get(w.weapon_type, 1.0), sheet) / PlayerMeleeAttack.swing_seconds(w.weapon_type)
+			return w.predict_damage(PlayerMeleeAttack.WEAPON_TYPE_MOTION_VALUE.get(w.weapon_type, 1.0), sheet) / PlayerMeleeAttack.swing_seconds(w)
 		var interval := 1.0 / w.fire_rate if w.fire_rate > 0.0 else PlayerRangedAttack.BASE_FIRE_COOLDOWN
 		return w.predict_damage(1.0, sheet) * w.magazine_size / (w.magazine_size * interval + w.reload_time)
 	var melee_low: float = minf(sustained.call(best["Greatsword"]), sustained.call(best["Saber"]))

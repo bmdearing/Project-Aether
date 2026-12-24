@@ -758,6 +758,7 @@ const STANCE_COLOR := Color(0.95, 0.8, 0.5)
 ## "Stance: Name ... cooldown" plus one line of what it does. Full (Alt):
 ## every page, with its description too.
 func _add_stance_lines(w: Weapon, compact: bool = false) -> void:
+	_add_moveset_lines(w)
 	var pages: Array[int] = []
 	if w.is_conduit:
 		if not StanceInfo.for_conduit(w).is_empty():
@@ -780,6 +781,18 @@ func _add_stance_lines(w: Weapon, compact: bool = false) -> void:
 		_add_flavor_line(effect)
 		if not compact and effect != info["desc"]:
 			_add_flavor_line(info["desc"])
+
+## The moveset's name and its two LMB chains, for weapons that have a named one.
+func _add_moveset_lines(w: Weapon) -> void:
+	var moveset_name := MovesetCatalog.display_name(w)
+	if moveset_name == "":
+		return
+	var ms := MovesetCatalog.get_moveset(w.weapon_type, {}, WeaponStance.moveset_id_for(w))
+	var names := func(chain: Array[MeleeMove]) -> String:
+		return ", ".join(chain.map(func(m: MeleeMove) -> String: return m.move_name.to_lower()))
+	_add_separator()
+	_add_leader_row("Moveset: %s" % moveset_name, STANCE_COLOR, "", STAT_COLOR)
+	_add_flavor_line("Tap: %s. Hold: %s." % [names.call(ms.light), names.call(ms.heavy)])
 
 ## A small dim centred line (stance effects).
 func _add_flavor_line(text: String) -> void:

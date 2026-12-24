@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="StyleDef" format=3]
+
+[ext_resource type="Script" path="res://data/styles/style_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sundering_claymore"
+equipment_slot = 4
+item_kind = "greatsword_line1"
+slots = Array[Dictionary]([{"role": &"main", "allowed_categories": [&"metal", &"alloy"], "share": 1.0, "count_rule": 1}, {"role": &"secondary", "allowed_categories": [&"metal", &"alloy", &"mineral", &"stone", &"wood", &"leather", &"fabric", &"trophy"], "share": 0.6, "count_rule": 0}, {"role": &"trim", "allowed_categories": [&"metal", &"alloy", &"mineral", &"stone", &"wood", &"leather", &"fabric", &"trophy"], "share": 0.4, "count_rule": 0}, {"role": &"fuel", "allowed_categories": [&"fuel"], "share": 0.4, "count_rule": 0}])
+category = &"blades"
+station = &"forge"
+profession = &"weaponsmith"
+recipe_weight = 0.13
+moveset = &"guard"
+weapon_group = &"greatsword"
+shape = &"Claymore"
+trait_stat = "armor_penetration"
+trait_value = 13.0

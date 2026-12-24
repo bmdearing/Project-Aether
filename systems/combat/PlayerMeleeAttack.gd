@@ -56,8 +56,12 @@ const WEAPON_TYPE_SWING_DURATION_MULT := {
 
 ## Seconds for one plain swing (windup + strike + recovery) before attack
 ## speed, for the item card.
-static func swing_seconds(weapon_type: String) -> float:
-	return (BASE_WINDUP + BASE_STRIKE + BASE_RECOVERY) * WEAPON_TYPE_SWING_DURATION_MULT.get(weapon_type, 1.0)
+static func swing_seconds(weapon: Weapon) -> float:
+	return (BASE_WINDUP + BASE_STRIKE + BASE_RECOVERY) * swing_mult(weapon)
+
+## The weapon type's swing time multiplier with its shape's.
+static func swing_mult(weapon: Weapon) -> float:
+	return float(WEAPON_TYPE_SWING_DURATION_MULT.get(weapon.weapon_type, 1.0)) * WeaponRecipe.swing_mult(weapon) if weapon else 1.0
 const SPECIAL_MOTION_VALUE_MULTIPLIER := 1.6
 const SPECIAL_DURATION_MULTIPLIER := 1.4
 
@@ -484,21 +488,19 @@ func hit_targets(targets: Array[Enemy]) -> void:
 ## timers and PlayerArmRig's tween durations (_play_swing() passes these
 ## same effective values) stay perfectly in sync regardless of weapon.
 func _effective_duration(base: float, minimum: float = 0.0) -> float:
-	var weapon := _player.get_attack_weapon()
-	var swing_mult: float = WEAPON_TYPE_SWING_DURATION_MULT.get(weapon.weapon_type, 1.0) if weapon else 1.0
+	var mult := swing_mult(_player.get_attack_weapon())
 	match _attack_type:
 		AttackType.JAB:
-			swing_mult *= JAB_DURATION_MULTIPLIER
+			mult *= JAB_DURATION_MULTIPLIER
 		AttackType.CHARGED:
-			swing_mult *= SPECIAL_DURATION_MULTIPLIER
+			mult *= SPECIAL_DURATION_MULTIPLIER
 		AttackType.THRUST:
 			pass  # x1.0 - identical timing to the old, only attack type this project had before this brief
-	return maxf(base * swing_mult / _player.get_attack_speed_multiplier(), minimum)
+	return maxf(base * mult / _player.get_attack_speed_multiplier(), minimum)
 
 ## Felt heaviness of the current swing: drives hitstop, knockback, lunge, kick.
 func _swing_weight() -> float:
-	var weapon := _player.get_attack_weapon()
-	var weight: float = clampf(WEAPON_TYPE_SWING_DURATION_MULT.get(weapon.weapon_type, 1.0) if weapon else 1.0, 0.85, 1.8)
+	var weight: float = clampf(swing_mult(_player.get_attack_weapon()), 0.85, 1.8)
 	match _attack_type:
 		AttackType.JAB:
 			weight *= 0.8
@@ -701,6 +703,7 @@ func get_swing_shape() -> Dictionary:
 		shape["half_angle"] += CHARGED_ANGLE_BONUS
 		shape["splash"] = CHARGED_SPLASH
 		shape["max_targets"] += 2
+	shape["reach"] += WeaponRecipe.reach_add(weapon)
 	if _move:
 		shape = _move.shaped(shape)
 	return shape
@@ -809,7 +812,7 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 		var cam := _player.camera.global_transform
 		final_damage *= target.weak_spot_multiplier(target.body_hit_point(cam.origin, -cam.basis.z), cam.origin, -cam.basis.z)
 
-	if not target.take_damage(final_damage, damage_type, false, true, false, _stance_release.get("ignore_armor", false)):
+	if not target.take_damage(final_damage, damage_type, false, true, false, _stance_release.get("ignore_armor", false) or (_move != null and _move.ignore_armor)):
 		return  # dodged - no stance damage, riders, or hit feedback
 	AudioManager.play_at(SoundLib.pick_random(SoundLib.library.hit_flesh), target.global_position, -2.0)
 	var eye := _player.camera.global_position

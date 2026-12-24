@@ -108,7 +108,9 @@ func try_block(amount: float, source: Node) -> bool:
 	if is_raised:
 		_retaliate(amount, source)
 	else:
-		cost *= WEAPON_BLOCK_COST
+		var stance := _player.weapon_stance.melee_stance()
+		cost *= WEAPON_BLOCK_COST * (stance.block_cost if stance else 1.0)
+		cost *= maxf(1.0 - _player.stat_sheet.get_misc_bonus("reduced_weapon_block_cost") / 100.0, 0.0)
 	spend(cost)
 	return true
 

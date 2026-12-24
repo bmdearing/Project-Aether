@@ -102,6 +102,8 @@ func _styles(list: Control) -> void:
 		var base := ItemRoller.base_for_line(def.item_kind, 1)
 		_heading(list, StyleText.style_name(id))
 		_row(list, "  Makes %s · %s, %s · from level %d" % ["helmet, body armour, gloves or boots (%s)" % StyleText.defence_text(base as Armor) if not def.pieces.is_empty() else (base.display_name if base else String(def.item_kind)), StyleText.station_name(def.station), StyleText.profession_name(def.profession), def.min_level], ModifierWiki.MUTED)
+		if def.weapon_group != &"":
+			_row(list, "  Swings with the %s moveset" % MovesetCatalog.NAMES.get(def.moveset, ""), AetherStyle.GOLD)
 		for slot in def.slots:
 			var cats: Array[String] = []
 			for c in slot["allowed_categories"]:

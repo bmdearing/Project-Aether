@@ -39,7 +39,7 @@ func _run() -> void:
 			note = "shot %.1f every %.2fs mag %d reload %.1f (aimed x%.1f)" % [per_shot, interval, w.magazine_size, reload, PlayerRangedAttack.AIMED_DAMAGE_MULTIPLIER]
 		else:
 			var mv: float = PlayerMeleeAttack.WEAPON_TYPE_MOTION_VALUE.get(t, 1.0)
-			var swing := PlayerMeleeAttack.swing_seconds(t)
+			var swing := PlayerMeleeAttack.swing_seconds(w)
 			var jab := w.predict_damage(mv * PlayerMeleeAttack.JAB_MOTION_VALUE_MULTIPLIER, sheet) / (swing * PlayerMeleeAttack.JAB_DURATION_MULTIPLIER)
 			var thrust := w.predict_damage(mv, sheet) / swing
 			dps = maxf(jab, thrust)

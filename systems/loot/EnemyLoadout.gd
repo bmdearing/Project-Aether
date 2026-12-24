@@ -40,10 +40,15 @@ static func build_piece(piece: Dictionary, definition: EnemyDefinition, level: i
 	var bases: Array = piece["base"] if piece["base"] is Array else [piece["base"]]
 	if bases.is_empty():
 		return null
-	var line := pick_line(MonsterArmoury.lines_for(String(bases[rng.randi() % bases.size()])), level, rng)
-	if line == "":
-		return null
-	var style := kit_style(MonsterArmoury.style_for(piece, line), line)
+	var kind := String(bases[rng.randi() % bases.size()])
+	var style: StyleDef
+	if ItemRoller.RECIPE_BASE.has(StringName(kind)):
+		style = StyleCatalog.roll_weapon(StringName(kind), level, rng)
+	else:
+		var line := pick_line(MonsterArmoury.lines_for(kind), level, rng)
+		if line == "":
+			return null
+		style = kit_style(MonsterArmoury.style_for(piece, line), line)
 	var item := build(style, definition, level, lean, trophy_rarity, rng, MonsterArmoury.palette_for(definition))
 	if item == null:
 		return null
@@ -110,7 +115,9 @@ static func build_fitting_piece(definition: EnemyDefinition, level: int, rarity_
 		var line := pick_line(MonsterArmoury.lines_for(String(bases[0])), level, rng)
 		if line == "" or not fits.call(ItemRoller.base_for_line(line, level)):
 			continue
-		var item := build_piece({"base": line, "style": MonsterArmoury.style_for(piece, line).id}, definition, level, lean_for(0, rarity_mult), rarity_mult, rng)
+		var recipes := ItemRoller.RECIPE_BASE.has(StringName(String(bases[0])))
+		var made := {"base": bases[0]} if recipes else {"base": line, "style": MonsterArmoury.style_for(piece, line).id}
+		var item := build_piece(made, definition, level, lean_for(0, rarity_mult), rarity_mult, rng)
 		if item:
 			return item
 	return null
@@ -121,7 +128,13 @@ static func random_style(level: int, rng: RandomNumberGenerator, fits: Callable 
 		var def := StyleCatalog.get_def(id)
 		if def and def.min_level <= level and (not fits.is_valid() or fits.call(def)):
 			pool.append(def)
-	return pool[rng.randi() % pool.size()] if not pool.is_empty() else null
+	if pool.is_empty():
+		return null
+	# A weapon type's recipes count as one style between them.
+	var pick := pool[rng.randi() % pool.size()]
+	while pick.weapon_group != &"" and rng.randf() >= pick.recipe_weight:
+		pick = pool[rng.randi() % pool.size()]
+	return pick
 
 static func lean_for(quality: int, rarity_mult: float) -> float:
 	return maxf(Constants.ENEMY_GEAR_QUALITY_BIAS * quality + Constants.ENEMY_GEAR_RARITY_BIAS * (rarity_mult - 1.0), 0.0)

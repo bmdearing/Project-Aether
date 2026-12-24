@@ -301,7 +301,7 @@ static func _build_bases() -> void:
 		_bases[group] = {}
 	for path in ItemRoller._candidate_meta_cache:
 		var meta: Dictionary = ItemRoller._candidate_meta_cache[path]
-		if meta.get("item_type", "") in ["", "currency"]:
+		if meta.get("item_type", "") in ["", "currency"] or ItemRoller.is_merged_line(meta["base_line_id"]):
 			continue
 		var base := load(path) as Item
 		if base == null or not base.is_equipment():

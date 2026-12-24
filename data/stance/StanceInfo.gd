@@ -198,6 +198,8 @@ static func behavior_for(weapon: Weapon, page: int, dual: bool = false) -> Stanc
 static func effect_line(weapon: Weapon, page: int) -> String:
 	var info := for_conduit(weapon) if weapon and weapon.is_conduit else for_weapon(weapon, page)
 	var b := behavior_for(weapon, page) as MeleeStanceBehavior
+	if not moveset_stance(weapon).is_empty():
+		return info.get("desc", "")
 	if b == null or b.motion_value_max <= 0.0 or not (b.charge_time > 0.0 or INSTANT_ATTACKS.has(b.stance_type)):
 		return info.get("desc", "")
 	var damage := "%d%%" % roundi(b.motion_value_max * 100.0)
@@ -213,6 +215,8 @@ static func effect_line(weapon: Weapon, page: int) -> String:
 	return hit.capitalize().left(1) + hit.substr(1)
 
 static func cooldown_text(weapon: Weapon, page: int) -> String:
+	if not moveset_stance(weapon).is_empty():
+		return ""  # the old stance's cooldown doesn't apply
 	var b := behavior_for(weapon, page)
 	return "%ss cooldown" % _num(b.cooldown_seconds) if b and b.cooldown_seconds > 0.0 else ""
 

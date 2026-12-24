@@ -67,13 +67,8 @@ const PACK_ORB := {"Staff": [-1.3, 0.05], "Shock Lance": [-1.38, 0.035]}
 ## left gauntlets are keyed "<type> (left)". Missing files fall back below.
 const AETHER_MANIFEST := "res://assets/models/weapons/weapons_manifest.json"
 
-## A sword's model says which moveset it swings with: weapon type -> moveset -> model (&"" is the type's
-## own moveset, guard for both). A moveset without a row keeps the type's plain model. Saber, Katana and
-## Rapier are also types of their own.
-const MOVESET_MODELS := {
-	"Greatsword": {&"": "Claymore", &"cleave": "Zweihander", &"halfsword": "Flamberge"},
-	"Shortsword": {&"low": "Gladius", &"rapid": "Saber", &"iaijutsu": "Katana", &"thrust": "Rapier", &"readied_parry": "Estoc"},
-}
+## The model a type is held as when its recipe names no shape (WeaponRecipe.shape_of).
+const PLAIN_MODELS := {"Greatsword": "Claymore"}
 
 ## Bow limb half-length and brace height (string distance from the grip).
 const BOW_SIZE := {"Bow": [0.36, 0.11], "Longbow": [0.44, 0.12], "Shortbow": [0.29, 0.1]}
@@ -90,19 +85,11 @@ static func _aether_entry(key: String) -> Dictionary:
 	var e: Dictionary = _aether.get(key, {})
 	return e if not e.is_empty() and ResourceLoader.exists(e["file"]) else {}
 
-## The crafting style's moveset. Loaded by path and left untyped: pickups and enemies load this
-## library, so naming StyleCatalog or WeaponStance here closes a script load cycle.
-static func _moveset(weapon: Weapon) -> StringName:
-	var path := "res://data/styles/%s.tres" % weapon.crafted_style
-	if weapon.crafted_style == &"" or not ResourceLoader.exists(path):
-		return &""
-	return load(path).get(&"moveset")
-
 ## The manifest entry for a weapon. Metadata "held_model" on the weapon names one outright.
 static func _entry_for(weapon: Weapon) -> Dictionary:
-	var key := weapon.weapon_type
-	if MOVESET_MODELS.has(key):
-		key = MOVESET_MODELS[key].get(_moveset(weapon), key)
+	var key := String(WeaponRecipe.shape_of(weapon))
+	if key == "":
+		key = PLAIN_MODELS.get(weapon.weapon_type, weapon.weapon_type)
 	var entry := _aether_entry(String(weapon.get_meta(&"held_model", key)))
 	return entry if not entry.is_empty() else _aether_entry(weapon.weapon_type)
 

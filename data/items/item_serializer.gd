@@ -70,6 +70,7 @@ static func to_dict(item: Item) -> Dictionary:
 		d["is_hellscape"] = item.is_hellscape
 	elif item is Weapon:
 		d["weapon_type"] = item.weapon_type
+		d["recipe"] = String(item.recipe)
 		d["base_damage_min"] = item.base_damage_min
 		d["base_damage_max"] = item.base_damage_max
 		d["rolled_base_damage"] = item.rolled_base_damage
@@ -192,6 +193,7 @@ static func from_dict(d: Dictionary) -> Item:
 		item.is_hellscape = bool(d.get("is_hellscape", false))
 	elif item is Weapon:
 		item.weapon_type = d.get("weapon_type", "")
+		item.recipe = StringName(d.get("recipe", ""))
 		item.base_damage_min = d.get("base_damage_min", 0.0)
 		item.base_damage_max = d.get("base_damage_max", 0.0)
 		item.rolled_base_damage = d.get("rolled_base_damage", 0.0)
@@ -218,6 +220,7 @@ static func from_dict(d: Dictionary) -> Item:
 		for s in d.get("skill_ids", []):
 			ids.append(str(s))
 		item.skill_ids = ids
+		_merge_claymore(item)
 	elif item is Armor:
 		item.armor_value = d.get("armor_value", 0.0)
 		item.evasion_value = d.get("evasion_value", 0.0)
@@ -229,6 +232,17 @@ static func from_dict(d: Dictionary) -> Item:
 		item.ward_value = d.get("ward_value", item.ward_value)
 
 	return item
+
+## The Claymore was a type of its own, a little faster and harder hitting than
+## the Greatsword it is now part of. The damage makes up the difference.
+const CLAYMORE_DAMAGE := 1.16
+
+static func _merge_claymore(weapon: Weapon) -> void:
+	if weapon.weapon_type != "Claymore":
+		return
+	weapon.weapon_type = "Greatsword"
+	weapon.base_damage_min = roundf(weapon.base_damage_min * CLAYMORE_DAMAGE)
+	weapon.base_damage_max = roundf(weapon.base_damage_max * CLAYMORE_DAMAGE)
 
 static func _new_of_class(tag: String) -> Item:
 	match tag:

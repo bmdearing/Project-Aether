@@ -629,7 +629,7 @@ func _flowing_cut(b: MeleeStanceBehavior, params: Dictionary) -> void:
 		flow_stacks = 0
 	_flow_cut_landed = false
 	var weapon := _player.get_active_weapon()
-	var swing := PlayerMeleeAttack.swing_seconds(weapon.weapon_type if weapon else "") / maxf(_player.get_attack_speed_multiplier(weapon), 0.01)
+	var swing := PlayerMeleeAttack.swing_seconds(weapon) / maxf(_player.get_attack_speed_multiplier(weapon), 0.01)
 	var speed := 1.0 + FLOW_SPEED * flow_stacks
 	var total := PlayerMeleeAttack.BASE_WINDUP + PlayerMeleeAttack.BASE_STRIKE + PlayerMeleeAttack.BASE_RECOVERY
 	params["windup"] = swing * PlayerMeleeAttack.BASE_WINDUP / total / speed

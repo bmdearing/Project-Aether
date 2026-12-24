@@ -91,7 +91,7 @@ func _trial(level: int, mobs: Dictionary) -> Dictionary:
 		eq.equip(melee, true)
 		_player._apply_derived_stats()
 		var mv: float = _player.melee_attack._effective_motion_value(melee)
-		melee_dps = melee.predict_damage(mv, _player.stat_sheet) / (PlayerMeleeAttack.swing_seconds(melee.weapon_type) / _player.get_action_speed_multiplier())
+		melee_dps = melee.predict_damage(mv, _player.stat_sheet) / (PlayerMeleeAttack.swing_seconds(melee) / _player.get_action_speed_multiplier())
 		melee_type = melee.get_damage_type()
 		eq.unequip(Constants.EquipmentSlot.PRIMARY_WEAPON)
 	var conduit := _roll(level, func(i: Item): return i is Weapon and (i as Weapon).is_conduit)

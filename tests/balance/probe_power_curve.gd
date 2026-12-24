@@ -60,7 +60,7 @@ func _measure(level: int, rarity_mult: float) -> Dictionary:
 	var dps := 0.0
 	if weapon:
 		var mv: float = _player.melee_attack._effective_motion_value(weapon)
-		dps = weapon.predict_damage(mv, sheet) / PlayerMeleeAttack.swing_seconds(weapon.weapon_type)
+		dps = weapon.predict_damage(mv, sheet) / PlayerMeleeAttack.swing_seconds(weapon)
 	var res := 0.0
 	for t in [Constants.DamageType.FIRE, Constants.DamageType.COLD, Constants.DamageType.LIGHTNING]:
 		res += sheet.get_resistance(t) / 3.0

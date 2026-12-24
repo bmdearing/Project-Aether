@@ -2,13 +2,14 @@ extends Node
 ## Regression guard for first-person melee motion: plays every moveset move
 ## chain (light, heavy, stance) on each melee type, attacks back to back, and fails if a wrist bends past what a wrist can, or the
 ## weapon or forearm pops (jumps much further in one frame than the clip moves).
-## Run: Godot --headless --path . res://tests/viewmodel/test_viewmodel_motion.tscn --quit-after 120000
+## Run: Godot --headless --path . res://tests/viewmodel/test_viewmodel_motion.tscn --quit-after 120000 [-- part:0/4]
 
 ## [weapon type, moveset id, two-handed]
 const CASES := [
 	["Shortsword", &"", false], ["Greatsword", &"", true], ["Mace", &"", false],
 	["Rapier", &"", false], ["Katana", &"", false], ["Halberd", &"", true],
 	["Spear", &"", true], ["Greataxe", &"", true], ["Greatsword", &"twirl", true],
+	["Greatsword", &"cleave", true], ["Greatsword", &"halfsword", true],
 ]
 ## Most wrist bend allowed (degrees); ViewmodelArms.WRIST_MAX is 55.
 const BEND_MAX := 63.0
@@ -48,7 +49,13 @@ func _run() -> void:
 		_check(material != null and material.get_shader_parameter("skin") == Color("854832"), "Saved hand color")
 		_check(material != null and material.get_shader_parameter("sleeve") == Color("8d3543"), "Saved sleeve color")
 	var skel: Skeleton3D = arms.find_children("*", "Skeleton3D", true, false)[0]
-	for c in CASES:
+	# "part:<i>/<n>" plays every n-th case from i, so parts can run side by side.
+	var part := [0, 1]
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("part:"):
+			part = [arg.trim_prefix("part:").get_slice("/", 0).to_int(), arg.get_slice("/", 1).to_int()]
+	for case_index in range(part[0], CASES.size(), part[1]):
+		var c: Array = CASES[case_index]
 		var w := Weapon.new()
 		w.weapon_type = c[0]
 		w.is_two_handed = c[2]

@@ -328,6 +328,8 @@ static func build_item(plan: CraftPlan, rng: RandomNumberGenerator = null) -> It
 	if base == null:
 		return null
 	var item: Item = base.duplicate(true)
+	if item is Weapon and plan.style.weapon_group != &"":
+		WeaponRecipe.apply(item as Weapon, plan.style)
 	item.item_id = "%s_rolled_%d" % [base.item_id, rng.randi() if rng else randi()]
 	item.base_level = base.item_level
 	item.item_level = maxi(plan.level, base.item_level)
@@ -376,8 +378,8 @@ static func item_name(plan: CraftPlan, base: Item) -> String:
 	if key == &"":
 		key = plan.picks.get(&"band", &"")
 	var material := "Damascus" if Damascus.is_billet(key) else MaterialCatalog.name_of(key) if key != &"" else ""
-	# A style with its own moveset names the weapon ("Malice").
-	var kind := StyleText.style_name(plan.style.id) if plan.style.moveset != &"" else base.display_name.trim_prefix("Wrought ")
+	# A weapon recipe names what it makes ("Headsman's Claymore").
+	var kind := StyleText.style_name(plan.style.id) if plan.style.weapon_group != &"" else base.display_name.trim_prefix("Wrought ")
 	return " ".join([RarityText.crafted_name(tier(plan)), material, kind].filter(func(s: String) -> bool: return s != ""))
 
 ## Scales the material lines by the item's PIECE_SHARE; the card's Alt

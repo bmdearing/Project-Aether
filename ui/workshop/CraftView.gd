@@ -470,6 +470,8 @@ func _makes_text(def: StyleDef) -> String:
 	var base := ItemRoller.base_for_line(def.item_kind, plan.level if plan else 1)
 	if not def.pieces.is_empty() and base is Armor:
 		return StyleText.defence_text(base as Armor)
+	if def.weapon_group != &"":
+		return "%s moveset" % MovesetCatalog.NAMES.get(def.moveset, "")
 	return base.display_name if base else ""
 
 ## "On the anvil: Plate", with an armour family's piece buttons on the right.

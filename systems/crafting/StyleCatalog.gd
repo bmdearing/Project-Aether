@@ -5,7 +5,7 @@ class_name StyleCatalog
 const DIR := "res://data/styles/%s.tres"
 const IDS: Array[StringName] = [&"plate", &"gambeson", &"runeplate", &"leathers", &"nightweave", &"cloth_robe",
 	&"tower_shield", &"kite_shield", &"sigil_barrier", &"buckler", &"mystic_buckler", &"rune_shield",
-	&"blade", &"whirling_greatsword", &"hafted", &"bow", &"firearm", &"fist", &"caster", &"ring", &"amulet",
+	&"blade", &"claymore", &"crushing_claymore", &"sundering_claymore", &"headsmans_claymore", &"zweihander", &"wardens_zweihander", &"flamberge", &"whirling_greatsword", &"hafted", &"bow", &"firearm", &"fist", &"caster", &"ring", &"amulet",
 	&"revolver", &"machine_pistol", &"smg", &"machine_gun", &"loaded_shotgun", &"pump_shotgun", &"lever_rifle", &"bolt_rifle", &"battle_rifle", &"crossbow"]
 
 ## Station -> {kind, master}: kind is craft, process, salvage, extract or
@@ -43,6 +43,28 @@ static func for_station(station: StringName) -> Array[StyleDef]:
 
 static func has_master(station: StringName) -> bool:
 	return bool(STATIONS.get(station, {}).get("master", false))
+
+## A weapon group's recipe for a looted weapon, by recipe_weight.
+static func roll_weapon(group: StringName, level: int, rng: RandomNumberGenerator = null) -> StyleDef:
+	var pool: Array[StyleDef] = []
+	var total := 0.0
+	for id in IDS:
+		var def := get_def(id)
+		if def and def.weapon_group == group and def.min_level <= level:
+			pool.append(def)
+			total += def.recipe_weight
+	var r := (rng.randf() if rng else randf()) * total
+	for def in pool:
+		r -= def.recipe_weight
+		if r <= 0.0:
+			return def
+	return pool[-1] if not pool.is_empty() else null
+
+## Gives a plain dropped weapon a recipe: its shape, trait, moveset and name.
+static func stamp(weapon: Weapon, style: StyleDef) -> void:
+	WeaponRecipe.apply(weapon, style)
+	weapon.recipe = style.id
+	weapon.display_name = StyleText.style_name(style.id)
 
 ## Lower-level styles are more likely: weight = 1 / (1 + min_level / falloff).
 static func roll_recipe(level: int, rng: RandomNumberGenerator = null) -> StyleRecipe:

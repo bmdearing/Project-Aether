@@ -6,10 +6,17 @@ class_name MovesetCatalog
 
 static var _cache: Dictionary = {}
 
-## Named movesets a crafting style can give its weapon (StyleDef.moveset),
-## in place of the weapon type's default chains. The type keeps its stance.
+## Named movesets a recipe can give its weapon (StyleDef.moveset), in place
+## of the weapon type's default. Twirl keeps the type's stance; the others
+## bring their own. GUARD is the Greatsword's default, so it isn't listed.
+const GUARD := &"guard"
+const CLEAVE := &"cleave"
+const HALFSWORD := &"halfsword"
 const TWIRL := &"twirl"
-const NAMED: Array[StringName] = [TWIRL]
+const NAMED: Array[StringName] = [CLEAVE, HALFSWORD, TWIRL]
+const NAMES := {GUARD: "Guard", CLEAVE: "Cleave", HALFSWORD: "Halfsword", TWIRL: "Twirl"}
+## The name a type's default moveset goes by; types without one show none.
+const DEFAULTS := {"Greatsword": GUARD}
 
 ## Weapon types with a built RMB stance (step 1): block or readied parry.
 const STANCES := {
@@ -36,11 +43,19 @@ static func get_moveset(weapon_type: String, behaviors: Dictionary, moveset_id: 
 		var b := behaviors.get(guard_key) as MeleeStanceBehavior
 		if b:
 			moveset.guards.append(b)
-	if moveset_id == TWIRL:
-		_twirl(moveset)
-	else:
-		_chains(moveset, WeaponModelLibrary.get_family(weapon_type))
-	moveset.stance = _stance(STANCES.get(weapon_type, &""))
+	var stance_id: StringName = STANCES.get(weapon_type, &"")
+	match moveset_id:
+		TWIRL:
+			_twirl(moveset)
+		CLEAVE:
+			_cleave(moveset)
+			stance_id = &"cleave_block"
+		HALFSWORD:
+			_halfsword(moveset)
+			stance_id = &"halfsword_parry"
+		_:
+			_chains(moveset, WeaponModelLibrary.get_family(weapon_type))
+	moveset.stance = _stance(stance_id)
 	if weapon_type == "Greatsword" and moveset_id == &"":
 		moveset.light[0].light_clip = &"right_cut"
 		moveset.light[1].light_clip = &"return_cut"
@@ -75,6 +90,13 @@ static func get_moveset(weapon_type: String, behaviors: Dictionary, moveset_id: 
 		moveset.stance.chain = [pommel, cut, sweep]
 	_cache[key] = moveset
 	return moveset
+
+## The moveset's name for the item card, or "" where it has none yet.
+static func display_name(weapon: Weapon) -> String:
+	if weapon == null or weapon.is_ranged:
+		return ""
+	var id := WeaponRecipe.moveset_of(weapon)
+	return NAMES.get(id if NAMES.has(id) else DEFAULTS.get(weapon.weapon_type, &""), "")
 
 static func _chains(ms: MeleeMoveset, family: StringName) -> void:
 	match family:
@@ -135,8 +157,90 @@ static func _twirl(ms: MeleeMoveset) -> void:
 		m.glances = false
 		ms.heavy.append(m)
 
+## Cleave (the Zweihander's): long flat cuts that run into each other, for
+## crowds. Shared clips until it has its own.
+static func _cleave(ms: MeleeMoveset) -> void:
+	var fall := _row("Falling cut", &"DIAGONAL")
+	fall.max_targets = 3
+	ms.light = [_side("Long cut from the right", 1), _side("Long cut from the left", -1), fall]
+	for m in ms.light:
+		m.recovery_mult = 0.75
+	for m in [ms.light[0], ms.light[1]]:
+		m.extra_targets = 3
+	var back := _side("Returning sweep", -1)
+	back.half_angle_min = 85.0
+	back.extra_targets = 2
+	back.windup_mult = 0.8
+	ms.heavy = [_heavy(_sweep("Full sweep")), _heavy(back)]
+	for m in ms.heavy:
+		m.glances = false
+
+## Halfsword (the Flamberge's): tight cuts, thrusts and the hilt, for armour
+## and small rooms. Shared clips until it has its own.
+static func _halfsword(ms: MeleeMoveset) -> void:
+	ms.light = [_side("Short cut from the right", 1), _side("Short cut from the left", -1), _thrust("Short thrust", &"STAB")]
+	for m in [ms.light[0], ms.light[1]]:
+		m.half_angle_min = -1.0
+		m.half_angle_max = 40.0
+		m.max_targets = 3
+		m.extra_targets = 0
+		m.glances = false
+	ms.light[2].motion_mult = 1.15
+	var hilt := _row("Hilt blow", &"POMMEL")
+	hilt.reach_add = -0.8
+	hilt.max_targets = 1
+	hilt.one_hand = true
+	hilt.motion_mult = 0.8
+	hilt.stance_damage_mult = 2.0
+	ms.heavy = [_heavy(_thrust("Two-handed thrust", &"LUNGE")), _heavy(hilt)]
+
 static func _stance(id: StringName) -> MeleeStance:
 	match id:
+		&"cleave_block":
+			# A costly block, then a shove, a rising cut and one huge sweep.
+			var s := MeleeStance.new()
+			s.stance_name = "Long Guard"
+			s.defence = MeleeStance.Defence.BLOCK
+			s.block_cost = 1.35
+			var shove := _row("Hilt shove", &"POMMEL")
+			shove.motion_mult = 0.4
+			shove.stance_damage_mult = 2.5
+			shove.reach_add = -0.8
+			shove.max_targets = 2
+			shove.one_hand = true
+			var rising := _rising("Rising cut")
+			rising.motion_mult = 1.1
+			var sweep := _sweep("Great sweep")
+			sweep.motion_mult = 1.7
+			sweep.extra_targets = 4
+			sweep.reach_add = 0.3
+			sweep.stance_damage_mult = 1.5
+			sweep.glances = false
+			s.chain = [shove, rising, sweep]
+			return s
+		&"halfsword_parry":
+			# Readied parry, then a short thrust, a hook with the guard and a
+			# driven stab. The thrusts go through Armour.
+			var s := MeleeStance.new()
+			s.stance_name = "Half-Sword"
+			s.defence = MeleeStance.Defence.PARRY
+			s.move_speed = 0.8
+			var jab := _thrust("Short thrust", &"STAB")
+			jab.windup_mult = 0.6
+			jab.reach_add = -0.4
+			jab.motion_mult = 1.1
+			jab.ignore_armor = true
+			var hook := _row("Guard hook", &"DIAGONAL")
+			hook.motion_mult = 0.7
+			hook.stance_damage_mult = 2.5
+			hook.reach_add = -0.6
+			hook.half_angle_max = 30.0
+			hook.max_targets = 1
+			var drive := _thrust("Driven stab", &"LUNGE")
+			drive.motion_mult = 1.7
+			drive.ignore_armor = true
+			s.chain = [jab, hook, drive]
+			return s
 		&"greatsword_block":
 			# Block, then pommel smack, a rising slash bottom-left to top-right,
 			# and an overhead slam to finish.

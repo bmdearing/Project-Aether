@@ -80,7 +80,7 @@ func _weapon_dps(weapon: Weapon) -> float:
 			var shot := weapon.predict_damage(1.0, sheet)
 			dps = shot * mag / (mag * interval + weapon.reload_time / speed) if mag > 0.0 else shot / interval
 		else:
-			dps = weapon.predict_damage(_player.melee_attack._effective_motion_value(weapon), sheet) / PlayerMeleeAttack.swing_seconds(weapon.weapon_type) * speed
+			dps = weapon.predict_damage(_player.melee_attack._effective_motion_value(weapon), sheet) / PlayerMeleeAttack.swing_seconds(weapon) * speed
 	return dps
 
 func _rate(level: int, dps: float) -> Vector3:

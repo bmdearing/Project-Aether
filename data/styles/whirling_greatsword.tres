@@ -11,4 +11,7 @@ slots = Array[Dictionary]([{"role": &"main", "allowed_categories": [&"metal", &"
 category = &"blades"
 station = &"forge"
 profession = &"weaponsmith"
+recipe_weight = 0.06
 moveset = &"twirl"
+weapon_group = &"greatsword"
+shape = &"Greatsword"

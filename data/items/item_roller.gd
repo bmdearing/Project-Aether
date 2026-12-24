@@ -20,6 +20,18 @@ const CRAFTED_BASE_DIR := "res://data/items/crafted/"
 ## Base lines that never roll, matched as substrings of Item.base_line_id.
 ## Infusion Grenades are retired: their bases stay so old saves load, but they never roll or show in the Wiki.
 const EXCLUDED_ITEM_TYPES := ["infusion_grenade"]
+## Lines that are now one weapon type: each rolls the type's recipes
+## (StyleCatalog.roll_weapon) on the RECIPE_BASE line's numbers. The other
+## files stay so old saves load, and keep the type as common as it was.
+const RECIPE_LINES := {
+	"greatsword_line1": &"greatsword", "greatsword_line2": &"greatsword", "greatsword_line3": &"greatsword",
+	"greatsword_line4": &"greatsword", "claymore_line1": &"greatsword", "claymore_line2": &"greatsword",
+}
+const RECIPE_BASE := {&"greatsword": "greatsword_line1"}
+
+static func is_merged_line(line: String) -> bool:
+	return RECIPE_LINES.has(line) and RECIPE_BASE[RECIPE_LINES[line]] != line
+
 ## Retired single bases (no base line), matched on item_id. Kept so old saves and Unique bases load.
 ## tarnished_ring (+4 Agility) was the weakest accessory by far: pure vendor fodder.
 const EXCLUDED_BASE_IDS := ["iron_ring", "swift_ring", "ward_ring", "tarnished_ring"]
@@ -115,7 +127,12 @@ static func roll(power_level: int = 1, loot_rarity_multiplier: float = 1.0, base
 	var base := _pick_base_item(power_level, base_filter)
 	if base == null:
 		return null
+	var group: StringName = RECIPE_LINES.get(base.base_line_id, &"")
+	if group != &"":
+		base = base_for_line(RECIPE_BASE[group], power_level)
 	var item: Item = base.duplicate(true)
+	if group != &"":
+		StyleCatalog.stamp(item as Weapon, StyleCatalog.roll_weapon(group, power_level))
 	item.item_id = "%s_rolled_%d" % [base.item_id, randi()]
 	item.base_level = base.item_level
 	item.item_level = maxi(power_level, base.item_level)

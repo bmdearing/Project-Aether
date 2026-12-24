@@ -42,6 +42,7 @@ func _run() -> void:
 	await _test_parry_stance()
 	await _test_glance()
 	await _test_pirouette()
+	_test_recipes()
 	_test_old_guards()
 	print("moveset tests: %d checks, %d failures" % [_checks, _failures])
 	print("MOVESET_TEST_DONE")
@@ -290,6 +291,43 @@ func _test_pirouette() -> void:
 	_check(turned < 0.01, "pirouette never turns the view (%.3f rad)" % turned)
 	_check(behind.health.current_health < 1.0e6, "pirouette hits an enemy behind")
 	behind.queue_free()
+
+## Greatsword recipes: shape and moveset are separate, looted and crafted.
+func _test_recipes() -> void:
+	var expect := {
+		&"claymore": ["Claymore", "Guard"], &"headsmans_claymore": ["Claymore", "Cleave"],
+		&"zweihander": ["Zweihander", "Cleave"], &"wardens_zweihander": ["Zweihander", "Guard"],
+		&"flamberge": ["Flamberge", "Halfsword"], &"whirling_greatsword": ["Greatsword", "Twirl"],
+	}
+	for id: StringName in expect:
+		var plan := CraftPlan.make(StyleCatalog.get_def(id), 40, {&"main": &"iron", &"secondary": &"copper", &"trim": &"granite"})
+		var made := CraftResolver.build_item(plan) as Weapon
+		_check(made.display_name.ends_with(StyleText.style_name(id)), "%s names its craft (%s)" % [id, made.display_name])
+		_check(String(WeaponRecipe.shape_of(made)) == expect[id][0] and MovesetCatalog.display_name(made) == expect[id][1], "%s: shape and moveset" % id)
+		var saved := ItemSerializer.from_dict(JSON.parse_string(JSON.stringify(ItemSerializer.to_dict(made)))) as Weapon
+		_check(MovesetCatalog.display_name(saved) == expect[id][1], "%s keeps its moveset through a save" % id)
+		for affix in made.affixes:
+			_check(not affix.is_implicit or StatKeys.implicit_text(affix) != "", "%s: its trait has text" % id)
+	var seen := {}
+	for i in 400:
+		var drop := ItemRoller.roll(50, 1.0, func(b: Item) -> bool: return ItemRoller.RECIPE_LINES.has(b.base_line_id), Constants.ItemRarity.COMMON) as Weapon
+		seen[drop.recipe] = int(seen.get(drop.recipe, 0)) + 1
+		_check(drop.weapon_type == "Greatsword" and drop.display_name == StyleText.style_name(drop.recipe), "a dropped greatsword has a recipe")
+	_check(seen.size() == 8, "every greatsword recipe drops (%s)" % seen)
+	var back := ItemSerializer.from_dict(ItemSerializer.to_dict(ItemRoller.roll(50, 1.0, func(b: Item) -> bool: return b.base_line_id == "greatsword_line1", Constants.ItemRarity.COMMON))) as Weapon
+	_check(back.recipe != &"", "a looted recipe survives a save")
+	var old := Weapon.new()
+	old.weapon_type = "Claymore"
+	old.base_damage_min = 100.0
+	old.base_damage_max = 100.0
+	old = ItemSerializer.from_dict(ItemSerializer.to_dict(old)) as Weapon
+	_check(old.weapon_type == "Greatsword" and is_equal_approx(old.base_damage_min, 116.0), "an old Claymore becomes a Greatsword")
+	_check(ItemSerializer.from_dict(ItemSerializer.to_dict(old)).base_damage_min == 116.0, "and only once")
+	var foe := load("res://data/enemies/definitions/legion_dreadknight.tres") as EnemyDefinition
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var worn := EnemyLoadout.generate(foe, 40, 0, 0.0, 1.0, rng).filter(func(i: Item) -> bool: return i is Weapon)
+	_check(worn.size() == 1 and StyleCatalog.get_def(worn[0].crafted_style).weapon_group == &"greatsword", "a Dreadknight carries a greatsword recipe")
 
 ## Weapons without a built stance keep their old RMB stances for now.
 func _test_old_guards() -> void:

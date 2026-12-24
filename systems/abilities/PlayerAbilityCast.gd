@@ -2991,7 +2991,7 @@ func skill_swing_time(ability: Ability) -> float:
 	var weapon := _player.get_active_weapon()
 	if weapon == null:
 		return 0.0
-	return PlayerMeleeAttack.swing_seconds(weapon.weapon_type) / maxf(_player.get_attack_speed_multiplier(weapon), 0.01) * ability.attack_time_multiplier
+	return PlayerMeleeAttack.swing_seconds(weapon) / maxf(_player.get_attack_speed_multiplier(weapon), 0.01) * ability.attack_time_multiplier
 
 ## Times the Skill's cast to land at the strike of the weapon's swing, and plays it.
 func _begin_skill_swing(ability: Ability) -> void:

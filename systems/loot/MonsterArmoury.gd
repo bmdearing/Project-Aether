@@ -7,6 +7,7 @@ class_name MonsterArmoury
 ## Piece: {base, style?, chance?, weight?}
 ## - base: a weapon type ("greataxe" = any greataxe_lineN), an exact line id
 ##   ("helmet_line1"), or an Array of either to pick one at random.
+##   A type with recipes (ItemRoller.RECIPE_BASE: greatswords) rolls one of them instead.
 ## - style: the StyleDef whose material slots the piece uses; weapons take
 ##   STYLE_FOR_WEAPON when it is left out, armour and shields must name one.
 ## - chance: worn at this chance (default 1). Better enemies and Item Rarity
@@ -16,7 +17,7 @@ class_name MonsterArmoury
 ## Weapon type -> the style its parts follow.
 const STYLE_FOR_WEAPON := {
 	"dagger": &"blade", "shortsword": &"blade", "cutlass": &"blade", "saber": &"blade", "rapier": &"blade",
-	"katana": &"blade", "claymore": &"blade", "greatsword": &"blade", "athame": &"blade", "throwing_knives": &"blade",
+	"katana": &"blade", "greatsword": &"claymore", "athame": &"blade", "throwing_knives": &"blade",
 	"greataxe": &"hafted", "impact_hatchet": &"hafted", "mace": &"hafted", "maul": &"hafted", "war_pick": &"hafted",
 	"spear": &"hafted", "halberd": &"hafted", "shock_lance": &"hafted", "whip": &"hafted", "pressure_javelin": &"hafted",
 	"shortbow": &"bow", "longbow": &"bow", "crossbow": &"bow",
@@ -76,8 +77,8 @@ static var KITS := {
 	"synod_vindicator": [_w("saber"), _a("buckler_line1", &"buckler"), _a(AEGIS.body, &"runeplate"), _a(AEGIS.helmet, &"runeplate")],
 	# Karvis Legion officers.
 	"legion_doom_guard": [_w("greatsword"), _a(PLATE.heavy_body, &"plate"), _a(PLATE.helmet, &"plate"), _a(PLATE.gloves, &"plate"), _a(PLATE.boots, &"plate")],
-	"legion_threshold_knight": [_w("claymore"), _a(PLATE.heavy_body, &"plate"), _a(PLATE.helmet, &"plate"), _a(PLATE.gloves, &"plate"), _a(PLATE.boots, &"plate")],
-	"legion_dreadknight": [_w("claymore"), _a(AEGIS.body, &"runeplate"), _a(AEGIS.helmet, &"runeplate")],
+	"legion_threshold_knight": [_w("greatsword"), _a(PLATE.heavy_body, &"plate"), _a(PLATE.helmet, &"plate"), _a(PLATE.gloves, &"plate"), _a(PLATE.boots, &"plate")],
+	"legion_dreadknight": [_w("greatsword"), _a(AEGIS.body, &"runeplate"), _a(AEGIS.helmet, &"runeplate")],
 	"legion_dread_matron": [_w("rod"), _a(MYSTIC.body, &"nightweave"), _a(MYSTIC.helmet, &"nightweave", 0.5)],
 	# Hollowed that kept their kit.
 	"hollowed_remnant": [_w("shortsword"), _a(PLATE.body, &"plate", 0.6), _a(PLATE.light_helmet, &"plate", 0.5)],

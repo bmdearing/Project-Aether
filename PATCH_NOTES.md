@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Greatsword recipes
+
+- **Asked for:** one greatsword type, with recipes choosing the sword and its moveset.
+- **Built:** eight recipes (Claymore, Crushing, Sundering, Headsman's, Zweihander, Warden's, Flamberge, Malice), found, forged and looted. Two new movesets, Cleave and Halfsword. The item card shows the moveset, its moves and the real stance.
+- **Changed:** the Claymore weapon type is now part of Greatsword; owned ones convert on load with 16% more base damage.
+- **Judgment calls:** every number. Sundering gives Armour penetration, because a greatsword never applied the Armour Shred its old line boosted. Cleave and Halfsword use shared swings until they have their own animations.
+
+---
+
 ## 2026-12-23 — Portals between Trevinstir and the Memory Nexus
 
 - **Asked for:** a way to the Memory Nexus from Trevinstir, and back.

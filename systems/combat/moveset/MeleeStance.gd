@@ -11,3 +11,5 @@ enum Defence { BLOCK, PARRY }
 @export var defence: Defence = Defence.BLOCK
 @export var chain: Array[MeleeMove] = []
 @export var move_speed: float = 0.7
+## BLOCK: Composure per blocked hit, times ShieldBlock.WEAPON_BLOCK_COST.
+@export var block_cost: float = 1.0

@@ -114,29 +114,41 @@ Cutlass, Dagger, Athame, Mace and War Pick in the same approved look. The
 Athame's blade line and pommel stone use the `accent` material, so they take the
 weapon's damage-type colour.
 
-**One-handed sword models by moveset** (2026-12-23, `tools/blender/build_swords.py`,
-on the greatsword builder's shaders, geometry and bake): Shortsword guard,
-Gladius `low`, Saber `rapid`, Katana `iaijutsu`, Rapier `thrust`, Estoc
-`readied_parry`. The Shortsword, Saber, Katana and Rapier types hold theirs now;
-a Shortsword crafted from a style with one of those movesets holds that model
-(`MOVESET_MODELS`). None of these moveset ids has chains or a style yet, so the
-Gladius and Estoc aren't in play, and the Shortsword type still has the Readied
-Parry stance, not a guard.
+**One-handed sword models** (2026-12-23, `tools/blender/build_swords.py`,
+on the greatsword builder's shaders, geometry and bake): Shortsword, Gladius,
+Saber, Katana, Rapier, Estoc. The Shortsword, Saber, Katana and Rapier types
+hold theirs now. The Gladius and Estoc wait in the manifest for sword recipes
+that name them as a `shape`; one-handed swords have no recipes yet.
 
-**Greatsword models by moveset** (2026-12-23, `tools/blender/build_greatswords.py`):
-the Claymore is the guard moveset (the Greatsword's own), the Zweihander is
-`cleave` and the Flamberge is `halfsword`. `WeaponModelLibrary.MOVESET_MODELS`
-picks one from the crafting style's `moveset`; `cleave` and `halfsword` have no
-chains or styles yet, so only the Claymore is held in play. Twirl is the
-dancer's moveset, named Malice, and keeps the old Greatsword model. Greatswords
-are named by moveset: the starter and all four `greatsword_line`s are "Claymore", and a
-style with a `moveset` names what it crafts (`CraftResolver.item_name`). The baked guard rig carries the Claymore through
-`GuardedView.mount`, which needs grips at 0 and -0.12 m and the point at 1.02 m
-(its `blade_tip` bone). The Flamberge's bound ricasso has a `halfsword_grip`
-marker (0.21 m) for the leading hand, lifted into the model's metadata. Each
-sword is one mesh with a baked 1024 atlas. Hold one without its moveset:
-`capture_viewmodel` type `Greatsword#Flamberge@whirling_greatsword`. The
-library must not name `StyleCatalog` or `WeaponStance` (script load cycle).
+**Weapon recipes** (2026-12-23, greatswords only so far; design in
+`documents/Weapon_Movesets_Design.md`): one weapon type, and the recipe picks
+its shape, moveset and trait. A recipe is a `StyleDef` with a `weapon_group`
+(`shape`, `moveset`, `trait_stat`, `trait_value`). `WeaponRecipe`
+(`data/weapons/weapon_recipe.gd`) reads them for a weapon and holds what each
+shape does (`SHAPES`: damage, swing time, reach). It loads styles by path: it
+and `WeaponModelLibrary` must not name `StyleCatalog`, `StyleDef` or
+`WeaponStance` (script load cycle).
+- **Greatswords:** Claymore, Crushing and Sundering Claymore (guard), Headsman's
+  Claymore (cleave), Zweihander (cleave), Warden's Zweihander (guard), Flamberge
+  (halfsword), Malice (`whirling_greatsword`, twirl, the old model).
+- **Crafted** ones carry `crafted_style`; **looted** ones carry `Weapon.recipe`,
+  stamped by `ItemRoller.roll` and `EnemyLoadout`. A group's `weight`s sum to 1,
+  so it drops recipes about as often as one style.
+- **Merged lines:** `ItemRoller.RECIPE_LINES` rolls every greatsword and claymore
+  line as `greatsword_line1` plus a recipe. The "Claymore" weapon type is gone;
+  `ItemSerializer` turns old ones into Greatswords (damage x1.16) on load.
+- **Shown** on the item card (`ItemCard._add_moveset_lines`), crafting screen and wiki.
+  `tests/ui_capture/capture_recipes.tscn` shoots the cards.
+
+**Greatsword models** (2026-12-23, `tools/blender/build_greatswords.py`):
+Claymore, Zweihander, Flamberge, picked by the recipe's shape
+(`WeaponModelLibrary.PLAIN_MODELS` when there is none). The baked guard rig
+carries the Claymore or Zweihander through `GuardedView.mount`, which needs grips
+at 0 and -0.12 m and the point at 1.02 m (its `blade_tip` bone). The Flamberge's
+bound ricasso has a `halfsword_grip` marker (0.21 m) for the leading hand, lifted
+into the model's metadata but not used by a clip yet. Each sword is one mesh with
+a baked 1024 atlas. Hold one without its recipe: `capture_viewmodel` type
+`Greatsword#Flamberge@whirling_greatsword`.
 
 **Melee movesets** (`systems/combat/moveset/`, 2026-12-21, section P of
 `documents/Melee_Moveset_Overhaul.md`, Vermintide 2 / Darktide style; the
@@ -168,7 +180,10 @@ thrust, cut, overhead), restarting each time RMB is held. Any successful
 parry makes the next swing within 1.2 s a follow-up (x1.4,
 `PARRY_FOLLOWUP_*`). Weapons not in `STANCES` keep their old RMB stances.
 **Named movesets** (R1): a crafting style can name one (`StyleDef.moveset`,
-`MovesetCatalog.NAMED`), replacing the type's chains, keeping its stance.
+`MovesetCatalog.NAMED`), replacing the type's chains; `twirl` keeps the type's stance.
+`cleave` (long cuts and full sweeps, blocks at 1.35x Composure) and `halfsword` (short
+cuts and thrusts, a parry stance whose thrusts ignore Armour) bring their own stance and
+play shared swings until they have their own clips.
 `twirl` (Malice, style id `whirling_greatsword`): lights cut right, cut left, Halo cut; heavies
 the two Pirouettes (blade round the view twice, hits all round). Moves never
 turn the player's view (user ruling 2026-12-20). Halberd and staff move

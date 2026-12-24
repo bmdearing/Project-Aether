@@ -24,6 +24,6 @@ damage_per_level_min = 5.3
 damage_per_level_max = 8.0
 tags = Array[StringName]([&"area"])
 is_skill = true
-skill_weapon_types = Array[String](["Dagger", "Shortsword", "Saber", "Cutlass", "Katana", "Claymore", "Greataxe", "Halberd", "Whip", "Gauntlet", "Pressure Fist"])
+skill_weapon_types = Array[String](["Dagger", "Shortsword", "Saber", "Cutlass", "Katana", "Greatsword", "Greataxe", "Halberd", "Whip", "Gauntlet", "Pressure Fist"])
 attack_time_multiplier = 1.0
 skill_motion_value = 1.0

@@ -38,9 +38,18 @@ const ADDITIONS := {
 ## Weight in StyleRecipe drops (StyleCatalog.roll_recipe); gun styles share
 ## about one style's worth between them.
 @export var recipe_weight: float = 1.0
-## Melee weapons: the named moveset (MovesetCatalog.NAMED) the crafted weapon
-## swings with; empty keeps the weapon type's own.
+## Melee weapons: the moveset (a MovesetCatalog id) the weapon swings with;
+## empty keeps the weapon type's own.
 @export var moveset: StringName = &""
+## Weapon recipes: the type whose recipes this is one of (StyleCatalog.roll_weapon).
+## A group's recipe_weights add up to about 1, one style's worth.
+@export var weapon_group: StringName = &""
+## The model it is held as (weapons_manifest weapon_type); its numbers are in
+## WeaponRecipe.SHAPES.
+@export var shape: StringName = &""
+## The implicit the recipe gives in place of the base's own; empty keeps it.
+@export var trait_stat: String = ""
+@export var trait_value: float = 0.0
 
 ## The base line for a piece; item_kind for -1 or a piece it does not make.
 func line_for(piece: int) -> String:

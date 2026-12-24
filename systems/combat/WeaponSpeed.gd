@@ -11,7 +11,7 @@ static func attacks_per_second(w: Weapon, include_local: bool = true) -> float:
 	if w.weapon_type == "Wand":
 		return local / CasterStance.WAND_BOLT_COOLDOWN
 	if not w.is_ranged:
-		return local / PlayerMeleeAttack.swing_seconds(w.weapon_type)
+		return local / PlayerMeleeAttack.swing_seconds(w)
 	if w.fire_mode == Constants.FireMode.FULL_AUTO and w.fire_rate > 0.0:
 		return w.fire_rate * local
 	var cycle := w.get_draw_time() if w.get_draw_time() > 0.0 else w.cycle_time

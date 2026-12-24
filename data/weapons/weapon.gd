@@ -6,6 +6,8 @@ class_name Weapon
 ## so a ranged weapon can sit in either weapon slot.
 
 @export var weapon_type: String = "Greatsword"
+## A looted weapon's recipe (WeaponRecipe); a crafted one has crafted_style.
+@export var recipe: StringName = &""
 
 ## Per-hit damage range: every hit rolls its base damage uniformly within
 ## [base_damage_min, base_damage_max] (roll_damage()). rolled_base_damage

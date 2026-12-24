@@ -43,6 +43,8 @@ class_name MeleeMove
 ## On top of the jab/thrust multiplier.
 @export var motion_mult: float = 1.0
 @export var stance_damage_mult: float = 1.0
+## Goes through Armour (half-sword thrusts).
+@export var ignore_armor: bool = false
 ## Horizontal cuts glance off scenery on the side they come from.
 @export var glances: bool = false
 ## Upward shove on rank-and-file enemies hit (m/s).

@@ -1,6 +1,6 @@
 # Weapons: types, movesets and recipes
 
-2026-12-23. Draft for your rulings, nothing here is built. **Ruled** is something you decided. **Default** is my pick, used unless you change it. All numbers are provisional.
+2026-12-23. **Greatswords are built** (see the end); everything else is a draft. **Ruled** is something you decided. **Default** is my pick, used unless you change it. All numbers are provisional.
 
 - **Ruled:** lines and base types collapse into one type each. Styles and recipes are what change a weapon.
 - **Ruled:** Greatsword has the Claymore, Zweihander and Flamberge, each with its own moveset.
@@ -17,7 +17,7 @@
 | **Recipe** | Crushing Claymore | The moveset (usually the home one), one trait, and the parts it takes |
 | **Parts** | Iron, oak, leather | The stats, as now |
 
-**Example.** You find the recipe *Headsman's Claymore*. It is a Claymore in your hands, but it swings with the Zweihander's Cleave and hits wounded enemies harder. You forge it from Tungsten and get a Rare Tungsten Headsman's Claymore.
+**Example.** You find the recipe *Headsman's Claymore*. It is a Claymore in your hands, but it swings with the Zweihander's Cleave and hits Staggered enemies harder. You forge it from Tungsten and get a Rare Tungsten Headsman's Claymore.
 
 ### Recipes
 
@@ -35,7 +35,7 @@
 |---|---|---|---|
 | Claymore | Claymore | Guard | None, the common one |
 | Crushing Claymore | Claymore | Guard | More Stagger (old line 2) |
-| Sundering Claymore | Claymore | Guard | Shreds Armour (old line 3) |
+| Sundering Claymore | Claymore | Guard | Armour penetration (old line 3) |
 | **Headsman's Claymore** | Claymore | **Cleave** | Executioner (old line 4) |
 | Zweihander | Zweihander | Cleave | None |
 | **Warden's Zweihander** | Zweihander | **Guard** | Blocking costs less Composure |
@@ -146,6 +146,16 @@ You didn't mention these, so here is only how they would fit.
 3. **Casters:** today's styles as recipes, then the new ones you pick. No melee animations needed, so this can go ahead of step 2 if animating takes a while.
 4. **The other melee types,** one at a time.
 5. **Bows and gun traits.**
+
+## Greatswords, built 2026-12-23
+
+- All eight recipes can be found, forged and looted. Together they are as common as one other style. Claymore 22%, Zweihander and Flamberge 16% each, Crushing and Sundering 13% each, Headsman's and Warden's 7% each, Malice 6%.
+- **Plain recipes** keep the +11% Physical damage the first greatsword line had. The others swap it for their trait.
+- **Sundering** gives Armour penetration. The old line boosted Armour Shred, which a greatsword never applied.
+- **Zweihander:** 12% more damage per hit, 12% slower, 0.4 m more reach. **Flamberge:** 7% less damage, 8% faster. Damage per second is about even.
+- **Cleave** blocks at 35% more Composure than Guard. **Halfsword** parries, and its stance thrusts ignore Armour.
+- **The separate Claymore type is gone.** Ones you own become Greatswords with 16% more base damage, which makes up for the slightly slower swing.
+- **Cleave and Halfsword use shared swings** until their own animations are made. The left hand doesn't hold the blade yet.
 
 ## Your call
 

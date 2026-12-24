@@ -213,6 +213,8 @@ const IMPLICIT_TEXT := {
 	"local_increased_attack_speed": "+%d%% increased Attack Speed",
 	"local_increased_crit_chance": "+%d%% increased Critical Strike Chance",
 	"physical_shred": "+%d%% Armour penetration",
+	"reduced_weapon_block_cost": "Blocking with this weapon costs %d%% less Composure",
+	"ailment_chance_bleed": "+%d%% chance to cause Bleed",
 	"increased_riposte_damage": "+%d%% increased Riposte damage",
 	"increased_retaliation_damage": "+%d%% increased Retaliation damage",
 	"parry_window_duration": "+%d%% increased Parry Window duration",
