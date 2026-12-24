@@ -21,14 +21,15 @@ there. Most recent first.
 - **Asked for:** a sleep and a wait mechanic, for timed encounters. User ruling: sleeping
   restocks shops.
 - **Built:** press U in a quiet spot of the open world to wait until dawn, noon, dusk or
-  midnight. A bed (10 Copper) does the same and restores Life and Mana, gives Rested (10% more
+  midnight. A bed (2 Silver) does the same and restores Life and Mana, gives Rested (10% more
   Experience for 20 minutes), restocks the Gear Shop and resets what towns pay. The world now
   counts days, saved with the character.
-- **Decided:** waiting gives nothing but the hour, and skipped hours never roll a meteor.
+- **Decided:** a bed costs more than the Gear Shop's Reroll Stock (150 Copper), so sleeping is
+  not the cheap reroll (user). Waiting gives nothing but the hour, and skipped hours never roll a meteor.
 - **Checked:** new `test_rest` (14 checks), the shop, consumables, meteor and world tests,
   and pictures of the screens.
 - **Judgment calls:** the U key, the bed's price, Rested's size and length, and that sleeping
-  resets town demand as well as stock. A bed is cheaper than the Gear Shop's Reroll Stock (150).
+  resets town demand as well as stock.
 - **Left:** the inn's "Take a Bed" button sits in the town shops' code, which is not committed
   yet; Holdings have no beds until they can be owned.
 

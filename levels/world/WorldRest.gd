@@ -9,8 +9,8 @@ const HOURS := [["Dawn", 0.275], ["Noon", 0.5], ["Dusk", 0.745], ["Midnight", 0.
 const SWEEP_SECONDS := 3.0
 ## No waiting with a monster this near, or in combat.
 const QUIET_RADIUS := 40.0
-## Copper for a night at an inn.
-const BED_COST := 10
+## Copper for a night at an inn: above the Gear Shop's Reroll Stock, since sleeping restocks it.
+const BED_COST := 200
 const RESTED := "rested"
 const RESTED_SECONDS := 1200.0
 

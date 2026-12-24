@@ -83,20 +83,21 @@ func _run() -> void:
 	w.atmosphere.time_of_day = 0.9
 	await get_tree().process_frame
 	GameState.world_day = 5
-	GameState.coin = 25
+	GameState.coin = 215
 	w.player.health.current_health = 1.0
 	rest.open_bed()
 	await _shot("rest_bed.png")
 	screen.pick(0.26)
 	await rest.finished
 	_check(GameState.world_day == 6 and absf(w.atmosphere.time_of_day - 0.26) < 0.02, "sleeping till dawn wakes on day 6")
-	_check(GameState.coin == 15, "the bed costs 10 Copper")
+	_check(GameState.coin == 15, "the bed costs 2 Silver")
 	_check(w.player.health.current_health >= w.player.health.max_health - 0.1, "Life is full")
 	_check(Consumables.bonus("experience_gain") >= 10.0, "Rested gives 10% Experience")
 	_check(GameState.shop_stock == null and GameState.markets.is_empty(), "shops restock and prices recover")
 	GameState.coin = 3
-	_check(not await rest.sleep_until(0.5, 10) and GameState.coin == 3, "no bed without the money")
+	_check(not await rest.sleep_until(0.5, WorldRest.BED_COST) and GameState.coin == 3, "no bed without the money")
 	await _shot("rest_after.png")
 	await _inn(w)
+	_check(WorldRest.BED_COST > GearShop.REROLL_COST, "a bed costs more than rerolling the shop")
 	print("DONE fails=%d" % _fails)
 	get_tree().quit(_fails)
