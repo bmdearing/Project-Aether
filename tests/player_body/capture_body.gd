@@ -19,6 +19,7 @@ func _run() -> void:
 	get_tree().root.add_child(load("res://levels/hub/Hub.tscn").instantiate())
 	await get_tree().create_timer(1.5).timeout
 	var player := get_tree().get_first_node_in_group("player") as Player
+	var start := player.global_transform
 	for shot in [["idle", -89.0, "", 0.6], ["idle_60", -60.0, "", 0.2], ["idle_35", -35.0, "", 0.2], ["walk", -65.0, "move_forward", 0.5],
 			["strafe", -65.0, "move_right", 0.5], ["crouch", -65.0, "crouch", 0.8], ["crouch_down", -89.0, "crouch", 0.8]]:
 		player.head.rotation.x = 0.0
@@ -33,7 +34,9 @@ func _run() -> void:
 			Input.action_release(shot[2])
 		await get_tree().create_timer(0.4).timeout
 	# The armour sets: legs from above, then from outside with the full body drawn.
-	for worn in [["plate", 1, 1], ["leather", 4, 3], ["robe", 5, 4], ["brigandine", 6, 5]]:
+	for worn in [["plate", 1, 1], ["leather", 4, 3], ["robe", 5, 4], ["brigandine", 6, 5], ["shroud", 7, 6], ["runic", 8, 7]]:
+		player.global_transform = start     # the walks would otherwise add up and leave the island
+		player.velocity = Vector3.ZERO
 		_put_on(player, worn[1], worn[2])
 		player._on_equipment_changed()
 		for shot in [["_60", -60.0], ["_down", -89.0]]:
@@ -53,7 +56,7 @@ func _run() -> void:
 	for part in player.body.model.parts:
 		player.body.model.parts[part].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	await _snap("outside")
-	for i in 4:
+	for i in 6:
 		var portrait := HeroPortrait.new()
 		portrait.set_process(false)
 		portrait.position = Vector2(20 + i * 310, 20)
@@ -63,7 +66,7 @@ func _run() -> void:
 		layer.add_child(portrait)
 		add_child(layer)
 		portrait.set_process(false)
-		_put_on(player, [1, 4, 5, 6][i], [1, 3, 4, 5][i])
+		_put_on(player, [1, 4, 5, 6, 7, 8][i], [1, 3, 4, 5, 6, 7][i])
 		GameState.player_portrait = LOOK.merged({"Style": "Bob", "Detail": "Beard", "Mantle": "Petrol"}, true) if i == 3 else LOOK
 		portrait.refresh(player.equipment)
 	await get_tree().create_timer(0.5).timeout
@@ -74,7 +77,7 @@ func _put_on(player: Player, body: int, helmet: int) -> void:
 	var path := "res://data/armor/instances/%s_line%d.tres"
 	player.equipment.body_armour = load(path % ["body_armour", body])
 	player.equipment.helmet = load(path % ["helmet", helmet])
-	var worn: Array = {3: [2, 2], 4: [2, 2], 5: [3, 3], 6: [4, 5]}.get(body, [helmet, helmet])
+	var worn: Array = {3: [2, 2], 4: [2, 2], 5: [3, 3], 6: [4, 5], 7: [5, 6], 8: [6, 7]}.get(body, [helmet, helmet])
 	player.equipment.gloves = load(path % ["gloves", worn[0]])
 	player.equipment.boots = load(path % ["boots", worn[1]])
 

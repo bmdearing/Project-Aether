@@ -19,7 +19,8 @@ const SEEN_PIECES := ["Chest_Cuirass", "Chest_Fauld", "Chest_Tabard", "Chest_Tab
 	"Chest_TailFront_l", "Chest_TailFront_r", "Chest_TailBack_l", "Chest_TailBack_r", "Chest_Robe", "Chest_SkirtFront_l",
 	"Chest_SkirtFront_r", "Chest_SkirtBack", "Chest_Stole", "Chest_Sash", "Chest_Vial_l", "Chest_Vial_r",
 	"Chest_Brigandine", "Chest_Pouch", "Chest_MailFront", "Chest_MailBack", "Chest_FauldFront_l", "Chest_FauldFront_r",
-	"Chest_FauldBack_l", "Chest_FauldBack_r"]
+	"Chest_FauldBack_l", "Chest_FauldBack_r", "Chest_RunePlate", "Chest_Tunic", "Chest_SashTail", "Chest_RagFront_l",
+	"Chest_RagFront_r", "Chest_RagSide_l", "Chest_RagSide_r", "Chest_Legging_l", "Chest_Legging_r"]
 ## The body stands this far behind the camera, further when crouched.
 const BACK := 0.24
 const CROUCH_BACK := 0.42
@@ -34,7 +35,7 @@ const TURN_RATE := 10.0
 const LANDING := {"Walk": 0.0, "Jog_Fwd": 0.95, "Sprint": 0.85, "Crouch_Fwd": 0.97}
 
 ## Parts that reach up past the waist, cut off there.
-const TRIMMED := ["Body", "Chest_Cuirass", "Chest_Coat", "Chest_Robe", "Chest_Brigandine"]
+const TRIMMED := ["Body", "Chest_Cuirass", "Chest_Coat", "Chest_Robe", "Chest_Brigandine", "Chest_RunePlate", "Chest_Tunic"]
 
 static var _trimmed := {}   # [mesh, capped] -> its cut-off copy
 

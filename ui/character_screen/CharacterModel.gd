@@ -29,10 +29,13 @@ const SETS := {
 	"helmet_line4": "robe", "body_armour_line5": "robe", "gloves_line3": "robe", "boots_line3": "robe",
 	"helmet_line5": "brigandine", "body_armour_line6": "brigandine",
 	"gloves_line4": "brigandine", "boots_line5": "brigandine",
+	"helmet_line6": "shroud", "body_armour_line7": "shroud", "gloves_line5": "shroud", "boots_line6": "shroud",
+	"helmet_line7": "runic", "body_armour_line8": "runic", "gloves_line6": "runic", "boots_line7": "runic",
 }
 ## Colour of the body's cloth under a set's chest, so gaps between plates stay
 ## dark. Other sets leave the sleeves in the character's cloth colour.
-const UNDERSUIT := {"plate": Color(0.035, 0.035, 0.045), "brigandine": Color(0.13, 0.12, 0.13)}
+const UNDERSUIT := {"plate": Color(0.035, 0.035, 0.045), "brigandine": Color(0.13, 0.12, 0.13),
+	"shroud": Color(0.075, 0.065, 0.095), "runic": Color(0.035, 0.035, 0.045)}
 ## Sets whose helmet leaves the face, and so a beard, showing.
 const OPEN_FACED := ["leather", "robe", "brigandine"]
 ## Sets whose helmet leaves the hair showing too.
@@ -48,7 +51,7 @@ const CHEST := {
 	6: ["SorceressSash", Color(0.2, 0.16, 0.26, 0.8)],  # Evasion + Ward
 }
 ## Helmet base -> part worn over the head. Bases missing here show no helmet yet.
-const HELMETS := {"helmet_line3": "Hood", "helmet_line6": "Hood"}
+const HELMETS := {"helmet_line3": "Hood"}
 
 var rig: Node3D
 var skeleton: Skeleton3D

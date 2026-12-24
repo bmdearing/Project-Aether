@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Shroud and Runic armour on your character
+
+- **Asked for:** the last two armour sets, both at once.
+- **Shroud** (Evasion + Ward): a deep hood and a face wrap, a long torn cloak, a cape over strapped dark leather, bound grips and boots, and violet Aether vials at the belt. The wrap and sash take your cloth colour.
+- **Runic** (Armour + Ward): blued plate cut with glowing runes, a closed helm with a T-shaped opening, an Aether core in the breastplate, and cloth skirts in your colour.
+- **Glow:** runes and Aether crystals now give off their own light on every set, so the robe's crystals glow too.
+- **Judgment calls:** the Cowl has its own hood now, so only the Scout's Hood still uses the one from character creation. The Runic Helm hides hair and beard.
+
+---
+
 ## 2026-12-24 — Park rebuilt
 
 - **Asked for:** the Park, the last City map to redo.

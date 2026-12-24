@@ -2194,7 +2194,11 @@ creator get the default look.
   circlet, wrapped hands and shins, slippers), for the Circlet, Robe, Hand Wraps
   and Slippers; and `brigandine` (riveted cloth vest over mail, splinted
   bracers and greaves, flying cap with steel bands and goggles), for the
-  Ranger's Cap, Brigandine, Mitts and Greaves. Hair shows under the circlet (`SHOWS_HAIR`). The
+  Ranger's Cap, Brigandine, Mitts and Greaves; `shroud` (hood and face wrap,
+  ragged cloak over strapped leather) for the Cowl, Shroud, Shadow Grips and
+  Shadow Striders; and `runic` (barbute, blued plate with lit runes over cloth
+  skirts) for the Runic Helm, Runic Plate, Vambraces and Runic Sabatons.
+  `AvatarDye.gdshader` makes strongly blue or violet gear paint glow. Hair shows under the circlet (`SHOWS_HAIR`). The
   Scout's Hood keeps the creator's hood. The tabard, scarf, leather sleeves, robe and
   brigandine take the character's cloth colour. Pieces you see when looking down are listed
   in `PlayerBody.SEEN_PIECES`; under a set's chest the body mesh stops at the hips.

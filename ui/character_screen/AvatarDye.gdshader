@@ -23,6 +23,10 @@ void fragment() {
 	if (OUTPUT_IS_SRGB) {
 		light = pow(light, 2.2);
 	}
+	// Lit runes and Aether crystals: strongly blue or violet paint gives off its own light.
+	vec3 raw = OUTPUT_IS_SRGB ? pow(paint, vec3(2.2)) : paint;
+	float lit = body || locks ? 0.0 : smoothstep(0.35, 0.6, raw.b) * step(raw.r, raw.b * 0.4);
+	EMISSION = paint * lit * 0.65;
 	vec2 pixel = UV * 512.0;
 	if (body && pixel.x < 256.0 && pixel.y < 259.0) {
 		float eye = length((pixel - vec2(70.0, 105.0)) / vec2(7.0, 4.0));
@@ -37,5 +41,6 @@ void fragment() {
 		paint = cloth.rgb * shade(0.09 + light * 10.0);
 	}
 	ALBEDO = mix(paint, repaint.rgb * shade(min(1.2, 0.18 + light * 4.0)), repaint.a);
+	ALBEDO *= 1.0 - 0.75 * lit;
 	ROUGHNESS = 0.73;
 }

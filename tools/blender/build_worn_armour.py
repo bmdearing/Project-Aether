@@ -1,6 +1,6 @@
 """Armour the player wears, one .glb per set, fitted to the creator's body (avatar_figure.py).
 
-    blender -b --factory-startup --python tools/blender/build_worn_armour.py -- plate leather robe brigandine [--review <folder> [--shots front,head]]
+    blender -b --factory-startup --python tools/blender/build_worn_armour.py -- plate leather robe brigandine runic shroud [--review <folder> [--shots front,head]]
 
 Meshes are named <Slot>_<Piece>: Helmet, Chest, Gloves, Boots. CharacterModel shows the slots
 that are worn. Without --review it writes assets/models/equipment/worn/<set>.glb.
@@ -42,6 +42,11 @@ kit["_light"] = _lifted_light
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
 
+RUNES = [[[(-1, -1), (-1, 1), (1, 0.3), (-1, -0.2)]], [[(0, -1), (0, 1)], [(-1, 0.2), (0, 1), (1, 0.2)]],
+         [[(-1, -1), (-1, 1), (1, -1), (1, 1)]], [[(-1, 1), (1, 0), (-1, -1)], [(-0.2, 0.6), (-0.2, -0.6)]],
+         [[(0, 1), (1, 0), (0, -1), (-1, 0), (0, 1)], [(0, 0.35), (0, -0.35)]], [[(-1, -1), (1, 1)], [(-1, 1), (1, -1)], [(0, 1), (0, -1)]]]
+
+
 class ArmourSet:
     def __init__(self, name, size=512, grid=(8, 8), sleeves="blackened"):
         self.name = name
@@ -58,6 +63,7 @@ class ArmourSet:
         self.steps = []    # (cell key, t): the upper lame's shadow on the one below it
         self.wraps = []    # cells whose left and right borders are a seam, not an edge
         self.tops = {}     # cell key -> t above which the cell repeats the row below (dome tips)
+        self.lip = (0.93, 0.92, 0.9)     # the lit edge of an engraved line
         self.woven = set() # like wraps, for a pattern (mail) that must not smear at the seam
         self.plain = set() # cells whose tip (above `tops`) is one flat tone instead of a repeated row
         self.dots = []     # (cell key, (s, t), radius px, rgb)
@@ -99,8 +105,15 @@ class ArmourSet:
 
     def groove(self, piece, pts, width=1.6):
         """An engraved line: dark, with a lit lip under it."""
-        self.line(piece, [(s, t - 0.018) for s, t in pts], (0.93, 0.92, 0.9), width * 0.7)
+        self.line(piece, [(s, t - 0.018) for s, t in pts], self.lip, width * 0.7)
         self.line(piece, pts, width=width)
+
+    def rune(self, piece, which, s, t, w, h, colour):
+        """One glowing rune, w x h in cell units, centred on (s, t): a dim halo under bright strokes."""
+        for halo in (True, False):
+            for stroke in RUNES[which % len(RUNES)]:
+                pts = [(s + x * w / 2, t + y * h / 2) for x, y in stroke]
+                self.line(piece, pts, tuple(c * 0.4 for c in colour) if halo else colour, 4.2 if halo else 1.8)
 
     def seam(self, piece, pts, width=1.5):
         """A sewn seam in leather: a dark line with a lit fold beside it."""
@@ -919,7 +932,277 @@ def brigandine():
     return A
 
 
-SETS = {"plate": plate, "leather": leather, "robe": robe, "brigandine": brigandine}
+def runic():
+    """Runic Helm, Runic Plate, Vambraces, Runic Sabatons: dark plate cut with lit runes over a robe's skirts,
+    a barbute, and an Aether core in the breastplate."""
+    kit["PLATE"]["steel"] = (0.46, 0.0, 0.12)
+    chrome = kit["PAINTERS"]["plate"]
+    kit["PAINTERS"]["plate"] = lambda *a: chrome(*a) * np.array((0.74, 0.90, 1.16), np.float32)     # blued steel
+    A = ArmourSet("Runic")
+    A.lip = (0.42, 0.50, 0.60)
+    fig, trunk = A.fig, (-Y, X)
+    lit, dark, cloth = (0.30, 0.85, 1.0), (0.012, 0.014, 0.022), "wool_green"
+
+    # ---- Helmet: a barbute. One T-shaped opening, long cheeks, a low comb.
+    helm = A.profile([(1.832, 0.050, -0.066, 0.058), (1.812, 0.080, -0.102, 0.090), (1.765, 0.102, -0.131, 0.114), (1.690, 0.110, -0.143, 0.122),
+                      (1.600, 0.107, -0.140, 0.118), (1.520, 0.100, -0.122, 0.116)])
+    heights = [1.832, 1.812, 1.765, 1.690, 1.600, 1.520]
+    A.tube("Helmet_Barbute", helm, [(z, 0) for z in heights], {"Head": 1.0}, trunk, n=16, mirror=True, cap=0.012, keel=0.012, span=(3, 3), power=2.3,
+           lift=lambda a, z: (-0.030 * max(0.0, math.cos(math.radians(a))) ** 2 if z < 1.53 else 0.0))
+    hz = lambda z: (z - 1.520) / (1.832 - 1.520) * 0.90
+    eye = hz(1.672)
+    for colour, slit, nose in (("brass", 17, 25), (dark, 11, 18)):
+        A.line("Helmet_Barbute", [(0.05, eye), (0.27, eye + 0.012)], colour, slit)
+        A.line("Helmet_Barbute", [(0.0, eye), (0.0, 0.0)], colour, nose)
+    A.line("Helmet_Barbute", [(0.0, eye), (0.27, eye)], dark, 9)
+    A.line("Helmet_Barbute", [(0.13, eye + 0.004), (0.18, eye + 0.008)], lit, 2.6)      # a glint of eyes
+    A.line("Helmet_Barbute", [(0.0, hz(1.742)), (1.0, hz(1.742))], "brass", 3)
+    for k in range(6):
+        A.rune("Helmet_Barbute", k, 0.10 + 0.155 * k, hz(1.768), 0.05, 0.085, lit)
+    A.groove("Helmet_Barbute", [(0.46, hz(1.735)), (0.42, 0.0)], 1.8)
+    A.rivets("Helmet_Barbute", [(0.52, hz(1.55 + 0.05 * k)) for k in range(4)], 1.6)
+
+    # ---- Chest: breastplate round a crystal core, gorget, short fauld over cloth skirts.
+    yoke = kit["body_patch"](fig, lambda f: (f.tag == "torso" and f.ring in ("armpit", "shoulder")) or (f.tag == "neck" and f.ring == "collar"), 0.007)
+    yoke.st = [((co.x + 0.2) / 0.4, (co.z - 1.35) / 0.2) for co in yoke.co]
+    yoke.wrap = False
+    A.piece("Chest_MailYoke", yoke, "mail", None)
+    chest = A.profile([(1.085, 0.140, -0.142, 0.118), (1.130, 0.137, -0.150, 0.114), (1.220, 0.153, -0.174, 0.150),
+                       (1.300, 0.172, -0.190, 0.186), (1.380, 0.186, -0.184, 0.194), (1.440, 0.174, -0.156, 0.190),
+                       (1.490, 0.138, -0.112, 0.172), (1.522, 0.106, -0.078, 0.140)])
+    spine = lambda z: {"spine_03": 1.0} if z > 1.35 else {"spine_02": 0.55, "spine_03": 0.45} if z > 1.25 else {"spine_02": 0.7, "spine_03": 0.3} if z > 1.12 else {"spine_01": 0.6, "spine_02": 0.4}
+    A.tube("Chest_RunePlate", chest, [(1.522, 0), (1.490, 0), (1.440, 0), (1.380, 0), (1.300, 0), (1.220, 0), (1.130, 0), (1.085, 0.006)],
+           spine, trunk, n=16, mirror=True, keel=0.008, span=(3, 3), power=2.35)
+    plate_ = "Chest_RunePlate"
+    A.groove(plate_, [(0.0, 0.36), (0.14, 0.44), (0.24, 0.62), (0.44, 0.78)], 2.4)
+    A.groove(plate_, [(0.0, 0.18), (0.20, 0.27), (0.46, 0.34)], 2.4)
+    A.groove(plate_, [(0.5, 0.0), (0.5, 0.86)], 2.4)
+    for colour, width in (((0.10, 0.30, 0.38), 5.5), (lit, 2.2)):      # channels running from the core
+        A.line(plate_, [(0.07, 0.62), (0.20, 0.72), (0.34, 0.72)], colour, width)
+        A.line(plate_, [(0.05, 0.48), (0.05, 0.10)], colour, width)
+        A.line(plate_, [(1.0, 0.18), (1.0, 0.78)], colour, width)
+    for k, (s, t_) in enumerate([(0.13, 0.29), (0.23, 0.36), (0.34, 0.44), (0.62, 0.62), (0.75, 0.66), (0.88, 0.62), (0.88, 0.40), (0.75, 0.36), (0.62, 0.30)]):
+        A.rune(plate_, k, s, t_, 0.055, 0.085, lit)
+    pin = {"spine_03": 1.0}
+    A.block("Chest_CoreRim", (0, -0.192, 1.352), (0, -1, 0.08), Z, (0.050, 0.050, 0.018), pin, "brass", None, taper=0.84, sides=10)
+    A.dots.append(("Chest_CoreRim", (0.5, 0.5), 17.0, dark))
+    A.block("Chest_Core", (0, -0.206, 1.354), (0, -1, 0.08), Z, (0.029, 0.033, 0.018), pin, "aether_crystal", None, taper=0.5, sides=6)
+    A.line("Chest_Core", [(0.32, 0.42), (0.52, 0.7)], (0.95, 1.0, 1.0), 4)
+
+    collar = A.profile([(1.468, 0.160, -0.144, 0.184), (1.500, 0.124, -0.110, 0.160), (1.530, 0.102, -0.084, 0.124), (1.572, 0.100, -0.082, 0.114)])
+    A.tube("Chest_Gorget", collar, [(1.572, 0.010), (1.530, 0.004), (1.528, 0.012, "step"), (1.500, 0.012), (1.468, 0.012)],
+           lambda z: {"neck_01": 0.55, "spine_03": 0.45} if z > 1.529 else pin, trunk, n=14, mirror=True, span=(2, 1), power=2.2)
+
+    hips = A.profile([(0.35, 0.268, -0.222, 0.262), (0.60, 0.245, -0.198, 0.225), (0.84, 0.216, -0.166, 0.176),
+                      (0.93, 0.202, -0.152, 0.156), (1.00, 0.184, -0.143, 0.145), (1.07, 0.164, -0.140, 0.136)])
+    A.tube("Chest_Fauld", A.profile([(0.920, 0.196, -0.146, 0.146), (1.000, 0.180, -0.142, 0.140), (1.100, 0.143, -0.146, 0.122)]),
+           [(1.100, 0.004), (1.045, 0.012), (1.043, 0.003, "step"), (0.985, 0.014), (0.983, 0.005, "step"), (0.920, 0.018)],
+           lambda z: {"pelvis": 0.75, "spine_01": 0.25} if z > 1.04 else {"pelvis": 1.0}, trunk, n=14, mirror=True, span=(2, 2), power=2.3,
+           lift=lambda a, z: -0.035 * max(0.0, 1 - abs(a) / 45) if z < 0.93 else 0.0)
+    for k in range(6):
+        A.rune("Chest_Fauld", k + 2, 0.08 + 0.168 * k, 0.17, 0.055, 0.15, lit)
+    for side, sfx in ((1, "_l"), (-1, "_r")):
+        A.skirt("Chest_SkirtFront" + sfx, hips, side * 4, side * 90, (0.99, 0.88, 0.76, 0.62, 0.50), -0.05, n=5, mat=cloth, trim="gilt", span=(2, 2), fold=0.009)
+    A.skirt("Chest_SkirtBack", hips, 88, 272, (0.99, 0.88, 0.76, 0.60, 0.44), n=8, mat=cloth, trim="gilt", span=(3, 2), fold=0.009)
+
+    for side, sfx in ((1, "_l"), (-1, "_r")):
+        out = X * side
+        leg = A.limb(side, "z", ["thigh_top", "thigh", "knee_pre", "knee", "knee_post", "calf", "shin", "ankle"])
+        arm = A.limb(side, "x", ["deltoid", "bicep", "elbow_pre", "elbow", "elbow_post", "forearm", "wrist"])
+        hand = A.limb(side, "x", ["wrist", "palm", "knuckles", "fingers", "fingertips"])
+        down, across = (-Y, out), (Z, Y)
+        thigh, calf, upper, lower = "thigh" + sfx, "calf" + sfx, "upperarm" + sfx, "lowerarm" + sfx
+        hold = lambda f, sfx=sfx, upper=upper: {"clavicle" + sfx: 0.5 - 0.25 * f, upper: 0.5 + 0.25 * f}
+        # Two stacked shoulder plates, the upper one with a rune on its face.
+        for name, grow, reach in (("Chest_PauldronLow", 0.0, 96), ("Chest_Pauldron", 0.016, 66)):
+            cop = kit["dome"](Vector((side * 0.205, 0.062, 1.445)), Vector((side * 0.55, 0, 1)), (-Y if side > 0 else Y),
+                              (0.122 + grow * 1.4, 0.140 + grow, 0.128 + grow), lambda az, reach=reach: reach + 10 * math.cos(math.radians(az)), hold, n=12, rows=3)
+            A.wraps.append(name)
+            A.tops[name] = 0.7
+            A.plain.add(name)
+            A.piece(name + sfx, cop, "steel", "brass", thick=0.005 if grow else 0.0, span=(2, 1))
+        for k in range(5):
+            A.rune("Chest_PauldronLow", k, 0.1 + 0.2 * k, 0.24, 0.05, 0.22, lit)
+        sigil = Vector((side * 0.70, -0.10, 0.70)).normalized()
+        A.block("Chest_Sigil" + sfx, Vector((side * 0.205, 0.062, 1.445)) + sigil * 0.140, sigil, Z, (0.021, 0.029, 0.014), hold(0.3), "aether_crystal", None, taper=0.5, sides=6)
+        A.tube("Chest_Rerebrace" + sfx, arm, [(0.290, 0.026), (0.350, 0.030), (0.352, 0.018, "step"), (0.408, 0.018)], {upper: 1.0}, across, n=10)
+        A.tube("Chest_Couter" + sfx, arm, [(0.398, 0.014), (0.430, 0.026), (0.466, 0.036), (0.500, 0.026), (0.535, 0.014)],
+               lambda p: {upper: 0.5, lower: 0.5} if 0.43 <= p <= 0.5 else ({upper: 0.8, lower: 0.2} if p < 0.43 else {upper: 0.2, lower: 0.8}), across, n=10)
+
+        # ---- Gloves: a closed vambrace with a line of runes, plated backs, dark leather fingers.
+        A.tube("Gloves_Vambrace" + sfx, arm, [(0.540, 0.030), (0.556, 0.026), (0.645, 0.020), (0.725, 0.014), (0.745, 0.020)], {lower: 1.0}, across, n=10,
+               span=(2, 2), keel=0.008)
+        for s in (0.38, 0.62):
+            A.groove("Gloves_Vambrace", [(s, 0.0), (s, 1.0)], 2.0)
+        for k in range(4):
+            A.rune("Gloves_Vambrace", k + 1, 0.5, 0.17 + 0.22 * k, 0.09, 0.14, lit)
+        glove = kit["body_patch"](fig, lambda f, sfx=sfx: f.tag == "hand" + sfx, 0.004)
+        glove.st = [(0.5 + (co.y - 0.06) / 0.13 * 0.48, (abs(co.x) - 0.72) / 0.27) for co in glove.co]
+        glove.wrap = False
+        A.piece("Gloves_Hand" + sfx, glove, "boot_leather", None)
+        A.tube("Gloves_Back" + sfx, hand, [(0.738, 0.015), (0.800, 0.012), (0.802, 0.008, "step"), (0.868, 0.014)], {"hand" + sfx: 1.0}, across, n=6,
+               arc=(-92, 92), power=2.6, trim_px=1.8)
+
+        # ---- Boots: knee cop, runed greave, pointed sabaton.
+        A.tube("Boots_Poleyn" + sfx, leg, [(0.602, 0.018), (0.566, 0.029), (0.531, 0.038), (0.497, 0.029), (0.462, 0.018)],
+               lambda z: {thigh: 0.5, calf: 0.5} if 0.49 <= z <= 0.57 else ({thigh: 0.8, calf: 0.2} if z > 0.57 else {thigh: 0.15, calf: 0.85}),
+               down, n=10, span=(2, 1), keel=0.016)
+        A.tube("Boots_Greave" + sfx, leg, [(0.500, 0.014), (0.410, 0.018), (0.245, 0.018), (0.130, 0.020), (0.098, 0.028)], {calf: 1.0}, down, n=10,
+               span=(2, 2), keel=0.012)
+        for s in (0.36, 0.64):
+            A.groove("Boots_Greave", [(s, 0.0), (s, 1.0)], 2.0)
+        for k in range(4):
+            A.rune("Boots_Greave", k + 3, 0.5, 0.18 + 0.21 * k, 0.09, 0.13, lit)
+        shoe = kit["body_patch"](fig, lambda f, sfx=sfx: f.tag == "foot" + sfx and f.ring != "sole", 0.013)
+        for i, co in enumerate(shoe.co):
+            co.z = max(co.z, 0.002)
+            co.y -= 0.022 * max(0.0, (-0.09 - co.y) / 0.12) * max(0.0, 1 - abs(co.x - side * 0.098) / 0.05)
+            u = (co.x - side * 0.098) * side
+            low = max(0.0, 0.055 - co.z)
+            shoe.st[i] = (0.5 + (u + math.copysign(low, u)) / 0.22, (0.12 - co.y) / 0.36)
+        shoe.wrap = False
+        A.piece("Boots_Sabaton" + sfx, shoe, "steel", "brass", span=(1, 2))
+        for k in range(5):
+            A.groove("Boots_Sabaton", [(0.0, 0.28 + 0.12 * k), (0.5, 0.34 + 0.12 * k), (1.0, 0.28 + 0.12 * k)], 1.8)
+    A.finish()
+    return A
+
+
+def shroud():
+    """Cowl, Shroud, Shadow Grips, Shadow Striders: a deep hood and face wrap, a ragged cloak over bound leather,
+    violet Aether at the belt and wrists."""
+    kit["MATERIALS"]["wool_dusk"] = ((0.125, 0.105, 0.165), 0.95, 0.0)
+    kit["MATERIALS"]["leather_night"] = ((0.105, 0.085, 0.095), 0.8, 0.0)
+    A = ArmourSet("Shroud")
+    supple(A)
+    fig, trunk = A.fig, (-Y, X)
+    cloth, dusk, night, strap = "wool_green", "wool_dusk", "leather_night", "boot_leather"
+    dark, silver = (0.02, 0.018, 0.03), (0.66, 0.67, 0.74)
+    tear = lambda k: 0.030 * (k % 2) + 0.016 * (k % 3)
+
+    # ---- Helmet: the hood hangs past the brow, a wrap in the character's cloth covers nose and mouth.
+    hood = kit["hood"](fig, depth=1.0, size=1.04, peak=0.035)
+    for co in hood.co:
+        co.y -= 0.018 * max(0.0, min(1.0, (-0.02 - co.y) / 0.08))
+    A.piece("Helmet_Hood", hood, dusk, "tarnished", span=(3, 2), trim_px=2.2)
+    skull = A.skin("head")
+    face = lambda az, z: (Vector((math.sin(math.radians(az)) * 0.4, -0.012 - math.cos(math.radians(az)) * 0.4, z)), Vector((0, -0.012, z)))
+    turn = (-100, -72, -48, -28, -11, 0, 11, 28, 48, 72, 100)
+    A.wrapped("Helmet_Mask", skull, [[face(az, z + 0.012 * math.cos(math.radians(az))) for az in turn] for z in (1.640, 1.622, 1.600, 1.578)],
+              (0.015, 0.021, 0.017, 0.012), cloth, None, weights={"Head": 1.0}, span=(2, 1))
+
+    # ---- Chest: a dark tunic crossed with straps, a cape and long torn cloak over it.
+    h = A.bodice("Chest_Tunic", night, None)
+    for a, b in (((0.0, h(1.36)), (0.40, h(1.12))), ((0.0, h(1.24)), (0.40, h(1.02))), ((0.0, h(1.12)), (0.34, h(1.32)))):
+        A.line("Chest_Tunic", [a, b], dark, 9)
+        A.line("Chest_Tunic", [a, b], strap, 6.5)
+        A.rivets("Chest_Tunic", [(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f) for f in (0.3, 0.6, 0.9)], 1.5, silver)
+    A.seam("Chest_Tunic", [(0.5, 0.0), (0.5, h(1.38))])
+    A.seam("Chest_Tunic", [(0.75, 0.0), (0.70, h(1.40))])
+
+    hips = A.profile([(0.40, 0.270, -0.215, 0.255), (0.60, 0.246, -0.196, 0.222), (0.72, 0.232, -0.182, 0.200), (0.84, 0.216, -0.166, 0.176),
+                      (0.93, 0.202, -0.152, 0.156), (1.00, 0.184, -0.143, 0.145), (1.07, 0.164, -0.140, 0.136)])
+    for side, sfx in ((1, "_l"), (-1, "_r")):
+        A.skirt("Chest_RagFront" + sfx, hips, side * 16, side * 72, (1.065, 0.96, 0.84, 0.72), 0.16, n=5, mat=night, trim=None, span=(2, 2), fold=0.009)
+        A.skirt("Chest_RagSide" + sfx, hips, side * 74, side * 128, (1.065, 0.94, 0.80, 0.66), -0.14, n=5, mat=night, trim=None, span=(2, 2), fold=0.009)
+    split = lambda f, t: {"pelvis": 1 - 0.72 * f, "thigh_l": 0.36 * f * (1 + t), "thigh_r": 0.36 * f * (1 - t)}
+    sash = kit["panel"]([Vector((x, -0.158, 1.05)) for x in (-0.046, -0.023, 0.0, 0.023, 0.046)], 0.46, None, 4, split,
+                        out=(0, -1, 0), curve=0.035, flare=0.25, point=0.04, folds=0.006, hem=0.035)
+    A.piece("Chest_SashTail", sash, cloth, None, span=(1, 2))
+    waist = A.profile([(1.02, 0.186, -0.146, 0.146), (1.12, 0.160, -0.142, 0.134)])
+    hold = {"pelvis": 0.6, "spine_01": 0.4}
+    A.tube("Chest_Sash", waist, [(1.118, 0.012), (1.090, 0.019), (1.050, 0.020), (1.030, 0.012)], hold, trunk, mat=cloth, trim=None, n=14, mirror=True,
+           span=(2, 1), power=2.3)
+    A.tube("Chest_Belt", waist, [(1.082, 0.024), (1.058, 0.025)], hold, trunk, mat=strap, trim=None, n=14, mirror=True, span=(2, 1), power=2.3,
+           lift=lambda a, z: -0.020 * math.sin(math.radians(a)))
+    A.rivets("Chest_Belt", [(0.08 + 0.1 * k, 0.5) for k in range(10)], 1.6, silver)
+    for side, sfx in ((1, "_l"), (-1, "_r")):
+        A.block("Chest_Vial" + sfx, (side * 0.146, -0.108, 1.040), (side, -1, 0), Z, (0.013, 0.032, 0.024), hold, "aether_violet", None, sides=6)
+    A.line("Chest_Vial", [(0.2, 0.84), (0.8, 0.84)], "tarnished", 12)
+    A.line("Chest_Vial", [(0.2, 0.16), (0.8, 0.16)], "tarnished", 9)
+
+    neck = A.profile([(1.470, 0.150, -0.118, 0.176), (1.500, 0.116, -0.086, 0.146), (1.535, 0.088, -0.056, 0.108), (1.580, 0.082, -0.056, 0.092)])
+    A.tube("Chest_Wrap", neck, [(1.576, 0.004), (1.562, 0.020), (1.536, 0.028), (1.534, 0.020, "step"), (1.504, 0.030), (1.462, 0.030)],
+           lambda z: {"neck_01": 0.55, "spine_03": 0.45} if z > 1.55 else {"neck_01": 0.15, "spine_03": 0.85}, trunk, mat=dusk, trim=None, n=14, span=(2, 1),
+           power=2.1, lift=lambda a, z: -0.050 * max(0.0, math.cos(math.radians(a))) ** 2 if z < 1.47 else 0.0)
+
+    yoke = kit["body_patch"](fig, lambda f: (f.tag == "torso" and f.ring in ("armpit", "shoulder")) or (f.tag == "neck" and f.ring == "collar"), 0.024)
+    yoke.st = [((co.x + 0.24) / 0.48, (co.z - 1.35) / 0.2) for co in yoke.co]
+    yoke.wrap = False
+    A.piece("Chest_Yoke", yoke, dusk, None, span=(2, 1))
+
+    # The cloak hangs from the shoulders behind, and only sways with the legs near its hem.
+    cols, falls = 11, 8
+    cloak, grid = Surface(), []
+    for r_ in range(falls + 1):
+        f, row = r_ / falls, []
+        for k in range(cols):
+            u = k / (cols - 1) * 2 - 1
+            wide = 0.190 + 0.115 * f
+            z = 1.485 - 0.028 * u * u - 1.03 * f - (tear(k) if r_ == falls else 0.0)
+            back = 0.205 + 0.020 * math.sin(min(f * 3, 1.0) * math.pi / 2) + 0.075 * f - (0.115 - 0.02 * f) * u * u + 0.016 * f * (1 if k % 2 else -1)
+            low = max(0.0, (f - 0.45) / 0.55)
+            chest = max(0.0, 1 - f / 0.45)
+            w = {"spine_03": chest, "pelvis": (1 - chest) * (1 - 0.45 * low), "thigh_l": (1 - chest) * 0.225 * low * (1 + u), "thigh_r": (1 - chest) * 0.225 * low * (1 - u)}
+            row.append(cloak.v((u * wide, back, z), w, (k / (cols - 1), 1 - f)))
+        grid.append(row)
+    for a, b in zip(grid, grid[1:]):
+        for k in range(cols - 1):
+            cloak.f((a[k], a[k + 1], b[k + 1], b[k]), Y)
+    A.piece("Chest_Cloak", cloak, dusk, None, span=(3, 3))
+    for k in range(5):     # frayed threads above the hem
+        A.line("Chest_Cloak", [(0.12 + 0.19 * k, 0.03), (0.14 + 0.18 * k, 0.16 + 0.03 * (k % 3))], dark, 1.6)
+
+    for side, sfx in ((1, "_l"), (-1, "_r")):
+        out = X * side
+        leg = A.limb(side, "z", ["thigh_top", "thigh", "knee_pre", "knee", "knee_post", "calf", "shin", "ankle"])
+        arm = A.limb(side, "x", ["deltoid", "bicep", "elbow_pre", "elbow", "elbow_post", "forearm", "wrist"])
+        down, across = (-Y, out), (Z, Y)
+        thigh, calf, upper, lower = "thigh" + sfx, "calf" + sfx, "upperarm" + sfx, "lowerarm" + sfx
+        cape = kit["dome"](Vector((side * 0.200, 0.066, 1.438)), Vector((side * 0.48, 0, 1)), (-Y if side > 0 else Y), (0.118, 0.150, 0.150),
+                           lambda az: 98 + 10 * math.sin(math.radians(az * 5)), lambda f: {"clavicle" + sfx: 0.65 - 0.35 * f, upper: 0.35 + 0.35 * f}, n=12, rows=3)
+        A.tops["Chest_Cape"] = 0.7
+        A.plain.add("Chest_Cape")
+        A.piece("Chest_Cape" + sfx, cape, dusk, None, span=(2, 1))
+        A.tube("Chest_Legging" + sfx, leg, [(0.830, 0.009), (0.700, 0.011), (0.580, 0.013), (0.531, 0.014), (0.470, 0.010)],
+               lambda z: {thigh: 1.0} if z > 0.6 else {thigh: 0.5, calf: 0.5} if z > 0.5 else {calf: 1.0}, down, mat=dusk, trim=None, n=10, span=(1, 1))
+
+        # ---- Gloves: long bound grips, a violet stone at the wrist.
+        A.tube("Gloves_Bracer" + sfx, arm, [(0.520, 0.012), (0.545, 0.013), (0.650, 0.011), (0.745, 0.010)], {lower: 1.0}, across, mat=night, trim=strap, n=10,
+               span=(2, 1), trim_px=2.0)
+        glove = kit["body_patch"](fig, lambda f, sfx=sfx: f.tag == "hand" + sfx, 0.005)
+        glove.st = [(0.5 + (co.y - 0.06) / 0.13 * 0.48, (abs(co.x) - 0.72) / 0.27) for co in glove.co]
+        glove.wrap = False
+        A.piece("Gloves_Grip" + sfx, glove, night, None)
+        c, up_, _, _ = arm(0.700)
+        A.block("Gloves_Stone" + sfx, c + Z * (up_ + 0.010), Z, out, (0.017, 0.026, 0.011), {lower: 1.0}, "aether_violet", None, taper=0.5, sides=6)
+
+        # ---- Boots: soft bound boots to the knee.
+        A.tube("Boots_Shaft" + sfx, leg, [(0.500, 0.013), (0.480, 0.017), (0.390, 0.012), (0.245, 0.012), (0.098, 0.018)], {calf: 1.0}, down, mat=night, trim=None,
+               n=10, span=(1, 2), lift=lambda a, z: 0.028 * max(0.0, math.cos(math.radians(a))) if z > 0.49 else 0.0)
+        shoe = kit["body_patch"](fig, lambda f, sfx=sfx: f.tag == "foot" + sfx, 0.010)
+        for i, co in enumerate(shoe.co):
+            co.z = max(co.z, 0.0)
+            u = (co.x - side * 0.098) * side
+            low = max(0.0, 0.055 - co.z)
+            shoe.st[i] = (0.5 + (u + math.copysign(low, u)) / 0.24, (0.12 - co.y) / 0.36)
+        shoe.wrap = False
+        A.piece("Boots_Foot" + sfx, shoe, night, None, span=(1, 2))
+    for piece, n, width in (("Gloves_Bracer", 4, 3.6), ("Boots_Shaft", 6, 4.2)):
+        for k in range(n):       # bindings that cross over each other
+            t0, t1 = (k + 0.1) / n, (k + 0.8) / n
+            for pts in ([(0.0, t0), (0.5, t1), (1.0, t0)], [(0.0, t1), (0.5, t0), (1.0, t1)]):
+                A.line(piece, pts, dark, width + 2)
+                A.line(piece, pts, strap, width)
+        A.rivets(piece, [(0.5, (k + 0.45) / n) for k in range(n)], 1.5, silver)
+    for t_ in (0.40, 0.55):
+        A.line("Boots_Foot", [(0.0, t_), (1.0, t_)], dark, 6)
+        A.line("Boots_Foot", [(0.0, t_), (1.0, t_)], strap, 4)
+    A.finish()
+    return A
+
+
+SETS = {"plate": plate, "leather": leather, "robe": robe, "brigandine": brigandine, "runic": runic, "shroud": shroud}
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(SETS)
     folder = args[args.index("--review") + 1] if "--review" in args else None
