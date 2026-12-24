@@ -178,27 +178,35 @@ func _test_riposte_lock() -> void:
 	await _wait(Player.VISCERAL_LOCK)
 	_check(not _player.is_in_visceral(), "the lock ends")
 
-func _test_backstab() -> void:
-	await _reset()
-	var melee := _player.melee_attack
+## A dummy with its back to the player.
+func _turned_dummy() -> Enemy:
 	var e := _dummy(_ahead(1.6))
 	await _frames(3)
-	e._model_root.global_rotation.y = atan2(-_player.global_transform.basis.z.x, -_player.global_transform.basis.z.z) + e.model_forward_yaw_offset
+	var away := -_player.global_transform.basis.z
+	e._model_root.global_rotation.y = atan2(away.x, away.z) + e.model_forward_yaw_offset
 	e.set_physics_process(false)
 	_check(e.is_behind(_player.global_position), "the player is behind the enemy")
-	_player.weapon_stance._enter_stance()
-	melee.try_charged_thrust()
-	var locked := false
-	for i in 240:
-		await _frames(1)
-		if _player.is_in_visceral():
-			locked = true
-			break
-	_player.weapon_stance._exit_stance()
-	_check(locked, "a charged attack into the back is a visceral")
-	await _wait(Player.VISCERAL_LOCK + 0.2)
+	return e
+
+func _test_backstab() -> void:
+	var melee := _player.melee_attack
+	# Held and remembered attacks into the back are ordinary hits.
+	for swing: Callable in [melee.try_heavy, melee.try_charged_thrust]:
+		await _reset()
+		var hit := await _turned_dummy()
+		swing.call()
+		melee.try_light()
+		var stabbed := false
+		for i in 150:
+			await _frames(1)
+			stabbed = stabbed or _player.is_in_visceral()
+		_check(not stabbed and hit.health.current_health < 1.0e6, "%s into the back is an ordinary hit" % swing.get_method())
 	await _reset()
-	await _frames(3)
+	var e := await _turned_dummy()
+	melee.try_light()
+	_check(_player.is_in_visceral(), "a tap behind an enemy backstabs at once")
+	await _wait(Player.VISCERAL_LOCK + 0.2)
+	_check(e.health.current_health < 1.0e6, "the backstab lands")
 
 func _parry(e: Enemy, melee := true) -> void:
 	_player.parry_handler.phase = ParryRiposteHandler.Phase.ACTIVE

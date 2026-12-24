@@ -56,7 +56,9 @@ Broken state's own 1.5x damage bonus still lasts 4 s.
 **Visceral gate** (2026-12-18): Riposte and Backstab only when the target is
 within 1.5 m past its body and under the crosshair
 (`PlayerMeleeAttack.lined_up_for_visceral()`); otherwise a normal hit.
-Backstab takes any attack into a rank-and-file enemy's back. A red diamond
+**Backstab** (user 2026-12-23): a fresh tap close behind a rank-and-file enemy
+(`_try_backstab()`), for a Riposte's damage; held, charged, remembered and
+mid-combo swings into the back are ordinary hits. A red diamond
 round the crosshair marks a lined-up visceral. **Counter damage** (2026-08-30, user request, exact wording): melee-
 attacking an enemy while ITS OWN attack is mid-swing (`EnemyMeleeAttack`/
 `EnemyRangedAttack.is_attacking()` - Telegraph-or-Strike / Windup) instead
@@ -151,7 +153,8 @@ and `WeaponModelLibrary` must not name `StyleCatalog`, `StyleDef` or
 - **Merged lines:** `ItemRoller.RECIPE_LINES` rolls every greatsword and claymore
   line as `greatsword_line1` plus a recipe. The "Claymore" weapon type is gone;
   `ItemSerializer` turns old ones into Greatswords (damage x1.16) on load.
-- **Shown** on the item card (`ItemCard._add_moveset_lines`), crafting screen and wiki.
+- **Shown** by name over the weapon type in the item card's header, and on the crafting
+  screen and wiki. Item cards don't describe stances; the Behaviors tab does.
   `tests/ui_capture/capture_recipes.tscn` shoots the cards.
 
 **Greatsword models** (2026-12-23, `tools/blender/build_greatswords.py`):

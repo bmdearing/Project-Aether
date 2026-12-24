@@ -20,7 +20,7 @@ const PARRY_STARTUP := 0.05
 const WHIFF_RECOVERY := 0.35
 @export var parry_stance_damage: float = 25.0
 ## On top of the weapon's motion value. The broken-state damage bonus always
-## applies too, broken or only parried. Never evadable.
+## applies too, broken or not. Never evadable.
 const RIPOSTE_MOTION_VALUE_MULTIPLIER := 1.4
 @export var riposte_invuln_duration: float = 1.0
 const SUCCESS_HITSTOP := 0.06
@@ -149,8 +149,8 @@ func can_riposte(target: Node) -> bool:
 	return composure != null and composure.is_riposte_open()
 
 ## The visceral's blow: a big hit plus brief invulnerability. Ends the
-## target's broken state. from_opening: a Riposte, not a Backstab.
-func execute_riposte(target: Enemy, weapon: Weapon, base_motion_value: float, damage_type: Constants.DamageType, from_opening: bool) -> void:
+## target's broken state.
+func execute_riposte(target: Enemy, weapon: Weapon, base_motion_value: float, damage_type: Constants.DamageType) -> void:
 	var player: Player = get_parent()
 	# Riposte crit chance gear: bump finesse_crit_bonus for this one roll.
 	var riposte_crit_bonus := player.stat_sheet.get_misc_bonus("riposte_crit_chance") / 100.0
@@ -165,8 +165,7 @@ func execute_riposte(target: Enemy, weapon: Weapon, base_motion_value: float, da
 	# Counterstrike: bonus damage equal to a share of the Riposte's own hit.
 	final_damage += hit["final_damage"] * player.stat_sheet.get_misc_bonus("riposte_counter_damage") / 100.0
 
-	if from_opening:
-		final_damage *= target.composure.damage_taken_multiplier_while_broken / target.composure.get_damage_multiplier()
+	final_damage *= target.composure.damage_taken_multiplier_while_broken / target.composure.get_damage_multiplier()
 
 	target.take_damage(final_damage, damage_type)
 	DamageMeter.label = "Riposte"

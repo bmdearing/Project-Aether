@@ -16,6 +16,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Backstabs take their own press
+
+- **Asked for:** backstabs as deliberate as the new ripostes.
+- **Now:** tap attack close behind a rank-and-file enemy to backstab; hold for a normal heavy. Swings already under way, queued or charged no longer turn into one.
+- **Judgment call:** a backstab deals a riposte's damage (2.1x), whatever weapon attack came before. It used to scale with the swing (about 0.8x to 2.2x).
+- The wiki's Parry and Riposte entry now describes the new rules.
+
+---
+
 ## 2026-12-23 — Ripostes work like Souls
 
 - **Asked for:** a parry that cancels the enemy's action for 1.5 seconds as the opening, then you move up and riposte. No attacking and riposting at once, no forced ripostes.

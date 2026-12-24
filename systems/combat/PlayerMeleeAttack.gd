@@ -280,10 +280,11 @@ func _try_combo_attack(type: AttackType) -> void:
 	_move = null
 	_enter_windup()
 
-## Tap LMB: a Riposte on a reeling enemy up close, else the next light in the
-## chain (old jab without a moveset). held: how long the button was down.
+## Tap LMB: a Riposte on a reeling enemy up close or a Backstab from behind,
+## else the next light in the chain (old jab without a moveset). held: how
+## long the button was down.
 func try_light(held: float = 0.0) -> void:
-	if _try_riposte(held):
+	if _try_riposte(held) or _try_backstab():
 		return
 	if uses_moveset():
 		_try_chain(Chain.LIGHT)
@@ -299,7 +300,7 @@ func try_heavy() -> void:
 
 ## LMB in the RMB stance: the next attack of the stance's own chain.
 func try_stance_attack() -> void:
-	if not _try_riposte():
+	if not _try_riposte() and not _try_backstab():
 		_try_chain(Chain.STANCE)
 
 ## The stance chain starts over each time RMB is held again.
@@ -796,12 +797,6 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 	if _move:
 		motion_value *= _move.motion_mult * (PARRY_FOLLOWUP_MULT if _followup else 1.0)
 
-	# A Backstab replaces the hit. A Riposte never does: it has its own press
-	# (_try_riposte()), and a swing that lands on a reeling enemy is only a swing.
-	if is_primary and _player.parry_handler and _stance_release.is_empty() and can_backstab(target):
-		_begin_visceral(target, weapon, motion_value, damage_type, false)
-		return
-
 	# Headshot: the crosshair is on the target's head. It always crits.
 	var is_critical_spot := is_primary and target.is_critical_spot_aimed(_player.camera.global_position, -_player.camera.global_transform.basis.z)
 	var hit := weapon.roll_damage(motion_value, _player.stat_sheet, is_critical_spot)
@@ -880,6 +875,23 @@ func _try_riposte(held: float = 0.0) -> bool:
 	var target := riposte_target()
 	if target == null or target.composure.opening_age() < held + RIPOSTE_PRESS_LEAD:
 		return false
+	target.composure.close_riposte()
+	_start_visceral_press(target)
+	return true
+
+## Starts a Backstab if one is there to take: a fresh press only, never a
+## remembered one, so a combo that ends up behind an enemy stays a combo.
+func _try_backstab() -> bool:
+	if _state != State.IDLE or _player.is_dashing() or _player.is_in_visceral():
+		return false
+	var target := _find_visceral(can_backstab)
+	if target == null:
+		return false
+	_start_visceral_press(target)
+	return true
+
+## Clears whatever swing came before and begins the visceral.
+func _start_visceral_press(target: Enemy) -> void:
 	_attack_type = AttackType.THRUST
 	_move = null
 	_stance_release = {}
@@ -889,9 +901,7 @@ func _try_riposte(held: float = 0.0) -> bool:
 	_followup_until_msec = 0
 	_player.attack_hand = Player.Hand.MAIN
 	var weapon := _player.get_active_weapon()
-	target.composure.close_riposte()
-	_begin_visceral(target, weapon, _effective_motion_value(weapon), weapon.get_damage_type(), true)
-	return true
+	_begin_visceral(target, weapon, _effective_motion_value(weapon), weapon.get_damage_type())
 
 ## An enemy starts to reel: attacks remembered from before it are dropped, so
 ## they neither spend the opening nor turn into the Riposte.
@@ -901,7 +911,7 @@ func _on_riposte_opened(_target: Node) -> void:
 
 ## Locks both into the visceral (Player.start_visceral()); the damage, blood
 ## and hit-stop land when the weapon rips out.
-func _begin_visceral(target: Enemy, weapon: Weapon, motion_value: float, damage_type: Constants.DamageType, from_opening: bool) -> void:
+func _begin_visceral(target: Enemy, weapon: Weapon, motion_value: float, damage_type: Constants.DamageType) -> void:
 	var dir := _blow_direction(target)
 	_state = State.RECOVERY
 	_timer = Player.VISCERAL_LOCK
@@ -913,11 +923,11 @@ func _begin_visceral(target: Enemy, weapon: Weapon, motion_value: float, damage_
 	_player.start_visceral(target, func() -> void:
 		if not is_instance_valid(target) or not target.health.is_alive():
 			return
-		_player.parry_handler.execute_riposte(target, weapon, motion_value, damage_type, from_opening)
+		_player.parry_handler.execute_riposte(target, weapon, motion_value, damage_type)
 		# Crossguard: the offhand blade follows the main one in.
 		if _two_blade_riposte() and target.health.is_alive():
 			var off := _player.get_offhand_weapon()
-			_player.parry_handler.execute_riposte(target, off, _effective_motion_value(off) * _attack_type_motion_multiplier(), off.get_damage_type(), from_opening)
+			_player.parry_handler.execute_riposte(target, off, _effective_motion_value(off) * _attack_type_motion_multiplier(), off.get_damage_type())
 		var killed := not target.health.is_alive()
 		BloodFx.visceral(target, dir)
 		AudioManager.play_at(SoundLib.library.riposte, target.global_position)
@@ -989,7 +999,7 @@ func _react_to_hit(target: Enemy, scale: float) -> void:
 		target.apply_knockback(Vector3.UP * _move.lift * clampf(scale, 0.5, 1.0))
 
 ## A Riposte needs the target reeling (parried or Composure-broken); a
-## Backstab, a rank-and-file enemy with its back to you (any attack). Both
+## Backstab, a rank-and-file enemy with its back to you. Both
 ## need the target lined up (lined_up_for_visceral()).
 func can_visceral(target: Enemy) -> bool:
 	return can_riposte(target) or can_backstab(target)
