@@ -2366,6 +2366,19 @@ the Hub (`GameState.WORLD_SCENE`).
   and labels the regions. Which region has which level is a placeholder, rising outward
   from the Meager Realms, where a new character starts (user, 2026-12-23), at Pathis
   (`start_pixel` in `world.json`; `export_game.py` writes it).
+- **Constellations and star shrines** (user, 2026-12-23; names, shapes, spots and numbers are
+  Claude's and provisional): seven constellations (`Constellations.ALL`) hide among the stars of
+  every `map_sky` sky, in the open world and in Figments with a night. Their stars don't
+  twinkle. Each has a shrine in the open world (`WorldShrines`, `StarShrine`,
+  `data/world/shrines.json`), unguarded, off the roads and on no map until visited. The secret
+  clue: a constellation hangs in the direction of its shrine as seen from Trevinstir, lower
+  the further off, so moving a shrine moves its constellation. At night a shrine's ring shows
+  its stars without lines; looking at the same stars in the sky for 1.3 s finds the
+  constellation and draws its lines for good. By day E waits for night. A found one can be
+  attuned to at its shrine (E), one at a time; the bonus joins the Fate Board's misc stats
+  in `Player._apply_fate_board_bonuses()` (Item Rarity in `Loot.multipliers()`). Saved as
+  `constellations_found` and `attuned_constellation`. `tools/place_shrines.tscn -- replace`
+  picks new spots. Test: `test_shrines`; pictures: `capture_shrines`.
 - **Quest areas**: `WorldQuestSites` stands the 32 places in
   `data/world/quest_sites.json`, four each of eight kinds (`QuestSiteKinds`: convoy,
   bandit_camp, ruin, stones, airship, den, dig, roost). Quests use `spot(id, "giver")`,

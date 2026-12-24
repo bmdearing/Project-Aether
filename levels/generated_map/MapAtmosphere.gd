@@ -291,6 +291,12 @@ func _apply_sky(horizon: Color, day: float, dusk: float, tint: Color) -> void:
 	_sky_mat.set_shader_parameter("sun_energy", lerpf(1.6, float(_sky_base["sun_energy"]), day) * clear)
 	_sky_mat.set_shader_parameter("sun_glow", float(_sky_base["sun_glow"]) * clear * lerpf(0.3, 1.0, day))
 	_sky_mat.set_shader_parameter("star_amount", (1.0 - day) * clear * 1.2)
+	Constellations.light(_sky_mat)
+
+## Redraws the constellations' lines at once (one is being found).
+func refresh_constellations() -> void:
+	if _sky_mat:
+		Constellations.light(_sky_mat)
 
 ## ---- Storms ---------------------------------------------------------------
 

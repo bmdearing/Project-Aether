@@ -141,6 +141,9 @@ var world_rifts: Dictionary = {}
 var world_wilds: Dictionary = {}
 ## Campaign: quest areas (WorldQuestSites), id -> {"seen", "dead", "cleared", "level", "quiet"}.
 var world_sites: Dictionary = {}
+## Constellations found at their shrines, and the one attuned to ("" for none) (Constellations).
+var constellations_found: Array = []
+var attuned_constellation := ""
 ## Hip lantern (HipLantern): seconds of light left in it, oil flasks carried, lit or not.
 var lantern_oil := 1200.0
 var lantern_flasks := 3
@@ -295,6 +298,8 @@ func reset_to_defaults() -> void:
 	world_rifts = {}
 	world_wilds = {}
 	world_sites = {}
+	constellations_found = []
+	attuned_constellation = ""
 	lantern_oil = 1200.0
 	lantern_flasks = 3
 	lantern_lit = false

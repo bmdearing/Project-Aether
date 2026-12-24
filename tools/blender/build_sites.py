@@ -429,6 +429,61 @@ def aether_altar():
     return b
 
 
+def star_shrine():
+    """Round dais with a tall brass-bound ring to look at the sky through; the game hangs the stars in it (StarShrine.gd)."""
+    b = Build("star_shrine", 225)
+    # Each step has a sloped edge, so you walk up it.
+    b.cyl("cutstone", 0, 0, -1.4, 0.0, 4.5, sides=16, tint=grey(0.72))
+    for z, r, mat, t in ((0.0, 4.5, "cutstone", grey(0.72)), (0.18, 3.8, "cutstone", grey(0.82)), (0.36, 3.1, "stone", MOSSY)):
+        b.cyl(mat, 0, 0, z, z + (0.18 if z < 0.3 else 0.14), r, r - 0.34, sides=16, tint=t)
+    b.ring("metal", (0, 0, 0.52), (0, 0, 1), 2.35, 0.1, 32, BRASS)
+    b.ring("metal", (0, 0, 0.52), (0, 0, 1), 1.55, 0.07, 28, COPPER)
+    for i in range(7):      # one inlaid stud for each constellation
+        a = math.tau * i / 7 - math.pi / 2
+        b.cyl("aether", math.cos(a) * 1.95, math.sin(a) * 1.95, 0.48, 0.56, 0.11, 0.07, 6)
+    # The ring: dressed stone blocks, bound in brass, broken open at the top.
+    c, r, y0 = Vector((0, 0, 3.0)), 2.15, 0.9
+    gap, n = math.radians(38), 15
+    for i in range(n):
+        a0 = math.pi / 2 + gap / 2 + (math.tau - gap) * i / n + 0.012
+        a1 = math.pi / 2 + gap / 2 + (math.tau - gap) * (i + 1) / n - 0.012
+        w = 0.34 + b.rnd.uniform(-0.02, 0.03)
+        ends = []
+        for a in (a0, a1):
+            d = Vector((math.cos(a), 0, math.sin(a)))
+            ends.append([c + d * (r - 0.02) + Vector((0, y0 - w, 0)), c + d * (r + 0.52) + Vector((0, y0 - w, 0)),
+                         c + d * (r + 0.52) + Vector((0, y0 + w, 0)), c + d * (r - 0.02) + Vector((0, y0 + w, 0))])
+        p, q = ends
+        t = b.tone(MOSSY if b.rnd.random() < 0.4 else grey(0.85), 0.12)
+        for k in range(4):
+            j = (k + 1) % 4
+            b.face("cutstone", [p[k], p[j], q[j], q[k]], t)
+        b.face("cutstone", p[::-1], t)
+        b.face("cutstone", q, t)
+    m = 40
+    for y in (y0 - 0.38, y0 + 0.38):
+        pts = [c + Vector((math.cos(a) * (r + 0.05), y - 0.0, math.sin(a) * (r + 0.05))) for a in
+               (math.pi / 2 + gap / 2 + (math.tau - gap) * i / m for i in range(m + 1))]
+        b.tube("metal", pts, 0.055, 6, BRASS)
+    for s in (-1, 1):       # pointed ends either side of the gap
+        a = math.pi / 2 + s * gap / 2
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        crystal(b, "aether", c + d * (r + 0.25) + Vector((0, y0, 0)), Vector((s * -0.25, 0, 1)), 0.13, 0.75)
+        # Buttresses
+        b.beam("cutstone", (s * 2.2, y0, 0.3), (s * 2.05, y0, 1.5), 0.62, 0.8, grey(0.7))
+        b.beam("cutstone", (s * 1.2, y0, 0.3), (s * 1.2, y0, 0.95), 0.9, 0.8, grey(0.75))
+    b.box("cutstone", (-0.9, y0 - 0.45, 0.3), (0.9, y0 + 0.45, 0.72), grey(0.78))
+    # Waist-high slab in front, where you lay your hand.
+    b.cyl("stone", 0, -1.15, 0.45, 1.05, 0.3, 0.24, 8, grey(0.8))
+    b.cyl("metal", 0, -1.15, 1.05, 1.12, 0.46, 0.46, 14, BRASS)
+    b.cyl("aether", 0, -1.15, 1.12, 1.17, 0.26, 0.2, 7)
+    b.light("aether", 0, -0.6, 1.9, 7)
+    for _ in range(9):
+        a = b.rnd.uniform(0, 6.28)
+        chunk(b, "rock", (math.cos(a) * 4.4, math.sin(a) * 4.4, 0.05), b.rnd.uniform(0.12, 0.3), MOSSY)
+    return b
+
+
 # ---------------------------------------------------------------- dens
 
 def bone_heap():
@@ -557,7 +612,7 @@ def dig_frame():
 
 
 TARGETS = {f.__name__: f for f in (tent, campfire, cage, watch_post, palisade, notice_board, wagon_wreck, airship_hull, airship_engine,
-                                   ruin_tower, ruin_wall, standing_stone, aether_altar, bone_heap, ribcage, beast_den, dragon_nest, dig_frame)}
+                                   ruin_tower, ruin_wall, standing_stone, aether_altar, star_shrine, bone_heap, ribcage, beast_den, dragon_nest, dig_frame)}
 
 
 def main():

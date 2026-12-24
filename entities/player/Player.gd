@@ -278,6 +278,7 @@ func _ready() -> void:
 	EventBus.slate_placed.connect(func(_id, _pos): _apply_fate_board_bonuses())
 	EventBus.slate_removed.connect(func(_id, _pos): _apply_fate_board_bonuses())
 	EventBus.slate_lenses_changed.connect(func(_id): _apply_fate_board_bonuses())
+	EventBus.constellation_attuned.connect(func(_id): _apply_fate_board_bonuses())
 	EventBus.item_stats_changed.connect(_on_item_stats_changed)
 	# Wired here, not in either component's own _ready() - Godot calls a
 	# child's _ready() before its parent's, so PlayerAbilityCast._ready()
@@ -355,7 +356,7 @@ func _apply_fate_board_bonuses() -> void:
 	stat_sheet.set_slate_bonus(FateStars.merge(ChainCalculator.slate_stat_bonuses(fate_board, chains), stars["stats"]))
 	stat_sheet.set_chain_bonus_by_tag(ChainCalculator.bonus_by_tag(chains))
 	stat_sheet.mastery_by_tag = FateStars.merge(ChainCalculator.mastery_by_tag(chains), stars["mastery"])
-	stat_sheet.slate_misc_bonus = FateStars.merge(ChainCalculator.slate_misc_bonuses(fate_board), stars["misc"])
+	stat_sheet.slate_misc_bonus = FateStars.merge(FateStars.merge(ChainCalculator.slate_misc_bonuses(fate_board), stars["misc"]), Constellations.bonus())
 	if equipment:
 		equipment.board_misc_bonus = stat_sheet.slate_misc_bonus
 	_apply_derived_stats()

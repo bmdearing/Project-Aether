@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Secret constellations and star shrines
+
+- **Asked for:** secret constellations in the stars, seven shrines for them, and a bonus for attuning to one.
+- **Built:** the Hound, Hammer, Open Eye, Serpent, Spindle, Tower and Lantern, each with a shrine in the open world. Find its stars in the night sky from the shrine to draw its lines, then attune.
+- **Judgment calls:** the names, shapes, spots and every bonus. One attunement at a time, free to change at any found shrine. Each constellation hangs over its shrine as seen from Trevinstir; nothing in the game says so.
+
+---
+
 ## 2026-12-23 — Gun models
 
 - **Asked for:** the guns next.

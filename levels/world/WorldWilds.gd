@@ -103,6 +103,8 @@ func _init(world_host: CampaignWorld, set_pieces: WorldSetPieces) -> void:
 			_places.append(Vector3(at.x, at.y, WorldPlaceTracker.radius(n) + PLACE_GAP))
 	for s in WorldRifts.load_sites():
 		_places.append(Vector3(float(s.x) - half.x, float(s.z) - half.y, PLACE_GAP))
+	for s in Constellations.load_shrines():
+		_places.append(Vector3(float(s.x) - half.x, float(s.z) - half.y, PLACE_GAP))
 	for s in WorldQuestSites.load_sites():
 		_places.append(Vector3(float(s.x) - half.x, float(s.z) - half.y, WorldQuestSites.LOAD_RADIUS))
 	_place_starters()

@@ -68,6 +68,7 @@ var rifts: WorldRifts
 var set_pieces: WorldSetPieces
 var wilds: WorldWilds
 var quest_sites: WorldQuestSites
+var shrines: WorldShrines
 var _underground := 0.0
 var _caves: Array = []
 var offset := Vector2i.ZERO
@@ -255,6 +256,8 @@ func _spawn_ui() -> void:
 	add_child(rifts)
 	add_child(set_pieces)
 	add_child(quest_sites)
+	shrines = WorldShrines.new(self)
+	add_child(shrines)
 	add_child(wilds)
 	var pause := PAUSE_MENU.instantiate()
 	pause.show_return_to_hub = false
@@ -452,6 +455,7 @@ func stand_at(target: Vector3) -> void:
 	rifts.clear()
 	wilds.clear()
 	quest_sites.clear()
+	shrines.clear()
 	var new_offset := _shift_for(target)
 	# Loot left lying stays where it fell.
 	_shift_loose(Vector3(new_offset.x - offset.x, 0.0, new_offset.y - offset.y))

@@ -126,6 +126,8 @@ func _init(data: WorldData, road_net: WorldRoadNet, nodes: WorldNodes) -> void:
 		_clearings.append(Vector3(n.x - world.size_m().x * 0.5, n.z - world.size_m().y * 0.5, CLEARING.get(n.type, 30.0)))
 	for s in WorldRifts.load_sites():
 		_clearings.append(Vector3(float(s.x) - world.size_m().x * 0.5, float(s.z) - world.size_m().y * 0.5, WorldRifts.CLEARING))
+	for s in Constellations.load_shrines():
+		_clearings.append(Vector3(float(s.x) - world.size_m().x * 0.5, float(s.z) - world.size_m().y * 0.5, WorldShrines.CLEARING))
 	for s in WorldQuestSites.load_sites():
 		_clearings.append(Vector3(float(s.x) - world.size_m().x * 0.5, float(s.z) - world.size_m().y * 0.5, QuestSiteKinds.KINDS[s.kind].clear))
 	for style_id in world.layer_styles:

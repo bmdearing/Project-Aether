@@ -11,7 +11,7 @@ extends Node
 
 const DIR := "res://assets/models/doodads/"
 ## These stand upright whatever the slope.
-const UPRIGHT := ["sites/watch_post", "sites/ruin_tower", "sites/ruin_wall", "sites/standing_stone", "sites/dig_frame", "sites/notice_board", "sites/palisade", "sites/airship_hull", "sites/beast_den"]
+const UPRIGHT := ["sites/watch_post", "sites/ruin_tower", "sites/ruin_wall", "sites/standing_stone", "sites/dig_frame", "sites/notice_board", "sites/palisade", "sites/airship_hull", "sites/beast_den", "sites/star_shrine"]
 const FAR_SHOWN := 700.0
 
 var host: CampaignWorld

@@ -29,6 +29,9 @@ static func collect(player: Player) -> Array[Dictionary]:
 	if player.fate_board:
 		_collect_slates(parts, player.fate_board)
 		_collect_stars(parts, player.fate_board)
+	var attuned := Constellations.bonus()
+	for key: String in attuned:
+		_add(parts, key, "%s (Constellation)" % Constellations.ALL[Constellations.attuned()].name, attuned[key])
 	var keys := {}
 	for key in parts:
 		keys[key] = true

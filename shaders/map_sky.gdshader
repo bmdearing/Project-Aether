@@ -33,6 +33,20 @@ uniform float aurora_amount = 0.0;
 uniform vec3 vortex_color : source_color = vec3(1.0, 0.25, 0.1);
 uniform float vortex_amount = 0.0;
 
+// The hidden constellations (Constellations.put_in()), 8 stars and 8 lines each.
+uniform int con_count = 0;
+// Middle of each, and the cosine of its reach.
+uniform vec4 con_middle[7];
+// Direction and brightness of each star.
+uniform vec4 con_star[56];
+// Ends of each line; from.w is 0 for none, to.w its turn to be drawn (0 to 1).
+uniform vec4 con_from[56];
+uniform vec4 con_to[56];
+// Colour of the lines and how many there are.
+uniform vec4 con_color[7];
+// How much of the lines is drawn, and how brightly.
+uniform vec2 con_lit[7];
+
 float lattice_hash(vec2 p) {
 	uvec2 q = uvec2(ivec2(floor(p)) + ivec2(65536)) * uvec2(1597334673u, 3812015801u);
 	uint n = (q.x ^ q.y) * 1597334673u;
@@ -56,6 +70,37 @@ float fbm(vec2 p) {
 		amp *= 0.5;
 	}
 	return total;
+}
+
+// Stars that never twinkle, and the lines of the constellations found.
+vec3 constellations(vec3 dir) {
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < con_count; i++) {
+		if (dot(dir, con_middle[i].xyz) < con_middle[i].w) {
+			continue;
+		}
+		vec3 tint = con_color[i].rgb;
+		float lit = con_lit[i].y * step(0.001, con_lit[i].x);
+		for (int k = i * 8; k < i * 8 + 8; k++) {
+			float bright = con_star[k].w;
+			if (bright > 0.0) {
+				float d = length(dir - con_star[k].xyz);
+				float size = 0.0019 + 0.0009 * bright;
+				sum += mix(vec3(0.85, 0.9, 1.0), tint, lit * 0.6) * bright * (1.0 - smoothstep(size * 0.25, size, d)) * (1.0 + lit);
+				sum += tint * lit * 0.35 * exp(-d * 190.0);
+			}
+			if (lit > 0.0 && con_from[k].w > 0.0) {
+				vec3 a = con_from[k].xyz;
+				vec3 ab = con_to[k].xyz - a;
+				float grown = clamp((con_lit[i].x - con_to[k].w) * con_color[i].w, 0.0, 1.0);
+				float t = clamp(dot(dir - a, ab) / dot(ab, ab), 0.0, grown);
+				// Back out onto the sphere: a straight line between far stars cuts under it.
+				float d = length(dir - normalize(a + ab * t));
+				sum += tint * lit * step(0.001, grown) * (0.4 * (1.0 - smoothstep(0.0004, 0.0016, d)) + 0.07 * exp(-d * 260.0));
+			}
+		}
+	}
+	return sum;
 }
 
 void sky() {
@@ -88,6 +133,9 @@ void sky() {
 		float twinkle = 0.6 + 0.4 * sin(TIME * (1.0 + h * 3.0) + h * 40.0);
 		float star = step(0.965, h) * (1.0 - smoothstep(0.0, 0.12 + 0.1 * step(0.993, h), d)) * twinkle;
 		col += vec3(0.85, 0.9, 1.0) * star * star_amount * smoothstep(0.0, 0.25, up);
+		if (con_count > 0 && !AT_CUBEMAP_PASS) {
+			col += constellations(dir) * star_amount;
+		}
 	}
 
 	// Aurora: soft curtains in a band across the upper sky.

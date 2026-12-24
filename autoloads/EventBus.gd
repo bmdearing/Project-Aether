@@ -23,6 +23,7 @@ signal enemy_attack_telegraphed(enemy: Node)
 signal enemy_attack_resolved(enemy: Node, target: Node, hit: bool, parried: bool)
 
 signal slate_placed(slate_id: String, grid_position: Vector2i)
+signal constellation_attuned(id: String)  # Constellations.attune()
 signal slate_removed(slate_id: String, grid_position: Vector2i)
 signal chain_recalculated(chain_id: int, tile_count: int, bonus_percent: float)
 signal aether_budget_changed(used: int, capacity: int)

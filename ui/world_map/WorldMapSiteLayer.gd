@@ -61,6 +61,7 @@ func handle_input(event: InputEvent) -> bool:
 func _draw() -> void:
 	if view == null or quest_sites == null or view.world == null:
 		return
+	_draw_shrines()
 	for s in quest_sites.sites:
 		var id := str(s.id)
 		if not editing and not WorldQuestSites.is_known(id):
@@ -74,6 +75,31 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), spec[1])
 		if editing or at.distance_to(get_local_mouse_position()) < HIT_RADIUS:
 			AetherStyle.text_outlined(self, AetherStyle.serif(), at + Vector2(12, 5), WorldQuestSites.title(s) + "  ·  Level %d" % quest_sites.level_of(s) + _last_of(id), 15, c)
+
+## Star shrines (WorldShrines) you have been to: a small star, in its constellation's
+## colour once found.
+func _draw_shrines() -> void:
+	if quest_sites.host.shrines == null:
+		return
+	for s in quest_sites.host.shrines.sites:
+		var id := str(s.id)
+		if not editing and not WorldShrines.is_known(id):
+			continue
+		var at := _screen(s)
+		if at == Vector2.INF or not Rect2(Vector2.ZERO, size).has_point(at):
+			continue
+		var found := editing or Constellations.is_found(id)
+		var c: Color = Constellations.ALL[id].color if found else GREY.lightened(0.3)
+		for spec: Array in [[12.0, Color(0, 0, 0, 0.8)], [9.0, c]]:
+			var star := PackedVector2Array()
+			for i in 8:
+				star.append(at + Vector2.from_angle(TAU * i / 8.0) * float(spec[0]) * (1.0 if i % 2 == 0 else 0.36))
+			draw_colored_polygon(star, spec[1])
+		if editing or at.distance_to(get_local_mouse_position()) < HIT_RADIUS:
+			var text := "Star Shrine"
+			if found:
+				text += "  ·  " + str(Constellations.ALL[id].name) + ("  ·  Attuned" if Constellations.attuned() == id else "")
+			AetherStyle.text_outlined(self, AetherStyle.serif(), at + Vector2(14, 5), text, 15, c)
 
 ## " · 52 of 100 Abyssium left" for a place with one of the last materials.
 func _last_of(id: String) -> String:

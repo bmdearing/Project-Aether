@@ -98,7 +98,9 @@ static func for_style(family: String, fog_color: Color, background_color: Color)
 	var params: Dictionary = (FAMILY_SKIES[family] as Dictionary).duplicate()
 	params["horizon_color"] = fog_color
 	params["ground_color"] = fog_color.darkened(0.35)
-	return make(params)
+	var sky := make(params)
+	Constellations.put_in(sky.sky_material)
+	return sky
 
 static func for_arena(id: String) -> Sky:
 	return make(ARENA_SKIES[id])
