@@ -36,7 +36,8 @@ func _run() -> void:
 			var stops := map.tileset.route_stops.size()
 			_check(j.stop_count >= stops - 1, "%s: stops on the way (%d of %d)" % [style, j.stop_count, stops])
 			_check(map.tileset.route_post == null or j.post_count >= 4, "%s: posts on the way (%d)" % [style, j.post_count])
-			_check(map.tileset.route_span == null or j.span_count >= 3, "%s: spans between them (%d)" % [style, j.span_count])
+			# A league site on a short way can leave room for only two.
+			_check(map.tileset.route_span == null or j.span_count >= 2, "%s: spans between them (%d)" % [style, j.span_count])
 			map.queue_free()
 			await get_tree().process_frame
 		_check(stood >= 2, "%s: the landmark mostly finds its place (%d of 3)" % [style, stood])

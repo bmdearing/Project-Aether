@@ -27,6 +27,13 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/SeracB.tscn" id="SeracB"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/IceBlockC.tscn" id="IceBlockC"]
 
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/sn_colossus.glb" id="sn_colossus"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_stanchion.glb" id="sn_stanchion"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/cm_rope.glb" id="cm_rope"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_icecut.glb" id="sn_icecut"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_hand.glb" id="sn_hand"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_gear.glb" id="sn_gear"]
+
 [resource]
 script = ExtResource("1")
 id = "snow_glacier_pass"
@@ -84,3 +91,9 @@ branch_stop_chance = 0.12
 pass_width_scale = 0.7
 cliff_height_scale = 1.5
 grid_options = Array[Vector2i]([Vector2i(6, 6), Vector2i(7, 4), Vector2i(8, 3)])
+boss_landmark = ExtResource("sn_colossus")
+route_post = ExtResource("sn_stanchion")
+route_span = ExtResource("cm_rope")
+route_height = 1.1
+route_step = 8.0
+route_stops = Array[PackedScene]([ExtResource("sn_icecut"), ExtResource("sn_hand"), ExtResource("sn_gear")])

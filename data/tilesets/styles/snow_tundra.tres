@@ -33,6 +33,12 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/SeracA.tscn" id="SeracA"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/SeracB.tscn" id="SeracB"]
 
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/sn_mammoth.glb" id="sn_mammoth"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_firedrum.glb" id="sn_firedrum"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_tents.glb" id="sn_tents"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/sn_radio.glb" id="sn_radio"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_coredrill.glb" id="sn_coredrill"]
+
 [resource]
 script = ExtResource("1")
 id = "snow_tundra"
@@ -91,3 +97,7 @@ mound_scale = 1.45
 grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 5), Vector2i(7, 4)])
 field_shapes = Array[String](["rect", "zigzag", "blob", "ring"])
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("sn_mammoth")
+route_post = ExtResource("sn_firedrum")
+route_step = 15.0
+route_stops = Array[PackedScene]([ExtResource("sn_tents"), ExtResource("sn_radio"), ExtResource("sn_coredrill")])

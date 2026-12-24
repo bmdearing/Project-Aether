@@ -7,6 +7,22 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Snow maps rebuilt
+
+- **Frostwood:** hanging lanterns lead past a loaded sled, a smokehouse and a loggers' pitch to a log
+  hunting lodge behind the boss.
+- **Taiga:** wayside shrines lead past a sleigh, an alarm bell and a burial ground to a stave church.
+- **Tundra:** burning drums lead past an expedition's tents, radio mast and ice drill to a giant
+  mammoth being cut from the ice.
+- **Glacier Pass:** a guide rope leads past ice cutters, a bronze hand and great wheels to a bronze
+  colossus waist-deep in the glacier, its core still alight.
+- **Boss:** fights before the landmark on level ground, as on the other rebuilt maps.
+- **Test:** `test_journeys` accepts two spans instead of three; a league site on a short way through
+  Glacier Pass leaves room for no more.
+- **Checked:** map sweep (5 maps of each style), landmark and climbing tests pass. Not played by hand.
+
+---
+
 ## 2026-12-24 — The great crystal is the Reality Engine
 
 - **Asked for:** the device should work from the new crystal on the raised floor.

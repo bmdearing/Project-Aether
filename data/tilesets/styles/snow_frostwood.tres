@@ -25,6 +25,12 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockPairA.tscn" id="20"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/winter.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/sn_lodge.glb" id="sn_lodge"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_lantern.glb" id="sn_lantern"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_sled.glb" id="sn_sled"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_smokehouse.glb" id="sn_smokehouse"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/fr_loggers.glb" id="fr_loggers"]
+
 [resource]
 script = ExtResource("1")
 id = "snow_frostwood"
@@ -83,3 +89,7 @@ mound_scale = 0.8
 grid_options = Array[Vector2i]([Vector2i(4, 4), Vector2i(5, 4)])
 field_shapes = Array[String](["rect", "blob", "l"])
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("sn_lodge")
+route_post = ExtResource("sn_lantern")
+route_step = 14.0
+route_stops = Array[PackedScene]([ExtResource("sn_sled"), ExtResource("sn_smokehouse"), ExtResource("fr_loggers")])

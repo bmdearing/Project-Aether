@@ -28,6 +28,12 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Reeds.tscn" id="23"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/taiga.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/sn_church.glb" id="sn_church"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_wayshrine.glb" id="sn_wayshrine"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_sleigh.glb" id="sn_sleigh"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_bell.glb" id="sn_bell"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/sn_graves.glb" id="sn_graves"]
+
 [resource]
 script = ExtResource("1")
 id = "snow_taiga"
@@ -89,3 +95,7 @@ fog_color = Color(0.56, 0.62, 0.68, 1)
 sun_energy = 2
 fog_density = 0.011
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("sn_church")
+route_post = ExtResource("sn_wayshrine")
+route_step = 15.0
+route_stops = Array[PackedScene]([ExtResource("sn_sleigh"), ExtResource("sn_bell"), ExtResource("sn_graves")])

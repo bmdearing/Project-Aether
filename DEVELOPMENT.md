@@ -2002,6 +2002,10 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     past sea mines to a stranded submarine, Shore a hand rope to a light station, Ocean channel
     beacons to a sea fort, Tropical Island torches and flags to a longhouse, Volcanic Island an
     ore ropeway to a sulphur works. Spans are left out where they would cross a league site.
+    The open Snow maps (`tools/blender/build_snow.py`, `sn_*`): Frostwood hung lanterns past a
+    trapper's sled and a smokehouse to a hunting lodge, Taiga wayside shrines to a stave church,
+    Tundra fire drums past an expedition's camp to a mammoth being cut from the ice, Glacier Pass
+    a guide rope past bronze wreckage to a colossus frozen in the glacier.
   - **Flooded fields** (2026-12-24: Ocean, Tropical and Volcanic Island): an OrganicField in its
     rolled shape (`field_shapes`), so the coast is irregular. `TerrainBuilder._build_sea_floor` slopes
     the ground down past the edge and cuts rivers into it; one water sheet covers shallows and
