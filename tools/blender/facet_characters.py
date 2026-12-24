@@ -41,7 +41,7 @@ def knight():
     atlas.body(ch)
     A, patch = fk["armour"], fk["body_patch"]
     kw = dict(atlas=atlas, thick=0.008)
-    A(ch, fig, "Cuirass", patch(fig, lambda f: f.tag == "torso" and f.ring in ("waist", "ribs", "armpit", "shoulder"),
+    A(ch, fig, "Cuirass", patch(fig, lambda f: f.tag == "torso" and f.ring in ("waist", "ribs", "bust", "armpit", "shoulder"),
       0.03, lambda co, n: 0.02 * max(0.0, -n.y) * max(0.0, 1 - abs(co.z - 1.3) / 0.15)), "steel", "gilt", **kw)
     A(ch, fig, "Faulds", patch(fig, lambda f: f.tag == "torso" and f.ring in ("hip", "pelvis"), 0.04), "steel", "gilt", **kw)
     for s in (1, -1):
@@ -79,7 +79,7 @@ def ranger():
     atlas.body(ch)
     A, patch = fk["armour"], fk["body_patch"]
     kw = dict(atlas=atlas, thick=0.006)
-    A(ch, fig, "Jerkin", patch(fig, lambda f: f.tag == "torso" and f.ring in ("waist", "ribs", "armpit", "shoulder"),
+    A(ch, fig, "Jerkin", patch(fig, lambda f: f.tag == "torso" and f.ring in ("waist", "ribs", "bust", "armpit", "shoulder"),
       0.022, lambda co, n: 0.01 * max(0.0, -n.y) * max(0.0, 1 - abs(co.z - 1.3) / 0.15)), "leather_tan", "boot_leather", **kw)
     A(ch, fig, "Skirt", patch(fig, lambda f: f.tag == "torso" and f.ring == "hip", 0.03), "leather_tan", "boot_leather", **kw)
     A(ch, fig, "Belt", patch(fig, lambda f: f.tag == "torso" and f.ring == "pelvis", 0.034), "boot_leather", "iron", **kw)

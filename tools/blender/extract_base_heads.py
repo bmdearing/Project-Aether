@@ -133,3 +133,35 @@ def extract(key):
 if BUNDLE:
     for k in globals().get("KEYS", list(SOURCES)):
         extract(k)
+
+
+def extract_bodies():
+    """Realistic male and female bodies (shared topology) at the multires base level, with their sculpt
+    face sets (region labels: torso, arms, hands, legs, feet...), to data/bodies.npz."""
+    names = {"male": ("Body Male - Realistic", "GEO-body_male_realistic"),
+             "female": ("Body Female - Realistic", "GEO-body_female_realistic")}
+    arrs = {}
+    for key, (col_name, obj_name) in names.items():
+        with bpy.data.libraries.load(BUNDLE, link=False) as (src, dst):
+            dst.objects = [obj_name]
+        ob = dst.objects[0]
+        me = ob.data
+        co, vi, lt = _arrays(me)
+        arrs[key + "_co"] = co
+        if "vi" not in arrs:
+            fs = np.zeros(len(me.polygons), np.int32)
+            me.attributes[".sculpt_face_set"].data.foreach_get("value", fs)
+            arrs["vi"], arrs["lt"], arrs["face_set"] = vi, lt, fs.astype(np.int16)
+        else:
+            # same faces over the same vertices (each face may start its loop at a different corner)
+            a = [sorted(s) for s in np.split(vi, np.cumsum(lt)[:-1])]
+            b = [sorted(s) for s in np.split(arrs["vi"], np.cumsum(arrs["lt"])[:-1])]
+            assert a == b, "bodies must share topology"
+        bpy.data.objects.remove(ob, do_unlink=True)
+    out = os.path.join(os.path.dirname(OUT), "bodies.npz")
+    np.savez_compressed(out, **arrs)
+    print("bodies", len(arrs["male_co"]), "verts", os.path.getsize(out), "bytes")
+
+
+if BUNDLE and globals().get("BODIES"):
+    extract_bodies()

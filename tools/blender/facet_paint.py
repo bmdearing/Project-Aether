@@ -146,6 +146,7 @@ class Atlas:
         self.look.update(look or {})
         self.cells = {}
         self.boundaries = []  # (cell rect, [(uv_a, uv_b), ...], trim palette name)
+        self.hair_cells = set()  # gear cells painted as hair locks (facet_hair)
         self.parts = []
 
     # --- body UVs ------------------------------------------------------------
@@ -210,18 +211,24 @@ class Atlas:
         self.parts.append(obj)
 
     # --- gear cells ------------------------------------------------------------
-    def cell(self, name):
+    def cell(self, name, span=(1, 1)):
+        """The gear cell of a piece: the first free slot (row-major) of a 4x4 grid; span=(cols, rows)
+        reserves a bigger block (hair wants the texels). The first call for a name decides its size."""
         key = name[:-2] if name[-2:] in ("_l", "_r") else name
         if key not in self.cells:
-            n = len(self.cells)
-            cols, rows = 4, 4
+            cols, rows = getattr(self, "gear_grid", (4, 4))
             gx, gy, gw, gh = CHARTS["gear"]
             cw, chh = gw / cols, gh / rows
-            c, r = n % cols, n // cols
-            if r >= rows:
-                raise ValueError("gear atlas full (16 cells)")
+            used = self.__dict__.setdefault("_cell_used", set())
+            sc, sr = span
+            free = [(c, r) for r in range(rows - sr + 1) for c in range(cols - sc + 1)
+                    if not any((c + i, r + j) in used for i in range(sc) for j in range(sr))]
+            if not free:
+                raise ValueError(f"gear atlas full ({cols * rows} cells)")
+            c, r = free[0]
+            used.update((c + i, r + j) for i in range(sc) for j in range(sr))
             pad = 0.004
-            self.cells[key] = (gx + c * cw + pad, gy + r * chh + pad, cw - 2 * pad, chh - 2 * pad)
+            self.cells[key] = (gx + c * cw + pad, gy + r * chh + pad, sc * cw - 2 * pad, sr * chh - 2 * pad)
         return self.cells[key]
 
     # --- painting --------------------------------------------------------------
@@ -332,7 +339,6 @@ class Atlas:
         S = self.size
         fold = _noise(S, S, 10, 3, stretch=(0.6, 4.0))
         grain = _noise(S, S, 3, 5)
-        streak = _noise(S, S, 2.5, 9, stretch=(0.35, 6.0))
         broad = _noise(S, S, 40, 11)
         for i, pal in enumerate(self.mat_names):
             m = mat_id == i
@@ -340,7 +346,7 @@ class Atlas:
                 continue
             fam = wear_family(pal)
             if pal.startswith("hair"):
-                k = 0.7 + 0.55 * streak
+                continue  # hair strands are painted per hair cell (_paint_gear_light)
             elif fam == "cloth":
                 k = 0.84 + 0.26 * fold
             elif fam == "leather":
@@ -363,6 +369,35 @@ class Atlas:
             m = metal[y0:y1, x0:x1]
             reg = img[y0:y1, x0:x1]
             reg[m] = reg[m] * L[m][:, None]
+        # hair, painted as on WC3 heroes (the Sorceress' swatch): a mid tone covered in short
+        # strokes, dark and light, flowing root to tip and gathering toward the tip, the grooves
+        # between clumps a little darker, a sheen high on the head. s across one clump (grooves at
+        # 0 and 1), t from the crown (0) to the tips (1).
+        for key in sorted(self.hair_cells):
+            x, y, w, h = self.cells[key]
+            y0, y1, x0, x1 = int(y * S), int((y + h) * S), int(x * S), int((x + w) * S)
+            t = np.linspace(0, 1, y1 - y0)[:, None]
+            s = np.linspace(0, 1, x1 - x0)[None, :]
+            spine = 1 - np.abs(2 * s - 1)
+            L = (0.66 + 0.3 * spine ** 0.6) * (0.95 + 0.12 * np.sqrt(t) - 0.3 * t ** 3)
+            L = L + 0.22 * np.exp(-((t - 0.18) / 0.08) ** 2) * spine  # sheen
+            stroke = np.zeros((y1 - y0, x1 - x0))
+            rng = np.random.default_rng(17)
+            for _k in range(260):
+                xs = rng.uniform(0.04, 0.96)
+                ta = rng.uniform(-0.1, 0.95)
+                tb = ta + rng.uniform(0.08, 0.3)
+                wd = rng.uniform(0.01, 0.025)
+                xt = 0.5 + (xs - 0.5) * (1 - 0.35 * t)
+                taper = np.clip(np.sin(np.pi * (t - ta) / (tb - ta)), 0, 1)  # pointed both ends
+                prof = np.clip(1 - np.abs(s - xt) / (wd * taper + 1e-6), 0, 1) * ((t > ta) & (t < tb))
+                val = rng.uniform(0.25, 0.5) if rng.random() < 0.55 else -rng.uniform(0.2, 0.4)
+                stroke = np.where(prof > 0.2, val * prof, stroke)  # later strokes paint over
+            lit = np.clip(stroke, 0, None)
+            L = L * (1 + stroke)
+            reg = img[y0:y1, x0:x1]
+            grey = reg.mean(2, keepdims=True)
+            reg[:] = (grey + (reg - grey) * (1 + 1.2 * lit)[..., None]) * L[..., None]  # light strokes richer
 
     def _paint_outlines(self, img, mat_id):
         """Dark line where two materials meet, light line just inside the upper one (painted bevel)."""

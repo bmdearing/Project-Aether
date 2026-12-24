@@ -88,6 +88,16 @@ HEROIC = dict(chest=1.12, waist=0.95, hips=1.04, shoulders=1.18, upperarm=1.12, 
 
 
 _HEAD_MOD = {}
+_BODY_MOD = {}
+
+
+def body_module():
+    """facet_body.py, loaded once."""
+    if not _BODY_MOD:
+        exec(open(os.path.join(PROJECT_ROOT, "tools", "blender", "facet_body.py"), encoding="utf-8").read(), _BODY_MOD)
+    return _BODY_MOD
+
+
 
 
 def head_module():
@@ -200,8 +210,9 @@ class Figure:
     """One WC3-style humanoid: build() makes the body, dress() assigns materials,
     realise() turns it into a skinned aether_kit Character."""
 
-    def __init__(self, name, style=None, detail=1, head=None, head_look=None):
-        """head: a facet_head HEAD_PRESETS key ('male', 'female_heroic'...) for a baked base head;
+    def __init__(self, name, style=None, detail=1, head=None, head_look=None, body=None):
+        """body: None fits the UAL mannequin; a number t fits the CC0 reference body, 0 male .. 1 female.
+        head: a facet_head HEAD_PRESETS key ('male', 'female_heroic'...) for a baked base head;
         None keeps the procedural grid head. head_look: look keys the head geometry needs at build
         time (beard, hair_style); the Atlas look adds the colours."""
         self.name = name
@@ -210,6 +221,10 @@ class Figure:
         self.head_preset = head
         self.head_look = dict(head_look or {})
         self.body = Body()
+        self.body_t = body
+        if body is not None:
+            # torso and legs fit the CC0 reference body (0 male .. 1 female), not the UAL mannequin
+            self.body.bvh, self.body_ref = body_module()["reference_bvh"](self.body, float(body))
         self.m = FMesh()
         self.mats = None
         self.edits = []
@@ -347,14 +362,31 @@ class Figure:
             ("pelvis", self.crotch + 0.15, st["hips"] * 0.97, 1.0),
             ("waist", self.crotch + 0.25, st["waist"], 1.0),
             ("ribs", arm_z - 0.21, (st["waist"] + st["chest"]) / 2, 1.0),
+            ("bust", arm_z - 0.15, st["chest"], 1.0),
             ("armpit", arm_z - 0.085, st["chest"], 1.04),
             ("shoulder", arm_z, st["chest"], 1.0),
             ("collar", arm_z + 0.055, st["chest"] * 0.96, 0.95),
         ]
+        if self.body_t is None:
+            rows = [r for r in rows if r[0] != "bust"]  # the mannequin has no bust to follow
         self.trows = {}
         prev = None
         for name, z, sc, dep in rows:
             c, pts = self.torso_ring(z, sc, dep, name, hull=name in ("hip", "pelvis"))
+            if name in ("bust", "armpit") and self.body_t is not None:
+                # bridge the cleavage/sternum dip: at 12 sides it reads as a V notch
+                r0, r1 = (pts[0] - c).length, 0.5 * ((pts[1] - c).length + (pts[11] - c).length)
+                if r0 < 0.92 * r1:
+                    pts[0] = c + (pts[0] - c).normalized() * 0.92 * r1
+            if name == "shoulder" and self.body_t is not None:
+                # the reference stands in an A-pose; a T-pose lifts the chest up toward the arm, so the
+                # front of the shoulder row keeps most of the armpit row's depth
+                Ap, cAp = self.trows["armpit"]
+                for i, d in enumerate(TORSO_DIRS):
+                    if d.y < -0.1:
+                        ra = (m.co[Ap[i]] - cAp).length * 0.85
+                        if (pts[i] - c).length < ra:
+                            pts[i] = c + (pts[i] - c).normalized() * ra
             if name in ("shoulder", "collar"):
                 # widen across the shoulders: the side vertices follow the clavicles out
                 for i, d in enumerate(TORSO_DIRS):
@@ -401,6 +433,12 @@ class Figure:
             if d.z > 0.1:
                 p.z += 0.025 * st["shoulders"]  # deltoid cap rises over the joint
             p.x += s * 0.03 * (st["shoulders"] - 1) * 4
+            if d.y < -0.1:
+                # front of the root halfway to the chest's front plane, or the patch folds into a shelf
+                i1 = 1 if s > 0 else 11
+                ny = m.co[{0: A, 7: B, 6: C}[k][i1]].y
+                if ny < p.y:
+                    p.y = 0.5 * (p.y + ny)
             m.co[patch[k]] = p
             w = {"clavicle" + sfx: 0.45, "spine_03": 0.2, "upperarm" + sfx: 0.35}
             if d.z < -0.1:
@@ -1059,6 +1097,6 @@ def pose(ch, clip_name, t):
     return ch
 
 
-# Gear builders (armour plates, domes, cuffs, cloth panels) live in facet_gear.py.
-for _f in ("facet_paint.py", "facet_texture.py", "facet_gear.py"):
+# Gear builders (armour plates, domes, cuffs, cloth panels) live in facet_gear.py, hair in facet_hair.py.
+for _f in ("facet_paint.py", "facet_texture.py", "facet_gear.py", "facet_hair.py"):
     exec(compile(open(os.path.join(PROJECT_ROOT, "tools", "blender", _f), encoding="utf-8").read(), _f, "exec"), globals())

@@ -81,6 +81,7 @@ class Surface:
 
     def __init__(self, wrap=False):
         self.co, self.w, self.faces, self.out, self.st = [], [], [], [], []
+        self.fst = []         # per-face (s, t) per corner overriding the vertices' (hair clumps), or None
         self.wrap = wrap      # s is periodic (tubes, closed domes): faces across the seam get s+1
         self.poles = set()    # vertices where s is undefined (dome tips): they take their face's s
 
@@ -90,9 +91,10 @@ class Surface:
         self.st.append(tuple(st))
         return len(self.co) - 1
 
-    def f(self, idx, out):
+    def f(self, idx, out, st=None):
         self.faces.append(list(idx))
         self.out.append(Vector(out))
+        self.fst.append(None if st is None else [tuple(p) for p in st])
 
 
 def body_normals(fig):
@@ -255,8 +257,10 @@ def mirror(s, flip_x=True):
     return t
 
 
-def _face_sts(surf, f):
-    """Per-corner (s, t) of a face, with the seam and pole fixes."""
+def _face_sts(surf, f, fi=None):
+    """Per-corner (s, t) of a face (its own override if it has one), with the seam and pole fixes."""
+    if fi is not None and surf.fst[fi] is not None:
+        return list(surf.fst[fi])
     sts = [surf.st[i] for i in f]
     if surf.wrap:
         ss = [p[0] for i, p in zip(f, sts) if i not in surf.poles]
@@ -277,9 +281,12 @@ def armour(ch, fig, name, surf, mat, trim=None, rim=0.012, rim_h=0.005, thick=0.
     cell_uv = None
     if atlas is not None:
         x0, y0, cw, chh = atlas.cell(name)
-        all_st = [p for f in surf.faces for p in _face_sts(surf, f)]
+        all_st = [p for fi, f in enumerate(surf.faces) for p in _face_sts(surf, f, fi)]
         s0, s1 = min(p[0] for p in all_st), max(p[0] for p in all_st)
         t0, t1 = min(p[1] for p in all_st), max(p[1] for p in all_st)
+
+        m = 2.0 / atlas.size  # inset: filtering at the very cell edge picks up the neighbouring chart
+        x0, y0, cw, chh = x0 + m, y0 + m, cw - 2 * m, chh - 2 * m
 
         def cell_uv(p):
             return (x0 + cw * (p[0] - s0) / ((s1 - s0) or 1), y0 + chh * (p[1] - t0) / ((t1 - t0) or 1))
@@ -295,7 +302,7 @@ def armour(ch, fig, name, surf, mat, trim=None, rim=0.012, rim_h=0.005, thick=0.
                 if len(uses) == 1:
                     fi, k = uses[0]
                     f = surf.faces[fi]
-                    sts = _face_sts(surf, f)
+                    sts = _face_sts(surf, f, fi)
                     segs.append((cell_uv(sts[k]), cell_uv(sts[(k + 1) % len(f)])))
             atlas.boundaries.append(((x0, y0, cw, chh), segs, trim, trim_px))
         rim = 0.0
@@ -312,9 +319,9 @@ def armour(ch, fig, name, surf, mat, trim=None, rim=0.012, rim_h=0.005, thick=0.
             v[dl][gi[b]] = val / tot
         verts.append(v)
     uvl = bm.loops.layers.uv.verify() if cell_uv else None
-    for f, o in zip(surf.faces, surf.out):
+    for fi, (f, o) in enumerate(zip(surf.faces, surf.out)):
         vs = [verts[i] for i in f]
-        uvs = [cell_uv(p) for p in _face_sts(surf, f)] if cell_uv else None
+        uvs = [cell_uv(p) for p in _face_sts(surf, f, fi)] if cell_uv else None
         n = (vs[1].co - vs[0].co).cross(vs[2].co - vs[0].co)
         if n.dot(o) < 0:
             vs.reverse()

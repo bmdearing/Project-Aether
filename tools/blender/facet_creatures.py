@@ -645,6 +645,65 @@ def _crest(q, u0, u1, n, height, mat, lean=0.5, r=0.025, dz=0.0, side=0.0):
     return items
 
 
+def _paired_blades(q, name, mat, segments, bone="Head"):
+    items = []
+    for sign in (-1, 1):
+        for a, b, radius in segments:
+            start, end = (Vector((x * sign, y, z)) for x, y, z in (a, b))
+            v, f = crystal(start, end, radius, sides=5, waist=(0.12, 0.56))
+            items.append((v, f, bone))
+    q.part(name, items, mat)
+
+
+def crownthorn_stag():
+    p = dict(WOLF, fur="fur_brown", saddle="hide_boar", glow={"eye_amber": 0.8})
+    p["spine"] = BOAR["spine"][:4] + WOLF["spine"][4:7] + [
+        (0, -0.39, 1.02), (0, -0.51, 1.31), (0, -0.76, 1.17)]
+    p["stations"] = [(u, w * (0.32 if u <= 3 else 0.9), h, d)
+                     for u, w, h, d in WOLF["stations"]]
+    p["jaw"] = ((0, -0.54, 1.23), (0, -0.735, 1.126))
+    q = Quad("CrownthornStag", p, fk).build()
+    _jaw(q, 0.035)
+    _eyes(q, (0.082, -0.596, 1.30), "eye_amber", 0.019)
+    _paired_blades(q, "Ears", "fur_brown", [
+        ((0.06, -0.48, 1.34), (0.26, -0.38, 1.44), 0.043)])
+    _paired_blades(q, "Crown", "bone", [
+        ((0.046, -0.53, 1.38), (0.19, -0.48, 1.59), 0.039),
+        ((0.13, -0.5, 1.52), (0.43, -0.37, 1.68), 0.032),
+        ((0.35, -0.405, 1.63), (0.54, -0.29, 1.88), 0.022),
+        ((0.365, -0.40, 1.64), (0.335, -0.39, 1.94), 0.021),
+        ((0.23, -0.46, 1.57), (0.185, -0.49, 1.83), 0.023),
+        ((0.118, -0.51, 1.48), (0.16, -0.72, 1.67), 0.022)])
+    _paired_blades(q, "Beard", "fur_belly", [
+        ((0.035, -0.54, 1.21), (0.02, -0.55, 0.93), 0.048)])
+    q.paint()
+    return q.clips()
+
+
+def maw_reaver():
+    p = dict(BOAR, fur="fur_dark", belly="maw_void", saddle="maw_void",
+             glow={"maw_violet": 1.0})
+    p["stations"] = [(u, w * (1.28 if 5 < u < 8 else 1), h, d)
+                     for u, w, h, d in BOAR["stations"]]
+    q = Quad("MawReaver", p, fk).build()
+    _jaw(q, 0.085, "maw_violet")
+    _paired_blades(q, "Mandibles", "bone", [
+        ((0.035, -0.68, 0.55), (0.27, -0.94, 0.46), 0.063),
+        ((0.21, -0.87, 0.48), (0.24, -1.04, 0.74), 0.044),
+        ((0.235, -1.01, 0.68), (0.12, -1.02, 0.84), 0.028)], "jaw")
+    _paired_blades(q, "Fangs", "bone", [
+        ((0.06, -0.82 + i * 0.043, 0.54 + i * 0.035),
+         (0.085, -0.845 + i * 0.043, 0.4 + i * 0.045), 0.019) for i in range(4)])
+    _paired_blades(q, "Eyes", "maw_violet", [
+        ((0.043, -0.72 + i * 0.047, 0.675 + i * 0.043),
+         (0.135, -0.66 + i * 0.047, 0.714 + i * 0.043), 0.024) for i in range(3)])
+    q.part("Carapace", _crest(q, 5.1, 7.2, 5, 0.37, "bone", lean=0.9,
+                               side=0.16, dz=-0.045, r=0.092), "bone")
+    q.part("Rift", _crest(q, 4.8, 7.5, 8, 0.16, "maw_violet", r=0.05), "maw_violet")
+    q.paint()
+    return q.clips()
+
+
 def beast_wolf():
     """Dire wolf: grey, dark saddle, pale belly, spiky ruff and back crest."""
     q = Quad("DireWolf", WOLF, fk).build()
@@ -1022,7 +1081,7 @@ def veil_touched_guard(colour="wool_ochre"):
 
 
 QUADS = {"beast_wolf": beast_wolf, "beast_boar": beast_boar, "maw_hound": beast_mawhound,
-         "crystal_wolf": beast_crystalwolf}
+         "crystal_wolf": beast_crystalwolf, "crownthorn_stag": crownthorn_stag, "maw_reaver": maw_reaver}
 BUILDERS = {"hollowed_unmade": hollowed_unmade, "hollowed_remnant": hollowed_remnant, "hollowed_lurcher": hollowed_lurcher,
             "hollowed_hush": hollowed_hush, "aetherial_shardling": aetherial_shardling,
             "aether_bandit": aether_touched_bandit, "maw_gape": maw_gape, "veilborne_chorister": veilborne_chorister,

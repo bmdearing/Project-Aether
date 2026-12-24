@@ -27,7 +27,8 @@ Made in the project folder but never committed. Each part is its own commit.
 - **Title screen:** two soldiers in a lamplit tent by the lake while things watch from the pines.
 - **Spells and guns:** cast sounds for 15 spells, new gun sounds played centred, smoother lightning.
 - **Greatswords:** the Zweihander gets its own Montante moveset; Halfsword gets its own clips, one hand on the blade.
-- **Checked:** Aurelia, dragon, moveset, viewmodel, audio and material tests pass. Not played by hand.
+- **Two creatures, not spawned anywhere yet:** the Crownthorn Stag and the Maw Reaver.
+- **Checked:** Aurelia, dragon, drops, moveset, viewmodel, audio and material tests pass. Not played by hand.
 
 ---
 

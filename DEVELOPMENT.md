@@ -157,7 +157,7 @@ shape does (`SHAPES`: damage, swing time, reach). It loads styles by path: it
 and `WeaponModelLibrary` must not name `StyleCatalog`, `StyleDef` or
 `WeaponStance` (script load cycle).
 - **Greatswords:** Claymore, Crushing and Sundering Claymore (guard), Headsman's
-  Claymore (cleave), Zweihander (cleave), Warden's Zweihander (guard), Flamberge
+  Claymore (cleave), Zweihander (montante), Warden's Zweihander (guard), Flamberge
   (halfsword), Malice (`whirling_greatsword`, twirl, the old model).
 - **Crafted** ones carry `crafted_style`; **looted** ones carry `Weapon.recipe`,
   stamped by `ItemRoller.roll` and `EnemyLoadout`. A group's `weight`s sum to 1,

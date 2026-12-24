@@ -30,10 +30,10 @@ REVIEW_TAG = globals().get("REVIEW_TAG", "")
 PAINTER = globals().get("PAINTER", "wc3")  # facet_texture painters; "legacy" for the old pass
 
 kit["MATERIALS"].update({
-    "skin_orc": ((0.36, 0.45, 0.24), 0.65, 0.0),
-    "skin_orc_pale": ((0.47, 0.5, 0.3), 0.65, 0.0),
+    "skin_orc": ((0.26, 0.43, 0.32), 0.65, 0.0),
+    "skin_orc_pale": ((0.50, 0.54, 0.29), 0.65, 0.0),
     "hide_orc": ((0.32, 0.25, 0.17), 0.85, 0.0),
-    "wool_rust": ((0.45, 0.17, 0.08), 0.9, 0.0),
+    "wool_rust": ((0.62, 0.16, 0.065), 0.9, 0.0),
 })
 kit["ORGANIC"].update({"skin_orc", "skin_orc_pale", "hide_orc"})
 
@@ -45,7 +45,7 @@ FORWARD_L = Matrix.Rotation(math.radians(90), 4, "X")
 # body sliders x the male_heroic head preset (brow 1.6, jaw 1.8 ...): a heavy brow ridge, broad
 # flat nose, wide jaw; the tusks and ears are separate pieces
 ORC = dict(fk["HEROIC"], chest=1.25, waist=1.12, hips=1.05, shoulders=1.32, upperarm=1.32, forearm=1.38, hand=1.45,
-           thigh=1.2, calf=1.18, foot=1.2, head=1.02, neck=1.5, brow=2.4, jaw=2.0, chin=0.8, nose=2.4,
+           thigh=1.2, calf=1.18, foot=1.2, head=1.02, neck=1.5, brow=2.8, jaw=2.45, chin=0.8, nose=2.4,
            cheekbones=1.35, lips=1.5)
 EYES = (0.85, 0.5, 0.12)
 LIPS = (0.24, 0.27, 0.18)
@@ -68,14 +68,14 @@ def tusks_and_ears(ch, fig, atlas, skin, tusk=1.0):
     items = []
     for s in (1, -1):
         base = Vector((s * 0.03, fy + 0.012, c.z - 0.035))
-        tip = base + Vector((s * 0.014, -0.02, 0.048 * tusk))
-        v, f = crystal(base, tip, 0.011, sides=4, waist=(0.15, 0.5))
+        tip = base + Vector((s * 0.019, -0.024, 0.057 * tusk))
+        v, f = crystal(base, tip, 0.013, sides=6, waist=(0.15, 0.5))
         items.append((v, f, "Head"))
     armour(ch, fig, "Tusks", shard_surface(items), "bone", None, atlas=atlas, thick=0.0)
     items = []
     for s in (1, -1):
         base = c + Vector((s * 0.068, 0.045, 0.0))
-        tip = base + Vector((s * 0.085, 0.06, 0.05))
+        tip = base + Vector((s * 0.097, 0.075, 0.072))
         v, f = crystal(base, tip, 0.024, sides=4, waist=(0.2, 0.45), flat=0.3)
         items.append((v, f, "Head"))
     armour(ch, fig, "Ears", shard_surface(items), skin, None, atlas=atlas, thick=0.0)
@@ -209,6 +209,9 @@ def orc_runt():
     for sfx, surf in limb_patch(fig, "arm", "wrist", 0.014).items():
         armour(ch, fig, "Wrap" + sfx, surf, "rag", None, **kw)
     armour(ch, fig, "Strap", strap(fig, -1, 0.035), "hide_orc", None, **kw)
+    armour(ch, fig, "Scarf", ring_patch(fig, ("shoulder",), 0.024), "wool_rust", None, **kw)
+    armour(ch, fig, "Scrap_r", fk["pauldron"](fig, -1, size=0.87, lames=0, n=7, rows=2)[0],
+           "hide_orc", "iron", **kw)
     held(ch, fig, atlas, "Cleaver", cleaver())
     return finish(ch, fig, atlas)
 
@@ -229,14 +232,14 @@ def orc_grunt():
         [Vector((0.17 * math.sin(a), 0.13 * -math.cos(a) + fig.mid_y, hz + 0.0)) for a in
          [math.radians(-160 + 32 * k) for k in range(11)]], 0.3, None, 2,
         lambda f, t: {"pelvis": 1 - 0.7 * f, "thigh_l": 0.35 * f * (1 + t), "thigh_r": 0.35 * f * (1 - t)},
-        out=(0, -1, 0), flare=0.25, folds=0.015, hem=0.03), "hide_orc", "iron", atlas=atlas, thick=0.005, back="same")
-    for i, surf in enumerate(fk["pauldron"](fig, 1, size=1.35, lames=1, n=8, rows=2)):
-        armour(ch, fig, f"Pauldron{i}_l", surf, "iron", "blackened", **kw)
+        out=(0, -1, 0), flare=0.25, folds=0.015, hem=0.03), "wool_rust", "iron", atlas=atlas, thick=0.005, back="same")
+    for i, surf in enumerate(fk["pauldron"](fig, 1, size=1.46, lames=2, n=8, rows=2)):
+        armour(ch, fig, f"Pauldron{i}_l", surf, "blackened", "brass", **kw)
     for sfx, surf in limb_patch(fig, "arm", "wrist", 0.02).items():
         armour(ch, fig, "Bracer" + sfx, surf, "hide_orc", "iron", **kw)
     for sfx, surf in limb_patch(fig, "leg", "ankle", 0.02).items():
         armour(ch, fig, "Wrap" + sfx, surf, "rag", None, **kw)
-    fk["add_hair"](ch, fig, atlas, "mohawk", colour="hair_dark")
+    armour(ch, fig, "BellyPlate", ring_patch(fig, ("waist", "ribs"), 0.035), "blackened", "brass", **kw)
     held(ch, fig, atlas, "Axe", great_axe(), turn=Matrix.Translation((0, 0, -0.18)))
     return finish(ch, fig, atlas)
 
@@ -253,12 +256,15 @@ def orc_blade():
     armour(ch, fig, "Strap_l", strap(fig, 1, 0.03), "hide_orc", None, **kw)
     armour(ch, fig, "Strap_r", strap(fig, -1, 0.03, off=0.032), "hide_orc", None, **kw)
     armour(ch, fig, "Sash", ring_patch(fig, ("pelvis",), 0.032), "wool_rust", None, **kw)
-    armour(ch, fig, "SashTail", tabard(fig, 0.06, 0.5, point=0.08), "wool_rust", None, atlas=atlas, thick=0.004, back="same")
+    armour(ch, fig, "SashTail", tabard(fig, 0.083, 0.56, point=0.13), "wool_rust", None, atlas=atlas, thick=0.004, back="same")
     for sfx, surf in limb_patch(fig, "arm", "wrist", 0.014).items():
         armour(ch, fig, "Bracer" + sfx, surf, "leather", "iron", **kw)
     for sfx, surf in limb_patch(fig, "leg", "ankle", 0.016).items():
         armour(ch, fig, "Wrap" + sfx, surf, "rag", None, **kw)
     fk["add_hair"](ch, fig, atlas, "ponytail", colour="hair_dark")
+    for side, suffix in ((1, "_l"), (-1, "_r")):
+        guard = fk["pauldron"](fig, side, size=0.98, lames=0, n=8, rows=2)[0]
+        armour(ch, fig, "Guard" + suffix, guard, "blackened", "brass", **kw)
     held(ch, fig, atlas, "Blade", curved_blade())
     prop_l(ch, fig, atlas, "Blade", curved_blade())
     return finish(ch, fig, atlas)
@@ -277,8 +283,10 @@ def orc_archer():
     armour(ch, fig, "Belt", ring_patch(fig, ("pelvis",), 0.032), "leather", "iron", **kw)
     loincloth(fig, atlas, ch, "wool_rust", 0.09, 0.11, 0.38)
     armour(ch, fig, "Bracer_l", limb_patch(fig, "arm", "wrist", 0.016)["_l"], "leather", "iron", **kw)
-    armour(ch, fig, "Hood", fk["hood"](fig, size=1.06, depth=0.85, peak=0.0), "hide_orc", None, atlas=atlas, thick=0.006,
+    armour(ch, fig, "Hood", fk["hood"](fig, size=1.11, depth=1.1, peak=0.084), "wool_rust", None, atlas=atlas, thick=0.006,
            back="same")
+    armour(ch, fig, "Capelet", ring_patch(fig, ("shoulder", "armpit"), 0.046), "fur_brown", "leather", **kw)
+    armour(ch, fig, "BowStrap", strap(fig, 1, 0.036, off=0.038), "blackened", None, **kw)
     tube, arrows = quiver(fig)
     armour(ch, fig, "Quiver", tube, "leather", "iron", atlas=atlas, thick=0.0)
     armour(ch, fig, "Arrows", arrows, "linen", None, atlas=atlas, thick=0.0)
