@@ -26,6 +26,7 @@ const NOW_DIST := 160.0
 const HOUSES_SEEN := 2400.0
 const TREES_SEEN := 900.0
 const STREET_SEEN := 260.0
+const CROPS_SEEN := 350.0
 const PALETTE := "res://data/tilesets/tree_palettes/savanna.tres"
 ## Where a warp to the middle of a town puts you, from the courtyard's centre.
 const ARRIVE := Vector2(0.0, 19.0)
@@ -137,6 +138,9 @@ func _begin(ground: TownGround) -> Town:
 	var fars := {}
 	for i in ground.pieces.size():
 		var p: Dictionary = ground.pieces[i]
+		if str(p.model).begins_with("farm/"):     # crops are only ever drawn, never stood whole
+			_add_far(t, fars, p, i)
+			continue
 		var street := not str(p.model).begins_with("buildings/") and not str(p.model).begins_with("grove/")
 		var at := Vector2(p.x, p.z)
 		var cell := (at / CELL).floor()
@@ -150,16 +154,19 @@ func _begin(ground: TownGround) -> Town:
 		(blocks[key] as Block).ids.append(i)
 		if street:
 			continue
-		if not fars.has(p.model):
-			var f := Far.new()
-			f.path = _path(p)
-			fars[p.model] = f
-			t.far_left.append(f)
-			_ask(f.path)
-		var into: Far = fars[p.model]
-		t.far_of[i] = [into, into.ids.size()]
-		into.ids.append(i)
+		_add_far(t, fars, p, i)
 	return t
+
+func _add_far(t: Town, fars: Dictionary, p: Dictionary, i: int) -> void:
+	if not fars.has(p.model):
+		var f := Far.new()
+		f.path = _path(p)
+		fars[p.model] = f
+		t.far_left.append(f)
+		_ask(f.path)
+	var into: Far = fars[p.model]
+	t.far_of[i] = [into, into.ids.size()]
+	into.ids.append(i)
 
 ## Which blocks should stand from here, and which should go.
 func _choose(t: Town, here: Vector2) -> void:
@@ -251,12 +258,14 @@ func _place(t: Town, b: Block, id: int, scene: PackedScene) -> Node3D:
 ## A piece from the middle of its town.
 func _spot(t: Town, p: Dictionary) -> Transform3D:
 	var size := float(p.scale) if str(p.model).begins_with("grove/") else 1.0
-	return Transform3D(Basis(Vector3.UP, p.turn).scaled(Vector3.ONE * size), Vector3(p.x - t.ground.centre.x, p.y, p.z - t.ground.centre.y))
+	# Fences and crops lean with the hill.
+	var lean := Basis(Quaternion(Vector3.UP, p.up)) if p.has("up") else Basis.IDENTITY
+	return Transform3D((lean * Basis(Vector3.UP, p.turn)).scaled(Vector3.ONE * size), Vector3(p.x - t.ground.centre.x, p.y, p.z - t.ground.centre.y))
 
 ## Dresses a garden tree in the towns' palette and makes its trunk solid.
 func _grow(model: Node3D) -> void:
 	TreeTint.apply(model, load(PALETTE) as TreePalette)
-	if model.scene_file_path.contains("bush"):
+	if ["bush", "thorns", "tussock"].any(func(s: String) -> bool: return model.scene_file_path.contains(s)):
 		return
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -299,7 +308,7 @@ func _build_far(t: Town, f: Far, scene: PackedScene) -> void:
 		# Past the sun's shadows anyway.
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# Measured from the middle of them all.
-		mi.visibility_range_end = (TREES_SEEN if tree else HOUSES_SEEN) + Vector2(bounds.size.x, bounds.size.z).length() * 0.5
+		mi.visibility_range_end = (TREES_SEEN if tree else CROPS_SEEN if f.path.contains("/farm/") else HOUSES_SEEN) + Vector2(bounds.size.x, bounds.size.z).length() * 0.5
 		t.root.add_child(mi)
 	model.free()
 	f.built = true

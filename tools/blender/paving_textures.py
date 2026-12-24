@@ -254,7 +254,31 @@ def tread():
     return dull(c, 0.35), seam * 0.6 + lug * 0.55 + bolt * 0.9 + fine * 0.12, 2.8, 0.5 + 0.5 * seam, 0.82 - 0.3 * sound, 0.55 * sound
 
 
-SHEETS = (setts, fan, herring, cobble, blocks, slabs, clinker, flags, cut, paviour, crazy, tread)
+def furrows():
+    """Ploughed field: four ridges across the sheet, crumbling clods, a little straw turned in. The ridges
+    run along X with their tops half a metre off the whole metre, where build_farm.py stands its rows."""
+    f, fine = fbm(8, 8, 2101, 6), fbm(64, 64, 2111, 2)
+    v, e, _ = stones(38, 2121, 0.95)
+    clod = step(0.001, 0.008, e) * (v[..., 0] > 0.35)
+    ridge = 0.5 - 0.5 * np.cos((Y * 4 + (fbm(5, 5, 2131, 3) - 0.5) * 0.16) * 2 * np.pi)
+    c = mix((0.17, 0.105, 0.065), (0.36, 0.235, 0.145), np.clip(ridge * 0.75 + (f - 0.5) * 0.7, 0, 1))
+    c = c * (0.72 + 0.32 * clod * v[..., 1] + 0.4 * fine)[..., None]
+    straw = step(0.72, 0.80, noise(30, 90, 2141)) * step(0.55, 0.7, fbm(7, 7, 2151, 3))
+    c = mix(c, (0.62, 0.48, 0.27), straw * 0.55)
+    return c, ridge * 2.6 + clod * (0.3 + 0.4 * v[..., 2]) + fine * 0.2, 3.0, 0.55 + 0.45 * ridge, 0.96, 0
+
+
+def track():
+    """Cart track: earth packed hard and pale, gravel pressed into it."""
+    f, fine = fbm(5, 5, 2201, 6), fbm(60, 60, 2211, 2)
+    v, e, _ = stones(76, 2221, 0.95)
+    pebble = step(0.001, 0.004, e) * (v[..., 0] > 0.80)
+    c = mix((0.34, 0.245, 0.165), (0.56, 0.43, 0.30), f) * (0.78 + 0.4 * fine)[..., None]
+    c = mix(c, mix((0.40, 0.37, 0.33), (0.62, 0.56, 0.48), v[..., 1]), pebble * 0.6)
+    return c, f * 1.3 + pebble * (0.15 + 0.2 * v[..., 2]) + fine * 0.2, 2.6, 0.7 + 0.3 * f, 0.95, 0
+
+
+SHEETS = (setts, fan, herring, cobble, blocks, slabs, clinker, flags, cut, paviour, crazy, tread, furrows, track)
 
 if __name__ == "__main__":
     os.makedirs(PAVING, exist_ok=True)
@@ -272,4 +296,4 @@ if __name__ == "__main__":
         picture(os.path.join(PAVING, "paving_%s.png" % name), np.concatenate(sheets[::-1], 0))
     print("paved", len(SHEETS), [fn.__name__ for fn in SHEETS])
     if "--" in sys.argv:
-        picture(sys.argv[-1], np.concatenate([np.concatenate(albedo[i:i + 4], 1) for i in (8, 4, 0)], 0))
+        picture(sys.argv[-1], np.concatenate([np.concatenate(albedo[i:i + 4], 1) for i in (10, 8, 4, 0)], 0))

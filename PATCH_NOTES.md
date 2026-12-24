@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Farmland west of Trevinstir
+
+- **Asked for:** "Farmland, west first", to fill the eerie empty ground outside the town.
+- Walk out of the west streets and you now pass the last cottages with their kitchen gardens, then fields of wheat, maize, sunflowers and cabbages along cart tracks, an orchard, fenced pastures and two farmsteads. Past the last field it thins into dry scrub with a few oil pumps.
+- The ground there is dry grassland instead of cracked desert, with real grass between the fields.
+- **Judgment calls:** wind pumps and pipes explain the green in a desert. Crops are scenery: you walk through them and can't harvest them.
+- **Not done yet:** the other sides of the city, farm workers, animals and carts.
+- **Fixed on the way:** the town photo tool was hiding the grass in every picture it took.
+
+---
+
 ## 2026-12-24 — First-person arms match your armour
 
 - **Asked for:** "Match the arms".

@@ -54,14 +54,19 @@ void fragment() {
 	int layer = int(texelFetch(world_surface, world_wrap(px), 0).r * 255.0 + 0.5);
 	vec4 surf = world_surface_bilinear(xz);
 	vec4 town = town_sample(xz);
+	float farm = town_farm(town);
+	if (farm > 0.35 + 0.3 * world_vnoise(xz / 3.0)) {
+		layer = farm_layer;
+	}
 	// Fuller and thinner patches a few steps across.
 	float patchy = world_vnoise(xz / 6.5) * 0.65 + world_vnoise(xz / 2.1 + 40.0) * 0.35;
 	float cover = layer_cover[layer];
 	cover *= smoothstep(0.0, 0.5, patchy + cover * 0.9 - 0.35);
 	float snow = smoothstep(0.25, 0.6, surf.g + (world_vnoise(xz / 11.0) - 0.5) * 0.3);
 	cover *= 1.0 - 0.9 * snow;
-	cover *= 1.0 - smoothstep(-9.0, -3.5, town.a + (patchy - 0.5) * 5.0);
-	float tall = mix(0.62, 1.3, world_vnoise(xz / 17.0 + 5.0)) * mix(1.0, 0.55, snow);
+	// Grass keeps well back from streets, but grows right up to a cart track.
+	cover *= 1.0 - mix(smoothstep(-9.0, -3.5, town.a + (patchy - 0.5) * 5.0), smoothstep(-1.6, -0.5, town.a + (patchy - 0.5) * 1.2), farm);
+	float tall = mix(0.62, 1.3, world_vnoise(xz / 17.0 + 5.0)) * mix(1.0, 0.55, snow) * mix(1.0, 0.62, farm);
 	for (int i = 0; i < clear_count; i++) {
 		float r = distance(local, clear_at[i].xy) / clear_at[i].z;
 		cover *= smoothstep(0.7, 1.05, r + (patchy - 0.5) * 0.35);

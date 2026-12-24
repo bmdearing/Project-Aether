@@ -59,7 +59,7 @@ const STEEPEST := 0.17      ## a street is cut or banked to stay under this
 
 const PLAN := {
 	"node": "settlement_018",
-	"origin": Vector2(-560, -390), "size": Vector2i(1420, 890),
+	"origin": Vector2(-960, -390), "size": Vector2i(1820, 890),
 	# Laid out with the rest, then left out: West Plateau's two outermost columns. Cutting them
 	# here instead of from the lists below keeps every other house in the city where it was.
 	"left_out": Rect2(-700, -390, 215, 600),
@@ -123,6 +123,54 @@ const PLAN := {
 			"rows": [[78, 252, 660], [142, 505, 690, 1], [204, 515, 690], [258, 530, 690, 1]],
 			"cols": [[338, -75, 88, 1], [414, -56, 88], [488, -20, 95, 1], [560, 8, 262], [622, 10, 262, 1], [682, 70, 258]]},
 	],
+	# The farms past West Plateau, fading into scrub. Fields are [crop, middle, half its size (whole
+	# 6 m squares), fenced]; yards are paved with nothing and hold what `stand` lists for them.
+	"farms": {
+		"land": Rect2(-768, -200, 290, 535),     # green ground, its edge wandering
+		"tracks": [
+			[Vector3(-478, -17, 0), Vector3(-540, -19, 0), Vector3(-600, -16, 0), Vector3(-660, -18, 0), Vector3(-730, -16, 0), Vector3(-800, -28, 0), Vector3(-850, -50, 0)],
+			[Vector3(-478, -108, 0), Vector3(-540, -110, 0), Vector3(-600, -107, 0), Vector3(-650, -108, 0), Vector3(-660, -96, 0), Vector3(-660, -60, 0), Vector3(-660, -18, 0)],
+			[Vector3(-478, 62, 0), Vector3(-540, 60, 0), Vector3(-600, 63, 0), Vector3(-660, 61, 0), Vector3(-730, 64, 0)],
+			[Vector3(-660, -18, 0), Vector3(-658, 20, 0), Vector3(-660, 61, 0)],
+			[Vector3(-660, 61, 0), Vector3(-658, 120, 0), Vector3(-661, 180, 0), Vector3(-658, 240, 0), Vector3(-650, 288, 0), Vector3(-620, 308, 0), Vector3(-560, 320, 0), Vector3(-497, 330, 0)],
+		],
+		"fields": [
+			["wheat", Vector2(-601, -63), Vector2(45, 30), false], ["orchard", Vector2(-601, -146), Vector2(45, 30), true],
+			["maize", Vector2(-709, -63), Vector2(39, 30), false], ["sunflower", Vector2(-601, 22), Vector2(45, 24), false],
+			["cabbage", Vector2(-601, 104), Vector2(45, 24), false], ["pasture", Vector2(-601, 176), Vector2(45, 30), true],
+			["wheat", Vector2(-706, 104), Vector2(36, 30), false], ["pasture", Vector2(-706, 190), Vector2(36, 42), true],
+			["maize", Vector2(-624, 254), Vector2(24, 24), false],
+		],
+		# [model, spot, degrees clockwise its front looks from north, half its plot (none: it stands on the land)]
+		"stand": [
+			# The upper farm.
+			["buildings/house_desert", Vector2(-690, 1), 0, Vector2(6.5, 6)], ["buildings/fm_barn", Vector2(-722, 28), 90, Vector2(7.5, 6.5)],
+			["buildings/ds_windpump", Vector2(-680, 36), 0, Vector2(3, 3)], ["buildings/fm_shed", Vector2(-703, 44), 0, Vector2(2.2, 2)],
+			["props/water_trough", Vector2(-687, 35), 0], ["props/haystack", Vector2(-721, 42), 0], ["props/haystack", Vector2(-726, 45), 60],
+			["props/hay_bales", Vector2(-713, 33), 90], ["props/hand_cart", Vector2(-709, 22), 90], ["props/firewood", Vector2(-691, 8.6), 180],
+			["props/grain_sacks", Vector2(-713.5, 17.5), 90], ["props/crop_crates", Vector2(-684, -5.2), 0],
+			# The lower farm.
+			["buildings/house_desert_b", Vector2(-575, 243), 180, Vector2(7, 6)], ["buildings/fm_barn", Vector2(-554, 268), 270, Vector2(7.5, 6.5)],
+			["buildings/ds_windpump", Vector2(-590, 272), 0, Vector2(3, 3)], ["props/water_trough", Vector2(-583, 272), 0],
+			["props/haystack", Vector2(-553, 283), 20], ["props/hand_cart", Vector2(-567, 274), 270], ["props/hay_bales", Vector2(-563, 262), 270],
+			["props/crop_crates", Vector2(-570, 249.4), 180], ["props/firewood", Vector2(-574, 235.6), 0],
+			# Feed and water in the pastures.
+			["props/water_trough", Vector2(-640, 170), 90], ["props/haystack", Vector2(-600, 182), 0], ["props/water_trough", Vector2(-676, 180), 90], ["props/hay_bales", Vector2(-706, 196), 30],
+			# Baled where it was cut, on the way out of the wheat.
+			["props/hay_bales", Vector2(-653, -70), 90], ["props/hand_cart", Vector2(-653, -52), 90],
+			# Wind pumps feed the field pipes; oil pumps work the dry ground past the last field.
+			["buildings/ds_windpump", Vector2(-652, 134), 0, Vector2(3, 3)], ["buildings/ds_windpump", Vector2(-756, -28), 0, Vector2(3, 3)],
+			["town/ds_pumpjack", Vector2(-792, -8), 40, Vector2(4, 2.5)], ["town/ds_pumpjack", Vector2(-815, -62), 130, Vector2(4, 2.5)], ["town/ds_pumpjack", Vector2(-790, -112), 80, Vector2(4, 2.5)],
+			["town/ds_pumpjack", Vector2(-774, 128), 10, Vector2(4, 2.5)],
+		],
+		# Pipe laid from one spot to another.
+		"pipes": [[Vector2(-649, 131), Vector2(-553, 131)], [Vector2(-753, -30), Vector2(-669, -30)]],
+		# The last cottages: [spot, degrees its front looks]. Each has a shed, beds and a kitchen garden behind.
+		"cottages": [
+			[Vector2(-504, -100), 0], [Vector2(-523, -118), 180], [Vector2(-541, -100), 0], [Vector2(-505, -9), 0], [Vector2(-524, -28), 180], [Vector2(-541, -9), 0],
+			[Vector2(-505, 71), 0], [Vector2(-523, 52), 180], [Vector2(-541, 70), 0],
+		],
+	},
 	# The Rustyard, the breakers' quarter past Foundry Flats, down to the beach where old ships
 	# are cut up. `yard` is one wide paved floor with the great heap, the crane and the shed on it.
 	"rustyard": {
@@ -171,6 +219,7 @@ var plot_cells := {}         ## the same by CELL squares, as are the ways
 var way_cells := {}
 var kind := "street"         ## paving of the ways being laid, one of TownGround.KINDS
 var ways: Array = []         ## {a, b: Vector2, ha, hb, half}
+var fields: Array = []       ## {c, half: Vector2}: ploughed squares
 var pieces: Array = []       ## {model, at: Vector2 (from the node), turn, h (or NAN for the ground's)}
 
 func _init() -> void:
@@ -210,6 +259,7 @@ func _init() -> void:
 	_stock_up()
 	_gardens()
 	_leave_out(PLAN.left_out)
+	_farms(PLAN.farms)
 	for p: Dictionary in pieces:
 		assert(ResourceLoader.exists("res://assets/models/doodads/%s.glb" % p.model), "no model " + str(p.model))
 	var town := _bake(middle)
@@ -219,6 +269,122 @@ func _init() -> void:
 		_picture(town, a)
 	quit()
 
+# ---------------------------------------------------------------- the farms
+
+## A square of farmland: metres inside its edge.
+static func _in_field(p: Vector2, f: Dictionary) -> float:
+	var o: Vector2 = (f.half as Vector2) - (p - f.c).abs()
+	return minf(o.x, o.y)
+
+func _farms(plan: Dictionary) -> void:
+	rng.seed = 41
+	kind = "track"
+	for line: Array in plan.tracks:
+		var pts := _curve(line)
+		_meet(pts)
+		_lay(pts, 2.4)
+	for e: Array in plan.stand:
+		var turn := PI - deg_to_rad(e[2])
+		if e.size() > 3:
+			_plot(e[0], e[1], turn, e[3])
+		else:
+			_loose(e[0], e[1], turn)
+	for c: Array in plan.cottages:
+		_smallholding(c[0], Vector2(0, -1).rotated(deg_to_rad(c[1])))
+	for f: Array in plan.fields:
+		_field(f[0], f[1], f[2], f[3])
+	for p: Array in plan.pipes:
+		_chain("town/fm_pipe", p[0], p[1], -1)
+	_scrub()
+
+## A building or machine on ground levelled for it.
+func _plot(model: String, at: Vector2, turn: float, half: Vector2) -> void:
+	var h := _beside(at)
+	var plot := {"c": at, "half": half, "right": Vector2(cos(turn), -sin(turn)), "h": h}
+	plots.append(plot)
+	plot_cells.get_or_add(Vector2i((at / CELL).floor()), []).append(plot)
+	pieces.append({"model": model, "at": at, "turn": turn, "h": h})
+
+func _smallholding(at: Vector2, face: Vector2) -> void:
+	var right := Vector2(face.y, -face.x)
+	var turn := atan2(face.x, face.y)
+	if not _put("cottage", at, face, _beside(at)):
+		push_warning("no room for the cottage at %s" % at)
+		return
+	_plot("buildings/fm_shed", at - face * 9.5 + right * 4.6, turn, Vector2(2.0, 1.6))
+	for x: float in [-4.6, -0.8]:
+		_loose("props/herb_bed", at - face * 7.4 + right * x, turn)
+	_loose("props/firewood", at - face * 4.2 - right * 1.4, turn + PI)
+	_field("cabbage" if rng.randf() < 0.5 else "maize", (at - face * 15.0).round(), Vector2(6, 3), false)
+	for k in 3:
+		var p := at - face * rng.randf_range(4.0, 17.0) + right * (8.8 if k % 2 else -8.8)
+		if _clear(p, 2.5):
+			_loose("grove/broadleaf_" + "abc"[rng.randi() % 3] if k < 2 else "grove/bush_a", p, rng.randf() * TAU)
+			pieces[-1].scale = rng.randf_range(0.8, 1.2)
+
+func _field(crop: String, c: Vector2, half: Vector2, fenced: bool) -> void:
+	if crop == "orchard":
+		var n := Vector2i((half * 2.0 / 9.0).floor())
+		for j in n.y:
+			for i in n.x:
+				_loose("grove/broadleaf_" + "abc"[rng.randi() % 3], c + (Vector2(i, j) - Vector2(n - Vector2i.ONE) * 0.5) * 9.0, rng.randf() * TAU)
+				pieces[-1].scale = rng.randf_range(0.55, 0.7)
+	if crop != "pasture" and crop != "orchard":     # those two are grass (_farmland)
+		_sow(crop, c, half)
+	if fenced:
+		var o := half + Vector2.ONE * 3.0
+		var ring := [c - o, c + Vector2(o.x, -o.y), c + o, c + Vector2(-o.x, o.y)]
+		for k in 4:
+			_chain("town/fm_fence", ring[k], ring[(k + 1) % 4], 2 if k % 2 == 0 else -1)
+
+func _sow(crop: String, c: Vector2, half: Vector2) -> void:
+	fields.append({"c": c, "half": half + Vector2.ONE * 0.6})
+	var n := Vector2i((half / 3.0).round())
+	for j in n.y:
+		for i in n.x:
+			var at := c - half + Vector2(i * 6 + 3, j * 6 + 3)
+			if _near(plot_cells, at).any(func(q: Dictionary) -> bool: return _gap(at, q) < 3.0):
+				continue
+			_loose("farm/crop_" + crop, at, PI if crop == "sunflower" else PI * (rng.randi() % 2))     # sunflowers all face the road
+			pieces[-1].lean = true
+
+## How far a spot is watered farmland, 0-1: the ground and grass shaders read it (town_farm).
+static func _farmland(p: Vector2) -> float:
+	var land: Rect2 = PLAN.farms.land
+	var o := land.size * 0.5 - (p - land.get_center()).abs()
+	return smoothstep(0.0, 22.0, minf(o.x, o.y) + 11.0 * sin(p.y / 23.0) + 8.0 * sin(p.x / 17.0 + p.y / 41.0))
+
+## Six metre lengths of fence or pipe from `a` to `b`, leaving out number `gate`.
+func _chain(model: String, a: Vector2, b: Vector2, gate: int) -> void:
+	var dir := (b - a).normalized()
+	for k in roundi(a.distance_to(b) / 6.0):
+		if k != gate:
+			_loose(model, a + dir * (k * 6.0 + 3.0), atan2(-dir.y, dir.x))
+			pieces[-1].lean = true
+
+## Nothing built, laid or sown within `gap` metres.
+func _clear(p: Vector2, gap: float) -> bool:
+	return not (_near(plot_cells, p).any(func(q: Dictionary) -> bool: return _gap(p, q) < gap)
+			or _near(way_cells, p).any(func(w: Dictionary) -> bool: return p.distance_to(Geometry2D.get_closest_point_to_segment(p, w.a, w.b)) < w.half + gap)
+			or fields.any(func(f: Dictionary) -> bool: return _in_field(p, f) > -gap))
+
+## Thorn, tussock and the odd acacia: thick by the last fields, thinning to the desert's own.
+func _scrub() -> void:
+	var keep: Array = PLAN.farms.fields.map(func(f: Array) -> Dictionary: return {"c": f[1], "half": f[2] + Vector2.ONE * 4.0})
+	for j in range(-22, 40):
+		for i in range(-96, -48):
+			var p := Vector2(i + rng.randf(), j + rng.randf()) * 10.0
+			var out := maxf(-745.0 - p.x, maxf(-180.0 - p.y, p.y - 300.0))
+			if rng.randf() > 0.34 * (1.0 - smoothstep(40.0, 200.0, out)) + 0.05:
+				continue
+			if not _clear(p, 3.0) or keep.any(func(f: Dictionary) -> bool: return _in_field(p, f) > 0.0):
+				continue
+			var g := world.ground_at(node_at.x + p.x, node_at.y + p.y)
+			if g < 1.5 or WorldRoadNet.get_net(world).distance_at(node_at.x + p.x, node_at.y + p.y) < 6.0:
+				continue
+			_loose(["grove/thorns_a", "grove/thorns_b", "grove/tussock_a", "grove/tussock_b", "grove/tussock_a", "grove/bush_small", "grove/bush_small", "grove/acacia_a"][rng.randi() % 8], p, rng.randf() * TAU)
+			pieces[-1].scale = rng.randf_range(0.7, 1.15)
+
 ## Takes away the streets, houses and all that stands with them inside `area`.
 func _leave_out(area: Rect2) -> void:
 	ways = ways.filter(func(w: Dictionary) -> bool: return not (area.has_point(w.a) or area.has_point(w.b)))
@@ -227,6 +393,15 @@ func _leave_out(area: Rect2) -> void:
 		if area.has_point(e[0].c):
 			gone[e[2]] = e[0]
 	plots = plots.filter(func(p: Dictionary) -> bool: return not area.has_point(p.c))
+	var left := ways
+	ways = []
+	way_cells.clear()
+	plot_cells.clear()
+	for w: Dictionary in left:
+		kind = TownGround.KINDS[w.kind]
+		_add_way(w)
+	for p: Dictionary in plots:
+		plot_cells.get_or_add(Vector2i((p.c / CELL).floor()), []).append(p)
 	pieces = pieces.filter(func(p: Dictionary) -> bool:
 		if gone.has(p.at):
 			return false
@@ -267,6 +442,18 @@ func _smooth(p: Vector2) -> float:
 			var q := node_at + p + Vector2.from_angle(TAU * k / 8.0) * r
 			sum += world.ground_at(q.x, q.y)
 	return sum / 24.0
+
+## The land's height, drawn towards a way running close by, so a house doesn't stand on a mound over it.
+func _beside(p: Vector2) -> float:
+	var h := _smooth(p)
+	var best := 22.0
+	var level := h
+	for w: Dictionary in ways:
+		var c := Geometry2D.get_closest_point_to_segment(p, w.a, w.b)
+		if c.distance_to(p) < best:
+			best = c.distance_to(p)
+			level = lerpf(w.ha, w.hb, c.distance_to(w.a) / maxf((w.a as Vector2).distance_to(w.b), 0.01)) + 0.1
+	return lerpf(h, level, 1.0 - smoothstep(10.0, 22.0, best))
 
 ## A street's points 4 m apart: x, z, height, eased along its length.
 func _curve(line: Array) -> Array[Vector3]:
@@ -849,6 +1036,8 @@ func _bake(middle: float) -> TownGround:
 	for p: Dictionary in plots:
 		shapes.append([Rect2(p.c, Vector2.ZERO).grow((p.half as Vector2).length() + CLOSE + REACH), p, 1])
 	shapes.append([Rect2(Vector2.ZERO, Vector2.ZERO).grow(YARD + 2.0 + REACH), {}, 2])
+	for f: Dictionary in fields:
+		shapes.append([Rect2(f.c - f.half, f.half * 2.0).grow(4.0), f, 3])
 	# Worked in bands of rows, one to a thread.
 	var bands: Array = []
 	bands.resize(24)
@@ -865,6 +1054,10 @@ func _bake(middle: float) -> TownGround:
 		t.pieces.append({"model": p.model, "x": a.x, "y": h, "z": a.y, "turn": p.turn})
 		if p.has("scale"):
 			t.pieces[-1].scale = p.scale
+		if p.has("lean"):
+			var q := a - t.origin
+			var hs: Array = [Vector2(-2.5, 0), Vector2(2.5, 0), Vector2(0, -2.5), Vector2(0, 2.5)].map(func(o: Vector2) -> float: return t.level(q.x + o.x, q.y + o.y, world.ground_at(a.x + o.x, a.y + o.y)))
+			t.pieces[-1].up = Vector3(hs[0] - hs[1], 5.0, hs[2] - hs[3]).normalized()
 	return t
 
 ## Rows `j0` to `j1` of the ground: TownGround's four numbers a sample, and its paving.
@@ -882,6 +1075,10 @@ func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int
 	style.resize(n * (j1 - j0))
 	rank.resize(n * (j1 - j0))
 	rank.fill(-99.0)
+	var sown := PackedByteArray()
+	sown.resize(n * (j1 - j0))
+	var built := PackedByteArray()          # under a house, where no grass grows
+	built.resize(n * (j1 - j0))
 	near.fill(REACH)
 	way.fill(-9.0)
 	pave.fill(-9.0)
@@ -894,6 +1091,15 @@ func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int
 				var at := (j - j0) * n + i
 				var off: float
 				var h: float
+				if s[2] == 3:
+					off = -_in_field(p, d)
+					pave[at] = maxf(pave[at], -off)
+					if off < 1.0 and rank[at] < 5.0:
+						rank[at] = 5.0
+						style[at] = TownGround.KINDS.find("field")
+					if off < 3.0:
+						sown[at] = 1
+					continue
 				if s[2] == 0:
 					var ab: Vector2 = d.b - d.a
 					var f := clampf((p - d.a).dot(ab) / ab.length_squared(), 0.0, 1.0)
@@ -905,13 +1111,18 @@ func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int
 						rank[at] = weight
 						style[at] = d.kind
 					pave[at] = maxf(pave[at], -off)
-					way[at] = maxf(way[at], -off if d.has("all") or d.has("flat") else d.half - (PAVED - CARRIAGE if d.half == PAVED else 1.6) - c)
+					if d.kind == TownGround.KINDS.find("track"):
+						way[at] = maxf(way[at], -9.0)
+					else:
+						way[at] = maxf(way[at], -off if d.has("all") or d.has("flat") else d.half - (PAVED - CARRIAGE if d.half == PAVED else 1.6) - c)
 				elif s[2] == 1:
 					var q: Vector2 = p - d.c
 					var r: Vector2 = d.right
 					var o: Vector2 = Vector2(absf(q.dot(r)), absf(q.dot(Vector2(-r.y, r.x)))) - d.half - Vector2.ONE * CLOSE
 					off = Vector2(maxf(o.x, 0.0), maxf(o.y, 0.0)).length()
 					h = d.h
+					if off < 0.4:
+						built[at] = 1
 				else:
 					off = p.length() - YARD - 1.0
 					h = middle
@@ -939,7 +1150,13 @@ func _band(shapes: Array, middle: float, from: Vector2, n: int, j0: int, j1: int
 				near[at] = REACH
 			out[at * 4] = (sum[at] + land * k) / (tot[at] + k)
 			out[at * 4 + 1] = 1.0 - smoothstep(5.0, REACH - 1.0, near[at])
+			# Ploughed land keeps its own lie; it is only marked as worked.
+			if sown[at]:
+				out[at * 4] = lerpf(land, out[at * 4], out[at * 4 + 1])
+				out[at * 4 + 1] = 1.0
 			out[at * 4 + 2] = way[at]
+			if way[at] <= -9.0 and pave[at] < 0.0 and not built[at]:
+				out[at * 4 + 2] = lerpf(-9.0, -20.0, _farmland(from + Vector2(i, j)))
 			out[at * 4 + 3] = pave[at]
 	return [out, style]
 
@@ -957,9 +1174,9 @@ func _picture(t: TownGround, path: String) -> void:
 				c = c.darkened(0.3)
 			if i < n - 1 and j < m - 1:
 				if t.ground[(j * n + i) * 4 + 3] > 0.0:
-					c = Color(0.75, 0.73, 0.7)
+					c = Color(0.35, 0.5, 0.15) if t.style[j * n + i] == 7 else Color(0.75, 0.73, 0.7)
 				if t.ground[(j * n + i) * 4 + 2] > 0.0:
-					c = [Color(0.5, 0.5, 0.52), Color(0.72, 0.68, 0.6), Color(0.65, 0.3, 0.2), Color(0.45, 0.5, 0.5), Color(0.2, 0.22, 0.28), Color(0.4, 0.42, 0.45), Color(0.45, 0.25, 0.12)][t.style[j * n + i]]
+					c = [Color(0.5, 0.5, 0.52), Color(0.72, 0.68, 0.6), Color(0.65, 0.3, 0.2), Color(0.45, 0.5, 0.5), Color(0.2, 0.22, 0.28), Color(0.4, 0.42, 0.45), Color(0.45, 0.25, 0.12), Color(0.35, 0.5, 0.15), Color(0.7, 0.6, 0.4)][t.style[j * n + i]]
 			img.set_pixel(i, j, c)
 	var from := t.origin - node_at
 	for p: Dictionary in plots:

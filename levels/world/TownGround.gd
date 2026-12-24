@@ -9,7 +9,7 @@ const DIR := "res://data/world/towns/"
 
 ## Paving by kind, as `style` numbers it. world_terrain.gdshader has the same order and
 ## says which sheets of tools/blender/paving_textures.py each kind is laid with.
-const KINDS := ["street", "centre", "brick", "cobble", "mill", "dock", "rustyard"]
+const KINDS := ["street", "centre", "brick", "cobble", "mill", "dock", "rustyard", "field", "track"]
 
 var id: String
 var origin: Vector2                  ## world metres of the first sample

@@ -2468,7 +2468,7 @@ the Hub (`GameState.WORLD_SCENE`).
     <folder> <station> [shot]`, `tests/world/capture_rail.tscn` for the models.
     Sounds: `node tools/sfx_pipeline/build_rail.js`.
 - **Trevinstir, the first town** (2026-12-23): a level 4 city at node
-  `settlement_018`, about 1.3 km across with 2,910 buildings. Seven streets leave a
+  `settlement_018`, about 1.3 km across with 2,937 buildings. Seven streets leave a
   courtyard with a fountain; four outer districts and a harbour of quays, wharves and
   timber piers built out into the bay.
   - **Models:** `tools/blender/build_trevinstir.py` (parts in `town_kit.py`) makes
@@ -2479,8 +2479,8 @@ the Hub (`GameState.WORLD_SCENE`).
     beach. Models in `tools/blender/build_rustyard.py` (`tv_rust_*`), laid out by
     `_rustyard()` in the baker.
   - **Paving:** every way has a kind (`TownGround.KINDS`): street, centre, brick, cobble,
-    mill, dock, rustyard. The bake stores it per metre; `world_terrain.gdshader` (`PAVING`,
-    `KERB`) says which sheets and scale a kind uses. The twelve sheets are painted by
+    mill, dock, rustyard, field, track. The bake stores it per metre; `world_terrain.gdshader` (`PAVING`,
+    `KERB`) says which sheets and scale a kind uses. The fourteen sheets are painted by
     `tools/blender/paving_textures.py` into `assets/textures/paving/` as texture arrays. A new
     kind needs a row in all three tables. Footsteps read it too (`GroundSurface`).
   - **Layout:** `PLAN` in `tools/build_town.gd` holds the streets, districts and
@@ -2490,6 +2490,14 @@ the Hub (`GameState.WORLD_SCENE`).
     `data/world/towns/<node>.bin`: levelled ground, paving and every piece.
     `left_out` is an area cut away after everything is laid out (West Plateau's two
     outermost columns), so trimming an edge moves no house elsewhere.
+  - **Farms (2026-12-24, west side only so far):** `PLAN.farms` lays cart tracks, fields,
+    two farmsteads, the last cottages with their gardens, field pipes and oil pumps from the
+    west streets to about 350 m out, thinning into scrub (`_scrub`). `land` is the watered
+    ground: the bake marks it with a carriageway value under -9 (`_farmland`), and the terrain
+    and grass shaders (`town_farm` in `world_height.gdshaderinc`) give it the savannah's soil
+    and living grass. Fields keep the land's own slope. Crops are 6 m patches in
+    `assets/models/doodads/farm/` (`tools/blender/build_farm.py`), only ever drawn, to 350 m.
+    Look check: `tests/world/capture_town.tscn -- <folder> farm`.
   - **Props have a reason to be there:** `PROPS` lists what each trade keeps against its
     own walls, and cranes get one block of cargo and a cart. Pavements stay clear.
     Don't scatter props at random.

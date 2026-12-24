@@ -247,6 +247,7 @@ func _pick_town(at: Vector2, w: float) -> void:
 		return
 	_town = best
 	for mat in _all_materials():
+		mat.set_shader_parameter("farm_layer", world.layer_styles.find("wilds_savannah"))
 		mat.set_shader_parameter("town_size", best.size if best else Vector2i.ZERO)
 		if best:
 			mat.set_shader_parameter("town_at", best.origin)

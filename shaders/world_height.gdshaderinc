@@ -103,6 +103,9 @@ float world_detail(vec2 xz) {
 	return n * amp;
 }
 
+// The ground layer farmland round a town wears, whatever the land there is.
+uniform int farm_layer = 0;
+
 vec4 town_sample(vec2 xz) {
 	vec2 p = xz - town_at;
 	float w = world_px.x * world_mpp;
@@ -114,6 +117,11 @@ vec4 town_sample(vec2 xz) {
 	vec2 t = p - vec2(i);
 	return mix(mix(texelFetch(town_ground, i, 0), texelFetch(town_ground, i + ivec2(1, 0), 0), t.x),
 			mix(texelFetch(town_ground, i + ivec2(0, 1), 0), texelFetch(town_ground, i + ivec2(1, 1), 0), t.x), t.y);
+}
+
+// 0-1: watered farmland, which TownGround marks by a carriageway more than 9 m off.
+float town_farm(vec4 town) {
+	return 1.0 - smoothstep(-18.0, -11.0, town.b);
 }
 
 float world_ground(vec2 xz) {

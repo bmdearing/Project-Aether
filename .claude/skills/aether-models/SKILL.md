@@ -27,6 +27,7 @@ Models are built procedurally in Blender (through the Blender MCP) from Python s
 - `tools/blender/build_desert.py`: the Desert Figment set (`ds_*`: airship wreck, drilling rig, cliff temple, observatory and what stands along the way to each). Landmarks face -Y and stand on z 0; spans (`ds_pipe`, `ds_wire`) run 10 m along X with their ends at z 0. JourneyBuilder places them.
 - `tools/blender/build_trainyard.py`: the Trainyard Figment set. Rolling stock (`frame`, `loco`, `heap`) goes to `doodads/rail/`, long axis X, z 0 on the track bed; it sinks 0.22 with the track in game.
 - `tools/blender/build_harbor.py`: the Harbor Figment set (ironclad, stores, cannery, gasometer, quay wall, clutter). New building glbs need `import_script/path="res://tools/building_post_import.gd"` in their `.import`, or they show white.
+- `tools/blender/build_farm.py`: crop patches (6 m, rows along X, `doodads/farm/`, budget `doodad_crop`), fence, field pipe, barn and shed. Placed by `PLAN.farms` in `tools/build_town.gd`.
 - `tools/blender/build_rustyard.py`: the Rustyard set (`tv_rust_*`), wreck homes and big scrap; `mountain()` with the `big_*` pieces makes a heap, `lettering()` cuts words from bar. `tools/blender/paving_textures.py`: the town paving sheets.
 - `tools/blender/build_rocks.py`: map rocks, spires, stalagmites, arches. Convex beds (`drum`, `block`, `sit`) are fused by a voxel remesh, carved, decimated per loose part and baked to a paint sheet (AO, wear, tone) and a normal map. Colour comes from the map style in game (`RockTint`). Budget `doodad_rock`. Run headless with rock names as arguments. It also makes craters, geysers and cracks (`rim()` + `pool()`, budget `doodad_vent`).
 - `tools/blender/build_ice.py`: ice claws, blocks and glacier towers on the same sculptor (material `rock_ice`, `shaders/ice.gdshader`). Set the look's `voxel` by size (0.011 for blocks, 0.036 for towers). Big shapes from `sit` chunks with taper; stacked `block`s read as crates. No pebbles on the towers: they decimate into slivers.
@@ -159,6 +160,7 @@ For painting materials (plate, mail, leather, cloth, fur, wood, bone, skin) use 
 
 ## Feedback log
 Newest first. Record the user's verdicts and the reasons: this is how the pipeline learns.
+- 2026-12-24, farm crops: no verdict yet. Found while building: wide blades read as folded paper, so keep straws under 5 cm; never model loose grass, use the living grass field (`WorldGrass`).
 - 2026-12-24, ruins, columns, obelisks: 17 models, no verdict yet. One masonry style for every biome; only obelisks glow.
 - 2026-12-24, logs, stumps, bones, craters: 19 models replaced the WC3 ones. No verdict yet. Found while building: a crater made of separate stones reads as standing stones, so use closed, overlapping `rim()` wedges; white bones vanish in snow, so bone keeps its own colour and takes half the cover.
 - 2026-12-24, rocks: 27 own rocks replaced the WC3 ones on every map style. No verdict yet. Found while building: columns of random lumps read as balanced pebbles, so stack overlapping flat beds instead; a small last bed decimates into a needle, so keep tips wide; seat every stone on a full foot sunk 0.3 m.

@@ -51,6 +51,15 @@ const VIEWS := [
 	["19_west_street", Vector2(-300, -24), 1.7, Vector2(-460, -16), 3.0],
 	["19b_west_edge", Vector2(-640, 90), 45.0, Vector2(-440, -20), 0.0],
 	["19c_west_end", Vector2(-440, -17), 1.7, Vector2(-490, -17), 1.0],
+	["50_farm_above", Vector2(-500, 230), 110.0, Vector2(-660, 40), 0.0],
+	["51_farm_track", Vector2(-548, -18), 1.7, Vector2(-660, -17), 2.0],
+	["52_farm_yard", Vector2(-674, 20), 1.7, Vector2(-716, 30), 3.0],
+	["53_farm_gardens", Vector2(-532, -18), 1.7, Vector2(-505, -100), 2.0],
+	["54_farm_south", Vector2(-655, 90), 1.7, Vector2(-615, 250), 1.0],
+	["55_farm_cabbage", Vector2(-600, 74), 1.7, Vector2(-590, 104), 0.3],
+	["56_farm_scrub", Vector2(-742, -17), 1.7, Vector2(-830, -50), 1.0],
+	["57_farm_home", Vector2(-800, -28), 1.7, Vector2(-600, -17), 6.0],
+	["58_farm_from_street", Vector2(-450, -17), 1.7, Vector2(-560, -17), 2.0],
 	["20_south_shore", Vector2(-226, 352), 1.7, Vector2(-226, 440), 3.0],
 	["21_foundry", Vector2(560, 90), 1.7, Vector2(560, 200), 3.0],
 	["22_lakeside", Vector2(230, -292), 1.7, Vector2(330, -300), 3.0],
@@ -80,7 +89,8 @@ func _run() -> void:
 		await get_tree().process_frame
 	print("built in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	for h in w.find_children("*", "CanvasLayer", true, false) + w.find_children("*", "Control", true, false):
-		h.visible = false
+		if not h.get_viewport() is SubViewport:     # the grass is drawn from one
+			h.visible = false
 	for vm in w.player.find_children("*", "VisualInstance3D", true, false):
 		if not vm is Light3D:
 			(vm as Node3D).visible = false
