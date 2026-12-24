@@ -141,7 +141,7 @@ For painting materials (plate, mail, leather, cloth, fur, wood, bone, skin) use 
 
 ## Feedback log
 Newest first. Record the user's verdicts and the reasons: this is how the pipeline learns.
-- 2026-12-23, trees: the faceted crowns were rejected ("not make the leaves so blocky and one dimension in color"). Rebuilt as painted leaf cards with three hues per palette; no verdict yet on the new look.
+- 2026-12-23, trees: the faceted crowns were rejected ("not make the leaves so blocky and one dimension in color"). Rebuilt as painted leaf cards with three hues per palette. User: "Looks right".
 - 2026-12-23, Trevinstir: "Try not to just throw props and doodads to the sides". Place props where someone would have put them (stock against the trade's own wall, cargo by its crane), square to the wall, and leave the rest clear. The fountain was seen flowing up: check moving water in motion, since glTF flips V (to run down, subtract TIME). No verdict yet on the buildings themselves.
 - 2026-12-23, buildings: the house and Mine look was approved for every building ("Yes, keep going"). Quarry and Lumber Camp built in the same look, no verdict yet. `finish()` merges doubles, so a face added in both windings survives as only one of them: give it the right winding.
 - 2026-12-22, river bridge: the first, low version "doesn't quite look right", so the user asked for it to be higher. Arches went to 18 m wide and about twice as tall, with the deck 4-6.5 m over the water. No verdict yet on the raised one, the greatwoods or the timber bridges.
