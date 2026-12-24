@@ -16,7 +16,7 @@ The plan for replacing the Warcraft III and Hive Workshop assets. The full list,
 - **Dungeon furniture** (19 models) followed: `build_dungeon.py`.
 - **Enemies are not a one-for-one job.** The user designs new monsters around a purpose in the world, so section 1 records what each old model is and is not a to-do list. The Directorate soldiers and the Veilborne no longer use WC3 models (part of that is another session's work, not committed yet).
 - **City props** go style by style with the city redesign: Downtown and Harbor are done, the others follow.
-- **Next, in order:** ice; mushrooms.
+- **Next:** mushrooms (ice done 2026-12-24, `build_ice.py`).
 - **Unused files** can be deleted once the user agrees. Textures are shared between folders, so check references first.
 
 The sections below are from 2026-12-06 and their counts are out of date.
