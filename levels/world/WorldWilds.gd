@@ -12,7 +12,7 @@ extends Node
 ## the last kill something has moved back in.
 ## Creatures are the Area Level of the region they live in, never the player's.
 
-const CELL := 640.0
+const CELL := 400.0
 ## Share of cells where something lives, before the ground has its say.
 const SHARE := 0.6
 const HUNTING_SHARE := 0.95
@@ -25,6 +25,11 @@ const ROAD_GAP := 55.0
 ## Metres kept clear round other places, past their own grounds.
 const PLACE_GAP := 120.0
 const MAX_BANDS := 4
+## Easy first fights by the start of a new character: [group, metres away,
+## compass-like angle in degrees (0 east, 90 south)]. Each moves round the
+## start until it finds level ground off the roads. They stand on Pathis's
+## grounds only while no town is built there.
+const STARTERS := [["boars", 230.0, 200.0], ["wolves", 280.0, -40.0]]
 ## Kept empty for a quest (the user's ruling).
 const EMPTY_REGIONS := ["region_014"]
 const MAW_REGION := "region_012"
@@ -79,6 +84,7 @@ var _bands := {}               ## id -> CreatureBand
 var _tick := 0.0
 var _places: Array[Vector3] = []       ## x, z, radius kept clear (world metres)
 var _hunting: Array[Vector2] = []
+var _starters: Array[Dictionary] = []
 var _regions: WorldRegions
 var _known := {}               ## cell -> range, filled from any thread
 var _lock := Mutex.new()
@@ -99,6 +105,19 @@ func _init(world_host: CampaignWorld, set_pieces: WorldSetPieces) -> void:
 		_places.append(Vector3(float(s.x) - half.x, float(s.z) - half.y, PLACE_GAP))
 	for s in WorldQuestSites.load_sites():
 		_places.append(Vector3(float(s.x) - half.x, float(s.z) - half.y, WorldQuestSites.LOAD_RADIUS))
+	_place_starters()
+
+func _place_starters() -> void:
+	var start := host.world.from_pixel(Vector2(host.world.start_pixel) + Vector2(0.5, 0.5))
+	for i in STARTERS.size():
+		var s: Array = STARTERS[i]
+		for k in 24:
+			# 0, 10, -10, 20, -20 ... degrees off the angle asked for
+			var off := (k + 1) / 2 * (10.0 if k % 2 == 1 else -10.0)
+			var p := Vector2(start.x, start.z) + Vector2.from_angle(deg_to_rad(float(s[2]) + off)) * float(s[1])
+			if host.world.town_at(p.x, p.y) == null and not near_road(host.flora.net, p) and level_ground(host.world, p, 9.0, 3.5):
+				_starters.append({"id": "start_%d" % i, "group": s[0], "at": p, "turn": 0.0, "seed": i + 1, "easy": true})
+				break
 
 # ---------------------------------------------------------------- who lives where
 
@@ -143,7 +162,7 @@ func _find(c: Vector2i) -> Dictionary:
 			row = {"wolves": 3.0, "boars": 3.0}
 		if row.is_empty():
 			continue
-		return {"id": "wild_%d_%d" % [c.x, c.y], "group": _pick(row, _roll(c, 5)), "at": p, "turn": _roll(c, 6) * 360.0, "seed": int(_roll(c, 7) * 1e6)}
+		return {"id": "range_%d_%d" % [c.x, c.y], "group": _pick(row, _roll(c, 5)), "at": p, "turn": _roll(c, 6) * 360.0, "seed": int(_roll(c, 7) * 1e6)}
 	return {}
 
 func _suits(p: Vector2) -> bool:
@@ -186,32 +205,40 @@ static func _pick(row: Dictionary, roll: float) -> String:
 			return k
 	return row.keys()[-1]
 
-## Its creatures, the same every time: a post each round the middle.
+## Its creatures, the same every time: a post each round the middle. An easy
+## range has the fewest its group comes in, and no champion.
 static func posts_of(info: Dictionary) -> Array[Dictionary]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = info.seed
 	var group: Dictionary = GROUPS[info.group]
 	var out: Array[Dictionary] = []
 	for u: Array in group.units:
-		for i in rng.randi_range(u[1], u[2]):
+		for i in rng.randi_range(u[1], u[1] if info.has("easy") else u[2]):
 			out.append({"unit": u[0]})
 	var turn := rng.randf() * TAU
 	for i in out.size():
 		out[i]["at"] = Vector2.from_angle(turn + TAU * i / out.size()) * rng.randf_range(3.2, 5.5)
-	if rng.randf() < 0.22:
+	if rng.randf() < 0.22 and not info.has("easy"):
 		out[0]["rarity"] = Constants.EnemyRarity.CHAMPION
 	return out
 
 ## Clear ground for WorldFlora: x, z, radius of dens within `reach` of a spot.
 func clearings(p: Vector2, reach: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
+	var near: Array[Dictionary] = []
+	for s in _starters:
+		var d := _delta(p, s.at)
+		if maxf(absf(d.x), absf(d.y)) < reach + float(GROUPS[s.group].clear):
+			near.append(s)
 	var seen := {}
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		var c := cell_of(p + corner * reach)
-		if seen.has(c):
-			continue
-		seen[c] = true
-		var info := range_in(c)
+	var steps := ceili(2.0 * reach / CELL)
+	for y in steps + 1:
+		for x in steps + 1:
+			var c := cell_of(p + (Vector2(x, y) / steps * 2.0 - Vector2.ONE) * reach)
+			if not seen.has(c):
+				seen[c] = true
+				near.append(range_in(c))
+	for info in near:
 		if not info.is_empty() and float(GROUPS[info.group].clear) > 0.0:
 			out.append(Vector3(info.at.x, info.at.y, GROUPS[info.group].clear))
 	return out
@@ -239,13 +266,13 @@ func _physics_process(delta: float) -> void:
 	var wanted := {}
 	if enabled:
 		var c := cell_of(here)
+		var near := _starters.duplicate()
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
-				var info := range_in(cell_of((Vector2(c) + Vector2(dx + 0.5, dy + 0.5)) * CELL))
-				if not info.is_empty():
-					var away := _delta(here, info.at).length()
-					if away < (UNLOAD_RADIUS if _bands.has(info.id) else LOAD_RADIUS):
-						wanted[info.id] = info
+				near.append(range_in(cell_of((Vector2(c) + Vector2(dx + 0.5, dy + 0.5)) * CELL)))
+		for info: Dictionary in near:
+			if not info.is_empty() and _delta(here, info.at).length() < (UNLOAD_RADIUS if _bands.has(info.id) else LOAD_RADIUS):
+				wanted[info.id] = info
 	for id: String in _bands.keys():
 		if not wanted.has(id):
 			_remove(id)

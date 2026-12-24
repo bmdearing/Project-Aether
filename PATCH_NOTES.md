@@ -7,6 +7,24 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Greatswords named by moveset
+
+- **Asked for:** rename the starter "Crude Greatsword" and boil the names down to the movesets: Flamberge halfsword, Zweihander cleave, Claymore guard, Malice dancer's.
+- **Renamed:** the starter is now the **Claymore**, on the new game screen too. The Whirling Greatsword style is now **Malice**, and what it crafts is named Malice.
+- **Judgment call:** the twirl moveset (pirouettes, Halo cut) is taken as the dancer's. Ids are unchanged, so saves load; swords already owned keep their old name.
+- **Not changed:** Flamberge and Zweihander still wait for their movesets, and looted greatswords keep their names.
+
+---
+
+## 2026-12-23 — More creatures in the open world
+
+- **Asked for:** more mobs; nothing lived within 600 m of the start.
+- **Built:** `WorldWilds.CELL` 640 to 400 m. Within 3 km of Pathis there are 100 groups instead of 44, and a straight 3 km walk has about 4 spawn instead of 2. New `STARTERS`: 2 boars at 230 m and 3 wolves at 280 m from the start, never a champion.
+- **Checked:** `test_world_wilds` passes. Median frame time past the starters is 12.6 ms with creatures on or off.
+- **Judgment calls:** the starters stand inside Pathis's 450 m grounds, which is fine while no town is built there. Kills remembered in old saves are ignored, because the ranges moved.
+
+---
+
 ## 2026-12-23 — The aqueduct railway
 
 - **Asked for:** "acqueducts" that are actually trains, as fast travel, with models for trains, tracks and stations plus textures. Then, on seeing the arcade: less busy, more tall bridge.

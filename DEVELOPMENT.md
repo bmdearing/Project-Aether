@@ -113,8 +113,10 @@ for a hand offset); `grid.sh` takes sample times as a 7th arg.
 the Claymore is the guard moveset (the Greatsword's own), the Zweihander is
 `cleave` and the Flamberge is `halfsword`. `WeaponModelLibrary.GREATSWORD_MODELS`
 picks one from the crafting style's `moveset`; `cleave` and `halfsword` have no
-chains or styles yet, so only the Claymore is held in play. Twirl keeps the old
-Greatsword model. The baked guard rig carries the Claymore through
+chains or styles yet, so only the Claymore is held in play. Twirl is the
+dancer's moveset, named Malice, and keeps the old Greatsword model. Greatswords
+are named by moveset: the starter is "Claymore" (`crude_greatsword`), and a
+style with a `moveset` names what it crafts (`CraftResolver.item_name`). The baked guard rig carries the Claymore through
 `GuardedView.mount`, which needs grips at 0 and -0.12 m and the point at 1.02 m
 (its `blade_tip` bone). The Flamberge's bound ricasso has a `halfsword_grip`
 marker (0.21 m) for the leading hand, lifted into the model's metadata. Each
@@ -153,7 +155,7 @@ parry makes the next swing within 1.2 s a follow-up (x1.4,
 `PARRY_FOLLOWUP_*`). Weapons not in `STANCES` keep their old RMB stances.
 **Named movesets** (R1): a crafting style can name one (`StyleDef.moveset`,
 `MovesetCatalog.NAMED`), replacing the type's chains, keeping its stance.
-`twirl` (Whirling Greatsword): lights cut right, cut left, Halo cut; heavies
+`twirl` (Malice, style id `whirling_greatsword`): lights cut right, cut left, Halo cut; heavies
 the two Pirouettes (blade round the view twice, hits all round). Moves never
 turn the player's view (user ruling 2026-12-20). Halberd and staff move
 clips are shifted forward (`MOVE_RECENTRE`) and their heavy is the pole's
@@ -464,7 +466,7 @@ Hub (root in group `hub`), where they go back to the last ground they
 stood on.
 **Mob balance (v4.14)**: `Constants.MOB_BASE_HEALTH` light 30 / standard
 55 / heavy 110 / elite 280 / boss 1600 (a level-1 standard mob is ~4 hits
-from the starter Crude Greatsword); `MOB_BASE_DAMAGE` 5/9/15/24/45. The
+from the starter greatsword); `MOB_BASE_DAMAGE` 5/9/15/24/45. The
 FigmentBoss has 700 Life and hits for 40 at level 1, scaled by Area Level.
 
 All units chase the player (`chase_range`/`stop_distance`/
@@ -2274,12 +2276,13 @@ the Hub (`GameState.WORLD_SCENE`).
 - **Set pieces** (2026-12-23): `tools/blender/build_sites.py` makes 18 pieces in
   `assets/models/doodads/sites/` (tents, palisade, ruins, airship wreck, dens, dragon
   nest and so on). `WorldSetPieces` stands them on the ground.
-- **Creature ranges**: `WorldWilds` gives each 640 m cell of the world at most one
+- **Creature ranges**: `WorldWilds` gives each 400 m cell of the world at most one
   range, always the same one: wolves, boars, bandits, orcs, shardlings, Hollowed,
   or Maw things, by ground style (`TABLE`), with more game near Hunting
   Grounds. None near roads or places, none in The Spine. `CreatureBand` runs the
   foes: roaming, grazing, camping or standing still, with a leash. Dead ones stay
-  dead for 45 minutes (`GameState.world_wilds`).
+  dead for 45 minutes (`GameState.world_wilds`). Two easy groups (`STARTERS`: 2 boars,
+  3 wolves) stand 230 and 280 m from the start; one is skipped where a town is built.
 - **World Area Levels** (user, 2026-12-23): nothing in the world follows the player's
   level. Each region has one Area Level (`level` in `regions.json`, 1-68, set in the map
   editor's Regions mode); unpainted land takes the nearest region's
