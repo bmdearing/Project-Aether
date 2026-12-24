@@ -1,11 +1,12 @@
 extends Area3D
 class_name Portal
 ## Walk-in portal. In a map it leads to the Hub (GeneratedMap saves the map
-## first); in the Hub it leads back into the saved map. Built in code.
+## first); in the Hub it leads back into the saved map. TOWN and NEXUS are the
+## standing pair between the Hub and Trevinstir's courtyard. Built in code.
 
 signal taken
 
-enum Destination { HUB, MAP }
+enum Destination { HUB, MAP, TOWN, NEXUS }
 
 const RADIUS := 1.1
 const HEIGHT := 2.4
@@ -17,6 +18,13 @@ const HEIGHT := 2.4
 const ARM_DELAY := 0.6
 const COLOR_TO_HUB := Color(0.35, 0.65, 1.0)
 const COLOR_TO_MAP := Color(1.0, 0.55, 0.25)
+const COLOR_TO_TOWN := Color(0.45, 0.9, 0.55)
+const LABELS := {Destination.HUB: "Portal to Hub", Destination.MAP: "Portal to Map",
+	Destination.TOWN: "Trevinstir", Destination.NEXUS: "The Memory Nexus"}
+const COLORS := {Destination.HUB: COLOR_TO_HUB, Destination.MAP: COLOR_TO_MAP,
+	Destination.TOWN: COLOR_TO_TOWN, Destination.NEXUS: COLOR_TO_HUB}
+## You step out of a standing portal this far in front of it (its +Z side).
+const STEP_OUT := 3.0
 const RIM_SHADER := preload("res://shaders/portal_rim.gdshader")
 const SURFACE_SHADER := preload("res://shaders/portal_surface.gdshader")
 
@@ -29,7 +37,7 @@ func _ready() -> void:
 	monitoring = true
 	add_to_group("portal")
 	monitorable = false
-	var color := COLOR_TO_HUB if destination == Destination.HUB else COLOR_TO_MAP
+	var color: Color = COLORS[destination]
 
 	var shape := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
@@ -72,10 +80,11 @@ func _ready() -> void:
 	light.light_energy = 1.5
 	light.omni_range = 4.0
 	light.position.y = HEIGHT / 2.0
+	light.distance_fade_enabled = true
 	add_child(light)
 
 	var label := Label3D.new()
-	label.text = "Portal to Hub" if destination == Destination.HUB else "Portal to Map"
+	label.text = LABELS[destination]
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 42
 	label.outline_size = 8
@@ -103,3 +112,8 @@ func take() -> void:
 		SaveManager.save_game()
 		get_tree().paused = false
 		LoadingScreen.change_scene(GameState.MAP_SCENE)
+	elif destination == Destination.TOWN or destination == Destination.NEXUS:
+		SaveManager.save_game()
+		GameState.through_town_portal = true
+		get_tree().paused = false
+		LoadingScreen.change_scene(GameState.WORLD_SCENE if destination == Destination.TOWN else GameState.HUB_SCENE)

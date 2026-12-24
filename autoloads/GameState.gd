@@ -315,6 +315,7 @@ func reset_to_defaults() -> void:
 	portal_map_state = {}
 	portals_opened = 0
 	returning_through_portal = false
+	through_town_portal = false
 
 ## Called when a map scene launches without going through the main menu.
 ## Sets enough state for the scene to function without a full new_game() call.
@@ -481,6 +482,9 @@ var portal_map_state: Dictionary = {}
 var portals_opened: int = 0
 ## Set by the Hub return portal just before loading MAP_SCENE.
 var returning_through_portal: bool = false
+## Set by the portals between the Hub and Trevinstir: the scene being loaded
+## puts the player in front of its own end.
+var through_town_portal: bool = false
 ## Pinnacle boss id the arena should spawn (set by Pinnacle.enter()).
 var pending_pinnacle: String = ""
 

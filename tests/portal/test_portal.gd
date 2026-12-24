@@ -194,6 +194,8 @@ func _test_hub() -> void:
 	await _frames(2)
 	var spot: Node3D = hub.get_node("HubPortalSpot")
 	_check(spot.get_children().is_empty(), "no return portal without an open run")
+	var town_portal := hub.get_node("TownPortalSpot").get_child(0) as Portal
+	_check(town_portal != null and town_portal.destination == Portal.Destination.TOWN, "the Hub has a portal to Trevinstir")
 	hub.queue_free()
 	await _frames(2)
 

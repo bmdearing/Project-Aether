@@ -30,6 +30,13 @@ const PALETTE := "res://data/tilesets/tree_palettes/savanna.tres"
 ## Where a warp to the middle of a town puts you, from the courtyard's centre.
 const ARRIVE := Vector2(0.0, 19.0)
 const COURTYARD := 12.0
+## The portal to the Memory Nexus: its town, and its spot from the courtyard's
+## centre, before the inn where the market leaves a gap. It faces the fountain.
+const PORTAL_TOWN := "settlement_018"
+const PORTAL_AT := Vector2(17.5, 0.9)
+const PORTAL_TURN := -PI * 0.5
+## Nearer than this a warp or a saved spot is moved out in front of it.
+const PORTAL_CLEAR := 2.5
 const GONE := Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 
 ## The houses and trees, or the street pieces, of one CELL.
@@ -119,6 +126,13 @@ func _begin(ground: TownGround) -> Town:
 	t.root.position = _local(t.root.get_meta("origin"))
 	add_child(t.root)
 	_towns[ground.id] = t
+	if ground.id == PORTAL_TOWN:
+		var portal := Portal.new()
+		portal.destination = Portal.Destination.NEXUS
+		var at := ground.centre + PORTAL_AT
+		portal.position = Vector3(PORTAL_AT.x, world.ground_at(at.x, at.y), PORTAL_AT.y)
+		portal.rotation.y = PORTAL_TURN
+		t.root.add_child(portal)
 	var blocks := {}
 	var fars := {}
 	for i in ground.pieces.size():
@@ -327,12 +341,24 @@ func _forget() -> void:
 			if _asked[path] is PackedScene:
 				_asked.erase(path)
 
-## `p`, or the courtyard if `p` is on the fountain or among a town's houses.
+## World metres in front of the portal to the Nexus (y is left 0).
+func portal_exit() -> Vector3:
+	for town in world.towns:
+		if town.id == PORTAL_TOWN:
+			var at := town.centre + PORTAL_AT + Vector2(sin(PORTAL_TURN), cos(PORTAL_TURN)) * Portal.STEP_OUT
+			return Vector3(at.x, 0.0, at.y)
+	return Vector3.ZERO
+
+## `p`, or the courtyard if `p` is on the fountain or among a town's houses, or
+## in front of the portal if `p` is in it.
 func clear_spot(p: Vector3) -> Vector3:
 	var town := world.town_at(p.x, p.z)
 	if town == null:
 		return p
 	var off := _delta(town.centre, Vector2(p.x, p.z))
+	if town.id == PORTAL_TOWN and off.distance_to(PORTAL_AT) < PORTAL_CLEAR:
+		var out := portal_exit()
+		return Vector3(out.x, p.y, out.z)
 	var inside := _delta(town.origin, Vector2(p.x, p.z))
 	if off.length() > COURTYARD and town.paved(inside.x, inside.y) > 0.3:
 		return p

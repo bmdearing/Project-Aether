@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="PackedScene" path="res://entities/player/Player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://entities/interactables/reality_engine/RealityEngine.tscn" id="2"]
@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://ui/stash/StashScreen.tscn" id="21"]
 [ext_resource type="Script" path="res://entities/interactables/portal/HubPortalSpot.gd" id="22"]
 [ext_resource type="Script" path="res://levels/hub/MemoryNexus.gd" id="23"]
+[ext_resource type="Script" path="res://entities/interactables/portal/TownPortalSpot.gd" id="30"]
 [ext_resource type="PackedScene" path="res://ui/figment_tree/FigmentTreeScreen.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://ui/damage_meter/DamageMeterScreen.tscn" id="dmg_meter"]
 [ext_resource type="PackedScene" path="res://entities/interactables/currency_shop/CurrencyShop.tscn" id="25"]
@@ -80,6 +81,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, -3.5)
 [node name="HubPortalSpot" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14.5)
 script = ExtResource("22")
+
+[node name="TownPortalSpot" type="Node3D" parent="."]
+transform = Transform3D(-0.866, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866, 3.4, 0, 14.8)
+script = ExtResource("30")
 
 [node name="MusicPlayer" type="AudioStreamPlayer" parent="."]
 bus = &"Music"

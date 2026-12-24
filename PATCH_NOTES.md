@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Portals between Trevinstir and the Memory Nexus
+
+- **Asked for:** a way to the Memory Nexus from Trevinstir, and back.
+- **Built:** a standing portal in Trevinstir's courtyard, before the inn, and one on the Nexus's south landing. You step out in front of the other end, facing away from it. A save or warp on top of the portal lands beside it.
+- **Judgment calls:** free, open from the start, and open to Fragmented Reality characters too. Continue and death still take each character to its own home: the world for Campaign, the Nexus for Fragmented Reality.
+
+---
+
 ## 2026-12-23 — Cutlass, Dagger, Athame, Mace, War Pick
 
 - **Asked for:** the sword look is approved, keep going. Took the rest of the one-handed melee types.

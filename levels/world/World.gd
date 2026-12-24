@@ -268,8 +268,13 @@ func _spawn_ui() -> void:
 	fade_layer.add_child(_fade)
 	add_child(fade_layer)
 
-## Saved spot, or the world's start.
+## In front of Trevinstir's portal if you came through it, else the saved spot,
+## or the world's start.
 func _start_spot() -> Vector3:
+	if GameState.through_town_portal:
+		GameState.through_town_portal = false
+		GameState.world_spot["yaw"] = WorldTowns.PORTAL_TURN + PI
+		return towns.portal_exit()
 	var s := GameState.world_spot
 	if s.has("x") and s.has("z"):
 		var p := rail.clear_spot(towns.clear_spot(Vector3(float(s["x"]), 0.0, float(s["z"]))))

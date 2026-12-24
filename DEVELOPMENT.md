@@ -2260,6 +2260,11 @@ the Hub (`GameState.WORLD_SCENE`).
     `WorldTowns` stands houses whole within 200 m and street pieces within 270 m, nearest
     first, over several frames; the rest of the town is drawn only, to 2.4 km. A warp lands
     in the courtyard. Doors are shut and there are no people yet.
+  - **Portal to the Memory Nexus:** a standing `Portal` before the inn
+    (`WorldTowns.PORTAL_AT`) and one on the Nexus's south landing (`TownPortalSpot`)
+    lead to each other, for every character. You step out in front of the other end
+    (`GameState.through_town_portal`). Continue and death still use `home_scene()`.
+    Test: `tests/world/test_town_portal.tscn`.
   - `tests/world/capture_town.tscn -- <folder> [view name part, "_" = all] [hour 0-1]`
     saves pictures and frame times.
 - **Buildings** (2026-12-23, look approved): `tools/blender/building_kit.py`
