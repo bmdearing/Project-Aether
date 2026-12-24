@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AnimationSet" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/enemies/AnimationSet.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+idle = "Pistol_Idle"
+walk = "Walk"
+run = "Jog_Fwd"
+attack_light = "Pistol_Shoot"
+attack_heavy = "Pistol_Shoot"
+hit_reaction = "Hit_Snap"
+stagger = "Stagger_Buckle"
+death = "Death01"
+evade = "Evade_Duck"
+parried = "Parried"
+attack_hit_fraction = 0.12
