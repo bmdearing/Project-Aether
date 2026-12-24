@@ -33,7 +33,6 @@ const CHAMPION_UNIT := "aetherial_shardling"
 const VIOLET := Color(0.56, 0.36, 1.0)
 const BLUE := Color(0.35, 0.55, 1.0)
 const SHADER := preload("res://shaders/aether_rift.gdshader")
-const LOOT_PICKUP_SCENE := preload("res://entities/pickups/loot_pickup/LootPickup.tscn")
 const QUAD := Vector2(5.0, 6.0)
 const TEAR_HALF := Vector2(0.95, 2.35)
 ## Height of the tear's middle: its lower tip just meets the ground.
@@ -353,17 +352,17 @@ func _drop_loot() -> void:
 	var loot_level := AreaLevel.drop_level(area if area > 0 else maxi(GameState.player_level, 1))
 	var rarity: float = Loot.multipliers()["rarity"] + RARITY_BONUS
 	for i in CURRENCY_DROPS:
-		var pickup: LootPickup = LOOT_PICKUP_SCENE.instantiate()
+		var pickup: LootPickup = LootPickup.create()
 		pickup.currency_id = Constants.roll_currency_drop(loot_level)
 		_place(pickup)
-	var cluster: LootPickup = LOOT_PICKUP_SCENE.instantiate()
+	var cluster: LootPickup = LootPickup.create()
 	cluster.currency_id = MonsterLoot.key(&"aether_cluster", MonsterLoot.roll_tier(loot_level, rarity))
 	_place(cluster)
 	for i in GEAR_DROPS:
 		var item := ItemRoller.roll(loot_level, rarity)
 		if item == null or Loot.is_culled(item, loot_level):
 			continue
-		var pickup: LootPickup = LOOT_PICKUP_SCENE.instantiate()
+		var pickup: LootPickup = LootPickup.create()
 		pickup.item = item
 		_place(pickup)
 

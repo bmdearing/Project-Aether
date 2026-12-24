@@ -23,6 +23,11 @@ const BOB_HEIGHT := 0.15
 
 @onready var mesh: MeshInstance3D = $MeshInstance3D
 
+## A new pickup; set its content before adding it. Loaded here, not preloaded by the
+## spawner: a preload caught in a script cycle holds an empty scene, so nothing drops.
+static func create() -> LootPickup:
+	return (load("res://entities/pickups/loot_pickup/LootPickup.tscn") as PackedScene).instantiate() as LootPickup
+
 var _time: float = 0.0
 
 ## Extra reach for things collected on touch (currency, fragments, ammo...).

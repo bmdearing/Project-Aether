@@ -289,7 +289,7 @@ func _offer_fresh_start() -> void:
 func _play_slot(n: int) -> void:
 	SaveManager.select_slot(n)
 	GameState.game_started = true
-	LoadingScreen.change_scene(GameState.home_scene())
+	LoadingScreen.change_scene(GameState.resume_scene())
 
 func _start_test_character(n: int) -> void:
 	SaveManager.delete_save(n)

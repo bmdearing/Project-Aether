@@ -98,6 +98,7 @@ func _finish(scene: PackedScene) -> void:
 	await LootWarmup.warm_drops(get_tree())
 	for i in SETTLE_FRAMES:
 		await get_tree().process_frame
+	_record_place()
 	var wait := MIN_SHOW_SEC - (Time.get_ticks_msec() - _shown_at) / 1000.0
 	if wait > 0.0:
 		await get_tree().create_timer(wait, true, false, true).timeout
@@ -107,6 +108,19 @@ func _finish(scene: PackedScene) -> void:
 	await tween.finished
 	visible = false
 	_busy = false
+
+## Saves on reaching the Hub or the world, so Continue comes back to this one.
+func _record_place() -> void:
+	var here := get_tree().current_scene
+	if here == null:
+		return
+	if here.scene_file_path == GameState.HUB_SCENE:
+		GameState.last_place = "hub"
+	elif here.scene_file_path == GameState.WORLD_SCENE:
+		GameState.last_place = "world"
+	else:
+		return
+	SaveManager.save_game()
 
 func _describe(path: String) -> void:
 	var title := "Loading"

@@ -22,7 +22,6 @@ const WOOD := Color(0.36, 0.22, 0.1)
 const BRASS := Color(0.85, 0.66, 0.3)
 const GILT := Color(1.0, 0.82, 0.35)
 
-const LOOT_PICKUP_SCENE := preload("res://entities/pickups/loot_pickup/LootPickup.tscn")
 const GOLD_PICKUP_SCENE := preload("res://entities/pickups/gold_pickup/GoldPickup.tscn")
 
 ## A secret room's hoard: more drops, better rarity, gilded.
@@ -158,7 +157,7 @@ func _spill_loot() -> void:
 
 func _roll_drop(rarity_mult: float) -> void:
 	var item_level := _tier()
-	var pickup: LootPickup = LOOT_PICKUP_SCENE.instantiate()
+	var pickup: LootPickup = LootPickup.create()
 	var roll := randf()
 	if roll < CURRENCY_CHANCE:
 		pickup.currency_id = Constants.roll_currency_drop(item_level)

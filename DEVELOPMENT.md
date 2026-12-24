@@ -2049,8 +2049,11 @@ need no save path of their own — Section 12 means they never change from
 `player_baseline.tres`'s fixed defaults, and the gear-derived bonus on
 top is re-summed live from the (already-saved) equipment on every load.
 Saves at
-every meaningful transition point (leaving the Hub, quitting), not a
-timer. `GameState` (`autoloads/GameState.gd`) is the live in-session
+every meaningful transition point (reaching the Hub or the world, leaving
+the Hub, quitting, closing the window), not a timer. `GameState.last_place`
+("hub" or "world", set by `LoadingScreen` on arrival) decides where Continue
+goes (`GameState.resume_scene()`), in either game mode; quitting inside a map
+or arena resumes where it was entered from. `GameState` (`autoloads/GameState.gd`) is the live in-session
 source of truth for the same data, so gear/abilities/gold/level/rolled
 loot also survive ordinary Hub<->Map scene transitions, not just app
 restarts — a rolled item's `resource_path` is empty
@@ -2347,7 +2350,8 @@ the Hub (`GameState.WORLD_SCENE`).
   - **Portal to the Memory Nexus:** a standing `Portal` before the inn
     (`WorldTowns.PORTAL_AT`) and one on the Nexus's south landing (`TownPortalSpot`)
     lead to each other, for every character. You step out in front of the other end
-    (`GameState.through_town_portal`). Continue and death still use `home_scene()`.
+    (`GameState.through_town_portal`). Continue returns to whichever end you left off at
+    (`resume_scene()`); death still uses `home_scene()`.
     Test: `tests/world/test_town_portal.tscn`.
   - `tests/world/capture_town.tscn -- <folder> [view name part, "_" = all] [hour 0-1]`
     saves pictures and frame times.

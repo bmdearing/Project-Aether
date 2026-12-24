@@ -129,6 +129,11 @@ func _last_slot() -> int:
 		return 1
 	return clampi(int(cfg.get_value("saves", "last_slot", 1)), 1, SLOT_COUNT)
 
+## Closing the window (or Alt+F4) saves like the Quit button.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_game()
+
 func save_game() -> void:
 	if not GameState.game_started:
 		return
@@ -179,6 +184,7 @@ func save_game() -> void:
 		"depth_cleared": GameState.depth_cleared,
 		"covenants": GameState.covenants,
 		"bounties": GameState.bounties,
+		"last_place": GameState.last_place,
 		"world_spot": GameState.world_spot,
 		"world_discovered": GameState.world_discovered,
 		"world_sim": GameState.world_sim,
@@ -298,6 +304,7 @@ func load_game() -> void:
 	GameState.depth_cleared = int(parsed.get("depth_cleared", 0))
 	GameState.covenants = parsed.get("covenants", {})
 	GameState.bounties = parsed.get("bounties", [])
+	GameState.last_place = str(parsed.get("last_place", ""))
 	var spot: Variant = parsed.get("world_spot", {})
 	GameState.world_spot = spot if spot is Dictionary else {}
 	var seen: Variant = parsed.get("world_discovered", [])

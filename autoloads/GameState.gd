@@ -156,6 +156,21 @@ var consumable_elixirs: Dictionary = {}
 ## The scene a character plays from: the world in the Campaign, else the Hub.
 func home_scene() -> String:
 	return WORLD_SCENE if game_mode == GameMode.CAMPAIGN else HUB_SCENE
+
+## Where the character last was, "hub" or "world" (saved; set by LoadingScreen on
+## arrival). "" = a new character or an older save. Maps and arenas don't count:
+## leaving the game there resumes at the place they were entered from.
+var last_place := ""
+
+## The scene Continue loads: where the character left off, whatever the mode.
+func resume_scene() -> String:
+	match last_place:
+		"hub":
+			return HUB_SCENE
+		"world":
+			return WORLD_SCENE
+	return home_scene()
+
 ## Known styles, expertise, station upgrades (overhaul Phase D).
 var crafting := CraftingProgress.new()
 ## Town demand (TownMarket): market id -> {good: [pressure, play_time]}.
@@ -292,6 +307,7 @@ func reset_to_defaults() -> void:
 	player_name = ""
 	player_portrait = {}
 	game_mode = GameMode.FRAGMENTED_REALITY
+	last_place = ""
 	world_spot = {}
 	world_discovered = []
 	world_sim = {}

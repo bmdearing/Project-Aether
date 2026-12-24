@@ -241,7 +241,7 @@ func _roll_drop(rarity_mult: float) -> void:
 			category = k
 			break
 	var item_level := _tier()
-	var pickup: LootPickup = LOOT_PICKUP_SCENE.instantiate()
+	var pickup: LootPickup = LootPickup.create()
 	match category:
 		"currency":
 			pickup.currency_id = Constants.roll_currency_drop(item_level)

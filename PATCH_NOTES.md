@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Continue wakes you where you logged off
+
+- **Reported:** logged off in the Memory Nexus, woke in Trevinstir.
+- **Cause:** Continue picked the scene from the game mode (Campaign = the world, Fragmented Reality = the Nexus), not from where you were. The portal pair made the other place reachable.
+- **Fixed:** the save records the last place reached, in both modes, and is written on arrival. Quitting inside a map or arena resumes where you entered it from. Older saves have no record and use the old rule once.
+- **Closing the window** (or Alt+F4) now saves; before, only the menu buttons did.
+- **Also found:** chests, Strongboxes, the Watcher, Aether Rifts and maps re-entered by portal held an empty pickup scene (a preload caught in a script cycle), so their items never appeared, and a re-entered map lost its ground loot and its portal. Pickups now come from `LootPickup.create()`.
+- **Unchanged:** respawning after death still goes by game mode.
+
+---
+
 ## 2026-12-24 — Falling stars and the Starborn
 
 - **Asked for:** a rare chance at night for a meteor to strike near the player and spawn special mobs, with a new Starborn Demon made for it; then a nebula breath attack.

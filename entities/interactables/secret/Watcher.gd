@@ -259,7 +259,7 @@ func _leave_hoard() -> void:
 	_hoard.rotation = rotation
 
 func _drop_currency() -> void:
-	var pickup: LootPickup = TreasureChest.LOOT_PICKUP_SCENE.instantiate()
+	var pickup: LootPickup = LootPickup.create()
 	pickup.currency_id = Constants.roll_currency_drop(AreaLevel.current() if AreaLevel.current() > 0 else GameState.player_level)
 	get_parent().add_child(pickup)
 	var angle := randf() * TAU

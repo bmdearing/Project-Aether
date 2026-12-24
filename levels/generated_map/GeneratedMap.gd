@@ -563,7 +563,7 @@ func _apply_restore(state: Dictionary) -> void:
 			gold.position = pos
 			add_child(gold)
 			continue
-		var pickup: LootPickup = LOOT_PICKUP_SCENE.instantiate()
+		var pickup: LootPickup = LootPickup.create()
 		if entry.has("currency"):
 			pickup.currency_id = StringName(entry["currency"])
 			pickup.currency_count = int(entry.get("count", 1))
@@ -599,7 +599,6 @@ func _apply_restore(state: Dictionary) -> void:
 	if _boss != null and (not is_instance_valid(_boss) or _boss.is_queued_for_deletion() or not _boss.is_inside_tree()):
 		_open_completion_portal(completion_spot)
 
-const LOOT_PICKUP_SCENE := preload("res://entities/pickups/loot_pickup/LootPickup.tscn")
 const GOLD_PICKUP_SCENE := preload("res://entities/pickups/gold_pickup/GoldPickup.tscn")
 
 ## Yaw that faces from `from` towards `at` and beyond (player forward is -Z);
