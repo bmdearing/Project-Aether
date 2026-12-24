@@ -219,9 +219,6 @@ const KITS := {
 		"lichen": Color(0.15, 0.2, 0.1), "moss": Color(0.02, 0.07, 0.012),
 		"sand_metres": 4.0, "rock_metres": 6.0,
 	},
-	# Bark sheets for the grove trees (bark_gen.gd), 1 m square, 1024 px.
-	"bark": {"type": "bark", "seed": 91, "bark_metres": 1.0, "depth": 0.01,
-		"out": "res://assets/textures/bark/"},
 	"tropical": {
 		"type": "terrain", "seed": 81, "floor": "sand", "patch": "grass",
 		"floor_p": {"sand": Color(0.55, 0.47, 0.33), "dark": Color(0.42, 0.35, 0.24),

@@ -1,9 +1,11 @@
 extends Node
 ## Windowed look check of the world's trees, roads and bridges, on foot and on
 ## the World Map. Saves to the folder after "--"; a second argument "map" or
-## "world" does only that half. Prints frame times.
+## "world" does only that half, and a third names the shots to take in the world
+## (part of the file name, comma separated: "taiga_road,hills"). Prints frame times.
 
 var _out := "user://"
+var _wanted := PackedStringArray()
 
 func _ready() -> void:
 	call_deferred("_run")
@@ -18,6 +20,8 @@ func _settle(frames: int) -> void:
 		await get_tree().process_frame
 
 func _look(w: CampaignWorld, from: Vector2, to: Vector2, pitch: float, lift: float, file: String) -> void:
+	if _wanted.size() > 0 and not Array(_wanted).any(func(part: String) -> bool: return file.contains(part)):
+		return
 	await w.warp_to_pixel(w.world.to_pixel(Vector3(from.x, 0.0, from.y)))
 	var at := w.player_world_position()
 	w.player.global_position += Vector3(from.x - at.x, 0.0, from.y - at.z)
@@ -58,6 +62,8 @@ func _run() -> void:
 	if args.size() > 0:
 		_out = args[0]
 	var only := args[1] if args.size() > 1 else ""
+	if args.size() > 2:
+		_wanted = args[2].split(",")
 	GameState.game_started = false
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0

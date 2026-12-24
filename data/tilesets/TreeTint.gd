@@ -18,9 +18,9 @@ const LEAF_DIR := "res://assets/textures/leaves/"
 ## Sway per part, metres per metre of height (grass moves most, trunks not at all).
 const SWAY := {"leaf": 0.006, "frond": 0.02, "grass": 0.06, "flower": 0.06, "moss": 0.012}
 
-## Bark sheet per bark material (tools/floor_kit/bark_gen.gd): [kind, sheets per metre].
-const BARK := {"broad": ["furrowed", 1.0], "ashen": ["furrowed", 0.8], "pine": ["plated", 1.0],
-	"palm": ["palm", 1.0], "dead": ["weathered", 1.2]}
+## Per bark material: [sheet (tools/blender/bark_textures.py), how much moss it takes].
+const BARK := {"broad": ["furrowed", 1.0], "ashen": ["gnarled", 1.0], "pine": ["plated", 0.8],
+	"palm": ["palm", 0.55], "dead": ["weathered", 0.5]}
 const BARK_DIR := "res://assets/textures/bark/"
 
 static var _cache := {}
@@ -99,9 +99,10 @@ static func material_for(palette: TreePalette, source_name: String) -> ShaderMat
 		if bark_kind != "":
 			var sheet: Array = BARK[bark_kind]
 			mat.set_shader_parameter("use_bark", true)
-			mat.set_shader_parameter("bark_detail", load(BARK_DIR + sheet[0] + "_detail.png"))
+			mat.set_shader_parameter("bark_paint", load(BARK_DIR + sheet[0] + "_paint.png"))
 			mat.set_shader_parameter("bark_normal", load(BARK_DIR + sheet[0] + "_normal.png"))
-			mat.set_shader_parameter("bark_scale", sheet[1])
+			mat.set_shader_parameter("growth", palette.bark_growth * float(sheet[1]))
+			mat.set_shader_parameter("growth_color", palette.moss_shadow.lerp(palette.moss_light, 0.6))
 	else:
 		_set_ramp(mat, palette.foliage_shadow, palette.foliage_mid, palette.foliage_light, palette.foliage_value_top)
 		mat.set_shader_parameter("accent_color", palette.foliage_accent)

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dlkqeej7rjk8"
-path.s3tc="res://.godot/imported/furrowed_detail.png-5b5ffc082c02124ad2758f9e87e10e9c.s3tc.ctex"
+uid="uid://ds3hup6kudy7"
+path.s3tc="res://.godot/imported/palm_paint.png-71098e87bbb1e3d43a1d47507e2bbc7f.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/textures/bark/furrowed_detail.png"
-dest_files=["res://.godot/imported/furrowed_detail.png-5b5ffc082c02124ad2758f9e87e10e9c.s3tc.ctex"]
+source_file="res://assets/textures/bark/palm_paint.png"
+dest_files=["res://.godot/imported/palm_paint.png-71098e87bbb1e3d43a1d47507e2bbc7f.s3tc.ctex"]
 
 [params]
 

@@ -27,6 +27,8 @@ extends Resource
 @export var bark_value_top := 0.5
 
 @export_group("Moss")
+## Moss, or snow, in the moss colours: at the foot of trunks and on top of roots and branches.
+@export_range(0.0, 1.0) var bark_growth := 0.8
 ## Hanging strands under the canopy (ashen trees).
 @export var moss_shadow := Color(0.08, 0.12, 0.11)
 @export var moss_light := Color(0.3, 0.42, 0.38)

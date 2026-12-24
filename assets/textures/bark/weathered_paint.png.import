@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmpy2iwlxmsw0"
-path.s3tc="res://.godot/imported/plated_detail.png-e041e2e2310637570b5e96ed33c5d326.s3tc.ctex"
+uid="uid://vo5k8cjp3doq"
+path.s3tc="res://.godot/imported/weathered_paint.png-fab7e454f260936e17a114c0364acd6d.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/textures/bark/plated_detail.png"
-dest_files=["res://.godot/imported/plated_detail.png-e041e2e2310637570b5e96ed33c5d326.s3tc.ctex"]
+source_file="res://assets/textures/bark/weathered_paint.png"
+dest_files=["res://.godot/imported/weathered_paint.png-fab7e454f260936e17a114c0364acd6d.s3tc.ctex"]
 
 [params]
 

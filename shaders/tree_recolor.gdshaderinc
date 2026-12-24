@@ -27,15 +27,20 @@ uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 // Wind: sideways sway in metres per metre of height above the model's origin.
 uniform float sway = 0.0;
 uniform float sway_speed = 1.2;
-// Bark sheet (tools/floor_kit/bark_gen.gd) projected triplanar in object space:
-// the detail map (mean 0.5) scales the ramp colour, the normal map bumps the surface.
+// Painted bark (tools/blender/bark_textures.py) wrapped round trunks and branches by the
+// mesh's UVs. Paint: red value (mean 0.5), green height, blue a random number per ridge.
 uniform bool use_bark = false;
-uniform sampler2D bark_detail : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bark_paint : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bark_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-// Sheets per metre of model space.
-uniform float bark_scale = 1.0;
-uniform float bark_strength : hint_range(0.0, 1.0) = 0.85;
+uniform float bark_strength : hint_range(0.0, 1.5) = 1.0;
 uniform float bark_bump : hint_range(0.0, 2.0) = 1.0;
+// How far ridges differ in colour: warm brown one way, cool grey the other.
+uniform float bark_hues : hint_range(0.0, 1.0) = 0.5;
+// Moss (or snow) at the foot, on top of roots and branches, thinning out up the trunk.
+uniform vec3 growth_color : source_color = vec3(0.2, 0.28, 0.12);
+uniform float growth : hint_range(0.0, 1.0) = 0.0;
+// Height the moss at the foot climbs to, metres in the model.
+uniform float growth_height = 1.6;
 
 #ifdef LEAF_CARDS
 // Cards of painted leaves (tools/blender/leaf_textures.py). Red: painted value, 0.6 on
@@ -86,9 +91,11 @@ void vertex() {
 		VERTEX.z += cos(TIME * sway_speed * 0.8 + ph) * 0.6 * sway * h;
 	}
 #ifdef LEAF_CARDS
-	v_card = UV2;
+	// Exported upside down: glTF flips v, so along the card is 1 - v and cores come back to -1.
+	v_card = vec2(UV2.x, 1.0 - UV2.y);
 	float fl = TIME * 2.6 + UV2.x * 40.0 + dot(NODE_POSITION_WORLD.xz, vec2(0.7, 0.4));
-	VERTEX += NORMAL * (sin(fl) + 0.5 * sin(fl * 2.3)) * flutter * max(UV2.y, 0.0);
+	// Tips sway to and fro in the wind; along the normal the whole crown would seem to breathe.
+	VERTEX += vec3(sin(fl) + 0.4 * sin(fl * 2.3), 0.35 * sin(fl * 1.7), 0.7 * cos(fl * 0.8)) * flutter * max(v_card.y, 0.0);
 #endif
 	v_opos = VERTEX;
 	v_onrm = NORMAL;
@@ -107,30 +114,19 @@ vec3 ramp(float t) {
 		: mix(mid_color, light_color, (t - mid_point) / (1.0 - mid_point));
 }
 
-// Triplanar bark: detail value and object-space normal (whiteout blend). The uv
-// v axis runs down the model so grain on upright trunks runs along them.
-vec4 bark_sample(vec3 p, vec3 n) {
-	vec3 w = pow(abs(n), vec3(4.0));
-	w /= (w.x + w.y + w.z);
-	vec3 sg = sign(n);
-	vec2 ux = vec2(p.z * sg.x, -p.y) * bark_scale;
-	vec2 uy = vec2(p.x * sg.y, -p.z) * bark_scale;
-	vec2 uz = vec2(-p.x * sg.z, -p.y) * bark_scale;
-	float d = texture(bark_detail, ux).r * w.x + texture(bark_detail, uy).r * w.y + texture(bark_detail, uz).r * w.z;
-	vec3 tx = texture(bark_normal, ux).xyz * 2.0 - 1.0;
-	vec3 ty = texture(bark_normal, uy).xyz * 2.0 - 1.0;
-	vec3 tz = texture(bark_normal, uz).xyz * 2.0 - 1.0;
-	tx.xy *= bark_bump;
-	ty.xy *= bark_bump;
-	tz.xy *= bark_bump;
-	tx.x *= sg.x;
-	ty.x *= sg.y;
-	tz.x *= -sg.z;
-	tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
-	ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
-	tz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
-	vec3 nn = normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
-	return vec4(nn, d);
+// Bumps a view-space normal by a tangent-space one, taking the tangents from the UVs.
+vec3 bumped(vec3 n, vec3 pos, vec2 uv, vec3 bump) {
+	vec3 px = dFdx(pos);
+	vec3 py = dFdy(pos);
+	vec2 ux = dFdx(uv);
+	vec2 uy = dFdy(uv);
+	vec3 a = cross(py, n);
+	vec3 b = cross(n, px);
+	vec3 t = a * ux.x + b * uy.x;
+	vec3 v = a * ux.y + b * uy.y;
+	float k = inversesqrt(max(max(dot(t, t), dot(v, v)), 1e-12));
+	// Rows of the sheet run down as v grows, and its green points up.
+	return normalize(t * k * bump.x - v * k * bump.y + n * max(bump.z, 0.05));
 }
 
 void fragment() {
@@ -158,6 +154,12 @@ void fragment() {
 	}
 #endif
 	float t = clamp(value / value_top + (v_inst - 0.5) * 2.0 * instance_value_jitter, 0.0, 1.0);
+	vec3 bark = vec3(0.5);
+	if (use_bark) {
+		// Through the ramp, not over it: furrows take the shadow colour, edges the light one.
+		bark = texture(bark_paint, UV).rgb;
+		t = clamp(t * mix(1.0, bark.r * 2.0, bark_strength), 0.0, 1.0);
+	}
 	vec3 col = ramp(t);
 	float acc = accent_amount * clamp(v_patch * 1.6 - 0.3 + speckle * 1.1 + (v_inst - 0.5) * instance_accent_jitter, 0.0, 1.0);
 	// The accent keeps the painted light: scale it by the ramp's relative brightness.
@@ -170,9 +172,21 @@ void fragment() {
 #endif
 	col = mix(col, accent_color * clamp(lum, 0.25, 1.6), acc);
 	if (use_bark) {
-		vec4 bk = bark_sample(v_opos, normalize(v_onrm));
-		col *= mix(1.0, bk.w * 2.0, bark_strength);
-		NORMAL = normalize((VIEW_MATRIX * (MODEL_MATRIX * vec4(bk.xyz, 0.0))).xyz);
+		col *= mix(1.0, 0.45 + bark.r * 1.1, bark_strength);
+		float turn_b = (bark.b - 0.5) * 1.6 + (v_patch - 0.5) * 1.4 + (v_inst - 0.5) * 0.6;
+		vec3 tint = turn_b > 0.0 ? vec3(1.22, 0.98, 0.74) : vec3(0.8, 0.98, 1.12);
+		col *= mix(vec3(1.0), tint, clamp(abs(turn_b), 0.0, 1.0) * bark_hues);
+		vec3 up = normalize(v_onrm);
+		float foot = 1.0 - clamp(v_opos.y / growth_height, 0.0, 1.0);
+		float patches = value_noise(v_opos * 1.7 + v_inst * 30.0) * 0.6 + value_noise(v_opos * 5.3) * 0.4;
+		float grown = foot * 0.5 + smoothstep(0.25, 0.9, up.y) * 0.5 + (patches - 0.5) * 1.3 + (bark.g - 0.5) * 0.45;
+		grown = smoothstep(0.42, 0.62, grown) * growth;
+		float tufts = value_noise(v_opos * 26.0) * 0.6 + value_noise(v_opos * 61.0) * 0.4;
+		col = mix(col, growth_color * (0.25 + bark.r * 0.8 + tufts * 0.7) * mix(0.75, 1.15, v_patch), grown);
+		vec3 bk = texture(bark_normal, UV).xyz * 2.0 - 1.0;
+		bk.z = sqrt(max(0.0, 1.0 - dot(bk.xy, bk.xy)));
+		bk.xy *= bark_bump * (1.0 - grown * 0.5);
+		NORMAL = bumped(normalize(NORMAL), VERTEX, UV, bk);
 	}
 	ALBEDO = col;
 	ROUGHNESS = roughness_value;
