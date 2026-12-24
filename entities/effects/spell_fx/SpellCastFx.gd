@@ -12,8 +12,42 @@ const SHOUT := Color(0.95, 0.35, 0.2)
 const PALE := Color(0.88, 0.95, 1.0)
 const DUST := Color(0.45, 0.4, 0.35, 0.6)
 
-## at: the spell's centre on the ground. caster: the player, for spells that
-## play around them.
+static func play_sound(id: String, scene: Node, caster: Vector3, target: Vector3) -> void:
+	var lib := SoundLib.library
+	match id:
+		"ice_pulse":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_frost), caster, -7.0, 0.92)
+			# One fracture for the whole rim as the spikes break through.
+			scene.create_tween().tween_callback(func() -> void:
+				AudioManager.play_at(SoundLib.pick_random(lib.boss_ice_shatter), caster, -9.0, 1.15)
+			).set_delay(PlayerAbilityCast.WAVE_DURATION * 0.85)
+		"nova", "booming_blade", "thunderstorm":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_shock), caster, -8.0, 1.22)
+		"stormcall":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_shock), target, -5.0)
+			scene.create_tween().tween_callback(func() -> void:
+				AudioManager.play_at(SoundLib.pick_random(lib.boss_heavy_impact), target, -10.0, 0.76)
+			).set_delay(0.09)
+		"entropic_decay":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_void_burst), caster, -7.0, 0.82)
+		"black_hole":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_void_cast), target, -6.0, 0.73)
+		"inferno", "flame_wall":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_fire), target, -6.0, 0.88 if id == "inferno" else 1.12)
+		"blizzard":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_frost), target, -6.0, 0.78)
+		"frost_armor":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_frost), caster, -10.0, 1.28)
+		"blink":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_whoosh), caster, -7.0, 1.35)
+		"tornado":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_whoosh), target, -6.0, 0.72)
+		"seismic_cry":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_heavy_impact), caster, -6.0, 0.85)
+		"purge":
+			AudioManager.play_at(SoundLib.pick_random(lib.boss_spell_cast), caster, -9.0, 1.32)
+
+## at: the spell's centre on the ground.
 static func play(ability_id: String, parent: Node, at: Vector3, radius: float, color: Color) -> void:
 	match ability_id:
 		"ice_pulse":

@@ -26,8 +26,8 @@ func play(radius: float, color: Color) -> void:
 
 	var tween := create_tween()
 	tween.set_parallel(true)
-	tween.tween_method(func(p: float) -> void: mat.set_shader_parameter("progress", p), 0.05, 1.0 / MARGIN, expand_duration) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	# Damage and ice spikes travel linearly with distance from the caster.
+	tween.tween_method(func(p: float) -> void: mat.set_shader_parameter("progress", p), 0.0, 1.0 / MARGIN, expand_duration)
 	tween.tween_method(func(a: float) -> void: mat.set_shader_parameter("alpha", a), 1.0, 0.0, expand_duration * 1.3) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(queue_free)

@@ -383,6 +383,8 @@ func _echo(ability: Ability, cast_position: Vector3, damage_multiplier: float, a
 	_echoing = false
 
 func _cast_resolved(ability: Ability, cast_position: Vector3, damage_multiplier: float = 1.0, apply_composure: bool = true) -> void:
+	# Once per release, outside the visual warmup and any extra field copies.
+	SpellCastFx.play_sound(ability.ability_id, _player.get_tree().current_scene, _player.global_position, cast_position)
 	if ARKANUS_IDS.has(ability.ability_id):
 		_cast_arkanus(ability, damage_multiplier)
 		EventBus.ability_cast.emit(_player, ability)

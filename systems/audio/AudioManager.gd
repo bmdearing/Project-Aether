@@ -30,12 +30,20 @@ const VOLUME_BUSES := [[BUS_MUSIC, "Music"], [BUS_EFFECTS, "Effects"], [BUS_AMBI
 
 var _sfx_pool: Array[AudioStreamPlayer3D] = []
 var _pool_index: int = 0
+var _gun_pool: Array[AudioStreamPlayer] = []
+var _gun_index := 0
+var _last_shot: Dictionary = {}
 var _last_played: Dictionary = {}  # stream instance id -> msec
 var _ambience: Array[AudioStreamPlayer] = []
 var _ambience_id: String = ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in range(8):
+		var gun := AudioStreamPlayer.new()
+		gun.bus = BUS_EFFECTS
+		add_child(gun)
+		_gun_pool.append(gun)
 	for i in range(SFX_POOL_SIZE):
 		var player := AudioStreamPlayer3D.new()
 		player.unit_size = 8.0
@@ -79,6 +87,34 @@ func _on_ability_cast_failed(caster: Node, _ability: Ability, reason: String) ->
 	player.volume_db = -2.0
 	player.play()
 	player.finished.connect(player.queue_free)
+
+## Keep first-person gunfire centered and independent of pooled impact sounds.
+func play_player_fire(ammo: Constants.AmmoType, origin: Vector3) -> void:
+	var lib := SoundLib.library
+	if lib == null:
+		return
+	var shots: Array[AudioStream]
+	match ammo:
+		Constants.AmmoType.PISTOL: shots = lib.pistol_fire
+		Constants.AmmoType.REVOLVER: shots = lib.revolver_fire
+		Constants.AmmoType.SHOTGUN: shots = lib.shotgun_fire
+		Constants.AmmoType.RIFLE: shots = lib.rifle_fire
+		Constants.AmmoType.AUTOMATIC: shots = lib.automatic_fire
+		_:
+			play_at(lib.get_fire_sound(ammo), origin)
+			return
+	if shots.is_empty():
+		return
+	var index := randi_range(0, shots.size() - 1)
+	if shots.size() > 1 and index == _last_shot.get(ammo, -1):
+		index = (index + randi_range(1, shots.size() - 1)) % shots.size()
+	_last_shot[ammo] = index
+	var gun := _gun_pool[_gun_index]
+	_gun_index = (_gun_index + 1) % _gun_pool.size()
+	gun.stream = shots[index]
+	gun.pitch_scale = randf_range(0.98, 1.02)
+	gun.volume_db = -3.0
+	gun.play()
 
 func _guarded(stream: AudioStream) -> bool:
 	var now := Time.get_ticks_msec()

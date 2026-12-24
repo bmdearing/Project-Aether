@@ -651,7 +651,7 @@ func _fire(weapon: Weapon, aimed: bool = false) -> void:
 		projectile.global_transform = spawn_transform
 
 	_player.stat_sheet.finesse_crit_bonus = original_crit_bonus
-	AudioManager.play_at(SoundLib.get_fire_sound(weapon.ammo_type), _player.global_position)
+	AudioManager.play_player_fire(weapon.ammo_type, _player.global_position)
 	_play_fire_animation(weapon)
 
 ## Closer than this, a shot flies straight down the view instead of

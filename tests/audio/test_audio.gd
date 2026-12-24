@@ -18,6 +18,17 @@ func _check(ok: bool, what: String) -> void:
 func _run() -> void:
 	var lib: SoundLibrary = SoundLib.library
 	_check(lib != null, "the sound library loads")
+	for ammo in [Constants.AmmoType.PISTOL, Constants.AmmoType.REVOLVER, Constants.AmmoType.SHOTGUN,
+			Constants.AmmoType.RIFLE, Constants.AmmoType.AUTOMATIC]:
+		var previous: AudioStream
+		for i in range(12):
+			var voice := AudioManager._gun_pool[AudioManager._gun_index]
+			AudioManager.play_player_fire(ammo, Vector3.ZERO)
+			_check(voice.stream != null and voice.stream != previous and voice.bus == &"Effects",
+					"gun %d rotates takes on Effects" % ammo)
+			previous = voice.stream
+	for voice in AudioManager._gun_pool:
+		voice.stop()
 	for slot in ["pistol_fire", "revolver_fire", "shotgun_fire", "rifle_fire", "automatic_fire", "impact_flesh", "impact_stone",
 			"hit_flesh", "shield_block", "hit_critical", "explosion", "enemy_death", "item_drop"]:
 		var streams: Array = lib.get(slot)

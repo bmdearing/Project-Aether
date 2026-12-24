@@ -99,19 +99,40 @@ static func _perpendicular(dir: Vector3) -> Vector3:
 
 ## Two crossed ribbons along the path, UV.x across each, tapering at the tip.
 func _ribbon(st: SurfaceTool, points: Array[Vector3], half_width: float) -> void:
-	for i in points.size() - 1:
-		var a := points[i]
-		var b := points[i + 1]
-		var dir := (b - a).normalized()
-		var side := dir.cross(Vector3.UP)
-		if side.length() < 0.01:
-			side = dir.cross(Vector3.RIGHT)
-		side = side.normalized()
-		var up := dir.cross(side).normalized()
-		var wa := half_width * (1.0 - 0.6 * float(i) / points.size())
-		var wb := half_width * (1.0 - 0.6 * float(i + 1) / points.size())
-		for perp in [side, up]:
-			var quad := [[a - perp * wa, 0.0, i], [a + perp * wa, 1.0, i], [b + perp * wb, 1.0, i + 1], [b - perp * wb, 0.0, i + 1]]
-			for idx in [0, 1, 2, 0, 2, 3]:
-				st.set_uv(Vector2(quad[idx][1], float(quad[idx][2]) / points.size()))
-				st.add_vertex(quad[idx][0])
+	# Share a cross-section at each bend. Project the previous axis onto
+	# the new tangent plane so vertical segments cannot flip the ribbon.
+	var side := Vector3.RIGHT
+	var up := Vector3.UP
+	var last := points.size() - 1
+	for i in points.size():
+		var tangent := (points[mini(i + 1, last)] - points[maxi(i - 1, 0)]).normalized()
+		if tangent.is_zero_approx():
+			tangent = Vector3.FORWARD
+		var next_side := side.slide(tangent)
+		if next_side.length_squared() < 0.0001:
+			next_side = up.slide(tangent)
+		next_side = next_side.normalized()
+		var next_up := tangent.cross(next_side).normalized()
+		if i > 0:
+			var t0 := float(i - 1) / last
+			var t1 := float(i) / last
+			var w0 := half_width * (1.0 - 0.6 * t0)
+			var w1 := half_width * (1.0 - 0.6 * t1)
+			_strip(st, points[i - 1], points[i], side * w0, next_side * w1, t0, t1)
+			_strip(st, points[i - 1], points[i], up * w0, next_up * w1, t0, t1)
+		side = next_side
+		up = next_up
+
+func _strip(st: SurfaceTool, a: Vector3, b: Vector3, start: Vector3, end: Vector3, t0: float, t1: float) -> void:
+	st.set_uv(Vector2(0, t0))
+	st.add_vertex(a - start)
+	st.set_uv(Vector2(1, t0))
+	st.add_vertex(a + start)
+	st.set_uv(Vector2(1, t1))
+	st.add_vertex(b + end)
+	st.set_uv(Vector2(0, t0))
+	st.add_vertex(a - start)
+	st.set_uv(Vector2(1, t1))
+	st.add_vertex(b + end)
+	st.set_uv(Vector2(0, t1))
+	st.add_vertex(b - end)

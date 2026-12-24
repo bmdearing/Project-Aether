@@ -25,9 +25,15 @@ void fragment() {
 	float wobble = (sin(a * 7.0 + TIME * 3.0) * 0.6 + sin(a * 13.0 - TIME * 5.0) * 0.4) * width * 0.3 + (churn - 0.5) * width * 1.2;
 	float d = r - progress + wobble;
 	float front = exp(-(d * d) / (width * width));
-	float behind = step(d, 0.0) * smoothstep(-progress, 0.0, d);
+	float behind = step(d, 0.0) * smoothstep(-max(progress, 0.001), 0.0, d);
 	float torn = smoothstep(0.2, 0.7, churn);
 	float inside = 1.0 - smoothstep(0.97, 1.0, r);
+	// A narrow crest and broken trailing filaments share the same plane.
+	float aa = max(fwidth(d), 0.0001);
+	float crest = 1.0 - smoothstep(0.0, width * 0.32 + aa, abs(d));
+	float trail = abs(d + width * (2.4 + churn * 1.8));
+	float echo = (1.0 - smoothstep(0.0, width * 0.65 + aa, trail)) * torn * wake;
+	front += crest * 0.32 + echo * 1.6;
 	float heat = clamp(front * (0.4 + churn * 0.8), 0.0, 1.0);
 	ALBEDO = e_ramp(color.rgb, heat) * intensity * (front * (0.6 + torn * 0.9) + behind * behind * (0.3 + churn * 0.4));
 	ALPHA = clamp(front * (0.5 + torn * 0.5) + behind * behind * wake * churn, 0.0, 1.0) * alpha * color.a * inside
