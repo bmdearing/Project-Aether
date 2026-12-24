@@ -1,6 +1,6 @@
 """Armour the player wears, one .glb per set, fitted to the creator's body (avatar_figure.py).
 
-    blender -b --factory-startup --python tools/blender/build_worn_armour.py -- plate leather robe [--review <folder> [--shots front,head]]
+    blender -b --factory-startup --python tools/blender/build_worn_armour.py -- plate leather robe brigandine [--review <folder> [--shots front,head]]
 
 Meshes are named <Slot>_<Piece>: Helmet, Chest, Gloves, Boots. CharacterModel shows the slots
 that are worn. Without --review it writes assets/models/equipment/worn/<set>.glb.
@@ -58,6 +58,7 @@ class ArmourSet:
         self.steps = []    # (cell key, t): the upper lame's shadow on the one below it
         self.wraps = []    # cells whose left and right borders are a seam, not an edge
         self.tops = {}     # cell key -> t above which the cell repeats the row below (dome tips)
+        self.woven = set() # like wraps, for a pattern (mail) that must not smear at the seam
         self.plain = set() # cells whose tip (above `tops`) is one flat tone instead of a repeated row
         self.dots = []     # (cell key, (s, t), radius px, rgb)
         trim = self.atlas._paint_trim
@@ -68,7 +69,10 @@ class ArmourSet:
         S = self.atlas.size
         for key, (x, y, w, h) in self.atlas.cells.items():
             x0, x1, y0, y1 = int(x * S), int((x + w) * S) + 1, int(y * S), int((y + h) * S) + 1
-            if key in self.wraps:
+            if key in self.woven:
+                img[y0:y1, x0:x0 + 6] = img[y0:y1, x0 + 6:x0 + 12][:, ::-1]
+                img[y0:y1, x1 - 6:x1] = img[y0:y1, x1 - 12:x1 - 6][:, ::-1]
+            elif key in self.wraps:
                 img[y0:y1, x0:x0 + 5] = img[y0:y1, x0 + 5:x0 + 6]
                 img[y0:y1, x1 - 5:x1] = img[y0:y1, x1 - 6:x1 - 5]
             if key in self.tops:
@@ -235,6 +239,19 @@ class ArmourSet:
                 out = sum((rows[0][j][0] - rows[0][j][1] for j in (k, k2)), Vector())
                 s.f((a[k], a[k2], b[k2], b[k]), out)
         return self.piece(name, s, mat, trim, span=span, trim_px=trim_px)
+
+    def bodice(self, name, mat, trim, span=(3, 3), trim_px=2.6):
+        """A coat body from hips to neck that follows the figure, so it bends with it. Painted as one
+        half and mirrored: s runs from the front (0) to the back (1). Returns height -> t."""
+        coat = kit["body_patch"](self.fig, lambda f: (f.tag == "torso" and f.c.z > 0.97) or (f.tag == "neck" and f.ring == "collar"), 0.015,
+                                 lambda co, n: 0.008 if co.z < 1.2 else 0.005)
+        # The shoulder tops are near flat: they unroll inward, toward the neck.
+        rise = lambda co: co.z + (max(0.0, 0.2 - math.hypot(co.x, co.y - 0.04)) * 0.9 if co.z > 1.42 else 0.0)
+        low, high = min(map(rise, coat.co)), max(map(rise, coat.co))
+        coat.st = [(abs(math.atan2(co.x, -(co.y - 0.02))) / math.pi, rise(co)) for co in coat.co]
+        coat.wrap = False
+        self.piece(name, coat, mat, trim, span=span, trim_px=trim_px)
+        return lambda z: (z - low) / (high - low)
 
     def skirt(self, name, hips, a0, a1, zs, slant=0.0, n=5, mat="leather", trim="leather_tan", span=(2, 2), trim_px=2.8, fold=0.007):
         """A hanging panel from angle a0 to a1 round the hips (0 = front, 90 = left). It follows the
@@ -494,18 +511,15 @@ def plate():
     return A
 
 
-def leather():
-    """Ranger's Cap, Scout's Vest, Ranger's Coat, both gloves and boots of the Evasion line: a plastron-front
-    leather coat with split tails, a scarf, and a leather flying cap with goggles pushed up."""
-    A = ArmourSet("Leather", sleeves="wool_green")
-    fig, trunk = A.fig, (-Y, X)
-    tan, dark, glint = "leather_tan", (0.05, 0.03, 0.025), (0.95, 0.8, 0.42)
-
-    # Supple leather: only the sharpest creases of the painter's cracked pattern.
+def supple(A):
+    """Only the sharpest creases of the leather painter's cracked pattern."""
     hide = kit["PAINTERS"]["leather"]
     kit["PAINTERS"]["leather"] = lambda base, F, m, pal, NZ: hide(base, F, m, pal, dict(NZ, crease=0.5 + (NZ["crease"] - 0.5) * 5))
 
-    # ---- Helmet: flying cap to the brow and nape, flaps over the ears, a strap under the chin.
+
+def flying_cap(A):
+    """Leather flying cap: to the brow and nape, flaps over the ears, a strap under the chin, goggles up."""
+    tan = "leather_tan"
     skull = A.skin("head")
     centre = Vector((0, -0.012, 1.672))
 
@@ -540,17 +554,21 @@ def leather():
     A.dots += [("Helmet_Goggle", (0.5, 0.5), 19.0, (0.10, 0.06, 0.03)), ("Helmet_Goggle", (0.5, 0.5), 17.0, (0.035, 0.045, 0.05))]
     A.line("Helmet_Goggle", [(0.32, 0.44), (0.52, 0.68)], (0.30, 0.36, 0.36), 5)     # light across smoked glass
     A.line("Helmet_Goggle", [(0.44, 0.40), (0.62, 0.62)], (0.17, 0.21, 0.22), 2.5)
+    return band, turn, skull
+
+
+def leather():
+    """Ranger's Cap, Scout's Vest, Ranger's Coat, both gloves and boots of the Evasion line: a plastron-front
+    leather coat with split tails, a scarf, and a leather flying cap with goggles pushed up."""
+    A = ArmourSet("Leather", sleeves="wool_green")
+    fig, trunk = A.fig, (-Y, X)
+    tan, dark, glint = "leather_tan", (0.05, 0.03, 0.025), (0.95, 0.8, 0.42)
+
+    supple(A)
+    flying_cap(A)
 
     # ---- Chest: the coat body follows the figure, so it bends with it.
-    coat = kit["body_patch"](fig, lambda f: (f.tag == "torso" and f.c.z > 0.97) or (f.tag == "neck" and f.ring == "collar"), 0.015,
-                             lambda co, n: 0.008 if co.z < 1.2 else 0.005)
-    # The shoulder tops are near flat: they unroll inward, toward the neck.
-    rise = lambda co: co.z + (max(0.0, 0.2 - math.hypot(co.x, co.y - 0.04)) * 0.9 if co.z > 1.42 else 0.0)
-    low, high = min(map(rise, coat.co)), max(map(rise, coat.co))
-    coat.st = [(abs(math.atan2(co.x, -(co.y - 0.02))) / math.pi, rise(co)) for co in coat.co]
-    coat.wrap = False
-    A.piece("Chest_Coat", coat, "leather", tan, span=(3, 3), trim_px=2.6)
-    h = lambda z: (z - low) / (high - low)
+    h = A.bodice("Chest_Coat", "leather", tan)
     front = [(0.16, h(1.06)), (0.13, h(1.16)), (0.2, h(1.32)), (0.28, h(1.46))]     # the plastron's edge
     A.line("Chest_Coat", front, dark, 5.0)
     A.line("Chest_Coat", front, tan, 2.6)
@@ -775,7 +793,133 @@ def robe():
     return A
 
 
-SETS = {"plate": plate, "leather": leather, "robe": robe}
+def brigandine():
+    """Ranger's Cap, Brigandine, Mitts, Greaves: small plates riveted inside a cloth vest, over mail, with
+    splinted leather on the limbs and steel bands on the flying cap."""
+    kit["PLATE"]["steel"] = (0.5, 0.0, 0.12)     # munition steel, duller than the plate set's
+    A = ArmourSet("Brigandine")
+    fig, trunk = A.fig, (-Y, X)
+    cloth, tan, dark, brass = "wool_green", "leather_tan", (0.05, 0.03, 0.025), (0.95, 0.8, 0.42)
+    supple(A)
+
+    # ---- Helmet: the flying cap under a steel brow band and a comb over the crown.
+    band, turn, skull = flying_cap(A)
+    A.wrapped("Helmet_Brow", skull, [[band(az, dz) for az in turn] for dz in (0.034, 0.012)], (0.024, 0.027), "steel", "brass", closed=True,
+              weights={"Head": 1.0}, span=(2, 1), trim_px=1.4)
+    A.rivets("Helmet_Brow", [((k + 0.5) / 12, 0.5) for k in range(12)], 1.5)
+    over = [math.radians(a) for a in (-62, -44, -26, -8, 10, 30, 50, 72)]
+    crown = Vector((0, -0.012, 1.672))
+    for name, flat in (("Helmet_Comb", False), ("Helmet_Bar", True)):
+        rows = []
+        for w in (-0.017, 0.017):
+            step = Y * w if flat else X * w
+            rows.append([(crown + step + (X if flat else Y) * math.sin(a) * 0.4 + Z * math.cos(a) * 0.4, crown + step) for a in over])
+        A.wrapped(name, skull, rows, (0.025, 0.025), "steel", "brass", weights={"Head": 1.0}, span=(1, 1), trim_px=1.4)
+
+    # ---- Chest: cloth over plates. Each seam is a plate's edge, each cluster of rivets holds it.
+    h = A.bodice("Chest_Brigandine", cloth, tan)
+    rows = [1.03 + 0.062 * k for k in range(7)]
+    for k, z in enumerate(rows):
+        A.line("Chest_Brigandine", [(0.0, h(z) - 0.03), (1.0, h(z) - 0.03)], (0.03, 0.04, 0.03), 1.6)
+        A.rivets("Chest_Brigandine", [(0.13 + 0.115 * i + (0.0575 if k % 2 else 0.0) + d, h(z)) for i in range(8) for d in (-0.018, 0.018)
+                                      if 0.13 + 0.115 * i + 0.06 < 0.99], 1.25)
+    A.line("Chest_Brigandine", [(0.05, 0.0), (0.05, h(1.47))], dark, 11)       # leather down the front opening
+    A.line("Chest_Brigandine", [(0.05, 0.0), (0.05, h(1.47))], tan, 8.5)
+    for z in (1.10, 1.20, 1.30, 1.40):
+        A.line("Chest_Brigandine", [(0.0, h(z)), (0.10, h(z))], dark, 8)
+        A.line("Chest_Brigandine", [(0.0, h(z)), (0.10, h(z))], "boot_leather", 5.5)
+        A.rivets("Chest_Brigandine", [(0.085, h(z))], 2.6)
+
+    neck = A.profile([(1.468, 0.158, -0.142, 0.182), (1.500, 0.118, -0.100, 0.150), (1.535, 0.092, -0.064, 0.112), (1.572, 0.088, -0.062, 0.100)])
+    A.tube("Chest_MailCollar", neck, [(1.572, 0.004), (1.535, 0.006), (1.500, 0.012), (1.462, 0.014)],
+           lambda z: {"neck_01": 0.5, "spine_03": 0.5} if z > 1.52 else {"spine_03": 1.0}, trunk, mat="mail", trim=None, n=14, mirror=True, span=(2, 1), power=2.2)
+
+    A.woven |= {"Chest_MailCollar", "Chest_MailSleeve"}
+    hips = A.profile([(0.66, 0.238, -0.184, 0.200), (0.76, 0.226, -0.172, 0.186), (0.84, 0.214, -0.162, 0.172),
+                      (0.93, 0.200, -0.150, 0.154), (1.00, 0.182, -0.142, 0.144), (1.07, 0.163, -0.139, 0.135)])
+    wide = lambda z: (lambda c, f, b, s: (c, f + 0.014, b + 0.014, s + 0.014))(*hips(z))
+    A.skirt("Chest_MailFront", hips, -88, 88, (0.98, 0.90, 0.80, 0.70), n=10, mat="mail", trim=None, span=(2, 1), fold=0.003)
+    A.skirt("Chest_MailBack", hips, 88, 272, (0.98, 0.90, 0.80, 0.70), n=10, mat="mail", trim=None, span=(2, 1), fold=0.003)
+    for side, sfx in ((1, "_l"), (-1, "_r")):
+        A.skirt("Chest_FauldFront" + sfx, wide, side * 5, side * 84, (1.065, 0.98, 0.89, 0.80), 0.0, n=4, mat=cloth, trim=tan, span=(2, 2), fold=0.0)
+        A.skirt("Chest_FauldBack" + sfx, wide, side * 92, side * 176, (1.065, 0.98, 0.89, 0.80), 0.0, n=4, mat=cloth, trim=tan, span=(2, 2), fold=0.0)
+    for name in ("Chest_FauldFront", "Chest_FauldBack"):
+        for k in range(3):
+            A.line(name, [(0.0, 0.10 + 0.27 * k), (1.0, 0.10 + 0.27 * k)], (0.03, 0.04, 0.03), 1.6)
+            A.rivets(name, [(0.12 + 0.19 * i + d, 0.20 + 0.27 * k) for i in range(5) for d in (-0.022, 0.022)], 1.35)
+
+    belt = A.profile([(1.02, 0.186, -0.146, 0.146), (1.11, 0.162, -0.142, 0.134)])
+    hold = {"pelvis": 0.6, "spine_01": 0.4}
+    A.tube("Chest_Belt", belt, [(1.093, 0.016), (1.070, 0.022), (1.042, 0.020)], hold, trunk, mat="boot_leather", trim=None, n=14, mirror=True,
+           span=(2, 1), power=2.3)
+    A.rivets("Chest_Belt", [(0.18 + 0.1 * k, 0.5) for k in range(9)], 1.7)
+    A.block("Chest_Buckle", (0, -0.162, 1.068), -Y, Z, (0.034, 0.030, 0.012), hold, "steel", None, taper=0.88)
+    A.dots.append(("Chest_Buckle", (0.5, 0.5), 9.0, dark))
+    A.line("Chest_Buckle", [(0.5, 0.5), (0.82, 0.5)], (0.85, 0.87, 0.9), 2.5)
+    A.block("Chest_Pouch", (0.168, 0.075, 1.025), (1, 0.5, 0), Z, (0.048, 0.046, 0.042), hold, tan, None)
+    A.line("Chest_Pouch", [(0.12, 0.52), (0.5, 0.40), (0.88, 0.52)], dark, 2.2)
+    A.rivets("Chest_Pouch", [(0.5, 0.43)], 2.0)
+
+    def splints(piece, places, t0, t1, width):
+        """Steel strips riveted lengthwise to leather."""
+        for s in places:
+            A.line(piece, [(s, t0), (s, t1)], dark, width + 3)
+            A.line(piece, [(s, t0), (s, t1)], (0.36, 0.38, 0.43), width)
+            A.line(piece, [(s - 0.012, t0 + 0.01), (s - 0.012, t1 - 0.01)], (0.68, 0.70, 0.75), width * 0.35)
+            A.rivets(piece, [(s, t0 + 0.05), (s, t1 - 0.05)], 1.6, brass)
+
+    for side, sfx in ((1, "_l"), (-1, "_r")):
+        out = X * side
+        leg = A.limb(side, "z", ["thigh_top", "thigh", "knee_pre", "knee", "knee_post", "calf", "shin", "ankle"])
+        arm = A.limb(side, "x", ["deltoid", "bicep", "elbow_pre", "elbow", "elbow_post", "forearm", "wrist"])
+        hand = A.limb(side, "x", ["wrist", "palm", "knuckles", "fingers", "fingertips"])
+        down, across = (-Y, out), (Z, Y)
+        thigh, calf, upper, lower = "thigh" + sfx, "calf" + sfx, "upperarm" + sfx, "lowerarm" + sfx
+        A.tube("Chest_MailSleeve" + sfx, arm, [(0.255, 0.020), (0.330, 0.020), (0.412, 0.026)], {upper: 1.0}, across, mat="mail", trim=None, n=10,
+               span=(2, 1))
+        cop = kit["dome"](Vector((side * 0.210, 0.062, 1.440)), Vector((side * 0.52, 0, 1)), (-Y if side > 0 else Y), (0.114, 0.132, 0.124),
+                          lambda az: 82 + 10 * math.cos(math.radians(az)), lambda f: {"clavicle" + sfx: 0.6 - 0.3 * f, upper: 0.4 + 0.3 * f}, n=12, rows=3)
+        A.wraps.append("Chest_Spaulder")
+        A.tops["Chest_Spaulder"] = 0.7
+        A.plain.add("Chest_Spaulder")
+        A.piece("Chest_Spaulder" + sfx, cop, "steel", "brass", span=(2, 1), trim_px=2.2)
+
+        # ---- Gloves: splinted bracers and leather mitts with a riveted back.
+        A.tube("Gloves_Bracer" + sfx, arm, [(0.540, 0.022), (0.560, 0.018), (0.650, 0.015), (0.730, 0.013), (0.750, 0.017)], {lower: 1.0}, across,
+               mat="leather", trim=tan, n=10, span=(2, 2))
+        mitt = kit["body_patch"](fig, lambda f, sfx=sfx: f.tag == "hand" + sfx, 0.006)
+        mitt.st = [(0.5 + (co.y - 0.06) / 0.13 * 0.48, (abs(co.x) - 0.72) / 0.27) for co in mitt.co]
+        mitt.wrap = False
+        A.piece("Gloves_Mitt" + sfx, mitt, "leather", None, span=(1, 1))
+        A.tube("Gloves_Back" + sfx, hand, [(0.742, 0.014), (0.800, 0.012), (0.866, 0.014)], {"hand" + sfx: 1.0}, across, mat="steel", trim="brass", n=6,
+               arc=(-88, 88), span=(1, 1), power=2.6, trim_px=1.8)
+        A.rivets("Gloves_Back", [(s, 0.25) for s in (0.25, 0.5, 0.75)], 1.8)
+
+        # ---- Boots: knee cops, splinted greaves, plain leather shoes with a strap.
+        A.tube("Boots_Knee" + sfx, leg, [(0.590, 0.016), (0.560, 0.027), (0.530, 0.033), (0.500, 0.027), (0.470, 0.018)],
+               lambda z: {thigh: 0.5, calf: 0.5} if 0.49 <= z <= 0.57 else ({thigh: 0.8, calf: 0.2} if z > 0.57 else {thigh: 0.15, calf: 0.85}),
+               down, mat="steel", trim="brass", n=10, span=(2, 1), keel=0.010, trim_px=2.0)
+        A.tube("Boots_Greave" + sfx, leg, [(0.490, 0.013), (0.400, 0.014), (0.245, 0.016), (0.140, 0.017), (0.100, 0.024)], {calf: 1.0}, down,
+               mat="leather", trim=tan, n=10, span=(2, 2))
+        shoe = kit["body_patch"](fig, lambda f, sfx=sfx: f.tag == "foot" + sfx, 0.012)
+        for i, co in enumerate(shoe.co):
+            co.z = max(co.z, 0.0)
+            u = (co.x - side * 0.098) * side
+            low = max(0.0, 0.055 - co.z)
+            shoe.st[i] = (0.5 + (u + math.copysign(low, u)) / 0.24, (0.12 - co.y) / 0.36)
+        shoe.wrap = False
+        A.piece("Boots_Shoe" + sfx, shoe, "boot_leather", None, span=(1, 2))
+    ring = [k / 8 for k in range(8)]
+    splints("Gloves_Bracer", [s + 1 / 16 for s in ring], 0.16, 0.88, 6)
+    splints("Boots_Greave", [0.0625 + s for s in ring], 0.12, 0.88, 7)
+    for piece, t in (("Gloves_Bracer", 0.52), ("Boots_Greave", 0.36), ("Boots_Greave", 0.68), ("Boots_Shoe", 0.42)):
+        A.line(piece, [(0.0, t), (1.0, t)], dark, 7)
+        A.line(piece, [(0.0, t), (1.0, t)], tan, 4.5)
+    A.finish()
+    return A
+
+
+SETS = {"plate": plate, "leather": leather, "robe": robe, "brigandine": brigandine}
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(SETS)
     folder = args[args.index("--review") + 1] if "--review" in args else None

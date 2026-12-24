@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Brigandine on your character
+
+- **Asked for:** the Brigandine as the fourth armour set.
+- **Built:** a cloth vest in your colour with rows of rivets holding the plates inside, over a mail shirt and collar; steel shoulders; bracers and greaves of steel strips on leather; mitts with a steel back plate; steel knees. The flying cap with goggles gains steel bands.
+- **Judgment calls:** the banded cap now shows for the Ranger's Cap, since that is an Armour + Evasion helmet; the plain leather cap is kept in the leather set for a later variation. The steel is duller than the plate set's.
+
+---
+
 ## 2026-12-24 — Robes on your character
 
 - **Asked for:** the Ward robes as the third armour set.

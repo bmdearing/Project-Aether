@@ -33,7 +33,7 @@ func _run() -> void:
 			Input.action_release(shot[2])
 		await get_tree().create_timer(0.4).timeout
 	# The armour sets: legs from above, then from outside with the full body drawn.
-	for worn in [["plate", 1, 1], ["leather", 4, 5], ["robe", 5, 4]]:
+	for worn in [["plate", 1, 1], ["leather", 4, 3], ["robe", 5, 4], ["brigandine", 6, 5]]:
 		_put_on(player, worn[1], worn[2])
 		player._on_equipment_changed()
 		for shot in [["_60", -60.0], ["_down", -89.0]]:
@@ -63,7 +63,7 @@ func _run() -> void:
 		layer.add_child(portrait)
 		add_child(layer)
 		portrait.set_process(false)
-		_put_on(player, [1, 4, 5, 5][i], [1, 5, 4, 4][i])
+		_put_on(player, [1, 4, 5, 6][i], [1, 3, 4, 5][i])
 		GameState.player_portrait = LOOK.merged({"Style": "Bob", "Detail": "Beard", "Mantle": "Petrol"}, true) if i == 3 else LOOK
 		portrait.refresh(player.equipment)
 	await get_tree().create_timer(0.5).timeout
@@ -74,9 +74,9 @@ func _put_on(player: Player, body: int, helmet: int) -> void:
 	var path := "res://data/armor/instances/%s_line%d.tres"
 	player.equipment.body_armour = load(path % ["body_armour", body])
 	player.equipment.helmet = load(path % ["helmet", helmet])
-	var light: int = {3: 2, 4: 2, 5: 3}.get(body, helmet)
-	player.equipment.gloves = load(path % ["gloves", light])
-	player.equipment.boots = load(path % ["boots", light])
+	var worn: Array = {3: [2, 2], 4: [2, 2], 5: [3, 3], 6: [4, 5]}.get(body, [helmet, helmet])
+	player.equipment.gloves = load(path % ["gloves", worn[0]])
+	player.equipment.boots = load(path % ["boots", worn[1]])
 
 func _pitch(player: Player, degrees: float) -> void:
 	player.head.rotation.x = deg_to_rad(degrees)

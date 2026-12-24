@@ -24,16 +24,17 @@ const SETS := {
 	"helmet_line1": "plate", "helmet_line2": "plate",
 	"body_armour_line1": "plate", "body_armour_line2": "plate",
 	"gloves_line1": "plate", "boots_line1": "plate",
-	"helmet_line5": "leather",
 	"body_armour_line3": "leather", "body_armour_line4": "leather",
 	"gloves_line2": "leather", "boots_line2": "leather", "boots_line4": "leather",
 	"helmet_line4": "robe", "body_armour_line5": "robe", "gloves_line3": "robe", "boots_line3": "robe",
+	"helmet_line5": "brigandine", "body_armour_line6": "brigandine",
+	"gloves_line4": "brigandine", "boots_line5": "brigandine",
 }
 ## Colour of the body's cloth under a set's chest, so gaps between plates stay
 ## dark. Other sets leave the sleeves in the character's cloth colour.
-const UNDERSUIT := {"plate": Color(0.035, 0.035, 0.045)}
+const UNDERSUIT := {"plate": Color(0.035, 0.035, 0.045), "brigandine": Color(0.13, 0.12, 0.13)}
 ## Sets whose helmet leaves the face, and so a beard, showing.
-const OPEN_FACED := ["leather", "robe"]
+const OPEN_FACED := ["leather", "robe", "brigandine"]
 ## Sets whose helmet leaves the hair showing too.
 const SHOWS_HAIR := ["robe"]
 ## Chest piece for each body armour family (CharacterArms.family) and its
