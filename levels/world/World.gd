@@ -6,7 +6,7 @@ extends Node3D
 ## (WorldRoadNet), WorldBridges carries them over water and WorldFlora grows
 ## the forests and WorldGrass the grass round the player. WorldHoldings stands
 ## the Holdings' buildings on their yards and WorldRifts Aether Rifts at their own spots. WorldWilds fills the country with
-## creatures, WorldQuestSites stands the quest areas and WorldTowns the towns
+## creatures and WorldRoamers sends packs wandering through it, WorldQuestSites stands the quest areas and WorldTowns the towns
 ## built so far, and WorldRail the aqueduct railway between cities.
 ##
 ## Floating origin: the scene stays near (0, 0, 0) and `offset` (whole metres,
@@ -67,6 +67,7 @@ var places: WorldPlaceTracker
 var rifts: WorldRifts
 var set_pieces: WorldSetPieces
 var wilds: WorldWilds
+var roamers: WorldRoamers
 var quest_sites: WorldQuestSites
 var shrines: WorldShrines
 var _underground := 0.0
@@ -259,6 +260,8 @@ func _spawn_ui() -> void:
 	shrines = WorldShrines.new(self)
 	add_child(shrines)
 	add_child(wilds)
+	roamers = WorldRoamers.new(self, wilds)
+	add_child(roamers)
 	var pause := PAUSE_MENU.instantiate()
 	pause.show_return_to_hub = false
 	add_child(pause)
@@ -454,6 +457,7 @@ func fade(to: float, seconds: float) -> void:
 func stand_at(target: Vector3) -> void:
 	rifts.clear()
 	wilds.clear()
+	roamers.clear()
 	quest_sites.clear()
 	shrines.clear()
 	var new_offset := _shift_for(target)

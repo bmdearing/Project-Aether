@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Wandering packs in the open world
+
+- **Asked for:** randomly spawning mobs in the wilds, to grind for experience and loot.
+- **Why the old ones weren't enough:** a creature range stays dead for 45 minutes and there is at most one per 400 m.
+- **Built:** `WorldRoamers`. Up to three packs roam near you, one at a time comes your way, and a killed one is replaced within seconds. The ranges and their dens stay as they were.
+- **Measured** standing still for 150 s, killing whatever came within 20 m: 11 kills at the start (Area Level 1), 21 outside Trevinstir (Area Level 9).
+- **Judgment calls:** all rates and distances; no packs in built towns or by Holdings, rifts, stations and quest areas; smallest packs and no champions at Area Level 1.
+- **Changed:** loot left 300 m behind is removed, since kills no longer run out.
+
+---
+
 ## 2026-12-24 — Your created character in the game
 
 - **Asked for:** the character creator's model as the model in game, and armour showing on it eventually.

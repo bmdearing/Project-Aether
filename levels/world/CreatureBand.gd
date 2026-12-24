@@ -17,9 +17,10 @@ enum Way {
 	GRAZE,   ## each wanders on its own, long rests between
 	CAMP,    ## they keep to their posts; the first one walks the bounds
 	STILL,   ## nobody moves until disturbed
+	TREK,    ## as ROAM, brisker, with short rests: a pack on its way somewhere
 }
-const WAY_PACE := {Way.ROAM: 0.4, Way.GRAZE: 0.3, Way.CAMP: 0.35, Way.STILL: 0.35}
-const WAY_REST := {Way.ROAM: Vector2(4.0, 14.0), Way.GRAZE: Vector2(6.0, 22.0), Way.CAMP: Vector2(3.0, 9.0), Way.STILL: Vector2(5.0, 9.0)}
+const WAY_PACE := {Way.ROAM: 0.4, Way.GRAZE: 0.3, Way.CAMP: 0.35, Way.STILL: 0.35, Way.TREK: 0.85}
+const WAY_REST := {Way.ROAM: Vector2(4.0, 14.0), Way.GRAZE: Vector2(6.0, 22.0), Way.CAMP: Vector2(3.0, 9.0), Way.STILL: Vector2(5.0, 9.0), Way.TREK: Vector2(2.0, 6.0)}
 ## Physics and AI run this near the player; a member already fighting keeps them further out.
 const SOLID := 42.0
 const SOLID_FIGHT := 70.0
@@ -77,6 +78,22 @@ func living() -> Array[Enemy]:
 	for m in members:
 		out.append(m.foe)
 	return out
+
+func fighting() -> bool:
+	return members.any(func(m: Member) -> bool: return m.returning or m.foe.is_in_combat())
+
+## The whole band leaves for new ground. False while it is still arriving or fighting.
+func move_to(p: Vector2) -> bool:
+	if not _waiting.is_empty() or fighting():
+		return false
+	var by := _delta(centre, p)
+	centre = p
+	for m in members:
+		m.home += by
+		m.goal = _beside(p, m.home - centre)
+		m.rest = 0.0
+		m.legged = 0.0
+	return true
 
 # ---------------------------------------------------------------- places
 
@@ -196,7 +213,7 @@ func _choose(m: Member, at: Vector2) -> void:
 	m.rest = randf_range(rests.x, rests.y)
 	var leader := m == members[0]
 	match way:
-		Way.ROAM:
+		Way.ROAM, Way.TREK:
 			if leader:
 				var next := _spot(radius)
 				for other in members:

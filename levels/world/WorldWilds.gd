@@ -147,25 +147,36 @@ func range_in(c: Vector2i) -> Dictionary:
 func _find(c: Vector2i) -> Dictionary:
 	var world := host.world
 	var middle := (Vector2(c) + Vector2(0.5, 0.5)) * CELL
-	var hunted := _hunting.any(func(h: Vector2) -> bool: return _delta(middle, h).length() < HUNTING_REACH)
+	var hunted := _hunted(middle)
 	if _roll(c, 1) > (HUNTING_SHARE if hunted else SHARE):
 		return {}
 	for attempt in 5:
 		var p := (Vector2(c) + Vector2(0.18, 0.18) + 0.64 * Vector2(_roll(c, 10 + attempt), _roll(c, 30 + attempt))) * CELL
 		if absf(p.y) > world.size_m().y * 0.47 or not _suits(p):
 			continue
-		var region := str(_regions.region_at(world.to_pixel(Vector3(p.x, 0.0, p.y))).get("id", ""))
-		if region in EMPTY_REGIONS:
+		if _region(p) in EMPTY_REGIONS:
 			return {}
-		var row: Dictionary = TABLE.get(world.style_at(Vector3(p.x, 0.0, p.y)), {})
-		if region == MAW_REGION and not row.is_empty():
-			row = {"maw": 5.0, "hollowed": 2.0}
-		elif hunted and not row.is_empty():
-			row = {"wolves": 3.0, "boars": 3.0}
+		var row := row_at(p, hunted)
 		if row.is_empty():
 			continue
 		return {"id": "range_%d_%d" % [c.x, c.y], "group": _pick(row, _roll(c, 5)), "at": p, "turn": _roll(c, 6) * 360.0, "seed": int(_roll(c, 7) * 1e6)}
 	return {}
+
+func _region(p: Vector2) -> String:
+	return str(_regions.region_at(host.world.to_pixel(Vector3(p.x, 0.0, p.y))).get("id", ""))
+
+func _hunted(p: Vector2) -> bool:
+	return _hunting.any(func(h: Vector2) -> bool: return _delta(p, h).length() < HUNTING_REACH)
+
+## Group -> weight for what lives on the ground at a spot; empty where nothing does.
+func row_at(p: Vector2, hunted := _hunted(p)) -> Dictionary:
+	var region := _region(p)
+	var row: Dictionary = TABLE.get(host.world.style_at(Vector3(p.x, 0.0, p.y)), {})
+	if row.is_empty() or region in EMPTY_REGIONS:
+		return {}
+	if region == MAW_REGION:
+		return {"maw": 5.0, "hollowed": 2.0}
+	return {"wolves": 3.0, "boars": 3.0} if hunted else row
 
 func _suits(p: Vector2) -> bool:
 	for k in _places:
@@ -250,6 +261,13 @@ func _delta(a: Vector2, b: Vector2) -> Vector2:
 	return Vector2(wrapf(b.x - a.x, -w * 0.5, w * 0.5), b.y - a.y)
 
 # ---------------------------------------------------------------- round the player
+
+## Creatures in the ranges standing now.
+func living_near() -> int:
+	var n := 0
+	for b: CreatureBand in _bands.values():
+		n += b.size()
+	return n
 
 func band(id: String) -> CreatureBand:
 	return _bands.get(id)

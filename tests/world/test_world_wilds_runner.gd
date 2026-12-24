@@ -58,6 +58,7 @@ func _run() -> void:
 	var w := get_parent() as CampaignWorld
 	await _frames(20)
 	w.player.set_physics_process(false)
+	w.roamers.enabled = false
 	# How much of the country is lived in, and by what.
 	var abs_p := w.player_world_position()
 	var c := w.wilds.cell_of(Vector2(abs_p.x, abs_p.z))
