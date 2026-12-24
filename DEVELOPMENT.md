@@ -109,6 +109,11 @@ pop; run it after any rig, clip or solver change. Authoring tools:
 (per-frame jumps), `probe_pose_search.tscn` (wrist-friendly tip/face pairs
 for a hand offset); `grid.sh` takes sample times as a 7th arg.
 
+**Other one-handed melee models** (2026-12-23, `tools/blender/build_onehand.py`):
+Cutlass, Dagger, Athame, Mace and War Pick in the same approved look. The
+Athame's blade line and pommel stone use the `accent` material, so they take the
+weapon's damage-type colour.
+
 **One-handed sword models by moveset** (2026-12-23, `tools/blender/build_swords.py`,
 on the greatsword builder's shaders, geometry and bake): Shortsword guard,
 Gladius `low`, Saber `rapid`, Katana `iaijutsu`, Rapier `thrust`, Estoc

@@ -193,7 +193,7 @@ def wrapped(name, base, dark, light, pitch, turns=1.0, cord=None, axis=0.0):
 class Sword:
     def __init__(self, name, surfaces):
         self.name, self.surfaces, self.slots = name, surfaces, list(surfaces)
-        self.parts = []
+        self.parts, self.glows, self.blade_top = [], [], 1.0
         self.root = bpy.data.objects.new(name, None)
         bpy.context.scene.collection.objects.link(self.root)
 
@@ -222,6 +222,18 @@ class Sword:
             bmesh.ops.bevel(bm, geom=sharp, offset=bevel, segments=1, affect="EDGES", clamp_overlap=True, material=-1)
         bm.to_mesh(ob.data)
         bm.free()
+        return self
+
+    def glow(self, geo, matrix=None, bevel=0.0):
+        """A piece kept out of the bake in the "accent" material, which the game recolours by damage type."""
+        self.add(geo, self.slots[0], matrix, bevel=bevel)
+        ob = self.parts.pop()
+        ob.data.materials.clear()
+        ob.data.materials.append(bmw.material("accent"))
+        ob.data.polygons.foreach_set("material_index", [0] * len(ob.data.polygons))
+        ob.data.uv_layers.new(name="UVMap")
+        ob.hide_render = True
+        self.glows.append(ob)
         return self
 
     def both(self, geo, mat, matrix, **kw):
@@ -671,7 +683,7 @@ def bake(sword, samples):
     _join([sword.mesh], sword.mesh.name)
     images = {}
     for kind, count in (("colour", samples), ("orm", samples), ("normal", samples)):
-        img = bpy.data.images.new("%s_%s" % (sword.name, kind), SIZE, SIZE, alpha=False)
+        img = bpy.data.images.new("%s_%s" % (sword.name.replace(" ", ""), kind), SIZE, SIZE, alpha=False)
         img.colorspace_settings.name = "sRGB" if kind == "colour" else "Non-Color"
         images[kind] = img
         for n in sword.surfaces.values():
@@ -683,7 +695,7 @@ def bake(sword, samples):
         bpy.ops.object.bake(type="NORMAL" if kind == "normal" else "EMIT")
         print("baked %s in %.1f s" % (kind, time.time() - started), flush=True)
         img.pack()
-    mat = bpy.data.materials.new(sword.name + "_steel")
+    mat = bpy.data.materials.new(sword.name.replace(" ", "") + "_steel")
     mat.use_nodes = True
     t = mat.node_tree
     bsdf = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
@@ -702,7 +714,12 @@ def bake(sword, samples):
     me.materials.clear()
     me.materials.append(mat)
     me.polygons.foreach_set("material_index", [0] * len(me.polygons))
-    me.attributes.remove(me.attributes["edge_d"])
+    if "edge_d" in me.attributes:
+        me.attributes.remove(me.attributes["edge_d"])
+    if sword.glows:
+        for ob in sword.glows:
+            ob.hide_render = False
+        _join([sword.mesh] + sword.glows, sword.mesh.name)
     # The blade's back was parked outside the atlas so it would not bake twice; it now reads the front's texels.
     for d in me.uv_layers.active.data:
         if d.uv.x > 1.5:
@@ -713,7 +730,7 @@ def bake(sword, samples):
 def review(sword, folder, views=()):
     scene = bpy.context.scene
     for img in bpy.data.images:
-        if img.name.startswith(sword.name):
+        if img.name.startswith(sword.name.replace(" ", "")):
             img.filepath_raw, img.file_format = os.path.join(folder, "atlas_%s.png" % img.name.lower()), "PNG"
             img.save()
     scene.render.engine = "CYCLES"
@@ -754,7 +771,7 @@ def review(sword, folder, views=()):
         cam.location = Vector((0, 0, z)) + d * (r / math.tan(cam.data.angle_y / 2))
         cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
         scene.render.resolution_x, scene.render.resolution_y = res
-        scene.render.filepath = os.path.join(folder, "%s_%s.png" % (sword.name.lower(), tag))
+        scene.render.filepath = os.path.join(folder, "%s_%s.png" % (sword.name.lower().replace(" ", "_"), tag))
         bpy.ops.render.render(write_still=True)
 
 
