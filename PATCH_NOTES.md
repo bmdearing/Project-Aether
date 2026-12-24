@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Frozen Crypt rebuilt
+
+- A seam of frozen Aether light runs along the floor from the entrance to the boss's room, where a king
+  stands dead on his feet behind split ice, a guard on either side.
+- Rooms get three new wall scenes in turn: a row of frozen guards, two coffins under a shelf of grave
+  goods, and a frozen seep with a chest caught in it.
+- The boss waits in the middle of its room and there is no altar, as in the Dungeon maps.
+- **Checked:** map sweep (6 maps) and `test_journeys` pass. Not played by hand.
+
+---
+
 ## 2026-12-24 — Snow maps rebuilt
 
 - **Frostwood:** hanging lanterns lead past a loaded sled, a smokehouse and a loggers' pitch to a log

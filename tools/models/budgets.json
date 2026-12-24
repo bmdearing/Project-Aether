@@ -60,6 +60,7 @@
   "assets/models/doodads/buildings/ty_": "doodad_downtown",
   "assets/models/doodads/rail/ty_table": "doodad_flat",
   "assets/models/doodads/props/is_": "doodad_strip",
+  "assets/models/doodads/props/sn_seam": "doodad_strip",
   "assets/models/doodads/rail/": "doodad_rail",
   "assets/models/doodads/buildings/dt_": "doodad_downtown",
   "assets/models/doodads/buildings/hb_quayface": "doodad_wall",

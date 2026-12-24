@@ -2016,7 +2016,8 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     three a room by its size, in turn so neighbours differ (`RoomDresser._place_room_sets`). `way_strip`
     lies along the floor to the piece, broken at ledges, stairs and league sites. Cellblock a
     breached vault door, Foundry Pit a blast furnace fed by the molten runnel, Undercroft an archive
-    engine at the end of a carpet. Keep a piece within the room (boss room = largest room
+    engine at the end of a carpet, Frozen Crypt (`build_snow.py`) a king dead on his feet in split
+    ice at the end of a frozen seam of Aether. Keep a piece within the room (boss room = largest room
     + 5 m, 20 to 32 m) and under about 7.5 m deep. Checked by `test_journeys.tscn` too.
   - **Flooded fields** (2026-12-24: Ocean, Tropical and Volcanic Island): an OrganicField in its
     rolled shape (`field_shapes`), so the coast is irregular. `TerrainBuilder._build_sea_floor` slopes
