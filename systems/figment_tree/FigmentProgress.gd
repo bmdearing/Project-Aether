@@ -23,10 +23,23 @@ const MILESTONES := [
 
 ## ---- Levelling stage (Depths) ------------------------------------------
 
-## Done with the levelling stage: every Depth cleared, or the Campaign
-## (which replaces it) chosen.
+## The Campaign levels in the open world to QuestItems.ESCAPEMENT_LEVEL first, so
+## its Depths start past this one (Depth 7 = Area Level 19).
+const CAMPAIGN_SKIPS := 6
+## A Campaign character who levelled on in the world skips the Depths further
+## below them than this many levels.
+const CAMPAIGN_BELOW := 5
+
+## Done with the levelling stage: every Depth cleared.
 static func levelling_complete() -> bool:
-	return GameState.game_mode == GameState.GameMode.CAMPAIGN or GameState.depth_cleared >= AreaLevel.DEPTHS
+	return GameState.depth_cleared >= AreaLevel.DEPTHS
+
+## Depths cleared, counting the ones the Campaign skips. The last is never skipped.
+static func depths_behind() -> int:
+	if GameState.game_mode != GameState.GameMode.CAMPAIGN:
+		return GameState.depth_cleared
+	var under := (GameState.player_level - CAMPAIGN_BELOW) / AreaLevel.LEVELS_PER_DEPTH
+	return maxi(GameState.depth_cleared, clampi(under, CAMPAIGN_SKIPS, AreaLevel.DEPTHS - 1))
 
 static func record_depth(depth: int) -> bool:
 	var first := depth > GameState.depth_cleared
@@ -35,7 +48,7 @@ static func record_depth(depth: int) -> bool:
 
 ## Deepest Depth a dropped (or free) levelling Figment can be.
 static func max_drop_depth() -> int:
-	return clampi(GameState.depth_cleared + 1, 1, AreaLevel.DEPTHS)
+	return clampi(depths_behind() + 1, 1, AreaLevel.DEPTHS)
 
 ## ---- Endgame (Tiers) -------------------------------------------------------
 

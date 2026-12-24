@@ -12,6 +12,12 @@ class_name GearShop
 ## COST_BY_RARITY/REROLL_COST are loosely modeled after ItemRoller/
 ## FigmentRoller's own invented tuning.
 
+enum Trade { GEAR, GENERAL, INN, APOTHECARY }
+const TITLES := ["Gear Shop", "General Store", "The Brass Inn", "Apothecary"]
+const REST_COST := 10
+var trade := Trade.GEAR
+var guest: Player
+
 const STOCK_SIZE := 6
 ## Basic, self-explanatory skills the shop sells. Auras, curses, minions,
 ## channels and limit-based skills stay drop-only.
@@ -57,7 +63,14 @@ func _ready() -> void:
 	area.body_entered.connect(_on_body_entered)
 	area.body_exited.connect(_on_body_exited)
 	prompt_label.visible = false
-	_refresh_stock()
+	if trade == Trade.GEAR:
+		_refresh_stock()
+	else:
+		var front := preload("res://entities/interactables/gear_shop/ShopFront.gd").new()
+		add_child(front)
+		front.build(TITLES[trade], trade)
+		prompt_label.text = "Press E to visit " + TITLES[trade]
+		prompt_label.position = Vector3(0, 1.93, .52)
 
 ## No Map-tier context in the Hub - player level stands in instead, floored
 ## at MIN_SHOP_ITEM_LEVEL so a level-1/standalone session (Hub launched
@@ -127,10 +140,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_shop()
 
 func _open_shop() -> void:
+	if trade in [Trade.INN, Trade.APOTHECARY]:
+		_open_supplies()
+		return
 	_refresh_stock()
 	var sold := sell_trash()
 	VendorScreen.open_for(get_tree(), {
-		"title": "Gear Shop",
+		"title": TITLES[trade],
 		"stock": _stock,
 		"buy_price": buy_price,
 		"on_bought": _on_bought,
@@ -211,11 +227,41 @@ func _reroll_and_reopen() -> void:
 
 func _on_body_entered(body: Node3D) -> void:
 	if body is Player:
+		guest = body
 		_player_in_range = true
 		GameSettings.refresh_interact_prompt(prompt_label)
 		prompt_label.visible = true
 
 func _on_body_exited(body: Node3D) -> void:
 	if body is Player:
+		guest = null
 		_player_in_range = false
 		prompt_label.visible = false
+
+func _open_supplies() -> void:
+	var stock := SlotInventory.new(STOCK_GRID.x, STOCK_GRID.y)
+	var kinds := ["potion", "oil", "elixir"] if trade == Trade.APOTHECARY else ["potion"]
+	for kind in kinds:
+		for id in Consumables.ids_of_kind(kind):
+			stock.add(id, 1)
+	var config := {"title": TITLES[trade], "stock": stock, "infinite": true, "buy_price": Consumables.price}
+	if trade == Trade.INN:
+		if WorldRest.here(get_tree()):
+			config["action"] = {"label": "Take a Bed", "on_action": _take_bed}
+		elif guest.health.current_health < guest.health.max_health or guest.mana.current_mana < guest.mana.max_mana:
+			config["action"] = {"label": "Rest · Restore Life and Mana", "cost": REST_COST, "on_action": _rest}
+		else:
+			config["notice"] = "Life and Mana are full."
+	VendorScreen.open_for(get_tree(), config)
+
+func _rest() -> void:
+	guest.health.current_health = guest.health.max_health
+	guest.health.health_changed.emit(guest.health.current_health, guest.health.max_health)
+	guest.mana.current_mana = guest.mana.max_mana
+	guest.mana.mana_changed.emit(guest.mana.current_mana, guest.mana.max_mana)
+	_open_supplies()
+
+## Out in the world a bed is a night's sleep (WorldRest); the fee is paid on picking the hour.
+func _take_bed() -> void:
+	(get_tree().get_first_node_in_group("vendor_screen") as VendorScreen).close()
+	WorldRest.here(get_tree()).open_bed()

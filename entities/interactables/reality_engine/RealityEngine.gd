@@ -39,7 +39,7 @@ func fit_part() -> void:
 	SaveManager.save_game()
 	if fx:
 		fx.start_up()
-	QuestItems.announce("The Reality Engine Wakes", "Its Figments are open to you", 1.6)
+	QuestItems.announce("The Reality Engine Wakes", "Its Figments will take you deeper from here", 1.6)
 
 func _refresh_prompt() -> void:
 	if QuestItems.engine_works():

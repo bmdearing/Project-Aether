@@ -25,11 +25,10 @@ const ROAD_GAP := 55.0
 ## Metres kept clear round other places, past their own grounds.
 const PLACE_GAP := 120.0
 const MAX_BANDS := 4
-## Easy first fights by the start of a new character: [group, metres away,
-## compass-like angle in degrees (0 east, 90 south)]. Each moves round the
-## start until it finds level ground off the roads. They stand on Pathis's
-## grounds only while no town is built there.
-const STARTERS := [["boars", 230.0, 200.0], ["wolves", 280.0, -40.0]]
+## Easy first fights outside the town a new character starts in: [group, metres
+## past its edge, compass-like angle in degrees (0 east, 90 south)]. Each moves
+## round the town until it finds level ground off the roads.
+const STARTERS := [["boars", 60.0, 200.0], ["wolves", 110.0, -40.0], ["boars", 90.0, 270.0]]
 ## Kept empty for a quest (the user's ruling).
 const EMPTY_REGIONS := ["region_014"]
 const MAW_REGION := "region_012"
@@ -116,7 +115,11 @@ func _place_starters() -> void:
 		for k in 24:
 			# 0, 10, -10, 20, -20 ... degrees off the angle asked for
 			var off := (k + 1) / 2 * (10.0 if k % 2 == 1 else -10.0)
-			var p := Vector2(start.x, start.z) + Vector2.from_angle(deg_to_rad(float(s[2]) + off)) * float(s[1])
+			var way := Vector2.from_angle(deg_to_rad(float(s[2]) + off))
+			var p := Vector2(start.x, start.z)
+			while host.world.town_at(p.x, p.y) != null:
+				p += way * 20.0
+			p += way * float(s[1])
 			if host.world.town_at(p.x, p.y) == null and not near_road(host.flora.net, p) and level_ground(host.world, p, 9.0, 3.5):
 				_starters.append({"id": "start_%d" % i, "group": s[0], "at": p, "turn": 0.0, "seed": i + 1, "easy": true})
 				break

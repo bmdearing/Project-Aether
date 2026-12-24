@@ -8,7 +8,7 @@ extends Node3D
 ## gets a body that moves every frame; past RELEASE_RADIUS the body goes and
 ## the agent is data again, where it was. State is saved with the game.
 ##
-## For now everyone is a placeholder traveller walking between dry places a
+## Each traveller has a stable appearance and is walking between dry places a
 ## few kilometres apart. Towns, roads and jobs will give them real goals:
 ## a new behaviour is a new `kind` with its own branch in _choose_goal() and
 ## _arrive().
@@ -56,16 +56,11 @@ var _rng := RandomNumberGenerator.new()
 var _cursor := 0
 var _scan := 0.0
 var _player := Vector3.ZERO
-var _body_mat: Array[StandardMaterial3D] = []
+const Traveller := preload("res://levels/world/TravellerBody.gd")
 
 func _init(data: WorldData) -> void:
 	world = data
 	name = "WorldSim"
-	for c in [Color(0.42, 0.3, 0.22), Color(0.28, 0.34, 0.4), Color(0.45, 0.42, 0.3), Color(0.32, 0.38, 0.28)]:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c
-		m.roughness = 0.9
-		_body_mat.append(m)
 
 ## Fresh people scattered over dry land.
 func populate(seed_value: int, count: int = POPULATION) -> void:
@@ -221,18 +216,8 @@ func _update_bodies() -> void:
 		elif i >= MAX_BODIES and a.body:
 			_release(a)
 
-## A stand-in body: a cloaked capsule. Real NPC models come with their designs.
 func _embody(a: Agent) -> void:
-	var body := Node3D.new()
-	body.name = "Agent%d" % a.id
-	var mi := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.3
-	cap.height = 1.75
-	mi.mesh = cap
-	mi.position.y = 0.875
-	mi.material_override = _body_mat[a.id % _body_mat.size()]
-	body.add_child(mi)
+	var body := Traveller.new(a.id, a.kind)
 	add_child(body)
 	a.body = body
 	_place(a, 0.0)
@@ -246,7 +231,9 @@ func _place(a: Agent, delta: float) -> void:
 	var y := world.ground_at(a.pos.x, a.pos.z)
 	a.body.position = Vector3(wrapf(a.pos.x - offset.x, -w * 0.5, w * 0.5), y, a.pos.z - offset.y)
 	var d := _delta(a.pos, a.goal)
-	if a.wait <= 0.0 and d.length() > 0.1:
+	var walking := a.wait <= 0.0 and d.length() > 0.1
+	(a.body as Traveller).gait(walking, a.speed)
+	if walking:
 		var target := atan2(-d.x, -d.z)
 		a.body.rotation.y = target if delta == 0.0 else lerp_angle(a.body.rotation.y, target, minf(1.0, delta * 4.0))
 

@@ -1124,7 +1124,7 @@ the effects.
 **Area Level** (`systems/figment_tree/AreaLevel.gd`, v4.75, user design):
 the one number a Figment's monsters, drops and XP follow; player level
 never feeds monster stats (it gates equipping and the XP gap). Depths 1-23
-(Fragmented Reality's levelling stage) are Area Level 1-67, Tier N is
+(the levelling stage) are Area Level 1-67, Tier N is
 68 + N (69-89), Pinnacles are 90. Past-100 hooks (2026-12-18): a Figment
 mod `area_level` (`FigmentItem.AREA_LEVEL_MOD`, none roll yet) adds its value
 to the Area Level, `Pinnacle.BOSSES[id]["level"]` and `Pinnacle.enter(..,
@@ -1158,7 +1158,10 @@ what each board source multiplies damage and Life by. XP: credited at the player
 +20%). The levelling stage: `FigmentItem.depth`, `FigmentRoller.roll_depth()`,
 `FigmentProgress.levelling_complete()`/`max_drop_depth()`,
 `GameState.depth_cleared`; the Reality Engine's free run is the next Depth
-until Depth 23 is cleared, then Tier 1. The Campaign skips the stage.
+until Depth 23 is cleared, then Tier 1. The Campaign climbs them too, once its
+Engine works at level 20 (user, 2026-12-24): it starts at Depth 7 (Area Level 19),
+and a character who levelled on in the world skips the Depths more than about
+five levels below them, never Depth 23 (`FigmentProgress.depths_behind()`).
 
 **Enemy Rarity** (`entities/components/EnemyRarityComponent.gd`,
 `data/enemies/EnemyAffix.gd`, `data/enemies/affixes/`; Patch v3.9 plus user
@@ -2623,16 +2626,27 @@ the Hub (`GameState.WORLD_SCENE`).
   or Maw things, by ground style (`TABLE`), with more game near Hunting
   Grounds. None near roads or places, none in The Spine. `CreatureBand` runs the
   foes: roaming, grazing, camping or standing still, with a leash. Dead ones stay
-  dead for 45 minutes (`GameState.world_wilds`). Two easy groups (`STARTERS`: 2 boars,
-  3 wolves) stand 230 and 280 m from the start; one is skipped where a town is built.
+  dead for 45 minutes (`GameState.world_wilds`). Three easy groups (`STARTERS`: boars,
+  wolves, boars) stand 60-110 m past the edge of Trevinstir, where characters start.
 - **Wandering packs** (2026-12-24, numbers unconfirmed): `WorldRoamers` keeps up to three
-  packs roaming round the player, for grinding XP and loot. They come from the same
+  packs (four off the roads, where they come sooner and from 46-60 m) roaming round the player, for grinding XP and loot. They come from the same
   `WorldWilds.TABLE` and Area Level, appear 75-110 m off outside the view (135-170 m
   inside it), and the nearest calm one wanders over (`CreatureBand.move_to`). A lost pack
   is replaced within seconds and nothing is saved. None in built towns or near Holdings,
   rifts, stations and quest areas; settlements not built yet count as open country.
   Area Level 1 packs are at their smallest, with no champion. Loot 300 m behind you is
-  removed. Test: `test_world_roamers` (`-- town` for just outside Trevinstir).
+  removed. Test: `test_world_roamers`; `probe_early_levels -- <region index>` measures how
+  long a level takes standing still in each region.
+- **Sites along the way** (2026-12-24): `EncounterDirector` puts one short-lived, unmarked
+  site 136-165 m ahead of a player on the move: a ransacked wagon, a toll barricade, a boar
+  stampede, a disturbed burial, a field apothecary (`SITES`), or a fight between two groups
+  that you can join or leave to it (`WorldSkirmish`; its casualties give no XP). A second
+  director stands a camp off the roads. They follow the local creatures and Area Level,
+  share the packs' limit of `MAX_FOES`, are never saved and go when you leave. Test:
+  `test_world_encounters`.
+- **Travellers and market walkers** (2026-12-24): `TravellerBody` gives `WorldSim` agents
+  a dressed, walking body with a look fixed by their id. `MarketWalkers` runs a few residents'
+  errands round a town's square while you are near it.
 - **Ruins and crypts** (2026-12-24, numbers provisional): `WorldRuins` gives a share of the
   world's 1 km cells an unmarked ruin, from the cell's hash and the ground (level, wild, off
   roads and dens); `LAYOUTS` arrange the `build_ruins.py` models, varied by seed, through
@@ -2675,8 +2689,14 @@ the Hub (`GameState.WORLD_SCENE`).
   area may name its own `level`, and one holding a last material (every dragon) is at
   least `WorldQuestSites.LAST_OF_LEVEL` (60). The World Map's Area levels button (V) tints
   and labels the regions. Which region has which level is a placeholder, rising outward
-  from the Meager Realms, where a new character starts (user, 2026-12-23), at Pathis
-  (`start_pixel` in `world.json`; `export_game.py` writes it).
+  from the Wytchlands (1), then the Meager Realms (5) and the Halan Vale (9). A new character
+  starts there in Trevinstir's courtyard (user, 2026-12-24; `start_pixel` in `world.json`,
+  written by `export_game.py`).
+- **Where to go** (user, 2026-12-24): `WorldGuide` shows a banner whenever a tougher region
+  starts to suit the character's level (up to one level above it). No banner teaches the map
+  key: players find the map themselves (user, 2026-12-24). `WorldMapTip`, the card at the top of the World Map, says
+  a click on any land travels there until the character has done it once, and always names the
+  region that suits their level.
 - **Constellations and star shrines** (user, 2026-12-23; names, shapes, spots and numbers are
   Claude's and provisional): seven constellations (`Constellations.ALL`) hide among the stars of
   every `map_sky` sky, in the open world and in Figments with a night. Their stars don't
@@ -2697,9 +2717,9 @@ the Hub (`GameState.WORLD_SCENE`).
   `EventBus.quest_item_changed`. `QuestItemPickup` is one lying on the ground: it ticks, glows
   and is taken with E.
   **The Escapement:** in the Campaign the Reality Engine is dead (still and dark, no menu)
-  until this part is fitted in its lens. It falls at level 65 at one of eight spots in the
+  until this part is fitted in its lens. It falls at level 20 (user) at one of eight spots in the
   Nexus, picked per character, and stays there; a banner says so wherever you are.
-  Fragmented Reality levels through the Engine, so there it always works. The portal to the
+  Its Figments then climb the Depths to Tier 1 (see Area Level). Fragmented Reality levels through the Engine, so there it always works. The portal to the
   Nexus stays open at any level (user). Dev mode: F8 in the Nexus drops the part at any
   level. Test, and pictures with `-- <folder>`: `tests/quests/test_escapement.tscn`.
 - **Quest areas**: `WorldQuestSites` stands the 32 places in
@@ -2998,6 +3018,10 @@ the Hub (`GameState.WORLD_SCENE`).
   - **Discovery:** the first visit is bigger and stays longer (3.6 s, against
     2 s later). Seen ids are saved in `GameState.world_discovered`. The same
     banner won't repeat within 90 s.
+  - **Grouping** (user, 2026-12-24): banners asked for within 0.3 s, or while one is
+    up, share the next one. The highest `Rank` (news, then place, then region) is the
+    title and the rest are lines under it. Entering a place settles its region at once,
+    so both arrive together. Quest news uses the same queue in the open world.
   - The map editor shares the tracker's node and region data, so renames
     show at once. These numbers are unconfirmed.
 - **Tests:** `tests/world/test_world.tscn` (headless checks) and

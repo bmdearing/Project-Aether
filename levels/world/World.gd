@@ -69,6 +69,7 @@ var rail: WorldRail
 var sim: WorldSim
 var lantern: HipLantern
 var places: WorldPlaceTracker
+var guide: WorldGuide
 var rifts: WorldRifts
 var set_pieces: WorldSetPieces
 var wilds: WorldWilds
@@ -279,6 +280,8 @@ func _spawn_ui() -> void:
 	add_child(WorldMapScreen.new(self))
 	places = WorldPlaceTracker.new(self)
 	add_child(places)
+	guide = WorldGuide.new(self)
+	add_child(guide)
 	_update_area_level()
 	rifts = WorldRifts.new(self)
 	add_child(rifts)
@@ -320,7 +323,8 @@ func _start_spot() -> Vector3:
 		var p := rail.clear_spot(towns.clear_spot(Vector3(float(s["x"]), 0.0, float(s["z"]))))
 		# Saved up on the railway or a bridge, over deep water.
 		return p if world.water_at(p.x, p.z) - world.ground_at(p.x, p.z) < WADE_DEPTH else _walkable_near(p)
-	return _walkable_near(world.from_pixel(Vector2(world.start_pixel) + Vector2(0.5, 0.5)))
+	# A new character: Trevinstir's courtyard (user, 2026-12-24).
+	return towns.clear_spot(_walkable_near(world.from_pixel(Vector2(world.start_pixel) + Vector2(0.5, 0.5))))
 
 func _offset3() -> Vector3:
 	return Vector3(offset.x, 0.0, offset.y)

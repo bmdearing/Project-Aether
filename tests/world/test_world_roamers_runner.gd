@@ -4,8 +4,8 @@ extends Node
 ## XP and loot, and none come in a town or while creatures are off.
 ## Never saves (game_started stays false). Prints how fast a player who stands
 ## still and kills what comes gets fights.
-## Run: Godot --headless --path . res://tests/world/test_world_roamers.tscn --quit-after 60000 [-- town]
-## At the world's start, or with "town" just outside the first town.
+## Run: Godot --headless --path . res://tests/world/test_world_roamers.tscn --quit-after 60000
+## Just outside Trevinstir, where a new character starts.
 
 var _fails := 0
 var _w: CampaignWorld
@@ -45,9 +45,7 @@ func _run() -> void:
 	await _frames(20)
 	_w.player.set_physics_process(false)
 	var r := _w.roamers
-	var here := _w.world.from_pixel(Vector2(_w.world.start_pixel) + Vector2(0.5, 0.5))
-	if "town" in OS.get_cmdline_user_args():
-		here = _out_of_town(_w.world.town_of(WorldTowns.PORTAL_TOWN))
+	var here := _out_of_town(_w.world.town_of(WorldTowns.PORTAL_TOWN))
 	here.y = _w.world.ground_at(here.x, here.z) + 0.3
 	_w.stand_at(here)
 	_check(r.open_country(Vector2(here.x, here.z)), "open country here")
@@ -56,6 +54,9 @@ func _run() -> void:
 	Engine.physics_ticks_per_second *= 4
 	Engine.max_physics_steps_per_frame = 32
 	Engine.time_scale = 4.0
+	if "travel" in OS.get_cmdline_user_args():
+		await _travel(Vector2(here.x, here.z), step)
+		return
 	var seconds := 0.0
 	var arrived := {}
 	var kills := 0
@@ -74,7 +75,7 @@ func _run() -> void:
 				for p in b.posts:
 					kinds[p.unit] = int(kinds.get(p.unit, 0)) + 1
 				var d := r.wilds._delta(Vector2(here.x, here.z), b.centre).length()
-				hidden = hidden and d >= WorldRoamers.UNSEEN.x - 1.0
+				hidden = hidden and d >= WorldRoamers.OFFROAD_UNSEEN.x - 1.0
 			for foe in b.living():
 				var g := _w.world.ground_at(foe.global_position.x + _w.offset.x, foe.global_position.z + _w.offset.y)
 				grounded = grounded and absf(foe.global_position.y - g) < 1.5
@@ -106,3 +107,46 @@ func _run() -> void:
 	_check(not r.open_country(Vector2(stop.at.x, stop.at.z)), "nor is a station")
 	print("DONE fails=", _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
+
+## -- travel: walk an unobstructed simulated route, recording distinct packs
+## that actually get close, including those the player leaves alive.
+func _travel(start: Vector2, step: float) -> void:
+	var r := _w.roamers
+	var direction := Vector2.ZERO
+	var origin := start
+	for i in 512:
+		start = origin + Vector2.from_angle(i * 2.4) * (100 + 4 * i)
+		var candidate := Vector2.from_angle(i * TAU / 32)
+		var clear := true
+		for j in 25:
+			var p := start + candidate * j * 20.0
+			if WorldWilds.near_road(_w.flora.net, p) or not r.open_country(p) or not WorldWilds.level_ground(_w.world, p, 2, 5):
+				clear = false
+				break
+		if clear:
+			direction = candidate
+			break
+	_check(direction != Vector2.ZERO, "found 480 m of open backcountry")
+	if direction == Vector2.ZERO:
+		get_tree().quit(1)
+		return
+	_w.stand_at(Vector3(start.x, _w.world.ground_at(start.x, start.y) + 0.3, start.y))
+	var velocity := Vector3(direction.x, 0, direction.y) * 8
+	_w.player.camera.look_at(_w.player.camera.global_position + velocity)
+	var passed := {}
+	var seen := {}
+	var seconds := 0.0
+	while seconds < 60.0:
+		var pos := start + direction * seconds * 8
+		_w.player.global_position = Vector3(pos.x - _w.offset.x, _w.world.ground_at(pos.x, pos.y) + 0.3, pos.y - _w.offset.y)
+		_w.player.velocity = velocity
+		await _frames(1)
+		seconds += step
+		for b in r.packs:
+			seen[b] = true
+			for foe in b.living():
+				if foe.global_position.distance_to(_w.player.global_position) < 25.0:
+					passed[b] = true
+	print("INFO moving 480 m: ", seen.size(), " packs spawned, ", passed.size(), " within 25 m")
+	_check(passed.size() >= 2, "multiple packs reach a moving player")
+	get_tree().quit(1 if _fails else 0)

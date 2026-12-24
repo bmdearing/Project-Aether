@@ -156,7 +156,7 @@ func refresh() -> void:
 	var stage := ""
 	if not FigmentProgress.levelling_complete():
 		stage = "Levelling: Depth %d of %d cleared. Clear Depth %d to open Tier 1 (Area Level %d).\n" % [
-			GameState.depth_cleared, AreaLevel.DEPTHS, AreaLevel.DEPTHS, AreaLevel.ENDGAME_BASE + 1]
+			FigmentProgress.depths_behind(), AreaLevel.DEPTHS, AreaLevel.DEPTHS, AreaLevel.ENDGAME_BASE + 1]
 	_summary_label.text = "%sHighest tier completed: %d   Figments drop up to Tier %d\n%s\nEach style earns a point for its first clear in each band." % [
 		stage, FigmentProgress.highest_tier_completed(), FigmentProgress.max_drop_tier(), "   ".join(bands)]
 	_grid.queue_redraw()

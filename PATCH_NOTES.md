@@ -7,6 +7,29 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Area banners grouped
+
+- Area banners that would have followed one another now share one. Travelling to Trevinstir shows its
+  name once, with the Wytchlands on a line below.
+
+---
+
+## 2026-12-24 — Start in Trevinstir, the Nexus at level 20
+
+- **Start:** new Campaign characters begin in Trevinstir's courtyard. The Wytchlands round it are now
+  Area Level 1, the Meager Realms 5 and the Halan Vale 9; other regions are unchanged. The easy first
+  fights stand just outside the city.
+- **Travel tip:** the World Map says that clicking any land travels there. It also names the region that
+  suits your level, and a banner tells you when that changes.
+- **Reality Engine:** its missing part falls at level 20 instead of 65. Its Figments climb from Area Level
+  19 to 67, then open Tier 1. A character who is already past 20 starts nearer their own level.
+- Campaign characters no longer find Tier 1 Figments in the open world before the last Depth is cleared.
+- **On the road** (found uncommitted, reviewed and added): sites and camps along the way, fights
+  between other groups, more packs off the roads, dressed travellers, and errands, a general store, an inn
+  and an apothecary in the towns' squares.
+
+---
+
 ## 2026-12-24 — The Escapement, the first quest item
 
 - In the Campaign the Reality Engine now stands frozen and dark, with an empty socket in its floor lens.

@@ -1,6 +1,6 @@
 extends Node
 ## The Reality Engine's missing part: the Engine is dead in the Campaign until
-## the Escapement falls at level 65, is found and is fitted.
+## the Escapement falls at level 20, is found and is fitted.
 ## Run: Godot --headless --path . res://tests/quests/test_escapement.tscn
 ## Windowed with "-- <folder>" it also saves pictures. Exits 0 when all pass.
 
@@ -126,10 +126,10 @@ func _run() -> void:
 	GameState.reset_to_defaults()
 	GameState.game_started = true
 	GameState.game_mode = GameState.GameMode.CAMPAIGN
-	GameState.player_level = 64
+	GameState.player_level = 19
 	engine = await _enter_hub()
 	_check(not engine.fx.is_processing(), "Campaign: the Engine stands still")
-	_check(_pickup() == null, "nothing has fallen before level 65")
+	_check(_pickup() == null, "nothing has fallen before level 20")
 	await _stand(LENS)
 	_check(engine.prompt_label.visible and "missing" in engine.prompt_label.text, "the prompt says a part is missing")
 	await _press_e()
@@ -161,13 +161,13 @@ func _run() -> void:
 
 	GameState.quest_items = {}
 	EventBus.quest_item_changed.emit(id)
-	GameState.player_level = 65
-	EventBus.player_leveled_up.emit(65)
+	GameState.player_level = 20
+	EventBus.player_leveled_up.emit(20)
 	await get_tree().create_timer(0.2).timeout
 	var part := _pickup()
-	_check(part != null, "level 65: the part falls")
+	_check(part != null, "level 20: the part falls")
 	var spot := QuestItems.spot_of(id)
-	EventBus.player_leveled_up.emit(66)
+	EventBus.player_leveled_up.emit(21)
 	_check(QuestItems.spot_of(id) == spot, "it stays where it fell")
 	SaveManager.save_game()
 	GameState.reset_to_defaults()

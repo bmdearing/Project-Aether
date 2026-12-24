@@ -157,7 +157,18 @@ func _test_levelling_stage() -> void:
 	_check(not FigmentRoller.roll_for_drop().is_levelling(), "after levelling, drops outside a Figment are Tier 1")
 	GameState.depth_cleared = 0
 	GameState.game_mode = GameState.GameMode.CAMPAIGN
-	_check(FigmentProgress.levelling_complete(), "the Campaign skips the levelling stage")
+	GameState.player_level = 20
+	_check(not FigmentProgress.levelling_complete() and AreaLevel.LEVELS_PER_DEPTH * (FigmentProgress.max_drop_depth() - 1) + 1 == 19, "the Campaign's Depths start at Area Level 19")
+	_check(FigmentRoller.roll_for_drop() == null, "and its open world drops no Figments before Tier 1")
+	GameState.player_level = 50
+	_check(AreaLevel.LEVELS_PER_DEPTH * (FigmentProgress.max_drop_depth() - 1) + 1 == 46, "a level 50 character skips the Depths far below them")
+	GameState.player_level = 90
+	_check(FigmentProgress.max_drop_depth() == AreaLevel.DEPTHS and not FigmentProgress.levelling_complete(), "Depth 23 is never skipped")
+	GameState.depth_cleared = 10
+	GameState.player_level = 20
+	_check(FigmentProgress.max_drop_depth() == 11, "each clear opens the next Depth")
+	GameState.depth_cleared = 0
+	GameState.player_level = 1
 	GameState.game_mode = GameState.GameMode.FRAGMENTED_REALITY
 	var copy := ItemSerializer.from_dict(ItemSerializer.to_dict(_depth(9))) as FigmentItem
 	_check(copy.depth == 9, "Depth survives a save")

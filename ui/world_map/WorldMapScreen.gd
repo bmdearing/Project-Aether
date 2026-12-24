@@ -25,6 +25,7 @@ var _panel: NodeEditorPanel
 var _edit_btn: Button
 var _levels_btn: Button
 var _info: NodeInfoPanel
+var _tip: WorldMapTip
 ## The road bake running after a save, or -1.
 var _bake := -1
 var _bake_again := false
@@ -117,6 +118,11 @@ func _ready() -> void:
 	_info.offset_top = 100
 	_info.closed.connect(_close_info)
 	add_child(_info)
+	_tip = WorldMapTip.new(world_node)
+	_tip.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_tip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_tip.offset_top = 96
+	add_child(_tip)
 	_edit_btn = Button.new()
 	_edit_btn.text = "Map editor  (F6)"
 	_edit_btn.toggle_mode = true
@@ -173,6 +179,7 @@ func open() -> void:
 		_regions.sync(true)
 	_rifts.rifts = world_node.get("rifts")
 	_sites.quest_sites = world_node.get("quest_sites")
+	_tip.refresh()
 	_edit_btn.visible = Dev.enabled
 	if not Dev.enabled:
 		set_editing(false)
@@ -334,6 +341,8 @@ func set_status(text: String) -> void:
 	_status.text = text
 
 func warp(pixel: Vector2) -> void:
+	if not GameState.world_discovered.has(WorldGuide.TRAVELLED):
+		GameState.world_discovered.append(WorldGuide.TRAVELLED)
 	close()
 	world_node.warp_to_pixel(pixel)
 

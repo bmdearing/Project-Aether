@@ -8,6 +8,7 @@ extends Node3D
 ## seen. Models load in the background; past DROP_DIST the town and its models go.
 ## The ground under them is the terrain's work (WorldData, WorldClipmap).
 
+const Walkers := preload("res://levels/world/MarketWalkers.gd")
 const DIR := "res://assets/models/doodads/"
 const LOAD_DIST := 2200.0
 const DROP_DIST := 2600.0
@@ -62,6 +63,7 @@ class Far:
 class Town:
 	extends RefCounted
 	var ground: TownGround
+	var walkers: Walkers
 	var root: Node3D
 	var blocks: Array[Block] = []
 	var queue: Array[Block] = []      ## blocks still to stand, nearest last
@@ -100,6 +102,12 @@ func update(abs_p: Vector3, now := false) -> void:
 				t = _begin(ground)
 			if t:
 				_choose(t, here)
+				if d < 80.0 and not t.walkers and Walkers.errands(ground) > 0:
+					t.walkers = Walkers.new(ground)
+					t.root.add_child(t.walkers)
+				elif d > 105.0 and t.walkers:
+					t.walkers.queue_free()
+					t.walkers = null
 		if t:
 			_stand(t, now)
 
@@ -236,6 +244,15 @@ func _stand(t: Town, now: bool) -> void:
 			_build_far(t, f, scene)
 		t.far_left.remove_at(q)
 
+## How far before a building's front its counter stands.
+const COUNTER_OUT := 0.9
+# Only the courtyard copies of these buildings have trading counters.
+const STORES := {
+	"buildings/tv_shop_01": GearShop.Trade.GENERAL,
+	"buildings/tv_inn": GearShop.Trade.INN,
+	"buildings/tv_shop_03": GearShop.Trade.APOTHECARY,
+}
+
 func _place(t: Town, b: Block, id: int, scene: PackedScene) -> Node3D:
 	var p: Dictionary = t.ground.pieces[id]
 	var model := scene.instantiate() as Node3D
@@ -245,6 +262,18 @@ func _place(t: Town, b: Block, id: int, scene: PackedScene) -> Node3D:
 	for lamp: Light3D in model.find_children("*", "Light3D", true, false):
 		lamp.visible = b.lit
 		b.lamps.append(lamp)
+	if p.model in STORES and Vector2(model.position.x, model.position.z).length() < 43.0:
+		var shop := preload("res://entities/interactables/gear_shop/GearShop.tscn").instantiate() as GearShop
+		shop.trade = STORES[p.model]
+		shop.market_id = StringName(t.ground.id)
+		shop.position.z = 7.1 if shop.trade == GearShop.Trade.INN else 6.0
+		model.add_child(shop)
+	if p.has("counter"):
+		var shop := preload("res://entities/interactables/gear_shop/GearShop.tscn").instantiate() as GearShop
+		shop.trade = p.counter.trade
+		shop.market_id = StringName(t.ground.id)
+		shop.position.z = p.counter.front + COUNTER_OUT
+		model.add_child(shop)
 	t.root.add_child(model)
 	if b.street:
 		for m: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):

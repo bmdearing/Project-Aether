@@ -11,7 +11,7 @@ const USED := "used"
 ## The Reality Engine's missing part (Campaign only: Fragmented Reality levels
 ## through the Engine, so there it always works).
 const ESCAPEMENT := &"escapement"
-const ESCAPEMENT_LEVEL := 65
+const ESCAPEMENT_LEVEL := 20
 
 const ALL := {
 	ESCAPEMENT: {

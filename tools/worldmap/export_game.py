@@ -275,8 +275,8 @@ def main():
     print("land slope pct (50/90/99): " + " / ".join(f"{np.percentile(slope[land], p):.1f}" for p in (50, 90, 99))
           + f"  over 40deg: {(slope[land] > 40).mean() * 100:.2f}%")
 
-    # a new character starts at Pathis in the Meager Realms (user, 2026-12-23: that region)
-    sx, sy = 2785, 1280
+    # a new character starts in Trevinstir (user, 2026-12-24)
+    sx, sy = 3473, 1286
 
     os.makedirs(a.out, exist_ok=True)
     sizes = {

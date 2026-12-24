@@ -5,8 +5,8 @@ class_name AreaLevel
 ## sets the XP gap below), so a strong build can push content above its level.
 ##
 ## Fragmented Reality levels through Depths 1-23 (Area Level 1-67, 3 per
-## Depth) before the endgame; the Campaign (when it exists) replaces that
-## stage. Both then share the endgame: Tier N is Area Level 68 + N (T1 = 69,
+## Depth) before the endgame; the Campaign levels in the open world to 20,
+## then climbs the Depths from Area Level 19. Both share the endgame: Tier N is Area Level 68 + N (T1 = 69,
 ## T21 = 89), and Pinnacle bosses are 90 unless Pinnacle.area_level says
 ## otherwise.
 ## In the Campaign's open world each region has its own (WorldRegions).
