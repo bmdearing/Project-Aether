@@ -109,6 +109,19 @@ pop; run it after any rig, clip or solver change. Authoring tools:
 (per-frame jumps), `probe_pose_search.tscn` (wrist-friendly tip/face pairs
 for a hand offset); `grid.sh` takes sample times as a 7th arg.
 
+**Greatsword models by moveset** (2026-12-23, `tools/blender/build_greatswords.py`):
+the Claymore is the guard moveset (the Greatsword's own), the Zweihander is
+`cleave` and the Flamberge is `halfsword`. `WeaponModelLibrary.GREATSWORD_MODELS`
+picks one from the crafting style's `moveset`; `cleave` and `halfsword` have no
+chains or styles yet, so only the Claymore is held in play. Twirl keeps the old
+Greatsword model. The baked guard rig carries the Claymore through
+`GuardedView.mount`, which needs grips at 0 and -0.12 m and the point at 1.02 m
+(its `blade_tip` bone). The Flamberge's bound ricasso has a `halfsword_grip`
+marker (0.21 m) for the leading hand, lifted into the model's metadata. Each
+sword is one mesh with a baked 1024 atlas. Hold one without its moveset:
+`capture_viewmodel` type `Greatsword#Flamberge@whirling_greatsword`. The
+library must not name `StyleCatalog` or `WeaponStance` (script load cycle).
+
 **Melee movesets** (`systems/combat/moveset/`, 2026-12-21, section P of
 `documents/Melee_Moveset_Overhaul.md`, Vermintide 2 / Darktide style; the
 2026-12-20 mouse-direction version is gone): with one melee weapon in the

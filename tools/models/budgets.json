@@ -7,6 +7,8 @@
   "assets/models/weapons/greataxe.glb": "weapon_2h",
   "assets/models/weapons/greatsword.glb": "weapon_2h",
   "assets/models/weapons/claymore.glb": "weapon_2h",
+  "assets/models/weapons/zweihander.glb": "weapon_2h",
+  "assets/models/weapons/flamberge.glb": "weapon_2h",
   "assets/models/weapons/halberd.glb": "weapon_2h",
   "assets/models/characters/facet_freehold_guard.glb": "facet_character_polearm",
   "assets/models/characters/facet_veil_guard.glb": "facet_character_polearm",

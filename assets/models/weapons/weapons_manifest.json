@@ -64,9 +64,9 @@
     "weapon_type": "Claymore",
     "hide_hand": false,
     "offhand_grip": [
-      0.0,
+      0,
       -0.12,
-      0.0
+      0
     ]
   },
   "crossbow": {
@@ -514,5 +514,32 @@
     "family": "whip",
     "weapon_type": "Whip",
     "hide_hand": false
+  },
+  "zweihander": {
+    "file": "res://assets/models/weapons/zweihander.glb",
+    "family": "heavy",
+    "weapon_type": "Zweihander",
+    "hide_hand": false,
+    "offhand_grip": [
+      0,
+      -0.2,
+      0
+    ]
+  },
+  "flamberge": {
+    "file": "res://assets/models/weapons/flamberge.glb",
+    "family": "heavy",
+    "weapon_type": "Flamberge",
+    "hide_hand": false,
+    "offhand_grip": [
+      0,
+      -0.12,
+      0
+    ],
+    "halfsword_grip": [
+      0,
+      0.21,
+      0
+    ]
   }
 }

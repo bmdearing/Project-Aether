@@ -67,6 +67,10 @@ const PACK_ORB := {"Staff": [-1.3, 0.05], "Shock Lance": [-1.38, 0.035]}
 ## left gauntlets are keyed "<type> (left)". Missing files fall back below.
 const AETHER_MANIFEST := "res://assets/models/weapons/weapons_manifest.json"
 
+## The Greatsword's model says which moveset it swings with:
+## the type's own is the guard chain. A moveset without a row keeps the plain Greatsword.
+const GREATSWORD_MODELS := {&"": "Claymore", &"cleave": "Zweihander", &"halfsword": "Flamberge"}
+
 ## Bow limb half-length and brace height (string distance from the grip).
 const BOW_SIZE := {"Bow": [0.36, 0.11], "Longbow": [0.44, 0.12], "Shortbow": [0.29, 0.1]}
 
@@ -82,6 +86,22 @@ static func _aether_entry(key: String) -> Dictionary:
 	var e: Dictionary = _aether.get(key, {})
 	return e if not e.is_empty() and ResourceLoader.exists(e["file"]) else {}
 
+## The crafting style's moveset. Loaded by path and left untyped: pickups and enemies load this
+## library, so naming StyleCatalog or WeaponStance here closes a script load cycle.
+static func _moveset(weapon: Weapon) -> StringName:
+	var path := "res://data/styles/%s.tres" % weapon.crafted_style
+	if weapon.crafted_style == &"" or not ResourceLoader.exists(path):
+		return &""
+	return load(path).get(&"moveset")
+
+## The manifest entry for a weapon. Metadata "held_model" on the weapon names one outright.
+static func _entry_for(weapon: Weapon) -> Dictionary:
+	var key := weapon.weapon_type
+	if key == "Greatsword":
+		key = GREATSWORD_MODELS.get(_moveset(weapon), key)
+	var entry := _aether_entry(String(weapon.get_meta(&"held_model", key)))
+	return entry if not entry.is_empty() else _aether_entry(weapon.weapon_type)
+
 static func get_family(weapon_type: String) -> StringName:
 	return FAMILY.get(weapon_type, &"blade")
 
@@ -95,7 +115,7 @@ static func build(weapon: Weapon) -> Node3D:
 	var forward_authored := true
 	var accent: Color = Constants.DAMAGE_TYPE_COLOR.get(weapon.get_damage_type(), Color(0.5, 0.8, 1.0))
 	var t := weapon.weapon_type
-	var aether := _aether_entry(t)
+	var aether := _entry_for(weapon)
 	if not aether.is_empty():
 		forward_authored = false
 		_mount_aether(inner, aether, accent)
@@ -208,7 +228,7 @@ static func _mount_pack_melee(root: Node3D, spec: Array) -> void:
 	if spec[3] != null:
 		root.set_meta("offhand_grip", Vector3(0, (hand_z - float(spec[3])) * scale, 0))
 
-const AETHER_MARKERS := ["offhand_grip", "muzzle", "bow_tip_top", "bow_tip_bottom"]
+const AETHER_MARKERS := ["offhand_grip", "halfsword_grip", "muzzle", "bow_tip_top", "bow_tip_bottom"]
 
 ## Mounts at identity; "accent" placeholder materials take the damage-type
 ## glow and "trim" (shield strap plates) takes `trim` when given.

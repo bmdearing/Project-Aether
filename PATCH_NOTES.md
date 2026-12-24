@@ -7,6 +7,13 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Three greatswords: Zweihander, Claymore, Flamberge
+
+- **Asked for:** a greatsword model per moveset: Zweihander for cleave, Claymore for guard, Flamberge for halfsword.
+- **Built:** `tools/blender/build_greatswords.py`, 3.7-4.7k triangles each with baked colour, normal and roughness/metal maps.
+- **In game:** the ordinary Greatsword and the Claymore type both hold the new Claymore. The other two wait for their movesets.
+- **Judgment calls:** blade lengths, the blued Flamberge with a red bound ricasso, copper on the Claymore, brass on the others. Metalness is kept near 0.6 because full metal went black away from the light.
+
 ## 2026-12-23 — Downtown rebuilt (first of the Figment tileset redesigns)
 
 - **Asked for:** a redesign of the Figment tilesets, starting with City. Downtown is the pilot; the other four City styles wait for a verdict.

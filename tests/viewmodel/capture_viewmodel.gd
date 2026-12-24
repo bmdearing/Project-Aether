@@ -50,7 +50,10 @@ func _run() -> void:
 		var weapon := Weapon.new()
 		var parts: PackedStringArray = String(types[row]).split("|")
 		# Type@style: a weapon crafted from that style (its moveset).
-		weapon.weapon_type = parts[0].get_slice("@", 0)
+		# Type#Model: the weapon type holding another manifest model.
+		weapon.weapon_type = parts[0].get_slice("@", 0).get_slice("#", 0)
+		if parts[0].contains("#"):
+			weapon.set_meta(&"held_model", parts[0].get_slice("#", 1).get_slice("@", 0))
 		if parts[0].contains("@"):
 			weapon.crafted_style = StringName(parts[0].get_slice("@", 1))
 		weapon.base_damage_min = 1.0
