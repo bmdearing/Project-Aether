@@ -69,7 +69,7 @@ func restore(amount: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	var max_composure := get_max_composure()
-	var wants := overrides_stance() and Input.is_action_pressed("stance") \
+	var wants := overrides_stance() and _player.held_actions.held(&"stance") \
 			and not _player.status_effects.is_stunned() and not _player.is_action_locked()
 	if is_raised and not wants:
 		_lower()

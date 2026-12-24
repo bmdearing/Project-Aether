@@ -322,7 +322,7 @@ func _physics_process(delta: float) -> void:
 	if has(&"ember_trail"):
 		_ember_timer -= delta
 		var speed := Vector2(_player.velocity.x, _player.velocity.z).length()
-		if _ember_timer <= 0.0 and Input.is_action_pressed("sprint") and speed >= EMBER_MIN_SPEED and _player.is_on_floor():
+		if _ember_timer <= 0.0 and _player.held_actions.held(&"sprint") and speed >= EMBER_MIN_SPEED and _player.is_on_floor():
 			_ember_timer = EMBER_INTERVAL
 			var hit := recent_hit() * value(&"ember_trail") / 100.0
 			for enemy in _enemies_near(_player.global_position, EMBER_RADIUS):

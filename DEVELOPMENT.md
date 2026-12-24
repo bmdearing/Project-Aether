@@ -793,6 +793,14 @@ needs an arm there or it shows its damage type's glyph.
 `REMAPPABLE`; the Settings Controls tab lays them out by area of the game
 (`CONTROL_GROUPS`: Movement, Combat, Spells, Consumables, World, Screens,
 Inventory, Fate Board). A key can repeat across areas never active together.
+Sprint, crouch and stance (RMB) can each be held or toggled
+(`GameState.toggles`), with aiming a ranged weapon its own option apart from
+guards and shields: read those three from `Player.held_actions`
+(`HeldActions`), never from `Input`. The tab also has aim and scope
+sensitivity and inverted look; anything that follows the mouse goes through
+`GameState.look_delta()`. The `WindowFocus` autoload opens the pause menu, and
+optionally mutes, when another window takes over or the game is minimised; it
+ignores test scenes.
 
 **Graphics options** (`ui/settings/GraphicsOptions.gd`, 2026-12-24): window,
 picture and quality options in `GameState.graphics`, saved in settings.cfg's

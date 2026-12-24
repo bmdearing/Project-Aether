@@ -168,6 +168,7 @@ const IMPULSE_FRICTION := 12.0
 var _move_velocity: Vector3 = Vector3.ZERO
 ## Ledge catching and mantling; owns movement while it's busy.
 var ledge_climb: LedgeClimb
+var held_actions: HeldActions
 var footsteps: Footsteps
 var body: PlayerBody
 var _lunge_velocity: Vector3 = Vector3.ZERO
@@ -225,6 +226,7 @@ func _ready() -> void:
 		stat_sheet.intellect = 10.0
 	fate_board = FateBoard.new()
 	ledge_climb = LedgeClimb.new(self)
+	held_actions = HeldActions.new(self)
 	footsteps = Footsteps.new()
 	footsteps.name = "Footsteps"
 	add_child(footsteps)
@@ -884,10 +886,9 @@ func try_block_melee_hit() -> bool:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		# Slower look through a scope, in step with its zoom.
-		var sensitivity := mouse_sensitivity * (camera.fov / GameState.field_of_view if weapon_stance.is_scoped() else 1.0)
-		rotate_y(-event.relative.x * sensitivity)
-		head.rotate_x(-event.relative.y * sensitivity)
+		var turn := GameState.look_delta(event.relative) * mouse_sensitivity * _aim_sensitivity()
+		rotate_y(-turn.x)
+		head.rotate_x(-turn.y)
 		var clamped_x: float = clamp(head.rotation.x, deg_to_rad(-max_look_up_deg), deg_to_rad(max_look_up_deg))
 		head.rotation.x = clamped_x
 	elif event.is_action_pressed("weapon_swap_scroll") and not is_action_locked():
@@ -896,6 +897,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		if now - _last_scroll_swap_msec >= SCROLL_SWAP_COOLDOWN_MSEC:
 			_last_scroll_swap_msec = now
 			_tap_weapon_swap()
+
+func _aim_sensitivity() -> float:
+	if weapon_stance.is_scoped():
+		# Slower through a scope, in step with its zoom.
+		return GameState.scope_sensitivity * camera.fov / GameState.field_of_view
+	return GameState.aim_sensitivity if weapon_stance.is_aiming() else 1.0
+
+## RMB aims the weapon in hand, rather than raising a guard, a shield or a conduit.
+func is_rmb_aim() -> bool:
+	var weapon := get_active_weapon()
+	return weapon != null and weapon.is_ranged and not shield_block.overrides_stance() and caster_stance.get_source() == null
 
 ## Non-pausing menus (the inventory) show the cursor; combat input is
 ## ignored while they do, movement isn't.
@@ -930,6 +942,7 @@ func _steep_slope_normal() -> Vector3:
 	return Vector3.ZERO
 
 func _physics_process(delta: float) -> void:
+	held_actions.update()
 	if ledge_climb.busy():
 		ledge_climb.process(delta)
 		_update_crouch_visual(delta)
@@ -967,10 +980,10 @@ func _physics_process(delta: float) -> void:
 		_coyote_timer = 0.0
 		_is_sliding = false
 
-	var crouch_held := Input.is_action_pressed("crouch")
+	var crouch_held := held_actions.held(&"crouch")
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	# Sprint only forward or forward-diagonal (-y is forward); strafing and backpedalling walk.
-	var sprinting := Input.is_action_pressed("sprint") and input_dir.y < -SPRINT_MIN_FORWARD
+	var sprinting := held_actions.held(&"sprint") and input_dir.y < -SPRINT_MIN_FORWARD
 	var move_dir := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 
 	if _dash_cooldown_remaining > 0.0:
@@ -984,6 +997,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("crouch") and is_on_floor() and not rooted and not _is_sliding and not _is_dashing and move_dir.length() > 0.1 \
 			and (sprinting or downhill_grade(move_dir) > SLIDE_MIN_GRADE):
 		_start_slide(move_dir)
+		held_actions.clear(&"crouch")
 
 	if _lunge_timer > 0.0:
 		var share := minf(_lunge_timer / delta, 1.0)  # last frame covers only what's left
@@ -1080,6 +1094,8 @@ func _tap_weapon_swap() -> void:
 	if other_empty and (weapon_stance.has_page_b(equipment.primary_weapon) or weapon_stance.active_page == WeaponStance.StancePage.B):
 		weapon_stance.toggle_stance_page()
 		return
+	if held_actions.is_toggled(&"stance"):
+		weapon_stance.cancel()
 	equipment.toggle_weapon_set()
 	GameState.sync_weapon_sets(equipment)
 

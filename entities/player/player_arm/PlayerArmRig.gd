@@ -1168,7 +1168,7 @@ func _kick(pos: Vector3, rot: Vector3) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_mouse_delta += (event as InputEventMouseMotion).relative
+		_mouse_delta += GameState.look_delta((event as InputEventMouseMotion).relative)
 
 func _process(delta: float) -> void:
 	if _player == null:

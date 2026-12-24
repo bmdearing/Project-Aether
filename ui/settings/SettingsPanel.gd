@@ -1,7 +1,8 @@
 extends VBoxContainer
 class_name SettingsPanel
 ## Options shared by the title screen and the pause menu, in five tabs:
-## General (sliders and toggles), Graphics (GraphicsTab), Audio, Controls (click a binding, then press a
+## General (sliders and toggles), Graphics (GraphicsTab), Audio, Controls (mouse, hold or
+## toggle, and bindings: click one, then press a
 ## key or mouse button; Esc cancels) and Nameplates. Changes apply and save
 ## immediately; Back emits back_pressed.
 
@@ -54,14 +55,14 @@ func _ready() -> void:
 		var bus := String(entry[0])
 		_add_slider(String(entry[1]), 0.0, 1.0, 0.01, float(GameState.bus_volumes.get(bus, 1.0)),
 			func(v: float): GameState.bus_volumes[bus] = v, percent)
+	_add_toggle("Mute When in Another Window", GameState.mute_unfocused, func(on: bool): GameState.mute_unfocused = on)
 
 	_target = _general
-	_add_slider("Mouse Sensitivity", 0.001, 0.01, 0.0005, GameState.mouse_sensitivity,
-		func(v: float): GameState.mouse_sensitivity = v, func(v: float): return "%.1f" % (v * 1000.0))
 	_add_slider("Field of View", 60.0, 110.0, 1.0, GameState.field_of_view,
 		func(v: float): GameState.field_of_view = v, func(v: float): return "%d" % int(v))
 	_add_toggle("Always Show Item Sockets", GameState.always_show_sockets, func(on: bool): GameState.always_show_sockets = on)
 	_add_toggle("Hide Item Sockets", GameState.hide_sockets, func(on: bool): GameState.hide_sockets = on)
+	_add_toggle("Pause When Switching to Another Window", GameState.pause_unfocused, func(on: bool): GameState.pause_unfocused = on)
 	_add_toggle("Camera Bob and Sway", GameState.camera_motion, func(on: bool): GameState.camera_motion = on)
 	_add_toggle("Reduce Hole Patterns (Pale maps)", GameState.reduce_hole_patterns, func(on: bool): GameState.reduce_hole_patterns = on)
 
@@ -84,6 +85,9 @@ func _build_controls_tab() -> Control:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 4)
 	scroll.add_child(list)
+	var feel := VBoxContainer.new()
+	list.add_child(feel)
+	_build_feel(feel)
 	for group in GameSettings.CONTROL_GROUPS:
 		list.add_child(heading(group[0], list.get_child_count() > 0))
 		for action: String in group[1]:
@@ -93,11 +97,44 @@ func _build_controls_tab() -> Control:
 	reset.pressed.connect(func():
 		_capturing = ""
 		GameSettings.reset_controls()
+		for child in feel.get_children():
+			child.free()
+		_build_feel(feel)
 		_refresh_bindings()
 		_commit())
 	tab.add_child(reset)
 	_refresh_bindings()
 	return tab
+
+## How the mouse turns the view, and which held keys a press switches instead.
+func _build_feel(box: VBoxContainer) -> void:
+	_target = box
+	var percent := func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
+	box.add_child(heading("Mouse", false))
+	_add_slider("Mouse Sensitivity", 0.001, 0.01, 0.0005, GameState.mouse_sensitivity,
+		func(v: float): GameState.mouse_sensitivity = v, func(v: float): return "%.1f" % (v * 1000.0))
+	_add_slider("Aiming Sensitivity", 0.2, 2.0, 0.05, GameState.aim_sensitivity,
+		func(v: float): GameState.aim_sensitivity = v, percent)
+	_add_slider("Scope Sensitivity", 0.2, 2.0, 0.05, GameState.scope_sensitivity,
+		func(v: float): GameState.scope_sensitivity = v, percent)
+	_add_toggle("Invert Vertical Look", GameState.invert_look, func(on: bool): GameState.invert_look = on)
+	box.add_child(heading("Hold or Toggle", true))
+	for option in GameSettings.TOGGLE_OPTIONS:
+		var row := HBoxContainer.new()
+		var label := Label.new()
+		label.text = option[1]
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var pick := OptionButton.new()
+		pick.custom_minimum_size = Vector2(170, 0)
+		pick.add_item("Hold")
+		pick.add_item("Toggle")
+		pick.select(1 if GameState.toggles.get(option[0], false) else 0)
+		pick.item_selected.connect(func(i: int):
+			GameState.toggles[option[0]] = i == 1
+			_commit())
+		row.add_child(pick)
+		box.add_child(row)
 
 ## A section heading over a rule, with a gap above it unless it is the first.
 static func heading(text: String, gap: bool) -> Control:

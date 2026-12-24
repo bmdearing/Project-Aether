@@ -94,7 +94,7 @@ func _on_stance_exited() -> void:
 	_wants_charge = false
 	var sweep := _release_behavior
 	_release_behavior = null
-	if sweep and Input.is_action_just_released("stance") and Time.get_ticks_msec() - _release_held_msec >= int(MIN_HOLD_TO_FIRE * 1000.0):
+	if sweep and _player.held_actions.just_released(&"stance") and Time.get_ticks_msec() - _release_held_msec >= int(MIN_HOLD_TO_FIRE * 1000.0):
 		if _player.melee_attack.is_idle() and _player.weapon_stance.is_ready(sweep):
 			_fire_instant(sweep)
 		return

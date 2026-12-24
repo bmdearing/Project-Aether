@@ -1,7 +1,7 @@
 extends Node
 ## Screenshots real UI states in the Hub for visual review.
 ## Run windowed: Godot --path . res://tests/ui_capture/capture_ui.tscn --resolution 1920x1080 -- <out.png> <mode>
-## Modes: workshop, workshop_card, workshop_hub, sigils, outlines, station <id> (crafting overhaul), hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, graphics, graphics_end, shop, stash, card, sockets, uniques, death, craft_preview, siphon, stash_materials. CAPTURE_POUCH=<grade> fills a pouch of that grade.
+## Modes: workshop, workshop_card, workshop_hub, sigils, outlines, station <id> (crafting overhaul), hud, engine, engine_far, engine_ui, rings (Alt range rings), portal, hud_fx (life damage trail + a spell coming off cooldown), inventory, inventory_icons, icons, character, abilities, web <spell_id>, fateboard, map, pause, graphics, graphics_end, controls, shop, stash, card, sockets, uniques, death, craft_preview, siphon, stash_materials. CAPTURE_POUCH=<grade> fills a pouch of that grade.
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -302,11 +302,11 @@ func _run() -> void:
 			_screen("figment_tree_screen").open()
 		"pause":
 			_find_pause(hub).open()
-		"graphics", "graphics_end":
+		"graphics", "graphics_end", "controls":
 			var pause := _find_pause(hub)
 			pause.open()
 			pause._show_settings(true)
-			(pause.find_children("*", "TabContainer", true, false)[0] as TabContainer).current_tab = 1
+			(pause.find_children("*", "TabContainer", true, false)[0] as TabContainer).current_tab = 3 if mode == "controls" else 1
 			if mode == "graphics_end":
 				await get_tree().process_frame
 				(pause.find_children("*", "GraphicsTab", true, false)[0].get_child(0) as ScrollContainer).scroll_vertical = 9999

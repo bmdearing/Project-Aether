@@ -45,6 +45,10 @@ var _scoped := false
 func is_scoped() -> bool:
 	return _scoped
 
+## Aiming down a ranged weapon, scoped or not.
+func is_aiming() -> bool:
+	return is_active and _mode == Mode.RANGED
+
 var is_active: bool = false
 var current_behavior: StanceBehavior = null
 
@@ -161,10 +165,12 @@ func _scan_behaviors() -> void:
 func _physics_process(delta: float) -> void:
 	for behavior in _cooldowns.keys():
 		_cooldowns[behavior] = maxf(_cooldowns[behavior] - delta, 0.0)
-	if Input.is_action_just_pressed("stance") and not _player.is_action_locked() \
+	if _player.held_actions.just_pressed(&"stance") and not _player.is_action_locked() \
 			and not _player.shield_block.overrides_stance():
 		_enter_stance()
-	elif Input.is_action_just_released("stance"):
+		if not is_active:
+			_player.held_actions.clear(&"stance")
+	elif _player.held_actions.just_released(&"stance"):
 		_exit_stance()
 	# Swapped away from the scoped rifle mid-aim.
 	if _scoped and not SCOPED_WEAPON_TYPES.has(_player.get_active_weapon().weapon_type if _player.get_active_weapon() else ""):
@@ -229,6 +235,7 @@ func _exit_stance() -> void:
 		return
 	is_active = false
 	current_behavior = null
+	_player.held_actions.clear(&"stance")
 	stance_exited.emit()
 	_player.melee_attack.reset_stance_chain()
 	_set_scoped(false)

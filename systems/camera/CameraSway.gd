@@ -59,7 +59,7 @@ func shake(strength: float, seconds: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_mouse_delta += event.relative
+		_mouse_delta += GameState.look_delta(event.relative)
 
 func _response(rate: float, delta: float) -> float:
 	return 1.0 - pow(clampf(1.0 - rate / 60.0, 0.0, 1.0), delta * 60.0)

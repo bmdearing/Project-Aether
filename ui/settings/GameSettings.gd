@@ -10,6 +10,12 @@ const SECTION := "settings"
 const CONTROLS := "controls"
 const NAMEPLATES := "nameplates"
 const GRAPHICS := "graphics"
+const TOGGLES := "toggles"
+const DEFAULT_SENSITIVITY := 0.0035
+## GameState options saved as they are, under their own names.
+const PLAIN := ["aim_sensitivity", "scope_sensitivity", "invert_look", "pause_unfocused", "mute_unfocused"]
+## [HeldActions option, label] for the Controls tab.
+const TOGGLE_OPTIONS := [["sprint", "Sprint"], ["crouch", "Crouch"], ["aim", "Aim (ranged weapons)"], ["stance", "Stance, Block and Shield"]]
 
 ## Remappable actions and their labels (saved and loaded in this order);
 ## CONTROL_GROUPS lays them out on the Controls tab.
@@ -63,6 +69,11 @@ static func load_and_apply() -> void:
 		GameState.reduce_hole_patterns = bool(cfg.get_value(SECTION, "reduce_hole_patterns", GameState.reduce_hole_patterns))
 		GameState.camera_motion = bool(cfg.get_value(SECTION, "camera_motion", GameState.camera_motion))
 		GameState.cel_shading = bool(cfg.get_value(SECTION, "cel_shading", GameState.cel_shading))
+		for key: String in PLAIN:
+			GameState.set(key, cfg.get_value(SECTION, key, GameState.get(key)))
+		# Tests press and hold; the player's own choice must not change what they do.
+		for option in TOGGLE_OPTIONS:
+			GameState.toggles[option[0]] = not SaveManager._launched_from_tests() and bool(cfg.get_value(TOGGLES, option[0], false))
 		NameplateOptions.load_from(cfg, NAMEPLATES)
 		GraphicsOptions.load_from(cfg, GRAPHICS)
 		# Before the Graphics tab, fullscreen was a plain switch.
@@ -89,6 +100,10 @@ static func save() -> void:
 	cfg.set_value(SECTION, "reduce_hole_patterns", GameState.reduce_hole_patterns)
 	cfg.set_value(SECTION, "camera_motion", GameState.camera_motion)
 	cfg.set_value(SECTION, "cel_shading", GameState.cel_shading)
+	for key: String in PLAIN:
+		cfg.set_value(SECTION, key, GameState.get(key))
+	for option in TOGGLE_OPTIONS:
+		cfg.set_value(TOGGLES, option[0], GameState.toggles.get(option[0], false))
 	NameplateOptions.save_to(cfg, NAMEPLATES)
 	GraphicsOptions.save_to(cfg, GRAPHICS)
 	# The hidden Dev switch (Dev.toggle()) lives in this file too; keep it.
@@ -157,7 +172,13 @@ static func bind(action: String, event: InputEvent) -> void:
 	InputMap.action_erase_events(action)
 	InputMap.action_add_event(action, event)
 
+## Everything on the Controls tab.
 static func reset_controls() -> void:
+	GameState.mouse_sensitivity = DEFAULT_SENSITIVITY
+	GameState.aim_sensitivity = 1.0
+	GameState.scope_sensitivity = 1.0
+	GameState.invert_look = false
+	GameState.toggles = {}
 	for entry in REMAPPABLE:
 		InputMap.action_erase_events(entry[0])
 		for event in default_events(entry[0]):

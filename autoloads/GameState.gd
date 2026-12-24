@@ -30,7 +30,22 @@ var debug_overlay_enabled: bool = true
 var game_started: bool = false
 
 var mouse_sensitivity: float = 0.0035
+## Multiplied onto mouse_sensitivity while aiming a ranged weapon, and through a
+## scope (which also slows the look by its zoom).
+var aim_sensitivity: float = 1.0
+var scope_sensitivity: float = 1.0
+var invert_look: bool = false
+## Held inputs that a press switches on and off instead: "sprint", "crouch",
+## "aim" (RMB, ranged weapons), "stance" (RMB, the rest) -> true (HeldActions).
+var toggles: Dictionary = {}
+## When another window takes over (WindowFocus).
+var pause_unfocused: bool = true
+var mute_unfocused: bool = false
 var master_volume: float = 1.0
+## Mouse movement as the look turns with it.
+func look_delta(relative: Vector2) -> Vector2:
+	return Vector2(relative.x, -relative.y) if invert_look else relative
+
 ## Per-bus volume, 0-1 linear, by AudioManager.VOLUME_BUSES name.
 var bus_volumes: Dictionary = {"Music": 1.0, "Effects": 1.0, "Ambience": 1.0, "Interface": 1.0}
 var field_of_view: float = 80.0
