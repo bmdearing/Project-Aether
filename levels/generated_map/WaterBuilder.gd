@@ -71,6 +71,10 @@ func _init(map: Node3D) -> void:
 ## Called before the terrain so mounds can keep out of the channels.
 func plan(graph: MapGraph, cell_size: float, rivers: int, streams: int) -> void:
 	var boundaries := _free_boundaries(graph)
+	if _map.tileset and _map.tileset.park_walks:  # one the promenade has to bridge
+		boundaries = boundaries.filter(func(b: Dictionary) -> bool:
+			var axis := 0 if b["axis"] == "x" else 1
+			return (graph.start_cell[axis] <= int(b["index"])) != (graph.vault_cell[axis] <= int(b["index"])))
 	boundaries.shuffle()
 	for i in rivers + streams:
 		if boundaries.is_empty():
@@ -138,8 +142,8 @@ func slow_at(pos: Vector3) -> float:
 
 func wading_at(pos: Vector3) -> bool:
 	for c in channels:
-		var d := _distance_to_channel(c, pos)
-		if d <= c["half"]:
+		# Not from up on a bridge.
+		if pos.y < SURFACE_Y + 0.5 and _distance_to_channel(c, pos) <= float(c["half"]):
 			return true
 	var p := Vector2(pos.x, pos.z)
 	for pool in pools:
@@ -603,6 +607,9 @@ func _dress_banks(c: Dictionary, props: Array[PackedScene]) -> void:
 		travelled += seg
 
 func _prop(scene: PackedScene, at: Vector3, ground: float = 0.0) -> void:
+	var park: ParkBuilder = _map.get(&"park")
+	if park and park.blocks(at, 0.0):
+		return
 	var node := scene.instantiate() as Node3D
 	_map.add_child(node)
 	var tileset: MapTileset = _map.get(&"tileset")

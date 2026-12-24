@@ -187,15 +187,21 @@ func _build_layout() -> void:
 				water.plan(graph, cell_size, layout.rivers, layout.streams)
 				water.plan_sea(graph, cell_size, tileset.flooded, tileset.sea_sides, tileset.sea_band, tileset.sea_wade_slow)
 			_roll_field_terraces()
+			if tileset.park_walks:
+				park = ParkBuilder.new(self)
+				park.plan()
 			_plan_organic(false)
 			if water:
 				water.plan_pools(graph, cell_size, tileset.pools_per_cell, tileset.pool_radius, func(c: Vector2i) -> float: return 0.0 if organic else float(room_floor.get(c, 0.0)), _pool_fits)
 			_plan_outcrop()
 			_plan_league_sites(_league_candidates_open())
+			if park:
+				park.plan_walks()
 			_terrain = TerrainBuilder.new(self, _floor_mat, _wall_mat)
 			_terrain.build_open_field(graph, cell_size)
-			if tileset.building_boundary:
-				_line_boundary_with_buildings()
+			if park:
+				streets = StreetBuilder.new(self, tileset, _dresser, _wall_mat)
+				park.build()
 			if water:
 				water.build(tileset.water_props, _dresser)
 				if atmosphere and atmosphere.air:
@@ -205,7 +211,7 @@ func _build_layout() -> void:
 			_terrain.scatter_doodads(_dresser, tileset, graph, cell_size, layout.scatter_per_cell, _cell_to_world(graph.start_cell))
 			if secret:
 				secret.build_outcrop()
-			var dune_crest := _terrain.build_dais(_cell_to_world(graph.vault_cell), 1.6, _floor_mat)
+			var dune_crest := _cell_to_world(graph.vault_cell) if park else _terrain.build_dais(_cell_to_world(graph.vault_cell), 1.6, _floor_mat)
 			boss_portal_point = dune_crest
 			_spawn_vault_boss(dune_crest)
 		MapLayout.Kind.STREETS:
@@ -954,6 +960,8 @@ func _plan_outcrop() -> void:
 			continue
 		if water and water.is_wet(_cell_to_world(cell), SecretRoomBuilder.OUTCROP_CLEARANCE):
 			continue
+		if park and cell in park.route:
+			continue
 		# Organic layouts: room around it, so the rock never plugs the way
 		# through; dead ends first.
 		# (a dead end needs less room than a cell the way passes through).
@@ -1044,7 +1052,7 @@ func _league_candidates_open() -> Array:
 		if room.is_start or room.is_vault or room.distance_from_start < 1:
 			continue
 		var c := _cell_to_world(cell)
-		if secret and secret.blocks(c):
+		if (secret and secret.blocks(c)) or (park and cell == park.fountain_cell):
 			continue
 		if water and water.is_wet(c, LEAGUE_SITE_RADIUS):
 			continue
@@ -1296,6 +1304,8 @@ var terraces: Array[Dictionary] = []
 ## Hills (TerrainBuilder.build_hills): {"centre": Vector2, "ground", "footprint",
 ## "height", "r" (the sphere's radius)}.
 var hills: Array[Dictionary] = []
+## The Park's walks and everything along them, or null.
+var park: ParkBuilder
 ## Grassy banks on open-field terrace sides (EmbankmentBuilder), or null.
 var embankments: EmbankmentBuilder
 
@@ -2001,6 +2011,9 @@ func _pack_spots_open() -> Array:
 				var r := terrace_rect(cell).grow(-PACK_RING_RADIUS - 1.0)
 				at.x = clampf(at.x, r.position.x, r.end.x)
 				at.z = clampf(at.z, r.position.y, r.end.y)
+			if park:
+				at = park.clear_of_features(at, PACK_RING_RADIUS + 1.5)
+				reach = Vector2.ONE * 2.0
 			spots.append([at, reach])
 	return spots
 
@@ -2095,20 +2108,6 @@ func _spawn_enemy(enemy: Enemy, pos: Vector3) -> void:
 	enemy.global_position = pos
 	_living_enemies[enemy.get_instance_id()] = true
 	_enemies_total += 1
-
-## Park: buildings around the field's edge instead of ridges.
-func _line_boundary_with_buildings() -> void:
-	var lo := Vector2.ONE * -cell_size / 2.0
-	var hi := lo + Vector2(graph.dims) * cell_size
-	var corners := [Vector3(lo.x, 0, lo.y), Vector3(hi.x, 0, lo.y), Vector3(hi.x, 0, hi.y), Vector3(lo.x, 0, hi.y)]
-	var segments: Array[Dictionary] = []
-	for i in 4:
-		var from: Vector3 = corners[i]
-		var to: Vector3 = corners[(i + 1) % 4]
-		var along := (to - from).normalized()
-		segments.append({"from": from, "to": to, "normal": Vector3(along.z, 0, -along.x) * -1.0, "grand": false, "water": false})
-	streets = StreetBuilder.new(self, tileset, _dresser, _wall_mat)
-	streets.line_edges(segments)
 
 ## Skirting along one side of a room's floor, broken by a `gap` wide opening
 ## in the middle (a doorway, a secret room's hole), and a cornice under the

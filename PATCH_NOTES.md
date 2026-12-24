@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Park rebuilt
+
+- **Asked for:** the Park, the last City map to redo.
+- **Built:** a Victorian public park inside railings, with a street of houses all round it. A paved promenade lined with trees, lamps and benches curves from the gates, over the stream on an iron footbridge, round a fountain and up a flight of steps to a great palm house, where the boss waits. Side walks lead to a carousel, a bandstand, a tea kiosk, a brass armillary and flower beds. No Warcraft III models are left in it.
+- **Judgment calls:** the way to the boss is now a walk up steps instead of a ledge climb, and the boss stands on a flat paved court instead of a mound. The gates stay shut. Being above a stream (a bridge, a jump) no longer slows you as if wading, on every map.
+- **Found while testing:** the first bridge was narrower than the promenade and the steps ended in a 14 cm lip; both caught by walking a player-sized body along it.
+- **Checked:** the promenade walked end to end on 5 parks, three lines each; 9 Park maps and one map of every other style build and path correctly; frame cost about the same as Downtown.
+
+---
+
 ## 2026-12-24 — Holes in cave walls
 
 - **Asked for:** fix the pillar in the Mine you could see through.

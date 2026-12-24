@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=36 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/park/floor_albedo.png" id="kit_fa"]
@@ -13,28 +13,32 @@
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/park/wall_orm.png" id="kit_wo"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/park/wall_height.png" id="kit_wh"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/park/detail_normal.png" id="kit_dn"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall00.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall01.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingsmall02.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingrow0.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingrow1.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingrow2.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Morecitybuilding8.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Morecitybuilding9.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeA.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeC.tscn" id="20"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeB.tscn" id="21"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citystonebench.tscn" id="22"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citywoodbench.tscn" id="23"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/CityStatue.tscn" id="24"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Lanternpost.tscn" id="25"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Flowerbedstraight.tscn" id="26"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/CityFountain.tscn" id="27"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushSmall.tscn" id="28"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Pottedplant.tscn" id="29"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Reeds.tscn" id="30"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Cattails.tscn" id="31"]
-
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow01.tscn" id="h0"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow02.tscn" id="h1"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow03.tscn" id="h2"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow04.tscn" id="h3"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow05.tscn" id="h4"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsRow06.tscn" id="h5"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/TvRow01.tscn" id="h6"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/TvRow03.tscn" id="h7"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/HouseVictorian.tscn" id="h8"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/HouseVictorianB.tscn" id="h9"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsMansion.tscn" id="h10"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/residence/RsSchool.tscn" id="h11"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeA.tscn" id="ta"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeB.tscn" id="tb"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeC.tscn" id="tc"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushSmall.tscn" id="bs"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Reeds.tscn" id="re"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Cattails.tscn" id="ca"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/pk_palmhouse.glb" id="palm"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/pk_carousel.glb" id="f1"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/rs_bandstand.glb" id="f2"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/pk_kiosk.glb" id="f3"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/pk_armillary.glb" id="f4"]
+[ext_resource type="Texture2D" path="res://assets/textures/building_kit/flags_albedo.png" id="wa"]
+[ext_resource type="Texture2D" path="res://assets/textures/building_kit/flags_normal.png" id="wn"]
+[ext_resource type="Texture2D" path="res://assets/textures/building_kit/flags_orm.png" id="wo"]
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/summer.tres" id="flora_palette"]
 [resource]
 script = ExtResource("1")
@@ -69,11 +73,11 @@ floor_wide = true
 patch_wide = true
 patch_amount = 0.25
 wall_wide = false
-buildings = Array[PackedScene]([ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18")])
-floor_props = Array[PackedScene]([ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27")])
-clusters = Array[PackedScene]([ExtResource("28"), ExtResource("28"), ExtResource("29"), ExtResource("26")])
-water_props = Array[PackedScene]([ExtResource("30"), ExtResource("31")])
-building_scale = 1.3
+buildings = Array[PackedScene]([ExtResource("h0"), ExtResource("h1"), ExtResource("h2"), ExtResource("h3"), ExtResource("h4"), ExtResource("h5"), ExtResource("h6"), ExtResource("h7"), ExtResource("h8"), ExtResource("h9"), ExtResource("h10"), ExtResource("h11")])
+floor_props = Array[PackedScene]([ExtResource("ta"), ExtResource("tb"), ExtResource("tc"), ExtResource("bs")])
+clusters = Array[PackedScene]([ExtResource("bs"), ExtResource("bs")])
+water_props = Array[PackedScene]([ExtResource("re"), ExtResource("ca")])
+building_scale = 1.0
 building_boundary = true
 scatter_scale = 1.2
 background_color = Color(0.6, 0.68, 0.76, 1)
@@ -94,3 +98,12 @@ mounds_per_cell = Vector2i(0, 1)
 mound_scale = 0.5
 streams = 1
 flora_palette = ExtResource("flora_palette")
+park_walks = true
+street_trees = Array[PackedScene]([ExtResource("ta"), ExtResource("tb"), ExtResource("tc")])
+square_centres = Array[PackedScene]([ExtResource("f1"), ExtResource("f2"), ExtResource("f3"), ExtResource("f4")])
+vault_landmark = ExtResource("palm")
+tree_line = true
+road_albedo = ExtResource("wa")
+road_normal = ExtResource("wn")
+road_orm = ExtResource("wo")
+road_sheet_metres = 2.0

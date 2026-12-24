@@ -113,6 +113,9 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 ## of any square centre with `tree_spot` metadata (the height the tree stands at).
 @export var tree_bed: PackedScene
 @export var street_trees: Array[PackedScene] = []
+## The Park: a promenade, side walks, railings and a street round an open field
+## (ParkBuilder); its square_centres stand at the walks' ends.
+@export var park_walks: bool = false
 ## What stands in the middle of a square, instead of a plaza prop.
 @export var square_centres: Array[PackedScene] = []
 ## Strung over side streets between the houses (10 m along X, stretched to fit).

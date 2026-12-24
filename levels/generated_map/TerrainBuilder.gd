@@ -92,6 +92,8 @@ func build_open_field(graph: MapGraph, cell_size: float) -> void:
 				continue
 			if _map.secret and _map.secret.blocks(pos):
 				continue
+			if _map.park and _map.park.blocks(pos, DUNE_MOUND_RADIUS.y * _map.layout.mound_scale):
+				continue
 			if _map.in_league_site(pos, DUNE_MOUND_RADIUS.y * _map.layout.mound_scale * 0.7):
 				continue
 			_build_mound(pos)
@@ -1250,6 +1252,8 @@ func build_hills(graph: MapGraph, cell_size: float, spread: float, cliffs: bool)
 				if footprint < HILL_MIN_FOOTPRINT * _map.layout.hill_scale:
 					continue
 				if _map.water and _map.water.is_wet(pos, footprint + 1.0):
+					continue
+				if _map.park and _map.park.blocks(pos, footprint):
 					continue
 				var height := minf(randf_range(HILL_HEIGHT.x, HILL_HEIGHT.y) * _map.layout.hill_scale, footprint * HILL_MAX_RISE)
 				_add_hill(pos, footprint, height)

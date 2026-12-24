@@ -189,7 +189,10 @@ func _sample(p: Vector2, out: Vector2, top: float) -> Vector3:
 	var low := _ground(p + out * 0.4)
 	var none := Vector3(0.0, low, low)
 	var drop := top - low
-	if drop < MIN_DROP or top >= _cliff_top - 0.01:
+	if _map.park:
+		if drop < MIN_DROP or _map.park.notched(p):
+			return none
+	elif drop < MIN_DROP or top >= _cliff_top - 0.01:
 		return none
 	var t := clampf(0.5 + _noise.get_noise_2d(p.x, p.y) * 0.9, 0.0, 1.0)
 	var height := drop * (1.0 - smoothstep(CLIFF_FROM, CLIFF_TO, t))

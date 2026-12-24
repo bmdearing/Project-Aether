@@ -196,6 +196,21 @@ func _test_park() -> void:
 		if space.intersect_ray(query).is_empty():
 			open += 1
 	_check(open == 0, "the Park's ring is closed (%d open directions)" % open)
+	_check(map.park != null and not map.park.bridge.is_empty(), "the promenade bridges the stream")
+	_check(not map.park.steps.is_empty(), "the promenade has its steps")
+	_check(map.park.features.size() >= 6 and map.park.tree_count >= 14, "the Park has its features (%d) and avenue (%d trees)" % [map.park.features.size(), map.park.tree_count])
+	# The promenade can be walked end to end: ground under every step of it, nothing in the way.
+	var solid := PackedVector2Array()
+	for p in map.park.promenade.slice(2):  # in from the gates
+		if map.park.fountain_cell.x >= 0 and p.distance_to(map.park.features[1]["at"]) < ParkBuilder.FOUNTAIN_RADIUS + 1.0:
+			continue
+		if p.distance_to(map.park.steps["at"]) < 6.0:
+			continue
+		var query := PhysicsRayQueryParameters3D.create(Vector3(p.x, 6.0, p.y), Vector3(p.x, -1.0, p.y), 1)
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or (not hit["collider"] is CharacterBody3D and (hit["position"] as Vector3).y > map.terrace_top(Vector3(p.x, 0, p.y)) + 1.2):
+			solid.append(p)
+	_check(solid.is_empty(), "nothing stands on the promenade (%s)" % solid)
 	# A City Figment counts toward its band like any other style.
 	GameState.figment_completions = {}
 	_check(FigmentProgress.record("city_park", 3) and FigmentProgress.points_earned() == 1, "City Figments earn tree points")

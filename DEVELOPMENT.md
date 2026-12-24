@@ -1911,7 +1911,7 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     courtyard; connections are streets. Each edge has a wall 2.5 m back and
     buildings fronting the street (`MapTileset.buildings`/`landmarks`,
     `building_scale`), lamps, props, steam vents, rails (`rails`) and a
-    waterfront (`waterfront`). Park is an open field with `building_boundary`.
+    waterfront (`waterfront`). Park is an open field with `park_walks` (ParkBuilder, below).
     Opt-in extras, so far only Downtown (2026-12-23): `avenue_width` widens the
     way from the start to the Vault, with `parked` vehicles and no plazas on it;
     `viaduct_*` runs an elevated railway over it (a platform per crossing, 10 m
@@ -1953,6 +1953,15 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     with `rs_crescent`; its garden railing is where its solid front is.
     On every avenue style a side street's first house stands `CORNER_INSET` back
     from the avenue, clear of the corner house's bays and steps.
+  - **Park** (2026-12-24, `ParkBuilder.gd`, `tools/blender/build_park.py`): an open field
+    laid out as a public park. `plan()` runs before anything is placed: the promenade
+    goes cell by cell to the Vault and is rounded off, so it meets every cell border
+    square on at its middle, where the bridge (the stream always crosses it) and the steps up the
+    one terrace stand. `plan_walks()` runs once the secret and league sites have
+    their cells and leads side walks to the `square_centres`, then flower beds.
+    Hills, reeds and packs ask `blocks()` / `clear_of_features()`. Railings, an unseen wall and a road
+    lie between the field and the houses; `vault_landmark` (the palm house) stands in the
+    railings' line behind a flat court instead of the dais. The steps are walked as a ramp.
   - **Canyon** (Badlands, Glacier Pass): open basins on a spanning tree,
     separated by jagged cliff lines. Connected basins meet through one
     pass; Glacier Pass is a long winding chain with narrower passes and
