@@ -5,8 +5,9 @@ extends Node3D
 ## gear. Every variant is a mesh of avatar_base.glb on one skeleton; a look is
 ## which meshes show and how AvatarDye colours them.
 ##
-## To add an armour model: skin a mesh named Avatar_<Part> to the rig in
-## tools/blender/build_avatar.py, then name <Part> in CHEST or HELMETS.
+## Armour comes in sets (tools/blender/build_worn_armour.py), one .glb each with
+## meshes named <Slot>_<Piece>. To add one: build it, then list its bases in SETS.
+## A set loads the first time one of its pieces is worn.
 
 const Profile := preload("res://ui/character_screen/CharacterPortrait.gd")
 const Arms := preload("res://entities/player/viewmodel/CharacterArms.gd")
@@ -16,6 +17,16 @@ const CLIPS := preload("res://assets/animations/player_body.res")
 
 const OUTFITS := {"Ranger": "RangerVest", "Knight": "KnightPlate", "Sorceress": "SorceressSash"}
 const STYLES := {"Sweep": "HairSweep", "Bob": "HairBob", "Crest": "HairCrest", "Hood": "Hood"}
+const SET_FOLDER := "res://assets/models/equipment/worn/"
+## Armour base -> set whose pieces it shows. Bases missing here use the older
+## CHEST and HELMETS parts, or show nothing.
+const SETS := {
+	"helmet_line1": "plate", "helmet_line2": "plate",
+	"body_armour_line1": "plate", "body_armour_line2": "plate",
+	"gloves_line1": "plate", "boots_line1": "plate",
+}
+## Colour of the body's cloth under a set's chest, so gaps between plates stay dark.
+const UNDERSUIT := Color(0.035, 0.035, 0.045)
 ## Chest piece for each body armour family (CharacterArms.family) and its
 ## repaint: alpha is how far the paint moves to that colour.
 const CHEST := {
@@ -34,6 +45,7 @@ var skeleton: Skeleton3D
 var animator: AnimationPlayer
 var parts := {}
 var materials := {}
+var _sets := {}   # set -> slot -> part names
 
 func _init() -> void:
 	name = "CharacterModel"
@@ -45,16 +57,46 @@ func _init() -> void:
 	for mesh: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
 		var part := String(mesh.name).trim_prefix("Avatar_")
 		parts[part] = mesh
-		var source := mesh.get_active_material(0) as BaseMaterial3D
-		if not source or not source.albedo_texture:
-			continue
-		var mat := ShaderMaterial.new()
-		mat.shader = DYE
-		mat.set_shader_parameter("atlas", source.albedo_texture)
-		mat.set_shader_parameter("body", part == "Body")
-		mat.set_shader_parameter("locks", part.begins_with("Hair"))
-		materials[part] = mat
-		mesh.material_override = mat
+		_dye(part, mesh)
+
+func _dye(part: String, mesh: MeshInstance3D) -> void:
+	var source := mesh.get_active_material(0) as BaseMaterial3D
+	if not source or not source.albedo_texture:
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = DYE
+	mat.set_shader_parameter("atlas", source.albedo_texture)
+	mat.set_shader_parameter("body", part == "Body")
+	mat.set_shader_parameter("locks", part.begins_with("Hair"))
+	materials[part] = mat
+	mesh.material_override = mat
+
+## Puts a set's meshes on this skeleton, hidden, as parts named <set>/<Slot>_<Piece>.
+func _load_set(set_name: String) -> void:
+	_sets[set_name] = {}
+	var scene := (load(SET_FOLDER + set_name + ".glb") as PackedScene).instantiate()
+	for mesh: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		var slot := String(mesh.name).get_slice("_", 0)
+		var part := set_name + "/" + String(mesh.name)
+		mesh.owner = null
+		mesh.get_parent().remove_child(mesh)
+		skeleton.add_child(mesh)
+		mesh.skeleton = NodePath("..")
+		mesh.visible = false
+		parts[part] = mesh
+		_dye(part, mesh)
+		_sets[set_name].get_or_add(slot, []).append(part)
+	scene.free()
+
+## Shows the set piece for one slot. False if this item has none.
+func _wear(slot: String, piece: Armor) -> bool:
+	var worn: String = SETS.get(piece.base_line_id, "") if piece else ""
+	if worn != "" and not _sets.has(worn):
+		_load_set(worn)
+	for set_name: String in _sets:
+		for part: String in _sets[set_name].get(slot, []):
+			parts[part].visible = set_name == worn
+	return worn != ""
 
 func _ready() -> void:
 	play("Idle", 0.0)
@@ -63,25 +105,34 @@ func _ready() -> void:
 func play(clip: String, blend: float = 0.2) -> void:
 	animator.play("body/" + clip, blend)
 
-func display(raw: Dictionary, helmet: Armor = null, body: Armor = null, gloves: Armor = null) -> void:
+func display(raw: Dictionary, helmet: Armor = null, body: Armor = null, gloves: Armor = null,
+		boots: Armor = null) -> void:
 	var profile := Profile.normalize(raw)
 	var chest: Array = CHEST.get(Arms.family(body), [OUTFITS[profile.Outfit], Color(1, 1, 1, 0)])
 	var headgear: String = HELMETS.get(helmet.base_line_id, "") if helmet else ""
 	if headgear == "":
 		headgear = STYLES.get(profile.Style, "")
+	var helmed := _wear("Helmet", helmet)
+	var plated := _wear("Chest", body)
+	var gloved := _wear("Gloves", gloves)
+	_wear("Boots", boots)
 	for part in OUTFITS.values():
-		parts[part].visible = part == chest[0]
+		parts[part].visible = part == chest[0] and not plated
 	for part in STYLES.values():
-		parts[part].visible = part == headgear
-	parts.HairBeard.visible = profile.Detail == "Beard"
+		parts[part].visible = part == headgear and not helmed
+	parts.HairBeard.visible = profile.Detail == "Beard" and not helmed
+	parts.Belt.visible = not plated
+	parts.Cuff_l.visible = not gloved
+	parts.Cuff_r.visible = not gloved
 	rig.scale.x = Profile.WIDTH[profile.Build]
 	var colors := Arms.palette(profile, body, gloves)
+	var sleeve: Color = UNDERSUIT if plated else colors.sleeve
 	for part in materials:
 		var mat: ShaderMaterial = materials[part]
 		mat.set_shader_parameter("complexion", Color(Profile.COLORS[profile.Skin]))
 		mat.set_shader_parameter("hair", Color(Profile.COLORS[profile.Hair]))
 		mat.set_shader_parameter("iris", Color(Profile.COLORS[profile.Eyes]))
-		mat.set_shader_parameter("cloth", colors.sleeve if part == "Body" else Color(Profile.COLORS[profile.Mantle]))
+		mat.set_shader_parameter("cloth", sleeve if part == "Body" else Color(Profile.COLORS[profile.Mantle]))
 	materials[chest[0]].set_shader_parameter("repaint", chest[1])
 	for side in ["Cuff_l", "Cuff_r"]:
 		materials[side].set_shader_parameter("repaint", Color(colors.cuff, 1.0 if gloves else 0.0))
@@ -89,6 +140,6 @@ func display(raw: Dictionary, helmet: Armor = null, body: Armor = null, gloves: 
 ## display() with everything `equipment` has on.
 func display_worn(raw: Dictionary, equipment: EquipmentComponent) -> void:
 	if equipment:
-		display(raw, equipment.helmet, equipment.body_armour, equipment.gloves)
+		display(raw, equipment.helmet, equipment.body_armour, equipment.gloves, equipment.boots)
 	else:
 		display(raw)

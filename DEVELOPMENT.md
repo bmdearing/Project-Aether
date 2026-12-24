@@ -2125,12 +2125,20 @@ creator get the default look.
 - **Clips:** `assets/animations/player_body.res`, copied from the Universal
   Animation Library by `tools/models/build_player_clips.tscn`. Steps run off
   `Footsteps.stride_phase`, so a foot lands on each step sound.
-- **Armour on the model** (first version): `CharacterModel.CHEST` picks a chest
-  piece and tint by armour family (Armour, Evasion, Ward and the mixes), gloves
-  colour the cuffs, and `HELMETS` puts a hood up for the Scout's Hood and Cowl.
-  Other helmets, boots and individual armour styles have no models yet. To add
-  one, skin a mesh named `Avatar_<Part>` in `build_avatar.py` and name it in
-  the table.
+- **Armour sets** (2026-12-24): a set is one .glb in
+  `assets/models/equipment/worn/`, made by `tools/blender/build_worn_armour.py`
+  (headless; `--review <folder>` renders it), with meshes named
+  `<Slot>_<Piece>` for Helmet, Chest, Gloves and Boots. `CharacterModel.SETS`
+  maps an armour base to its set, and each slot shows on its own. A set loads
+  when a piece of it is first worn. Built so far: `plate` (great helm, cuirass,
+  tassets and tabard, gauntlets, greaves and sabatons), for the Greathelm,
+  Guardian's Helm, Warplate, Guardian's Plate, Gauntlets and Sabatons. The
+  tabard takes the character's cloth colour. Pieces you see when looking down
+  are listed in `PlayerBody.SEEN_PIECES`.
+- **Bases without a set** still use the first version: `CharacterModel.CHEST`
+  picks a chest piece and tint by armour family, gloves colour the cuffs,
+  `HELMETS` puts a hood up for the Scout's Hood and Cowl, and other helmets and
+  boots show nothing.
 - **Look check:** `tests/player_body/capture_body.tscn -- <folder>` (windowed).
 
 **Menus & HUD**: `MainMenu` (Continue/New Game/Settings/About/Quit),

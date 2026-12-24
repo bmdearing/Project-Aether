@@ -13,6 +13,9 @@ const SHADOW_LAYER := 17
 const SEEN_BONES: Array[StringName] = [&"pelvis", &"spine_01", &"spine_02", &"thigh_l", &"thigh_r",
 	&"calf_l", &"calf_r", &"foot_l", &"foot_r", &"ball_l", &"ball_r", &"ball_leaf_l", &"ball_leaf_r"]
 const SEEN_PARTS := ["Body", "Belt", "SorceressSash"]
+## Pieces of armour sets you see when looking down; their boots always are.
+const SEEN_PIECES := ["Chest_Cuirass", "Chest_Fauld", "Chest_Tabard", "Chest_TabardBack", "Chest_Tasset_l", "Chest_Tasset_r",
+	"Chest_Cuisse_l", "Chest_Cuisse_r"]
 ## The body stands this far behind the camera, further when crouched.
 const BACK := 0.24
 const CROUCH_BACK := 0.42
@@ -26,12 +29,15 @@ const TURN_RATE := 10.0
 ## Share of each clip at which the left foot lands (tools/models/build_player_clips).
 const LANDING := {"Walk": 0.0, "Jog_Fwd": 0.95, "Sprint": 0.85, "Crouch_Fwd": 0.97}
 
-static var _trimmed: ArrayMesh
+## Parts that reach up past the waist, cut off there.
+const TRIMMED := ["Body", "Chest_Cuirass"]
+
+static var _trimmed := {}   # mesh -> its cut-off copy
 
 var model := CharacterModel.new()
 var clip := ""
 var _player: Player
-var _seen := {}
+var _seen := {}      # part -> its visible copy, null when you never see it
 var _turn := 0.0
 var _air := 0.0
 var _stride := 0.0
@@ -45,28 +51,35 @@ func _ready() -> void:
 	add_child(model)
 	model.rotation.y = PI   # the rig faces +Z
 	position.z = BACK
-	for part in SEEN_PARTS:
-		var source: MeshInstance3D = model.parts[part]
-		var seen := MeshInstance3D.new()
-		seen.mesh = _trim(source) if part == "Body" else source.mesh
-		seen.skin = source.skin
-		seen.material_override = source.material_override
-		seen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		seen.layers = 1 << (ViewmodelMaterials.LAYER - 1)   # not on the minimap
-		source.get_parent().add_child(seen)
-		seen.skeleton = seen.get_path_to(model.skeleton)
-		_seen[part] = seen
-	for part in model.parts:
-		var mesh: MeshInstance3D = model.parts[part]
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		mesh.layers = 1 << (SHADOW_LAYER - 1)
 	refresh()
+
+## Leaves a new part of the model as shadow only, plus a visible copy if you see it.
+func _adopt(part: String) -> void:
+	var source: MeshInstance3D = model.parts[part]
+	source.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	source.layers = 1 << (SHADOW_LAYER - 1)
+	_seen[part] = null
+	var piece := part.get_slice("/", 1) if "/" in part else part
+	if part not in SEEN_PARTS and piece not in SEEN_PIECES and not piece.begins_with("Boots_"):
+		return
+	var seen := MeshInstance3D.new()
+	seen.mesh = _trim(source) if piece in TRIMMED else source.mesh
+	seen.skin = source.skin
+	seen.material_override = source.material_override
+	seen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	seen.layers = 1 << (ViewmodelMaterials.LAYER - 1)   # not on the minimap
+	source.get_parent().add_child(seen)
+	seen.skeleton = seen.get_path_to(model.skeleton)
+	_seen[part] = seen
 
 ## Call when the gear or the saved look changes.
 func refresh() -> void:
 	model.display_worn(GameState.player_portrait, _player.equipment)
-	for part in _seen:
-		_seen[part].visible = model.parts[part].visible
+	for part: String in model.parts:
+		if not _seen.has(part):
+			_adopt(part)
+		if _seen[part]:
+			_seen[part].visible = model.parts[part].visible
 
 func _physics_process(delta: float) -> void:
 	var flat := _player.global_basis.inverse() * _player.velocity
@@ -113,10 +126,10 @@ func _keep_stride(delta: float, direction: float) -> void:
 	var error := wrapf(target - model.animator.current_animation_position / length, -0.5, 0.5)
 	model.animator.speed_scale = clampf((rate * direction + error * 6.0) * length, -3.0, 3.0)
 
-## The body mesh without the chest, head and arms, which would fill the view.
+## A mesh without the chest, head and arms, which would fill the view.
 static func _trim(source: MeshInstance3D) -> ArrayMesh:
-	if _trimmed:
-		return _trimmed
+	if _trimmed.has(source.mesh):
+		return _trimmed[source.mesh]
 	var arrays := source.mesh.surface_get_arrays(0)
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
@@ -137,10 +150,11 @@ static func _trim(source: MeshInstance3D) -> ArrayMesh:
 			kept.append_array([all[i], all[i + 1], all[i + 2]])
 	kept.append_array(_waist_cap(arrays[Mesh.ARRAY_VERTEX], kept))
 	arrays[Mesh.ARRAY_INDEX] = kept
-	_trimmed = ArrayMesh.new()
-	_trimmed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+	var cut := ArrayMesh.new()
+	cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
 		Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
-	return _trimmed
+	_trimmed[source.mesh] = cut
+	return cut
 
 ## Triangles closing the cut at the waist, so you can't see down into the body.
 ## Vertices are matched by position, since texture seams double some of them.

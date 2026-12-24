@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Plate armour on your character
+
+- **Asked for:** a full plate set first, then the other armour types one at a time, then variations.
+- **Built:** a great helm with a brass cross, cuirass with gorget, pauldrons and arm plates, fauld, tassets, thigh plates and tabard, gauntlets, knee cops, greaves and sabatons. Each piece appears when you equip the matching slot: on the Hero figure, in your shadow, and on your legs and waist when you look down.
+- **Judgment calls:** Greathelm and Guardian's Helm share one model for now, as do Warplate and Guardian's Plate; variations will split them. The chest piece also covers upper arms and thighs. A helmet hides hair and beard. The Armour + Ward "Runic" pieces and the Brigandine wait for their own sets.
+- **Unchanged:** the first-person arms, which already turned steel with plate gloves and body armour.
+
+---
+
 ## 2026-12-24 — Continue wakes you where you logged off
 
 - **Reported:** logged off in the Memory Nexus, woke in Trevinstir.
