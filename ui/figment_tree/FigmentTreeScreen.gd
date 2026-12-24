@@ -199,7 +199,7 @@ class ProgressGrid extends Control:
 	const BAND_W := 96.0
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(LABEL_W + 3 * BAND_W + 4.0, (MapTileset.all_ids().size() + 1) * CELL + 4.0)
+		custom_minimum_size = Vector2(LABEL_W + 3 * BAND_W + 4.0, (MapTileset.spawn_ids().size() + 1) * CELL + 4.0)
 
 	func _draw() -> void:
 		var font := AetherStyle.numbers()
@@ -225,10 +225,10 @@ class ProgressGrid extends Control:
 	static func _ordered_ids() -> Array[String]:
 		var out: Array[String] = []
 		for family in MapTileset.FAMILIES:
-			for id in MapTileset.all_ids():
+			for id in MapTileset.spawn_ids():
 				if MapTileset.family_of(id) == family:
 					out.append(id)
-		for id in MapTileset.all_ids():
+		for id in MapTileset.spawn_ids():
 			if not out.has(id):
 				out.append(id)
 		return out

@@ -64,7 +64,7 @@ static func roll_for_drop(_unused_power_level: int = -1) -> FigmentItem:
 
 ## A MapTileset style id, weighted by the tree's per-family weights.
 static func roll_style() -> String:
-	var ids := MapTileset.all_ids()
+	var ids := MapTileset.spawn_ids()
 	if ids.is_empty():
 		return ""
 	var weights: Array[float] = []

@@ -2030,7 +2030,8 @@ pieces), dressed by the Figment's tileset style (below). The generation
     the style's `water_props` (coral, weed). `shallow_water_color` /
     `deep_water_color` tint all of a map's water; still water ripples in
     world space (`world_ripples`).
-    **Pale (v4.83)**: Bone Flats (open field), Hollow Reach (canyon) and
+    **Pale (v4.83)**, off since 2026-12-24 (`MapTileset.OFF_FAMILIES`: not in
+    `spawn_ids()`, so never rolled, listed or counted; the styles still load): Bone Flats (open field), Hollow Reach (canyon) and
     The Unbuilt (streets). Bone-white desaturated ground (`ground_desaturate`,
     tints above 1) with clustered pits from `shaders/pale_pits.gdshaderinc`
     (`floor_pit_amount`/`wall_pit_amount`, used by the ground shader and by

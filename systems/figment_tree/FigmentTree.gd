@@ -126,7 +126,6 @@ static func _build() -> void:
 		_family_fork("snow", "Snow", "Long Winter"),
 		_family_fork("coast", "Coast", "Salt and Spray"),
 		_family_fork("city", "City", "Smoke and Gaslight"),
-		_family_fork("pale", "Pale", "Bone Quiet"),
 	])
 	_sector("Factions", -30.0, [
 		["faction_trunk_1", "Familiar Faces", "+3% Pack Size", {"pack_size": 3.0}],

@@ -77,7 +77,7 @@ static func total_completed() -> int:
 	return clears.size()
 
 static func total_possible() -> int:
-	return MapTileset.all_ids().size() * 3
+	return MapTileset.spawn_ids().size() * 3
 
 static func highest_tier_completed() -> int:
 	var best := 0
@@ -92,7 +92,7 @@ static func max_drop_tier() -> int:
 ## Styles cleared at least once in `band`.
 static func completed_in_band(band: int) -> int:
 	var n := 0
-	for id in MapTileset.all_ids():
+	for id in MapTileset.spawn_ids():
 		if is_band_completed(id, band):
 			n += 1
 	return n
@@ -117,4 +117,6 @@ static func milestone_reached(m: Dictionary) -> bool:
 	if m.has("tier"):
 		return highest_tier_completed() >= int(m["tier"])
 	var need := int(m["total"])
-	return total_completed() >= (total_possible() if need < 0 else need)
+	if need < 0:  # every style that can still drop; a retired one's clears don't stand in
+		return range(FigmentMods.Band.size()).all(func(band: int) -> bool: return completed_in_band(band) == MapTileset.spawn_ids().size())
+	return total_completed() >= need

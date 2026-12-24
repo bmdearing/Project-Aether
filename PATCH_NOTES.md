@@ -15,6 +15,12 @@ there. Most recent first.
 - **Looking down:** the top of your chest no longer shows smeared rivets and lines, or stray triangles at the belt. This applies to every set.
 - **Shoulders:** faint dark ticks are gone from the Runic and Shroud shoulder pieces.
 - **Judgment calls:** both plate looks share the Gauntlets and Sabatons, since there is only one of each, so the steel matches.
+## 2026-12-24 — Pale maps switched off
+
+- **Asked for:** no more Pale maps for now.
+- **Done:** Bone Flats, Hollow Reach and The Unbuilt no longer drop or get picked at random, and are gone from the completion grid. The Figment Tree lost its Pale branch.
+- **Saves:** a Pale Figment you already own still opens, points earned from Pale clears stay, and points spent on the Pale branch come back.
+- **To bring them back:** empty `MapTileset.OFF_FAMILIES` and restore the branch in `FigmentTree._build()`.
 
 ---
 

@@ -357,8 +357,21 @@ static func display_name_of(style_id: String) -> String:
 static func family_of(style_id: String) -> String:
 	return _info(style_id)[1]
 
+## Families no new Figment rolls and no menu lists. Their styles still load,
+## so a Figment of one that a player already owns still opens.
+const OFF_FAMILIES: Array[String] = ["pale"]
+
+static var _spawn_ids := PackedStringArray()
+
+static func spawn_ids() -> PackedStringArray:
+	if _spawn_ids.is_empty():
+		for style_id in all_ids():
+			if not family_of(style_id) in OFF_FAMILIES:
+				_spawn_ids.append(style_id)
+	return _spawn_ids
+
 static func random_id() -> String:
-	var ids := all_ids()
+	var ids := spawn_ids()
 	return ids[randi() % ids.size()] if not ids.is_empty() else ""
 
 func make_floor_material() -> ShaderMaterial:
