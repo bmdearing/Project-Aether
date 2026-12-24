@@ -126,7 +126,7 @@ func _spill() -> void:
 	if randf() < EMPTY_CHANCE:
 		return
 	if randf() < COIN_CHANCE:
-		var gold: GoldPickup = Enemy.GOLD_PICKUP_SCENE.instantiate()
+		var gold: GoldPickup = GoldPickup.create()
 		gold.amount = maxi(1, roundi(randf_range(2.0, 6.0) * AreaLevel.gold_scale(GameState.player_level)))
 		parent.add_child(gold)
 		gold.global_position = global_position + Vector3(randf_range(-0.3, 0.3), 0.4, randf_range(-0.3, 0.3))

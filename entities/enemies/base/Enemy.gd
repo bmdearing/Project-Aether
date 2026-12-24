@@ -1351,7 +1351,6 @@ const AETHER_DROP_COUNT := Vector2i(1, 3)
 const CRAFTING_CONSUMABLE_DROP_CHANCE := 0.05
 const SLATE_DROP_CHANCE := 0.10
 const FIGMENT_DROP_CHANCE := 0.06
-const GOLD_PICKUP_SCENE := preload("res://entities/pickups/gold_pickup/GoldPickup.tscn")
 
 ## XP for this kill: xp_reward is the level-1 value; it's credited at the
 ## player's level and adjusted by the level gap (AreaLevel.xp_multiplier()).
@@ -1468,7 +1467,7 @@ func _dissolve_then_free() -> void:
 func _drop_gold() -> void:
 	if gold_reward <= 0:
 		return
-	var pickup: GoldPickup = GOLD_PICKUP_SCENE.instantiate()
+	var pickup: GoldPickup = GoldPickup.create()
 	pickup.amount = gold_reward
 	get_parent().add_child(pickup)
 	pickup.global_position = _drop_position()

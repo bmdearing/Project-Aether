@@ -22,7 +22,6 @@ const WOOD := Color(0.36, 0.22, 0.1)
 const BRASS := Color(0.85, 0.66, 0.3)
 const GILT := Color(1.0, 0.82, 0.35)
 
-const GOLD_PICKUP_SCENE := preload("res://entities/pickups/gold_pickup/GoldPickup.tscn")
 
 ## A secret room's hoard: more drops, better rarity, gilded.
 var roll_scale := 1.0
@@ -149,7 +148,7 @@ func set_opened() -> void:
 
 func _spill_loot() -> void:
 	var mods := Loot.multipliers()
-	var gold: GoldPickup = GOLD_PICKUP_SCENE.instantiate()
+	var gold: GoldPickup = GoldPickup.create()
 	gold.amount = AreaLevel.coin_drop(roundi(randi_range(GOLD_RANGE.x, GOLD_RANGE.y) * roll_scale), _tier())
 	_place(gold)
 	for i in Loot.roll_count(BASE_ROLLS * roll_scale * (1.0 + FigmentTree.effect("chest_quantity") / 100.0)):

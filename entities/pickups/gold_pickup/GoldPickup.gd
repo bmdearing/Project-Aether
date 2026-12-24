@@ -23,6 +23,10 @@ const BEAM_ALPHA := Vector2(0.3, 0.85)
 
 @onready var mesh: MeshInstance3D = $MeshInstance3D
 
+## A new pickup. Loaded here, not preloaded by the spawner (see LootPickup.create()).
+static func create() -> GoldPickup:
+	return (load("res://entities/pickups/gold_pickup/GoldPickup.tscn") as PackedScene).instantiate() as GoldPickup
+
 var _time: float = 0.0
 var _pile: Node3D
 var _settled := false

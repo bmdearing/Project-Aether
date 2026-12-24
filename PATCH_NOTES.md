@@ -12,6 +12,8 @@ there. Most recent first.
 - **Found by the tests:** a smashed barrel could fail to drop its elixir, oil or potion, with a script error.
   Same cause as the chests earlier today: a preloaded pickup scene caught in a script cycle is empty.
 - **Fixed** for barrels, enemies and meteors, which now use `LootPickup.create()` too.
+- **Coins** had the same fault: a chest could open and drop nothing, and going back through a portal could lose the
+  loot on the ground and the way out. They now come from `GoldPickup.create()`.
 - The title screen shows v0.20.0 instead of v4.23.
 
 ---

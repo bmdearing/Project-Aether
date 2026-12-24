@@ -584,7 +584,7 @@ func _apply_restore(state: Dictionary) -> void:
 	for entry in state.get("loot", []):
 		var pos := _array_to_vec(entry.get("pos", []))
 		if entry.has("gold"):
-			var gold: GoldPickup = GOLD_PICKUP_SCENE.instantiate()
+			var gold: GoldPickup = GoldPickup.create()
 			gold.amount = int(entry["gold"])  # saved in Copper
 			gold.position = pos
 			add_child(gold)
@@ -625,7 +625,6 @@ func _apply_restore(state: Dictionary) -> void:
 	if _boss != null and (not is_instance_valid(_boss) or _boss.is_queued_for_deletion() or not _boss.is_inside_tree()):
 		_open_completion_portal(completion_spot)
 
-const GOLD_PICKUP_SCENE := preload("res://entities/pickups/gold_pickup/GoldPickup.tscn")
 
 ## Yaw that faces from `from` towards `at` and beyond (player forward is -Z);
 ## `fallback` when the two are on top of each other.
