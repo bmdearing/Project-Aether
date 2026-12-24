@@ -105,6 +105,13 @@ static func hit(target: Enemy, dir: Vector3, weight: float = 1.0, killed: bool =
 				if is_instance_valid(parent):
 					_splat(parent, pos, normal, dir, size, randi_range(0, 1), POOL_SECONDS))
 
+## A small animal's death (Critter): a little blood, no splats.
+static func small(parent: Node, at: Vector3, dir: Vector3, weight: float) -> void:
+	warm_sounds()
+	_spray(parent, at, dir, int(10 * weight), _exit_speed(weight), SPRAY_CONE, EXIT_LIFT)
+	_mist(parent, at, dir, weight)
+	_play(_flesh, at, -10.0)
+
 ## A visceral riposte: the body bursts, bones crack, a wide pool.
 static func visceral(target: Enemy, dir: Vector3) -> void:
 	hit(target, dir, 2.5, true)

@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/critter.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/pivots = PackedVector3Array(0.0000, 0.0248, -0.0850, 0.0000, 0.0328, 0.0620, 0.0180, 0.0268, 0.0450, -0.0180, 0.0268, 0.0450, 0.0180, 0.0248, -0.0700, -0.0180, 0.0248, -0.0700, 0.0000, 0.0248, -0.0850, 0.0000, 0.0008, -0.0000, 0.0000, 0.0008, -0.0000)
+shader_parameter/front_knee = Vector3(0.0450, 0.0228, 0.0400)
+shader_parameter/hind_knee = Vector3(0.0460, 0.0248, -0.0560)
+shader_parameter/swing = 0.7
+shader_parameter/knee_bend = 0.2
+shader_parameter/sway = 0.022

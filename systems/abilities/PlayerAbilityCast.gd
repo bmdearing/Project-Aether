@@ -878,6 +878,7 @@ const ARC_HEIGHT := 1.0
 ## Hits every enemy within radius of centre. wave > 0 delays each hit by its
 ## distance so damage rides an expanding ring. on_hit(enemy) runs per hit.
 func _damage_area(ability: Ability, centre: Vector3, radius: float, damage_multiplier: float, apply_composure: bool, wave: float, on_hit: Callable) -> void:
+	Critter.harm_area(get_tree(), centre, radius)
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var enemy := node as Enemy
 		if enemy == null:

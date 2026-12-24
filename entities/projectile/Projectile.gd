@@ -158,6 +158,8 @@ func _on_body_entered(body: Node3D) -> void:
 			(body as CrackedWall).strike()
 		elif body is LootBarrel:
 			(body as LootBarrel).strike()
+		elif body is Critter:
+			(body as Critter).strike(-global_transform.basis.z)
 	else:
 		_hit_player(body as Player)
 	if body is Enemy and _pierced.size() <= pierce:
@@ -247,6 +249,7 @@ func _blast() -> void:
 		var enemy := node as Enemy
 		if enemy and enemy.health.is_alive() and enemy.distance_to_body(at) <= blast_radius:
 			_hit_enemy(enemy)
+	Critter.harm_area(get_tree(), at, blast_radius)
 	for node in get_tree().get_nodes_in_group("loot_barrel"):
 		if (node as LootBarrel).global_position.distance_to(at) <= blast_radius + LootBarrel.RADIUS:
 			(node as LootBarrel).strike()
@@ -329,6 +332,8 @@ func _resolve_hitscan() -> void:
 				(body as CrackedWall).strike()
 			elif body is LootBarrel:
 				(body as LootBarrel).strike()
+			elif body is Critter:
+				(body as Critter).strike(dir)
 		if body is Enemy and _pierced.size() < pierce:
 			_pierced[body.get_instance_id()] = true
 			exclude.append((body as Enemy).get_rid())

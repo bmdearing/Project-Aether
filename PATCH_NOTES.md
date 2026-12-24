@@ -27,6 +27,13 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Critters in the open world
+
+- **Asked for:** some critters with no rewards when killed, just to fill the world.
+- **Built:** deer, stag, hare, fox, crow, frog, lizard and crab, modelled and painted in code, with walking, bounding and flying done in one shader; `Critter` and `WorldCritters`.
+- **Decided:** they are not enemies, so perks, quests, XP, loot and spells that seek a target ignore them; swings, shots, blasts and area spells still kill them.
+- **Judgment calls:** which animals live on which ground, how many (at most about 22 near you), how close you can get, frogs, lizards and crabs drawn 1.6-1.8 times life size so they show in the grass, no animal sounds yet, open world only.
+
 ## 2026-12-24 — Falling stars and the Starborn
 
 - **Asked for:** a rare chance at night for a meteor to strike near the player and spawn special mobs, with a new Starborn Demon made for it; then a nebula breath attack.

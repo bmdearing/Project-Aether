@@ -2408,6 +2408,29 @@ the Hub (`GameState.WORLD_SCENE`).
   rifts, stations and quest areas; settlements not built yet count as open country.
   Area Level 1 packs are at their smallest, with no champion. Loot 300 m behind you is
   removed. Test: `test_world_roamers` (`-- town` for just outside Trevinstir).
+- **Critters** (2026-12-24, look and numbers unconfirmed): `WorldCritters` keeps up to six
+  small groups of harmless animals round the player, by ground style (`TABLE`): deer and
+  stags, hares, foxes, crows, frogs by water, lizards, crabs. Hares and foxes are white on
+  snow, crows and lizards come only by day, and the Pale, the Spine, the Maw's region, towns
+  and places have none. A `Critter` (`entities/critters/`) is not an `Enemy`: one blow, shot,
+  blast or area spell kills it, and it gives no XP, loot or kill credit. It bolts when you
+  come near (later if you walk slowly or are stealthed), and its group goes with it. No physics
+  and no skeleton: it moves over `WorldData`'s ground, and `shaders/critter.gdshader` swings the
+  legs. Nothing is saved. Test: `test_critters`; pictures: `capture_critters`.
+- **Falling stars** (2026-12-24, numbers and look unconfirmed): on about one night in seven
+  spent in the open world, `WorldMeteors` brings a `Meteor` down 17-25 m from the player.
+  It needs open, near-level, treeless ground away from roads, settlements, Holdings, rifts
+  and quest areas, and holds off while you ride, fight or are underground. The landing is
+  marked; standing in it hurts. Five Starborn climb out at the region's Area Level (3 imps,
+  a demon, a Champion demon), and the stone breaks open on its loot when they are dead.
+  Not a place: nothing on the map, nothing saved, over if you go 75 m away or warp.
+  Dev mode: F8 calls one down, day or night. Test: `test_meteors`; pictures: `capture_meteors`.
+- **Starborn** (`entities/enemies/starborn/`, faction `starborn`, creature type Demon, no gear
+  drops): night sky inside a crust of meteoric iron, glowing orange until it cools
+  (`cool_from_impact`). The **demon** rakes with both claws and has two marked moves aimed
+  once, so stepping out dodges them: Star Leap and Nebula Breath (`NebulaBreathFx`). The
+  **imp** keeps its distance and throws starlight. Move timing is shared with the clips in
+  `tools/blender/build_starborn.py`.
 - **World Area Levels** (user, 2026-12-23): nothing in the world follows the player's
   level. Each region has one Area Level (`level` in `regions.json`, 1-68, set in the map
   editor's Regions mode); unpainted land takes the nearest region's

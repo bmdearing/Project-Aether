@@ -625,7 +625,8 @@ func _glance(point: Vector3) -> void:
 	_recovery_total = _timer
 
 ## A swing that meets a CrackedWall within reach knocks at it; one that
-## sweeps a LootBarrel (in reach and inside the swing's arc) breaks it.
+## sweeps a LootBarrel (in reach and inside the swing's arc) breaks it, and
+## a Critter dies.
 func _strike_breakables() -> void:
 	var origin := _player.camera.global_position
 	var forward := -_player.camera.global_transform.basis.z
@@ -635,6 +636,7 @@ func _strike_breakables() -> void:
 	if wall:
 		wall.strike()
 	var shape := get_swing_shape()
+	Critter.harm_arc(get_tree(), origin, forward, float(shape["reach"]), float(shape["half_angle"]))
 	var flat_forward := Vector3(forward.x, 0.0, forward.z).normalized()
 	for node in get_tree().get_nodes_in_group("loot_barrel"):
 		var barrel := node as LootBarrel
