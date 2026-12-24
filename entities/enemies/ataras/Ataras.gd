@@ -246,11 +246,10 @@ func _sandstorm_cuts(ability: BossAbility, origin: Vector3, dir: Vector3, echo: 
 	if along < 0.0 or along > THRUST_LENGTH or (rel - dir * along).length() > THRUST_WIDTH * 0.5 + 0.4:
 		return
 	if not echo and p.parry_handler and p.parry_handler.attempt_parry(self, p.ward):
-		# Parried: he's thrown off balance.
-		interrupt_attack()
+		# Parried: he's thrown off balance, open to a Riposte.
 		if stance:
 			stance.apply_parry_damage(THRUST_PARRY_STANCE)
-		status_effects.apply_timed_effect("stun", THRUST_PARRY_STUN)
+		composure.open_riposte(THRUST_PARRY_STUN)
 		EventBus.enemy_attack_resolved.emit(self, p, true, true)
 		return
 	p.take_damage(damage * THRUST_DAMAGE, Constants.DamageType.PIERCING, self, Player.HitKind.ATTACK)

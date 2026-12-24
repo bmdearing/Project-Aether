@@ -121,6 +121,8 @@ var _hitbox: Area3D
 var _attack_type: AttackType = AttackType.THRUST
 ## instance id -> true for every enemy this swing already hit.
 var _hit_this_swing: Dictionary = {}
+## The enemy whose Composure the current swing broke, if any.
+var _broke_this_swing: Enemy = null
 var _strike_total: float = 0.0
 var _windup_total: float = 0.0
 var _swing_side: bool = false
@@ -189,6 +191,7 @@ const ENEMY_AIM_HEIGHT := 1.0
 
 func _ready() -> void:
 	_player = get_parent()
+	EventBus.riposte_window_opened.connect(_on_riposte_opened)
 
 ## The moveset move the current swing plays, or null.
 func current_move() -> MeleeMove:
@@ -277,8 +280,11 @@ func _try_combo_attack(type: AttackType) -> void:
 	_move = null
 	_enter_windup()
 
-## Tap LMB: the next light in the chain (old jab without a moveset).
-func try_light() -> void:
+## Tap LMB: a Riposte on a reeling enemy up close, else the next light in the
+## chain (old jab without a moveset). held: how long the button was down.
+func try_light(held: float = 0.0) -> void:
+	if _try_riposte(held):
+		return
 	if uses_moveset():
 		_try_chain(Chain.LIGHT)
 	else:
@@ -293,7 +299,8 @@ func try_heavy() -> void:
 
 ## LMB in the RMB stance: the next attack of the stance's own chain.
 func try_stance_attack() -> void:
-	_try_chain(Chain.STANCE)
+	if not _try_riposte():
+		_try_chain(Chain.STANCE)
 
 ## The stance chain starts over each time RMB is held again.
 func reset_stance_chain() -> void:
@@ -428,12 +435,15 @@ func _physics_process(delta: float) -> void:
 				if _queued_chain >= 0:
 					var chain := _queued_chain
 					_queued_chain = -1
-					if chain != Chain.STANCE or _player.weapon_stance.melee_stance() != null:
+					if chain != Chain.HEAVY and _try_riposte():
+						pass
+					elif chain != Chain.STANCE or _player.weapon_stance.melee_stance() != null:
 						_try_chain(chain)
 				elif _queued_attack >= 0:
 					var queued := _queued_attack as AttackType
 					_queued_attack = -1
-					_try_combo_attack(queued)
+					if queued != AttackType.JAB or not _try_riposte():
+						_try_combo_attack(queued)
 		State.IDLE:
 			_combo_idle += delta
 
@@ -531,6 +541,7 @@ func _recovery_time() -> float:
 	return _effective_duration(recovery_duration * mult, MIN_RECOVERY) * _stance_release.get("recovery_mult", 1.0)
 
 func _enter_windup() -> void:
+	_broke_this_swing = null
 	_state = State.WINDUP
 	_player.attack_hand = Player.Hand.OFF if _strike_hands == Strike.OFF else Player.Hand.MAIN
 	_swing_side = not _swing_side
@@ -785,12 +796,10 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 	if _move:
 		motion_value *= _move.motion_mult * (PARRY_FOLLOWUP_MULT if _followup else 1.0)
 
-	# A visceral (Riposte or Backstab) replaces the hit: big bonus damage and
-	# a moment of invulnerability (ParryRiposteHandler). It needs the target
-	# close and under the crosshair (lined_up_for_visceral()); a broken enemy
-	# merely clipped by a wide swing takes an ordinary hit.
-	if is_primary and _player.parry_handler and can_visceral(target) and (_stance_release.is_empty() or _player.parry_handler.can_riposte(target)):
-		_begin_visceral(target, weapon, motion_value, damage_type)
+	# A Backstab replaces the hit. A Riposte never does: it has its own press
+	# (_try_riposte()), and a swing that lands on a reeling enemy is only a swing.
+	if is_primary and _player.parry_handler and _stance_release.is_empty() and can_backstab(target):
+		_begin_visceral(target, weapon, motion_value, damage_type, false)
 		return
 
 	# Headshot: the crosshair is on the target's head. It always crits.
@@ -814,6 +823,10 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 
 	if not target.take_damage(final_damage, damage_type, false, true, false, _stance_release.get("ignore_armor", false) or (_move != null and _move.ignore_armor)):
 		return  # dodged - no stance damage, riders, or hit feedback
+	# An ordinary hit uses the opening up, unless this very swing made it.
+	var was_reeling := target.is_reeling()
+	if was_reeling and target != _broke_this_swing:
+		target.composure.close_riposte()
 	AudioManager.play_at(SoundLib.pick_random(SoundLib.library.hit_flesh), target.global_position, -2.0)
 	var eye := _player.camera.global_position
 	var wound := target.body_hit_point(eye, -_player.camera.global_transform.basis.z)
@@ -824,6 +837,8 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 		AudioManager.play_at(SoundLib.pick_random(SoundLib.library.hit_critical), target.global_position, -4.0)
 	if target.stance:
 		target.stance.apply_attack_stance_damage(final_damage * (_move.stance_damage_mult if _move else 1.0), damage_type)
+		if target.is_reeling() and not was_reeling:
+			_broke_this_swing = target
 	DamageMeter.label = (_player.get_active_weapon().display_name if _player.get_active_weapon() else "Unarmed")
 	EventBus.damage_dealt.emit(_player, target, final_damage, damage_type, false, is_critical)
 	target.status_effects.roll_gear_ailments(_player, final_damage, damage_type)
@@ -846,23 +861,63 @@ func _deal_damage_once(target: Enemy, damage_scale: float = 1.0, is_primary: boo
 	if is_primary:
 		_trigger_hit_feedback(false, is_critical or is_critical_spot, not target.health.is_alive())
 
+## The enemy under the crosshair, in reach and reeling, or null.
+func riposte_target() -> Enemy:
+	return _find_visceral(can_riposte)
+
+func can_riposte(target: Enemy) -> bool:
+	return target != null and target.health.is_alive() and _player.parry_handler.can_riposte(target) and lined_up_for_visceral(target)
+
+## Presses that began before the enemy reeled, or this soon after (seconds),
+## were meant as attacks, and stay attacks.
+const RIPOSTE_PRESS_LEAD := 0.05
+
+## Starts a Riposte if one is there to take. Only from a standstill: the
+## weapon has to be free, not mid-swing.
+func _try_riposte(held: float = 0.0) -> bool:
+	if _state != State.IDLE or _player.is_dashing() or _player.is_in_visceral():
+		return false
+	var target := riposte_target()
+	if target == null or target.composure.opening_age() < held + RIPOSTE_PRESS_LEAD:
+		return false
+	_attack_type = AttackType.THRUST
+	_move = null
+	_stance_release = {}
+	_strike_hands = Strike.MAIN
+	_combo_step = 0
+	_combo_idle = INF
+	_followup_until_msec = 0
+	_player.attack_hand = Player.Hand.MAIN
+	var weapon := _player.get_active_weapon()
+	target.composure.close_riposte()
+	_begin_visceral(target, weapon, _effective_motion_value(weapon), weapon.get_damage_type(), true)
+	return true
+
+## An enemy starts to reel: attacks remembered from before it are dropped, so
+## they neither spend the opening nor turn into the Riposte.
+func _on_riposte_opened(_target: Node) -> void:
+	_queued_attack = -1
+	_queued_chain = -1
+
 ## Locks both into the visceral (Player.start_visceral()); the damage, blood
 ## and hit-stop land when the weapon rips out.
-func _begin_visceral(target: Enemy, weapon: Weapon, motion_value: float, damage_type: Constants.DamageType) -> void:
+func _begin_visceral(target: Enemy, weapon: Weapon, motion_value: float, damage_type: Constants.DamageType, from_opening: bool) -> void:
 	var dir := _blow_direction(target)
 	_state = State.RECOVERY
 	_timer = Player.VISCERAL_LOCK
+	_recovery_total = _timer
 	_queued_attack = -1
+	_queued_chain = -1
 	if _hitbox:
 		_hitbox.monitoring = false
 	_player.start_visceral(target, func() -> void:
 		if not is_instance_valid(target) or not target.health.is_alive():
 			return
-		_player.parry_handler.execute_riposte(target, weapon, motion_value, damage_type, true)
+		_player.parry_handler.execute_riposte(target, weapon, motion_value, damage_type, from_opening)
 		# Crossguard: the offhand blade follows the main one in.
 		if _two_blade_riposte() and target.health.is_alive():
 			var off := _player.get_offhand_weapon()
-			_player.parry_handler.execute_riposte(target, off, _effective_motion_value(off) * _attack_type_motion_multiplier(), off.get_damage_type(), true)
+			_player.parry_handler.execute_riposte(target, off, _effective_motion_value(off) * _attack_type_motion_multiplier(), off.get_damage_type(), from_opening)
 		var killed := not target.health.is_alive()
 		BloodFx.visceral(target, dir)
 		AudioManager.play_at(SoundLib.library.riposte, target.global_position)
@@ -933,15 +988,16 @@ func _react_to_hit(target: Enemy, scale: float) -> void:
 	if _move and _move.lift > 0.0 and target.is_rank_and_file() and target.health.is_alive():
 		target.apply_knockback(Vector3.UP * _move.lift * clampf(scale, 0.5, 1.0))
 
-## A Riposte needs the target Composure-broken; a Backstab, a rank-and-file
-## enemy with its back to you (any attack). Both need the target lined up
-## (lined_up_for_visceral()).
+## A Riposte needs the target reeling (parried or Composure-broken); a
+## Backstab, a rank-and-file enemy with its back to you (any attack). Both
+## need the target lined up (lined_up_for_visceral()).
 func can_visceral(target: Enemy) -> bool:
-	if target == null or not target.health.is_alive() or not lined_up_for_visceral(target):
-		return false
-	if _player.parry_handler.can_riposte(target):
-		return true
-	return target.is_rank_and_file() and target.is_behind(_player.global_position)
+	return can_riposte(target) or can_backstab(target)
+
+## Never on a reeling enemy: there a tap ripostes and anything else is a hit.
+func can_backstab(target: Enemy) -> bool:
+	return target != null and target.health.is_alive() and target.is_rank_and_file() and not target.is_reeling() \
+			and target.is_behind(_player.global_position) and lined_up_for_visceral(target)
 
 ## Close (VISCERAL_REACH past the body) and with the crosshair on the body
 ## (VISCERAL_AIM_DEG either side of it).
@@ -963,14 +1019,15 @@ func lined_up_for_visceral(target: Enemy) -> bool:
 
 ## The enemy a visceral would land on right now, for the crosshair's cue.
 func visceral_target() -> Enemy:
-	if _player.parry_handler == null:
-		return null
+	return _find_visceral(can_visceral)
+
+func _find_visceral(test: Callable) -> Enemy:
 	var weapon := _player.get_active_weapon()
-	if weapon and (weapon.is_ranged or weapon.is_conduit):
+	if _player.parry_handler == null or weapon == null or weapon.is_ranged or weapon.is_conduit:
 		return null
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var enemy := node as Enemy
-		if enemy and can_visceral(enemy):
+		if enemy and test.call(enemy):
 			return enemy
 	return null
 

@@ -203,6 +203,25 @@ func play_parried() -> bool:
 		return false
 	return _play_reaction(animation_set.parried)
 
+## Open to a Riposte: thrown back by a parry, or buckling as its Composure
+## breaks, stretched to last `seconds`. False when the set has no such clip
+## (a short flinch would crawl).
+const MIN_REELING_CLIP := 0.8
+
+func play_reeling(seconds: float, thrown: bool) -> bool:
+	if animation_set == null or _player == null:
+		return false
+	var clips := [animation_set.parried, animation_set.stagger] if thrown else [animation_set.stagger, animation_set.parried]
+	for clip: String in clips:
+		if not clip.is_empty() and _player.has_animation(clip) and _player.get_animation(clip).length >= MIN_REELING_CLIP:
+			return play_clip(clip, seconds)
+	return false
+
+## Drops the swing (or any other one-shot but death) and stands.
+func stop_attack() -> void:
+	if _state_machine and not _dead:
+		_state_machine.start(&"Idle", true)
+
 func _play_reaction(clip: String) -> bool:
 	if clip.is_empty() or _player == null or not _player.has_animation(clip):
 		return false

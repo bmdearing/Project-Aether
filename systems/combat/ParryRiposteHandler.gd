@@ -1,15 +1,17 @@
 extends Node
 class_name ParryRiposteHandler
-## Parry -> Stance damage -> Composure Break -> Riposte. Attach to the Player.
+## Parry -> riposte opening -> Riposte. Attach to the Player.
 ##
-## EnemyMeleeAttack calls attempt_parry() when a swing resolves.
-## PlayerMeleeAttack triggers a riposte on any melee hit against a broken
-## enemy, however it was broken.
+## EnemyMeleeAttack calls attempt_parry() when a swing resolves. A parried
+## enemy reels for ComposureComponent.OPENING_SEC; bosses and unstoppable
+## enemies only once their Composure breaks (parries drain it).
+## PlayerMeleeAttack turns a tap of attack close to a reeling enemy into the
+## Riposte; a swing already under way never becomes one.
 ##
 ## A parry runs startup -> active window -> recovery. Only the active window
 ## catches hits; a whiffed parry plays out its recovery before you can parry
 ## or attack again, so it can't be spammed. A successful one cancels the
-## recovery, so a combo can be parried blow by blow and riposted at once.
+## recovery, so a combo can be parried blow by blow.
 
 ## Before the blade is in place: a press at the moment of contact is too late.
 const PARRY_STARTUP := 0.05
@@ -17,11 +19,13 @@ const PARRY_STARTUP := 0.05
 @export var parry_window_seconds: float = 0.18
 const WHIFF_RECOVERY := 0.35
 @export var parry_stance_damage: float = 25.0
-## On top of the swing's motion value. The broken-state damage bonus also
-## applies, since the break ends after the hit. Never evadable.
+## On top of the weapon's motion value. The broken-state damage bonus always
+## applies too, broken or only parried. Never evadable.
 const RIPOSTE_MOTION_VALUE_MULTIPLIER := 1.4
 @export var riposte_invuln_duration: float = 1.0
 const SUCCESS_HITSTOP := 0.06
+## m/s a parried enemy is knocked back (about 0.8 m): you step in to riposte.
+const PARRY_RECOIL := 6.0
 
 enum Phase { IDLE, STARTUP, ACTIVE, RECOVERY }
 
@@ -90,8 +94,9 @@ func start_parry_window() -> bool:
 	return true
 
 ## Call when an incoming attack from `attacker` would land while the parry
-## window is open. Returns true if the parry succeeded.
-func attempt_parry(attacker: Node, ward: WardComponent) -> bool:
+## window is open. Returns true if the parry succeeded. melee: false for a
+## deflected projectile, which leaves the shooter standing.
+func attempt_parry(attacker: Node, ward: WardComponent, melee: bool = true) -> bool:
 	var readied := phase != Phase.ACTIVE and _readied_catches(attacker)
 	if phase != Phase.ACTIVE and not readied:
 		return false
@@ -120,8 +125,16 @@ func attempt_parry(attacker: Node, ward: WardComponent) -> bool:
 		if parent.melee_attack:
 			parent.melee_attack.hitstop(SUCCESS_HITSTOP)
 			parent.melee_attack.note_parry()
-	if attacker.has_method("on_parried"):
-		attacker.on_parried()
+	var enemy := attacker as Enemy
+	if enemy and melee and not enemy.composure.is_riposte_open():
+		if enemy.opens_on_parry():
+			enemy.composure.open_riposte()
+			if parent:
+				var away := enemy.global_position - parent.global_position
+				away.y = 0.0
+				enemy.apply_knockback(away.normalized() * PARRY_RECOIL)
+		else:
+			enemy.on_parried()
 	EventBus.parry_successful.emit(get_parent(), attacker)
 	return true
 
@@ -133,13 +146,11 @@ func _readied_catches(attacker: Node) -> bool:
 
 func can_riposte(target: Node) -> bool:
 	var composure: ComposureComponent = target.get_node_or_null("ComposureComponent") if target else null
-	return composure != null and composure.is_broken
+	return composure != null and composure.is_riposte_open()
 
-## Big hit plus brief invulnerability. Ends the target's broken state.
-## forced: a visceral already committed to (its rip-out, or a backstab).
-func execute_riposte(target: Enemy, weapon: Weapon, base_motion_value: float, damage_type: Constants.DamageType, forced: bool = false) -> void:
-	if not forced and not can_riposte(target):
-		return
+## The visceral's blow: a big hit plus brief invulnerability. Ends the
+## target's broken state. from_opening: a Riposte, not a Backstab.
+func execute_riposte(target: Enemy, weapon: Weapon, base_motion_value: float, damage_type: Constants.DamageType, from_opening: bool) -> void:
 	var player: Player = get_parent()
 	# Riposte crit chance gear: bump finesse_crit_bonus for this one roll.
 	var riposte_crit_bonus := player.stat_sheet.get_misc_bonus("riposte_crit_chance") / 100.0
@@ -153,6 +164,9 @@ func execute_riposte(target: Enemy, weapon: Weapon, base_motion_value: float, da
 	var final_damage: float = hit["final_damage"] * StatSheet.fold_increased(weapon.increased_percent(player.stat_sheet), player.stat_sheet.get_misc_bonus("increased_riposte_damage"))
 	# Counterstrike: bonus damage equal to a share of the Riposte's own hit.
 	final_damage += hit["final_damage"] * player.stat_sheet.get_misc_bonus("riposte_counter_damage") / 100.0
+
+	if from_opening:
+		final_damage *= target.composure.damage_taken_multiplier_while_broken / target.composure.get_damage_multiplier()
 
 	target.take_damage(final_damage, damage_type)
 	DamageMeter.label = "Riposte"

@@ -595,7 +595,7 @@ func _update_enemy_health_bars() -> void:
 		bar.set_health(enemy.health.current_health, enemy.health.max_health)
 		bar.set_ward(enemy.get_ward(), enemy.get_ward_max())
 		bar.set_status_source(enemy.status_effects)
-		bar.set_riposte_ready(enemy.composure != null and enemy.composure.is_broken)
+		bar.set_riposte_ready(enemy.composure != null and enemy.composure.is_riposte_open())
 		bar.position = _plate_position(camera, world_pos)
 
 	var allies: Array[Node] = get_tree().get_nodes_in_group("undead_ally") if NameplateOptions.flag("show_allies") else []
@@ -685,7 +685,7 @@ func _update_boss_bar(boss: Enemy) -> void:
 	_boss_bar.set_ward(boss.get_ward() + boss.ability_shield, boss.get_ward_max() + boss.ability_shield_max)
 	_boss_bar.track_damage(boss.get_instance_id(), boss.health.current_health + boss.get_ward())
 	_boss_bar.set_status_source(boss.status_effects)
-	_boss_bar.set_riposte_ready(boss.composure != null and boss.composure.is_broken)
+	_boss_bar.set_riposte_ready(boss.composure != null and boss.composure.is_riposte_open())
 	_boss_bar.set_unhittable(boss.invulnerable)
 	_boss_bar.set_phase_marks(boss.boss_bar_marks())
 

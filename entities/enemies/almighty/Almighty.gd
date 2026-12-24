@@ -704,7 +704,7 @@ func _verdict() -> void:
 		interrupt_attack()
 		status_effects.apply_timed_effect("stun", VERDICT_STUN)
 		if composure and not composure.is_broken:
-			composure.enter_broken_state()
+			composure.enter_broken_state(VERDICT_STUN)
 		await _wait(VERDICT_STUN)
 		return
 	# Unbroken: the sentence is carried out.

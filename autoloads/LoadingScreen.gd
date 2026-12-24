@@ -16,7 +16,7 @@ const MIN_SHOW_SEC := 0.6
 const TIPS := [
 	"Tap Left Mouse for a quick light attack; hold it for a heavy one.",
 	"Hold Right Mouse to enter your weapon's stance. Charged stances fire on release.",
-	"Press F as an enemy's attack lands to parry, then strike back for a riposte.",
+	"Press F as an enemy's attack lands to parry. While it reels, step in and tap attack to riposte, or hold for a normal heavy attack.",
 	"Hold Alt over an item to see its modifier tiers and ranges.",
 	"Slates that touch and share a tag form a chain. Longer chains amplify their attributes more.",
 	"Press T to open a portal home. Your Figment waits for you to come back.",

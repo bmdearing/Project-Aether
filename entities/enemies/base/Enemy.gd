@@ -146,8 +146,7 @@ func _ready() -> void:
 	if head_zone:
 		head_zone.add_to_group("critical_spots")
 	_player = get_tree().get_first_node_in_group("player") as Player
-	composure.broken_state_started.connect(_on_broken_state_started)
-	composure.broken_state_ended.connect(_on_broken_state_ended)
+	composure.riposte_opened.connect(_on_riposte_opened)
 	status_effects.effect_applied.connect(_on_status_effect_changed)
 	status_effects.effect_expired.connect(_on_status_effect_changed)
 	_apply_model()
@@ -569,12 +568,15 @@ func _update_model(delta: float) -> void:
 		var heading_for_target := is_instance_valid(move_target)
 		var to_player := (move_target.global_position if heading_for_target else _player.global_position) - global_position
 		to_player.y = 0.0
-		if not is_planted() and to_player.length() > 0.1 and ((to_player.length() <= chase_range and not dormant) or is_in_combat() or heading_for_target):
+		if not is_planted() and not is_reeling() and to_player.length() > 0.1 and ((to_player.length() <= chase_range and not dormant) or is_in_combat() or heading_for_target):
 			var target_yaw := atan2(to_player.x, to_player.z) + model_forward_yaw_offset - global_rotation.y
 			var turn := definition.turn_speed if definition and definition.turn_speed > 0.0 else MODEL_TURN_SPEED
 			_model_root.rotation.y = lerp_angle(_model_root.rotation.y, target_yaw, clamp(turn * delta, 0.0, 1.0))
 	if _anim_controller:
 		_anim_controller.set_speed(Vector2(velocity.x, velocity.z).length())
+
+func is_reeling() -> bool:
+	return composure != null and composure.is_riposte_open()
 
 ## A front-guarded unit plants its feet mid-swing and mid-cast, which is
 ## when the player gets round it.
@@ -599,12 +601,64 @@ func melee_mark(_eye: Vector3) -> Dictionary:
 func _on_status_effect_changed(_effect_id: String) -> void:
 	pass
 
-func _on_broken_state_started() -> void:
-	if _anim_controller:
-		_anim_controller.play_stagger()
+## Parried or Composure-broken: whatever it was doing is cancelled and it
+## reels for `seconds`, open to a Riposte. Even unstoppable enemies do.
+func _on_riposte_opened(seconds: float) -> void:
+	_staggered_until_msec = Time.get_ticks_msec() + int(seconds * 1000.0)
+	_lunge_left = 0.0
+	for path in ["MeleeAttack", "RangedAttack"]:
+		var attack := get_node_or_null(path)
+		if attack and attack.has_method("interrupt"):
+			attack.interrupt()
+	status_effects.apply_timed_effect("stun", seconds)
+	if health.is_alive():
+		_play_reeling(seconds, not composure.is_broken)
 
-func _on_broken_state_ended() -> void:
-	pass
+## Bosses and unstoppable enemies reel only when their Composure breaks.
+func opens_on_parry() -> bool:
+	if not health.is_alive() or rank == Constants.EnemyRank.BOSS or immovable:
+		return false
+	if definition and definition.archetype_category == "boss":
+		return false
+	return rarity_component == null or not rarity_component.is_unstoppable()
+
+## The reeling clip stretched over `seconds`; a model without one long enough
+## is thrown back on its heels and sways there instead.
+const REEL_LEAN_DEG := 20.0
+const REEL_SWAY_DEG := 5.0
+var _reel_tween: Tween
+var _reel_rest := Vector3.ZERO
+
+func _play_reeling(seconds: float, parried: bool) -> void:
+	if _anim_controller and _anim_controller.play_reeling(seconds, parried):
+		return
+	if _model_root == null:
+		return
+	if _anim_controller:
+		_anim_controller.stop_attack()
+	if _evade_tween and _evade_tween.is_valid():
+		_evade_tween.kill()
+		_model_root.position = _evade_rest
+		_model_root.rotation.z = 0.0
+	if _reel_tween and _reel_tween.is_valid():
+		_reel_tween.kill()
+	else:
+		_reel_rest = _model_root.rotation
+	# Backwards for the model, whichever way its mesh faces.
+	var back := Vector2(-cos(model_forward_yaw_offset), -sin(model_forward_yaw_offset))
+	var lean := deg_to_rad(REEL_LEAN_DEG)
+	var sway := deg_to_rad(REEL_SWAY_DEG)
+	var sway_step := maxf(seconds - 0.4, 0.2) / 4.0
+	_reel_tween = create_tween()
+	_reel_step(back * lean, 0.12, Tween.EASE_OUT)
+	for i in 4:
+		_reel_step(back * (lean - sway * (1.0 if i % 2 == 0 else 0.0)), sway_step, Tween.EASE_IN_OUT)
+	_reel_step(Vector2.ZERO, 0.28, Tween.EASE_IN_OUT)
+
+## One tween step to `tilt` (x and z radians off the rest rotation).
+func _reel_step(tilt: Vector2, seconds: float, ease_type: Tween.EaseType) -> void:
+	_reel_tween.tween_property(_model_root, "rotation:x", _reel_rest.x + tilt.x, seconds).set_trans(Tween.TRANS_SINE).set_ease(ease_type)
+	_reel_tween.parallel().tween_property(_model_root, "rotation:z", _reel_rest.z + tilt.y, seconds).set_trans(Tween.TRANS_SINE).set_ease(ease_type)
 
 ## Applies the Figment's monster mods and the rarity health multiplier (which
 ## applies even without an active Map). Level scaling already happened in
@@ -776,6 +830,7 @@ func is_behind(from: Vector3) -> bool:
 func hold_for_visceral(seconds: float) -> void:
 	stagger()
 	status_effects.apply_timed_effect("stun", seconds)
+	_play_reeling(seconds, false)
 
 const TELL_COLOR := Color(1.0, 0.85, 0.55)
 
@@ -1731,7 +1786,7 @@ func is_evading() -> bool:
 
 func _play_evade() -> void:
 	_evade_until_msec = Time.get_ticks_msec() + int(EVADE_ATTACK_DELAY * 1000.0)
-	if _model_root == null or not health.is_alive():
+	if _model_root == null or not health.is_alive() or (_reel_tween and _reel_tween.is_valid()):
 		return
 	if _anim_controller:
 		_anim_controller.play_evade()
@@ -2013,7 +2068,8 @@ func begin_attack_telegraph(windup_sec: float, heavy := false) -> void:
 	if _anim_controller:
 		_anim_controller.play_attack(windup_sec, heavy)
 
-## Called by the player's ParryRiposteHandler when it deflects this enemy's blow.
+## Called by the player's ParryRiposteHandler when it deflects a blow that
+## doesn't open this enemy to a Riposte.
 func on_parried() -> void:
 	if _anim_controller and health.is_alive():
 		_anim_controller.play_parried()

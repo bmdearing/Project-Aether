@@ -41,10 +41,19 @@ Trinity Rule archetypes) were pulled from this source and match it exactly.
 Melee or ranged attack, dispatched automatically by whatever's equipped
 in `PRIMARY_WEAPON` (`Weapon.is_ranged`), each a real swept/static
 `Area3D` hitbox driving `DamageCalculator`. Parry (`F`) via
-`ParryRiposteHandler`, which also handles Riposte: melee-attacking an
-enemy while its Composure is broken (see Enemies below) deals 3x motion
-value and grants 1 second of player invulnerability instead of a normal
-hit. **Visceral gate** (2026-12-18): Riposte and Backstab only when the target is
+`ParryRiposteHandler`. **Riposte** (Souls rules, user 2026-12-23): a parried
+melee blow cancels the enemy's action and makes it reel for 1.5 s
+(`ComposureComponent.open_riposte()`, `OPENING_SEC`; `Enemy._play_reeling()`
+plays the parried/stagger clip, or leans the model back if it has none) and
+knocks it back a step. A Composure break opens the same window. Bosses and
+unstoppable enemies open only on a break; a deflected projectile opens
+nothing. While it reels, a **tap** of attack up close starts the riposte at the
+press (`PlayerMeleeAttack._try_riposte()`: visceral lock, invulnerable, 1.4x
+motion value and the 1.5x broken bonus). A **held** (heavy) attack is always
+an ordinary hit, and an ordinary melee hit uses the opening up. A swing under
+way or queued, or a press begun before the opening, never becomes a riposte. The
+Broken state's own 1.5x damage bonus still lasts 4 s.
+**Visceral gate** (2026-12-18): Riposte and Backstab only when the target is
 within 1.5 m past its body and under the crosshair
 (`PlayerMeleeAttack.lined_up_for_visceral()`); otherwise a normal hit.
 Backstab takes any attack into a rank-and-file enemy's back. A red diamond
@@ -53,8 +62,7 @@ attacking an enemy while ITS OWN attack is mid-swing (`EnemyMeleeAttack`/
 `EnemyRangedAttack.is_attacking()` - Telegraph-or-Strike / Windup) instead
 deals a flat +15% bonus, a separate, smaller bonus than Riposte's -
 `EventBus.counter_hit` fires alongside the normal hit rather than
-replacing it (checked first, since Riposte only applies to a Composure-
-broken enemy - the two conditions don't usually overlap). Health/Ward/Mana
+replacing it. Health/Ward/Mana
 resource components.
 
 **First-person viewmodel** (`entities/player/player_arm/PlayerArmRig.gd`,

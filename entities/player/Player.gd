@@ -1099,11 +1099,11 @@ func _handle_attack_input(delta: float) -> void:
 			_lmb_was_held = false
 			if chains:
 				if not _heavy_fired:
-					melee_attack.try_light()
+					melee_attack.try_light(_lmb_held_time)
 			elif _lmb_held_time >= STANDARD_THRUST_HOLD_THRESHOLD:
 				melee_attack.try_standard_thrust()
 			else:
-				melee_attack.try_light_jab()
+				melee_attack.try_light(_lmb_held_time)
 			_lmb_held_time = 0.0
 			_heavy_fired = false
 	else:

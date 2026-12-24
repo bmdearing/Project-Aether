@@ -132,7 +132,7 @@ func blocks_charge(direction: Vector3) -> bool:
 	if stance:
 		stance.apply_parry_damage(LUNGE_STANCE_DAMAGE)
 	if composure and not composure.is_broken:
-		composure.enter_broken_state()
+		composure.enter_broken_state(LUNGE_STUN_SEC)
 	return true
 
 ## Her Maw-touched soldiers go for the pylons while any stand.

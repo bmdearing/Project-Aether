@@ -1,22 +1,27 @@
 extends Node
 class_name ComposureComponent
 ## Handles the vulnerable "Broken" state that opens after Stance depletes
-## to zero. A melee attack landed while is_broken == true is a Riposte
-## (see ParryRiposteHandler.execute_riposte(), called from
-## PlayerMeleeAttack._deal_damage()) - not gated by how the break
-## happened (a Parry or plain attrition both work).
+## to zero, and the shorter riposte opening: the enemy reels, its action
+## cancelled (Enemy._on_riposte_opened()), and a tap of attack up close is a
+## Riposte (PlayerMeleeAttack._try_riposte()). A parried blow opens it
+## (ParryRiposteHandler), and so does a break however it came about.
 ##
 ## Part Composure (independent limb-breaking for Behemoth-tier enemies) is
 ## flagged as a future extension - not implemented in this scaffold.
 
 signal broken_state_started
 signal broken_state_ended
+signal riposte_opened(seconds: float)
 
 @export var break_duration: float = 4.0
 @export var damage_taken_multiplier_while_broken: float = 1.5
 
 var is_broken: bool = false
 var _break_timer: float = 0.0
+
+const OPENING_SEC := 1.5
+var _opening_left: float = 0.0
+var _opening_age: float = 0.0
 
 func _ready() -> void:
 	var stance: StanceComponent = get_parent().get_node_or_null("StanceComponent")
@@ -28,13 +33,32 @@ func _on_composure_broken(target: Node) -> void:
 		return
 	enter_broken_state()
 
-func enter_broken_state() -> void:
+func enter_broken_state(opening_sec: float = OPENING_SEC) -> void:
 	is_broken = true
 	_break_timer = break_duration
-	EventBus.riposte_window_opened.emit(get_parent())
 	broken_state_started.emit()
+	open_riposte(opening_sec)
+
+func open_riposte(seconds: float = OPENING_SEC) -> void:
+	_opening_left = seconds
+	_opening_age = 0.0
+	riposte_opened.emit(seconds)
+	EventBus.riposte_window_opened.emit(get_parent())
+
+func is_riposte_open() -> bool:
+	return _opening_left > 0.0
+
+## Seconds since the opening began.
+func opening_age() -> float:
+	return _opening_age
+
+func close_riposte() -> void:
+	_opening_left = 0.0
 
 func _process(delta: float) -> void:
+	if _opening_left > 0.0:
+		_opening_left -= delta
+		_opening_age += delta
 	if not is_broken:
 		return
 	_break_timer -= delta

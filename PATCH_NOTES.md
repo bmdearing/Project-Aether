@@ -16,6 +16,18 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Ripostes work like Souls
+
+- **Asked for:** a parry that cancels the enemy's action for 1.5 seconds as the opening, then you move up and riposte. No attacking and riposting at once, no forced ripostes.
+- **Cause:** any swing that landed on a Composure-broken enemy turned into a riposte, for 4 seconds, while the enemy could keep acting. One parry opened nothing.
+- **Now:** one parry makes an enemy reel for 1.5 s, attack cancelled, knocked back a step. Tap attack up close to riposte; hold for a normal heavy. An ordinary hit uses the opening up. Swings already under way or queued stay swings.
+- **Animation:** models with a parried or stagger clip play it over the whole opening; the older ones rock back on their heels and sway.
+- The health bar's shatter and the red crosshair diamond follow the opening.
+- **Judgment calls:** bosses and unstoppable enemies need their Composure broken first (parries drain it); a break now also stops the enemy for the 1.5 s. Parrying Ataras's thrust opens him for his 2 s stagger. Parried projectiles don't open the shooter. A riposte's damage no longer depends on which swing it came from. Backstabs are unchanged.
+- **Tests:** `test_visceral` covers the opening, swings under way, heavy attacks and bosses. It used to hang: its first test left the player dashing.
+
+---
+
 ## 2026-12-23 — Portals between Trevinstir and the Memory Nexus
 
 - **Asked for:** a way to the Memory Nexus from Trevinstir, and back.

@@ -254,7 +254,7 @@ func _blast() -> void:
 func _hit_player(player: Player) -> void:
 	if player == null:
 		return
-	var parried: bool = source != null and player.parry_handler and player.parry_handler.attempt_parry(source, player.ward)
+	var parried: bool = source != null and player.parry_handler and player.parry_handler.attempt_parry(source, player.ward, false)
 	if not parried:
 		player.take_damage(damage_amount, damage_type, source, Player.HitKind.SPELL if is_spell_projectile else Player.HitKind.ATTACK)
 		if is_instance_valid(source) and source is Enemy and (source as Enemy).rarity_component:

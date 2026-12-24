@@ -35,6 +35,10 @@ func _run() -> void:
 	await _test_aim_assist()
 	await _test_kill_shove()
 	await _test_riposte_lock()
+	await _test_parry_opens()
+	await _test_swing_never_ripostes()
+	await _test_heavy_is_the_way_out()
+	await _test_boss_needs_a_break()
 	await _test_backstab()
 	await _test_visceral_needs_aim()
 	print("visceral tests: %d checks, %d failures" % [_checks, _failures])
@@ -71,6 +75,7 @@ func _reset() -> void:
 		e.queue_free()
 	_player.global_position = Vector3.ZERO
 	_player.rotation = Vector3.ZERO
+	_player._is_dashing = false  # its physics is off, so a dash never ends by itself
 	while not _player.melee_attack.is_idle():
 		await _frames(1)
 	await _frames(2)
@@ -158,9 +163,9 @@ func _test_riposte_lock() -> void:
 	var e := _dummy(_ahead(1.6))
 	await _frames(3)
 	e.composure.enter_broken_state()
-	_player.melee_attack.try_light_jab()
-	while not _player.is_in_visceral():
-		await _frames(1)
+	await _wait(0.1)
+	_player.melee_attack.try_light()
+	_check(_player.is_in_visceral(), "a tap up close on a reeling enemy starts the riposte at once")
 	var life := e.health.current_health
 	_check(is_equal_approx(life, 1.0e6), "the riposte's damage waits for the rip-out")
 	_check(_player.parry_handler.is_invulnerable, "invulnerable during the visceral")
@@ -195,8 +200,82 @@ func _test_backstab() -> void:
 	await _reset()
 	await _frames(3)
 
-## A broken enemy only clipped by the swing's edge, or out past arm's reach,
-## takes a normal hit: the Riposte wants it close and under the crosshair.
+func _parry(e: Enemy, melee := true) -> void:
+	_player.parry_handler.phase = ParryRiposteHandler.Phase.ACTIVE
+	_check(_player.parry_handler.attempt_parry(e, null, melee), "the blow is parried")
+
+## One parry cancels the attack and opens the enemy for OPENING_SEC, no longer.
+func _test_parry_opens() -> void:
+	for unit: String in ["unchartered_brigand", "orc_grunt"]:  # without and with a parried clip
+		await _reset()
+		var e := _dummy(_ahead(1.6), 1.0e6, unit)
+		await _frames(3)
+		var attack := e.get_node("MeleeAttack") as EnemyMeleeAttack
+		attack._enter_telegraph()
+		_parry(e, false)
+		_check(not e.composure.is_riposte_open() and attack.is_attacking(), "%s: a deflected projectile opens nothing" % unit)
+		var from := e.global_position
+		_parry(e)
+		_check(not attack.is_attacking() and e.status_effects.is_stunned(), "%s: the parry cancels its action" % unit)
+		await _wait(0.5)
+		_check(e.global_position.distance_to(from) > 0.4, "%s: it is thrown back (%.2f m)" % [unit, e.global_position.distance_to(from)])
+		_check(e._anim_controller.is_playing_attack() or absf(e._model_root.rotation.x) + absf(e._model_root.rotation.z) > 0.2, "%s: it visibly reels" % unit)
+		await _wait(0.8)
+		_check(e.composure.is_riposte_open() and e.status_effects.is_stunned(), "%s: still open at 1.3 s" % unit)
+		await _wait(0.35)
+		_check(not e.composure.is_riposte_open() and not e.status_effects.is_stunned(), "%s: the opening ends after 1.5 s" % unit)
+		await _wait(0.3)
+		_check(absf(e._model_root.rotation.x) + absf(e._model_root.rotation.z) < 0.02, "%s: it stands straight again" % unit)
+
+## A swing begun before the opening stays a swing, and uses the opening up.
+func _test_swing_never_ripostes() -> void:
+	await _reset()
+	var melee := _player.melee_attack
+	var e := _dummy(_ahead(1.6))
+	await _frames(3)
+	melee.try_light()
+	melee.try_light()  # queued
+	e.composure.open_riposte()
+	var ripostes := false
+	for i in 90:
+		await _frames(1)
+		ripostes = ripostes or _player.is_in_visceral()
+	_check(not ripostes and e.health.current_health < 1.0e6, "a swing under way lands as a swing")
+	_check(not e.composure.is_riposte_open(), "an ordinary hit uses the opening up")
+	await _reset()
+	e = _dummy(_ahead(1.6))
+	await _frames(3)
+	e.composure.open_riposte()
+	await _wait(0.1)
+	melee.try_light(0.3)
+	_check(not _player.is_in_visceral(), "a press from before the opening is an attack")
+
+func _test_heavy_is_the_way_out() -> void:
+	await _reset()
+	var e := _dummy(_ahead(1.6))
+	await _frames(3)
+	e.composure.open_riposte()
+	await _wait(0.1)
+	_player.melee_attack.try_heavy()
+	var riposted := false
+	while not _player.melee_attack.is_idle():
+		await _frames(1)
+		riposted = riposted or _player.is_in_visceral()
+	_check(not riposted and e.health.current_health < 1.0e6, "a held attack is a normal heavy, never a riposte")
+
+func _test_boss_needs_a_break() -> void:
+	await _reset()
+	var e := _dummy(_ahead(1.6))
+	await _frames(3)
+	e.rank = Constants.EnemyRank.BOSS
+	_parry(e)
+	_check(not e.composure.is_riposte_open(), "one parry doesn't open a boss")
+	e.stance.current_stance = 1.0
+	_parry(e)
+	_check(e.composure.is_riposte_open() and e.status_effects.is_stunned(), "the parry that breaks its Composure does")
+
+## A reeling enemy off the crosshair or out past arm's reach can't be
+## riposted: step in and face it.
 func _test_visceral_needs_aim() -> void:
 	await _reset()
 	var melee := _player.melee_attack
