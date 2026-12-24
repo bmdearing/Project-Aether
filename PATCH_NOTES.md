@@ -7,6 +7,16 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — The Escapement, the first quest item
+
+- In the Campaign the Reality Engine now stands frozen and dark, with an empty socket in its floor lens.
+- At level 65 its missing part falls somewhere in the Memory Nexus and waits there, ticking, until found.
+  Fitting it in the lens starts the Engine for good. Characters in Fragmented Reality are not affected.
+- New `QuestItems` for this and later quest items; carried ones are named in the inventory.
+- The working Engine now has the part turning in its lens.
+
+---
+
 ## 2026-12-24 — Frozen Crypt rebuilt
 
 - A seam of frozen Aether light runs along the floor from the entrance to the boss's room, where a king

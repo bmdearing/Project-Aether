@@ -2690,6 +2690,18 @@ the Hub (`GameState.WORLD_SCENE`).
   in `Player._apply_fate_board_bonuses()` (Item Rarity in `Loot.multipliers()`). Saved as
   `constellations_found` and `attuned_constellation`. `tools/place_shrines.tscn -- replace`
   picks new spots. Test: `test_shrines`; pictures: `capture_shrines`.
+- **Quest items** (user, 2026-12-24; the first is the Escapement, a provisional name):
+  `QuestItems` lists things a character finds once and uses in one place. They are not
+  inventory items, so they can't be dropped, sold or lost; the inventory names the carried
+  ones under the pouch. State is `GameState.quest_items` (lying, carried, used), saved, with
+  `EventBus.quest_item_changed`. `QuestItemPickup` is one lying on the ground: it ticks, glows
+  and is taken with E.
+  **The Escapement:** in the Campaign the Reality Engine is dead (still and dark, no menu)
+  until this part is fitted in its lens. It falls at level 65 at one of eight spots in the
+  Nexus, picked per character, and stays there; a banner says so wherever you are.
+  Fragmented Reality levels through the Engine, so there it always works. The portal to the
+  Nexus stays open at any level (user). Dev mode: F8 in the Nexus drops the part at any
+  level. Test, and pictures with `-- <folder>`: `tests/quests/test_escapement.tscn`.
 - **Quest areas**: `WorldQuestSites` stands the 32 places in
   `data/world/quest_sites.json`, four each of eight kinds (`QuestSiteKinds`: convoy,
   bandit_camp, ruin, stones, airship, den, dig, roost). Quests use `spot(id, "giver")`,

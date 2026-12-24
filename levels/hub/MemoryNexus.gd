@@ -42,6 +42,9 @@ const WARM := Color(1.0, 0.74, 0.45)
 var _floor_mat: ShaderMaterial
 var _floaters: Array = []   # [node, base position, bob amplitude, speed, phase, spin]
 var _time := 0.0
+var _engine_runes: ShaderMaterial
+var _engine_glow: OmniLight3D
+var _part: QuestItemPickup
 
 func _ready() -> void:
 	_floor_mat = _make_floor_material(true)
@@ -55,6 +58,30 @@ func _ready() -> void:
 	_build_lights()
 	_build_workshop()
 	_dress_interactables.call_deferred()
+	QuestItems.check_level()
+	_refresh_quest()
+	EventBus.quest_item_changed.connect(func(_id): _refresh_quest())
+
+## The Engine's rune circle and glow stop with it, and its missing part lies on the
+## floor once it has fallen (QuestItems).
+func _refresh_quest() -> void:
+	var works := QuestItems.engine_works()
+	_engine_runes.set_shader_parameter("speed", -0.03 if works else 0.0)
+	_engine_runes.set_shader_parameter("energy", 1.4 if works else 0.12)
+	_engine_glow.visible = works
+	if is_instance_valid(_part):
+		_part.queue_free()
+	_part = null
+	if QuestItems.state_of(QuestItems.ESCAPEMENT) == QuestItems.LYING:
+		_part = QuestItemPickup.make(QuestItems.ESCAPEMENT)
+		add_child(_part)
+
+## Dev mode: F8 drops the Engine's part (again) for a Campaign character of any level.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if Dev.enabled and key and key.pressed and not key.echo and key.physical_keycode == KEY_F8 \
+			and GameState.game_mode == GameState.GameMode.CAMPAIGN and not QuestItems.engine_works():
+		QuestItems.drop(QuestItems.ESCAPEMENT)
 
 func _process(delta: float) -> void:
 	_time += delta
@@ -247,7 +274,7 @@ func _build_landmarks() -> void:
 	_rune_disc(Vector3(0, 0.03, 0), 8.6, 0.035, 1.6)
 	_rune_disc(Vector3(0, 0.035, 0), 3.4, -0.06, 1.2)
 	# The Reality Engine builds its own ring, crystal and light (RealityEngineFx).
-	_rune_disc(DAIS_CENTRE + Vector3(0, DAIS_TIERS[-1].y + 0.02, 0), 10.5, -0.03, 1.4)
+	_engine_runes = _rune_disc(DAIS_CENTRE + Vector3(0, DAIS_TIERS[-1].y + 0.02, 0), 10.5, -0.03, 1.4)
 	# Both open toward the centre.
 	_prop("nx_colonnade", Vector3(-17, 0, -4), PI / 2.0)
 	_prop("nx_archive", Vector3(17, 0, -4), -PI / 2.0)
@@ -494,7 +521,7 @@ func _beam(pos: Vector3, rot: Vector3, width: float) -> void:
 	cross.rotation = rot
 	cross.rotate_object_local(Vector3.UP, PI / 2.0)
 
-func _rune_disc(pos: Vector3, size: float, speed: float, energy: float) -> void:
+func _rune_disc(pos: Vector3, size: float, speed: float, energy: float) -> ShaderMaterial:
 	var mi := MeshInstance3D.new()
 	var quad := PlaneMesh.new()
 	quad.size = Vector2(size, size)
@@ -507,6 +534,7 @@ func _rune_disc(pos: Vector3, size: float, speed: float, energy: float) -> void:
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	return mat
 
 func _glow_particle_material(base: Color) -> StandardMaterial3D:
 	var tex := GlowTexture.radial(Vector2(0.25, 0.6))
@@ -628,7 +656,7 @@ func _build_lights() -> void:
 	_omni(Vector3(0, 0.8, 0), GLOW, 1.8, 6.0)
 	_omni(Vector3(-17, 0.8, -4), GLOW, 1.6, 7.0)
 	_omni(Vector3(17, 0.8, -4), GLOW, 1.6, 7.0)
-	_omni(DAIS_CENTRE + Vector3(0, 2.2, 0), GLOW, 1.6, 8.0)
+	_engine_glow = _omni(DAIS_CENTRE + Vector3(0, 2.2, 0), GLOW, 1.6, 8.0)
 	# Cold uplight from the void onto the platforms' undersides.
 	_omni(Vector3(0, -10, -3), Color(0.2, 0.45, 1.0), 3.0, 30.0)
 

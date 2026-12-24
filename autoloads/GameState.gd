@@ -165,6 +165,8 @@ var world_sites: Dictionary = {}
 ## Constellations found at their shrines, and the one attuned to ("" for none) (Constellations).
 var constellations_found: Array = []
 var attuned_constellation := ""
+## Quest items fallen, carried or used (QuestItems), id -> {"state", "spot"}.
+var quest_items: Dictionary = {}
 ## Hip lantern (HipLantern): seconds of light left in it, oil flasks carried, lit or not.
 var lantern_oil := 1200.0
 var lantern_flasks := 3
@@ -240,6 +242,7 @@ func _ready() -> void:
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.enemy_died.connect(func(_enemy): kills += 1)
 	EventBus.enemy_died.connect(_on_enemy_died_bounty)
+	EventBus.player_leveled_up.connect(QuestItems.on_level_up)
 
 func _process(delta: float) -> void:
 	if game_started:
@@ -339,6 +342,7 @@ func reset_to_defaults() -> void:
 	world_sites = {}
 	constellations_found = []
 	attuned_constellation = ""
+	quest_items = {}
 	lantern_oil = 1200.0
 	lantern_flasks = 3
 	lantern_lit = false

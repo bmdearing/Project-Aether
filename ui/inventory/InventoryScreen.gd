@@ -863,6 +863,7 @@ class BagSlot extends Button:
 
 var pouch_grid: InventoryGridView
 var _pouch_title: Label
+var _quest_label: Label
 
 ## The pouch under the inventory: drag materials between them, or
 ## right-click a material to send it across.
@@ -881,10 +882,19 @@ func _build_pouch_panel() -> void:
 	pouch_grid.changed.connect(_refresh_pouch_title)
 	inventory_grid.changed.connect(_refresh_pouch_title)
 	inventory_panel.add_child(pouch_grid)
+	_quest_label = Label.new()
+	_quest_label.add_theme_font_size_override("font_size", AetherStyle.MENU_FONT_SMALL)
+	_quest_label.add_theme_color_override("font_color", AetherStyle.GOLD_BRIGHT)
+	_quest_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	inventory_panel.add_child(_quest_label)
 
 func _refresh_pouch_title() -> void:
 	_pouch_title.text = MaterialsPouch.title()
 	_pouch_title.add_theme_color_override("font_color", MaterialsPouch.color_of(GameState.pouch_grade))
+	var quest := QuestItems.carried()
+	_quest_label.visible = not quest.is_empty()
+	_quest_label.text = "Quest item:  " + ", ".join(quest.map(func(id: StringName) -> String: return QuestItems.ALL[id]["name"]))
+	_quest_label.tooltip_text = "\n".join(quest.map(func(id: StringName) -> String: return QuestItems.ALL[id]["text"]))
 
 ## A material right-clicked in the inventory goes to the pouch, and one in
 ## the pouch comes out to the inventory. False when it isn't a material.

@@ -194,6 +194,7 @@ func save_game() -> void:
 		"world_sites": GameState.world_sites,
 		"constellations_found": GameState.constellations_found,
 		"attuned_constellation": GameState.attuned_constellation,
+		"quest_items": GameState.quest_items,
 		"lantern": {"oil": GameState.lantern_oil, "flasks": GameState.lantern_flasks, "lit": GameState.lantern_lit},
 		"consumables": {"oil": GameState.consumable_oil, "elixirs": GameState.consumable_elixirs},
 	}
@@ -323,6 +324,8 @@ func load_game() -> void:
 	var constellations: Variant = parsed.get("constellations_found", [])
 	GameState.constellations_found = constellations if constellations is Array else []
 	GameState.attuned_constellation = str(parsed.get("attuned_constellation", ""))
+	var quest_items: Variant = parsed.get("quest_items", {})
+	GameState.quest_items = quest_items if quest_items is Dictionary else {}
 	var lantern: Variant = parsed.get("lantern")
 	if lantern is Dictionary:
 		GameState.lantern_oil = float(lantern.get("oil", 1200.0))

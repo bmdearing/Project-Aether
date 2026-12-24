@@ -6,6 +6,7 @@ class_name RealityEngine
 ## while levelling, Tier 1 after). Choosing one
 ## consumes it and loads GameState.MAP_SCENE with its modifiers. A full set
 ## of Maw Fragments opens a Pinnacle boss instead (Pinnacle.enter()).
+## In the Campaign it is dead until its missing part is fitted (QuestItems.ESCAPEMENT).
 
 const FREE_TIER := 1
 const NEW_COLOR := Color(0.55, 0.95, 0.7)
@@ -20,11 +21,37 @@ func _ready() -> void:
 	area.body_entered.connect(_on_body_entered)
 	area.body_exited.connect(_on_body_exited)
 	prompt_label.visible = false
+	if fx:
+		fx.set_working(QuestItems.engine_works())
+	EventBus.quest_item_changed.connect(func(_id): _refresh_prompt())
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _player_in_range and event.is_action_pressed("interact") and not AetherStyle.menu_open(get_tree()):
 		get_viewport().set_input_as_handled()
-		_open_selection()
+		if QuestItems.engine_works():
+			_open_selection()
+		elif QuestItems.state_of(QuestItems.ESCAPEMENT) == QuestItems.CARRIED:
+			fit_part()
+
+## Puts the missing part in the lens; the Engine starts and works for good.
+func fit_part() -> void:
+	QuestItems.set_state(QuestItems.ESCAPEMENT, QuestItems.USED)
+	SaveManager.save_game()
+	if fx:
+		fx.start_up()
+	QuestItems.announce("The Reality Engine Wakes", "Its Figments are open to you", 1.6)
+
+func _refresh_prompt() -> void:
+	if QuestItems.engine_works():
+		prompt_label.text = "Press E to Choose a Figment"
+	elif QuestItems.state_of(QuestItems.ESCAPEMENT) == QuestItems.CARRIED:
+		prompt_label.text = "Press E to Fit %s" % QuestItems.ALL[QuestItems.ESCAPEMENT]["name"]
+	elif QuestItems.state_of(QuestItems.ESCAPEMENT) == QuestItems.LYING:
+		prompt_label.text = "The Engine is still. A part is missing from the lens.\nSomething is ticking, somewhere in the Nexus."
+	else:
+		prompt_label.text = "The Engine is still. A part is missing from the lens."
+	prompt_label.remove_meta(&"prompt_template")
+	GameSettings.refresh_interact_prompt(prompt_label)
 
 func _open_selection() -> void:
 	var carried: Array = []
@@ -111,7 +138,7 @@ func _enter(figment: FigmentItem, owned: bool = false) -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body is Player:
 		_player_in_range = true
-		GameSettings.refresh_interact_prompt(prompt_label)
+		_refresh_prompt()
 		prompt_label.visible = true
 		if fx:
 			fx.awake = true

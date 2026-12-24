@@ -317,6 +317,51 @@ def nx_focus():
     return b
 
 
+def nx_socket():
+    """What the lens shows with the Escapement gone: a dark seat, its prongs sprung, the glass cracked round it."""
+    b = Build("nx_socket", 706)
+    b.cyl(DARK, 0, 0, 0.09, 0.125, 0.6, 0.57, 28)
+    b.cyl(STEEL_, 0, 0, 0.12, 0.135, 0.46, 0.44, 24)
+    b.cyl(DARK, 0, 0, 0.13, 0.14, 0.37, 0.37, 24)
+    b.ring(GOLD, (0, 0, 0.145), (0, 0, 1), 0.12, 0.03, 14)
+    for i in range(6):                         # prongs that held it, two of them broken off
+        a = math.tau * i / 6 + 0.2
+        d = Vector((math.cos(a), math.sin(a), 0))
+        top = 0.05 if i in (1, 4) else 0.17
+        b.beam(GOLD, d * 0.53 + UP * 0.1, d * (0.55 + top * 0.5) + UP * (0.12 + top), 0.05, 0.035)
+    return b
+
+
+def nx_escapement():
+    """The Reality Engine's missing part: an escape wheel, a splinter of memory for its hub. Lies flat, middle at the origin."""
+    b = Build("nx_escapement", 707)
+    b.ring(GOLD, (0, 0, 0), (0, 0, 1), 0.4, 0.06, 40)
+    b.ring(STEEL_, (0, 0, 0), (0, 0, 1), 0.345, 0.025, 40)
+    for i in range(20):                        # hooked teeth, all leaning one way
+        a = math.tau * i / 20
+        p = lambda r, t, z: (r * math.cos(a + t), r * math.sin(a + t), z)  # noqa: E731
+        out = [p(0.385, -0.1, 0), p(0.385, 0.1, 0), p(0.5, 0.2, 0), p(0.51, 0.16, 0)]
+        up = [(x, y, 0.022) for x, y, _ in out]
+        down = [(x, y, -0.022) for x, y, _ in out]
+        b.face(GOLD, up)
+        b.face(GOLD, down[::-1])
+        for k in range(4):
+            j = (k + 1) % 4
+            b.face(GOLD, [down[k], down[j], up[j], up[k]])
+    for i in range(5):                         # curved spokes
+        a = math.tau * i / 5
+        b.tube(GOLD, [(r * math.cos(a + t), r * math.sin(a + t), 0) for r, t in ((0.1, 0.0), (0.2, 0.22), (0.3, 0.32), (0.38, 0.34))], [0.026, 0.02, 0.018, 0.022], 6)
+    b.ring(GOLD, (0, 0, 0), (0, 0, 1), 0.13, 0.07, 18)
+    for s in (1, -1):
+        shard(b, (0, 0, 0), (0, 0, s), 0.095, 0.17 if s > 0 else 0.1)
+    # The pallet: a steel anchor over the rim, two memory stones for its claws.
+    b.tube(STEEL_, [(-0.3, 0.3, 0.05), (-0.2, 0.4, 0.075), (0, 0.44, 0.085), (0.2, 0.4, 0.075), (0.3, 0.3, 0.05)], [0.018, 0.026, 0.034, 0.026, 0.018], 6)
+    b.tube(GOLD, [(0, 0.44, 0.02), (0, 0.44, 0.13)], [0.045, 0.035], 10)
+    for s in (-1, 1):
+        b.beam(MEM, (s * 0.31, 0.31, 0.055), (s * 0.28, 0.25, 0.04), 0.045, 0.05)
+    return b
+
+
 def nx_lamp():
     """Street lamp of the Nexus: a globe of memory glass in a gold claw, 3.4 m."""
     b = Build("nx_lamp", 705)
@@ -1321,7 +1366,7 @@ def nx_island():
     return b
 
 
-NEXUS = {f.__name__: f for f in (nx_engine, nx_fragment, nx_core, nx_gimbal, nx_focus, nx_lamp, nx_gate, nx_portal, nx_clock, nx_colonnade, nx_archive, nx_column, nx_mooring,
+NEXUS = {f.__name__: f for f in (nx_engine, nx_fragment, nx_core, nx_gimbal, nx_focus, nx_socket, nx_escapement, nx_lamp, nx_gate, nx_portal, nx_clock, nx_colonnade, nx_archive, nx_column, nx_mooring,
                                  nx_crystal_a, nx_crystal_b, nx_crystal_small, nx_gear_shop, nx_exchange, nx_lens_bench, nx_lenscrafter, nx_reader, nx_tome, nx_catalogue,
                                  nx_stash, nx_recombiner, nx_splitter, nx_shaftworks, nx_island, st_forge, st_smelter, st_refinery, st_tannery, st_loom, st_gem_bench,
                                  st_engineering_bench, st_laboratory, st_salvage_station, st_extractor)}
