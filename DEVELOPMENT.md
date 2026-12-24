@@ -2362,6 +2362,8 @@ the Hub (`GameState.WORLD_SCENE`).
   `WorldData.set_banks` levels the ground at both ends, tilted where a deck runs
   down from a high bank, so no slope buries it. Models: `build_bridges.py`, on the
   buildings' shared materials (`building_post_import.gd`).
+  A road that would bridge the water's edge into an older bridge walks round it
+  on the shore instead (`WorldRoadNet._kept_ashore`).
 - **Stone sheets:** `cutstone` is dressed blocks in courses (stations, viaducts,
   quays, bridges); `quarried` is raw rock with drill grooves (the Quarry only).
   Sheet-metal materials (`rust`, `rustplate`, `corrugated`) draw both sides.

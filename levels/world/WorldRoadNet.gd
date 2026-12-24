@@ -28,6 +28,8 @@ const ISLET := 48.0
 const BANK := 0.7
 ## Room for the road to swing onto a ramp.
 const LEAD_IN := 26.0
+## A road that would bridge the water's edge into another bridge walks round it, swinging out at most this far.
+const SWING := 60.0
 ## The index map reaches this many map pixels from a road.
 const REACH := 1.6
 const HASH_CELL := 64.0
@@ -114,7 +116,13 @@ static func build(roads: WorldRoads, world: WorldData) -> WorldRoadNet:
 	paths.sort_custom(func(a: PackedVector2Array, b: PackedVector2Array) -> bool: return a.size() > b.size())
 	for pts in paths:
 		pts = net._snapped(pts)
-		pts = net._cross_water(pts, world)
+		var before := net.bridges.size()
+		var over := net._cross_water(pts, world)
+		var ashore := net._kept_ashore(pts, before, world)
+		if not ashore.is_empty():
+			net.bridges.resize(before)
+			over = net._cross_water(ashore, world)
+		pts = over
 		for id: String in net._yards:
 			pts = net._round_yard(pts, id)
 		net._add(pts)
@@ -273,6 +281,55 @@ func _cross_water(pts: PackedVector2Array, world: WorldData) -> PackedVector2Arr
 			i = maxi(b, last) + 1
 			out.append(pts[b])
 	return out
+
+## The path with a way along the shore in place of each new bridge (from `before` on)
+## that runs into an older one, or nothing when there is none to replace.
+func _kept_ashore(pts: PackedVector2Array, before: int, world: WorldData) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for k in range(before, bridges.size()):
+		var br := bridges[k]
+		for o in before:
+			var old := bridges[o]
+			var from := (br.start as Vector2) + _wrapped((old.start as Vector2) - (br.start as Vector2))
+			var to := from + (old.finish as Vector2) - (old.start as Vector2)
+			var near := Geometry2D.get_closest_points_between_segments(br.start, br.finish, from, to)
+			if near[0].distance_to(near[1]) > LEAD_IN:
+				continue
+			var path := pts if out.is_empty() else out
+			var a := path.find(br.a)
+			var b := path.find(br.b)
+			if a < 0 or b < 0:
+				continue
+			# Join the older bridge's road past its ramp, not at the deck's side.
+			while a > 0 and _to_line(path[a], from, to) < LEAD_IN:
+				a -= 1
+			while b < path.size() - 1 and _to_line(path[b], from, to) < LEAD_IN:
+				b += 1
+			var way := _shore_way(path[a], path[b], from, to, world)
+			if not way.is_empty():
+				out = path.slice(0, a) + way + path.slice(b + 1)
+				break
+	return out
+
+static func _to_line(p: Vector2, from: Vector2, to: Vector2) -> float:
+	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, from, to))
+
+## The straightest curve from a to b on firm ground, clear of the deck between `from` and `to`, or nothing.
+static func _shore_way(a: Vector2, b: Vector2, from: Vector2, to: Vector2, world: WorldData) -> PackedVector2Array:
+	var n := maxi(2, ceili(a.distance_to(b) / 4.0))
+	var side := (b - a).normalized().orthogonal()
+	var clear := WorldBridges.EDGE + HALF_WIDTH + 1.0
+	for k in int(SWING / 6.0) + 1:
+		for way: float in [6.0, -6.0]:
+			var out := PackedVector2Array()
+			for j in n + 1:
+				var p := a.lerp(b, float(j) / n) + side * way * k * sin(PI * j / n)
+				if not _firm(p, world) or _to_line(p, from, to) < clear:
+					break
+				out.append(p)
+			if out.size() == n + 1:
+				return out
+	return PackedVector2Array()
 
 static func _firm(p: Vector2, world: WorldData) -> bool:
 	return world.ground_at(p.x, p.y) > world.water_at(p.x, p.y) + BANK

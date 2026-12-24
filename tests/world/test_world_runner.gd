@@ -215,6 +215,15 @@ func _roads(w: CampaignWorld) -> void:
 					buried = maxf(buried, w.world.ground_at(q.x, q.z) - q.y)
 	print("deepest ground over a deck %.2f" % buried)
 	_check(buried < 0.15, "no bank buries a deck")
+	var closest := INF
+	for i in net.bridges.size():
+		for k in i:
+			var p := net.bridges[i]
+			var q := net.bridges[k]
+			var near := Geometry2D.get_closest_points_between_segments(p.start, p.finish, q.start, q.finish)
+			closest = minf(closest, near[0].distance_to(near[1]))
+	print("closest two bridges %.0f m" % closest)
+	_check(closest > WorldRoadNet.LEAD_IN, "no two bridges run into each other")
 	print("steepest deck %.2f, lowest over water %.2f, highest end %.2f" % [steep, low, hang])
 	_check(steep < 0.45 and low > 0.8 and hang < 0.6, "decks are walkable, clear the water and meet the banks")
 	# Walk over the longest river bridge.
