@@ -241,6 +241,14 @@ func _render_item(item: Item) -> void:
 		var flag_row := _add_type_badge(flags[0][0], flags[0][1])
 		for flag in flags.slice(1):
 			flag_row.add_child(_make_badge(flag[0], flag[1]))
+	# The moveset's name, right-aligned over the weapon type.
+	var moveset_name := MovesetCatalog.display_name(item as Weapon)
+	if moveset_name != "":
+		var row: HBoxContainer = _content().get_child(-1) if not flags.is_empty() else _add_type_badge("", STAT_COLOR)
+		var moveset_label := _make_badge(moveset_name, MOVESET_COLOR, true)
+		moveset_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		moveset_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(moveset_label)
 	var type_pair := _item_type_pair(item)
 	_add_leader_row(type_pair[0], STAT_COLOR, type_pair[1], STAT_COLOR)
 	_mark_header()
@@ -282,8 +290,6 @@ func _render_item(item: Item) -> void:
 	_add_gun_lines(item)
 	_add_pairing_lines(item)
 	_add_perk_lines(item)
-	if item is Weapon:
-		_add_stance_lines(item as Weapon, true)
 	if item is Lens:
 		_add_separator()
 		_add_mod_line(LENS_HINT, HINT_COLOR)
@@ -751,58 +757,7 @@ func _with_range(text: String, affix: ItemAffix) -> String:
 		return "%s %s" % [text, range_text]
 	return text.substr(0, m.get_end()) + range_text + text.substr(m.get_end())
 
-const STANCE_COLOR := Color(0.95, 0.8, 0.5)
-
-## The weapon's stance(s) - what holding RMB does with it.
-## Stance section. Compact (main card): the selected page only, as
-## "Stance: Name ... cooldown" plus one line of what it does. Full (Alt):
-## every page, with its description too.
-func _add_stance_lines(w: Weapon, compact: bool = false) -> void:
-	_add_moveset_lines(w)
-	var pages: Array[int] = []
-	if w.is_conduit:
-		if not StanceInfo.for_conduit(w).is_empty():
-			pages.append(0)
-	else:
-		for page in 2:
-			var info := StanceInfo.for_weapon(w, page)
-			if not info.is_empty() and (page == 0 or info["name"] != StanceInfo.for_weapon(w, 0).get("name", "")):
-				pages.append(page)
-	if pages.is_empty():
-		return
-	if compact:
-		pages = [GameState.stance_page if pages.has(GameState.stance_page) else pages[0]]
-	_add_separator()
-	for page in pages:
-		var info := StanceInfo.for_conduit(w) if w.is_conduit else StanceInfo.for_weapon(w, page)
-		var label := "Stance" if pages.size() == 1 else "Stance %s" % ["A", "B"][page]
-		_add_leader_row("%s: %s" % [label, info["name"]], STANCE_COLOR, StanceInfo.cooldown_text(w, page), STAT_COLOR)
-		var effect := StanceInfo.effect_line(w, page)
-		_add_flavor_line(effect)
-		if not compact and effect != info["desc"]:
-			_add_flavor_line(info["desc"])
-
-## The moveset's name and its two LMB chains, for weapons that have a named one.
-func _add_moveset_lines(w: Weapon) -> void:
-	var moveset_name := MovesetCatalog.display_name(w)
-	if moveset_name == "":
-		return
-	var ms := MovesetCatalog.get_moveset(w.weapon_type, {}, WeaponStance.moveset_id_for(w))
-	var names := func(chain: Array[MeleeMove]) -> String:
-		return ", ".join(chain.map(func(m: MeleeMove) -> String: return m.move_name.to_lower()))
-	_add_separator()
-	_add_leader_row("Moveset: %s" % moveset_name, STANCE_COLOR, "", STAT_COLOR)
-	_add_flavor_line("Tap: %s. Hold: %s." % [names.call(ms.light), names.call(ms.heavy)])
-
-## A small dim centred line (stance effects).
-func _add_flavor_line(text: String) -> void:
-	var label := Label.new()
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(_width, 0)
-	label.add_theme_font_size_override("font_size", 13)
-	label.add_theme_color_override("font_color", STAT_LABEL_COLOR)
-	_content().add_child(label)
+const MOVESET_COLOR := Color(0.95, 0.8, 0.5)
 
 ## Alt view's modifier rows: implicits, then each explicit with its slot tag
 ## on the left and roll position on the right.
@@ -936,7 +891,6 @@ func _render_alt_info() -> void:
 			_add_stat_line("Honed: +%d%% base damage" % roundi((Weapon.HONED_DAMAGE_MULTIPLIER - 1.0) * 100.0))
 		for line in _requirement_lines(w):
 			_add_stat_line(line)
-		_add_stance_lines(w)
 		_add_alt_affix_tiers(w)
 	elif _current_item != null:
 		for line in _requirement_lines(_current_item):
