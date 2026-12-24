@@ -2229,7 +2229,7 @@ the Hub (`GameState.WORLD_SCENE`).
   and `foliage_cool` (shade), by `hue_variety`. `TreeTint.LEAVES` maps materials to sheets.
   These .glb files import with LODs off. Costs 1-4 ms more GPU time than the old lumps at
   1440p on an RTX 2070 Super, most under the giants.
-- **Bark** (2026-12-24, look awaiting the user's verdict): trunks, roots and branches are smooth
+- **Bark** (2026-12-24, look approved): trunks, roots and branches are smooth
   tubes with the bark wrapped round them, grain along the wood (`sheet` in `tube()`,
   `build_trees.py`). Sheets in `assets/textures/bark/` come from
   `tools/blender/bark_textures.py`: value in red, height in green, a random number per ridge
