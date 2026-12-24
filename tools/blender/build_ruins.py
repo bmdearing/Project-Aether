@@ -464,6 +464,45 @@ def rubble_b(r):
     r.scraps(10, 0.5, 1.15, (0.1, 0.22))
 
 
+def stair_kerb(r):
+    """Round the way down to a crypt (build_crypts.py), level with the ground: opening 2.4 by 4.8 m, front -Y."""
+    for s in (-1, 1):
+        y = -3.0
+        while y < 2.95:
+            n = min(y + r.u(0.7, 1.1), 3.0)
+            w, top = r.u(0.5, 0.66), r.u(0.0, 0.07)
+            r.ashlar((s * (1.2 + w / 2), (y + n) / 2, (top - 0.9) / 2), (w, n - y + 0.01, top + 0.9), edge=0.035, chips=2)
+            y = n
+    for y in (-2.7, 2.7):
+        x = -1.2
+        while x < 1.15:
+            n = min(x + r.u(0.6, 0.9), 1.2)
+            deep = 0.9 if y < 0 else 0.5
+            r.ashlar(((x + n) / 2, y, (0.04 - deep) / 2), (n - x + 0.01, 0.58, 0.04 + deep), edge=0.035, chips=2)
+            x = n
+
+
+def stair_leaf(r):
+    """Half the slab that seals it: 1.32 by 5.1 m from the seam at x 0 out to +X, cracked across."""
+    y = -2.55
+    for n in (-0.75, 0.95, 2.55):
+        r.ashlar((0.66, (y + n) / 2, r.u(-0.02, 0.0)), (1.31, n - y - 0.012, 0.2), roll=r.u(-0.006, 0.006), edge=0.03, chips=2, deep=0.35)
+        y = n
+    r.diamond((0.66, 0.1, 0.1), 0.42, 0, -math.pi / 2, width=0.07)
+
+
+def ruin_paving(r):
+    """A patch of old floor, level with the ground."""
+    for i in range(3):
+        y = -1.45 + (i % 2) * 0.1
+        while y < 1.2:
+            n = y + r.u(0.75, 1.3)
+            if r.u(0, 1) > 0.14:
+                r.ashlar((-0.88 + i * 0.88, (y + n) / 2, r.u(-0.05, 0.01)), (0.86, n - y - 0.02, 0.2), tilt=r.u(-0.03, 0.03), roll=r.u(-0.03, 0.03), edge=0.03, chips=2, deep=0.35)
+            y = n
+    r.scraps(5, 0.9, 1.5, (0.08, 0.16))
+
+
 rocks.ROCKS.update({
     "column_a": (column_a, 61, 1300, 1024, CUT),
     "column_b": (column_b, 62, 1200, 1024, CUT),
@@ -482,8 +521,11 @@ rocks.ROCKS.update({
     "tombstone": (tombstone, 75, 800, 512, CUT),
     "rubble_a": (rubble_a, 76, 1200, 512, CUT),
     "rubble_b": (rubble_b, 77, 900, 512, CUT),
+    "stair_kerb": (stair_kerb, 78, 1200, 1024, CUT),
+    "stair_leaf": (stair_leaf, 79, 700, 1024, CUT),
+    "ruin_paving": (ruin_paving, 80, 800, 512, CUT),
 })
-ALL = "column_a column_b column_c column_fallen obelisk_a obelisk_b ruin_arch_a ruin_arch_b ruin_arch_lintel ruin_wall_a ruin_wall_b statue_a statue_b grave tombstone rubble_a rubble_b".split()
+ALL = "column_a column_b column_c column_fallen obelisk_a obelisk_b ruin_arch_a ruin_arch_b ruin_arch_lintel ruin_wall_a ruin_wall_b statue_a statue_b grave tombstone rubble_a rubble_b stair_kerb stair_leaf ruin_paving".split()
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

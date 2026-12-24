@@ -1258,12 +1258,77 @@ def crate_stack():
     return b
 
 
+GILT = (0.95, 0.64, 0.3)
+COIN = (1.7, 1.2, 0.45)
+
+
+def _strap(b, x, w, rx, rz, steps=7):
+    """A gilt band over the vaulted lid, hinge line at y 0."""
+    arc = [(math.pi * i / steps) for i in range(steps + 1)]
+    pts = [(rx - math.cos(a) * rx * 1.03, math.sin(a) * rz * 1.06) for a in arc]
+    for (y0, z0), (y1, z1) in zip(pts[:-1], pts[1:]):
+        b.beam("metal", (x, -y0, z0), (x, -y1, z1), w, 0.03, GILT)
+
+
+def ruin_chest():
+    """The chest in a ruin (RuinChest.gd): open box, its lid is ruin_chest_lid."""
+    b = Build("ruin_chest", 210)
+    w, d, h, t = 0.62, 0.37, 0.5, 0.05
+    dark = (0.62, 0.45, 0.36)
+    b.box("plank", (-w, -d, 0.05), (w, -d + t, h), dark, along=(1, 0, 0))
+    b.box("plank", (-w, d - t, 0.05), (w, d, h), dark, along=(1, 0, 0))
+    b.box("plank", (-w, -d + t, 0.05), (-w + t, d - t, h), dark, along=(0, 1, 0))
+    b.box("plank", (w - t, -d + t, 0.05), (w, d - t, h), dark, along=(0, 1, 0))
+    b.box("plank", (-w, -d, 0.03), (w, d, 0.09), dark)
+    b.box("metal", (-w + t, -d + t, 0.09), (w - t, d - t, 0.3), COIN)
+    for _ in range(34):
+        chunk(b, "metal", (b.rnd.uniform(-0.5, 0.5), b.rnd.uniform(-0.27, 0.27), b.rnd.uniform(0.29, 0.37)), b.rnd.uniform(0.03, 0.07), COIN, 0.4)
+    e = 0.02
+    for z in (0.03, h - 0.07):
+        b.box("metal", (-w - e, -d - e, z), (w + e, -d, z + 0.08), GILT)
+        b.box("metal", (-w - e, d, z), (w + e, d + e, z + 0.08), GILT)
+        b.box("metal", (-w - e, -d, z), (-w, d, z + 0.08), GILT)
+        b.box("metal", (w, -d, z), (w + e, d, z + 0.08), GILT)
+    for x in (-0.34, 0.34):
+        b.box("metal", (x - 0.05, -d - e, 0.1), (x + 0.05, -d, h - 0.06), GILT)
+    for x in (-w, w):
+        for y in (-d, d):
+            b.box("metal", (x - 0.05, y - 0.05, 0.0), (x + 0.05, y + 0.05, h - 0.02), GILT)
+            b.box("metal", (x - 0.07, y - 0.07, 0.0), (x + 0.07, y + 0.07, 0.07), GILT)
+    b.box("metal", (-0.11, -d - 0.035, 0.2), (0.11, -d, 0.42), GILT)
+    b.box("metal", (-0.02, -d - 0.045, 0.25), (0.02, -d - 0.03, 0.33), IRON)
+    for s in (-1, 1):
+        b.ring("metal", (s * (w + 0.05), 0.0, 0.28), (1, 0, 0), 0.09, 0.016, 10, IRON)
+    return b
+
+
+def ruin_chest_lid():
+    """Its origin is the hinge; the front of the lid is at y -0.74."""
+    b = Build("ruin_chest_lid", 211)
+    w, d, rz, steps = 0.62, 0.37, 0.27, 7
+    dark = (0.62, 0.45, 0.36)
+    pts = [(-(d - math.cos(math.pi * i / steps) * d), math.sin(math.pi * i / steps) * rz) for i in range(steps + 1)]
+    for (y0, z0), (y1, z1) in zip(pts[:-1], pts[1:]):
+        b.face("plank", [(-w, y0, z0), (-w, y1, z1), (w, y1, z1), (w, y0, z0)], dark, along=(1, 0, 0))
+    b.face("plank", [(w, y, z) for y, z in reversed(pts)], dark, along=(0, 1, 0))
+    b.face("plank", [(-w, y, z) for y, z in pts], dark, along=(0, 1, 0))
+    b.face("plank", [(-w, -2 * d, 0.012), (-w, 0, 0.012), (w, 0, 0.012), (w, -2 * d, 0.012)], (0.3, 0.2, 0.16), along=(1, 0, 0))
+    for x in (-w + 0.03, -0.34, 0.34, w - 0.03):
+        _strap(b, x, 0.1 if abs(x) < 0.5 else 0.08, d, rz)
+    b.box("metal", (-w - 0.02, -2 * d - 0.02, 0.0), (w + 0.02, -2 * d + 0.02, 0.06), GILT)
+    b.box("metal", (-w - 0.02, -0.02, 0.0), (w + 0.02, 0.02, 0.06), GILT)
+    b.box("metal", (-0.07, -2 * d - 0.05, -0.1), (0.07, -2 * d - 0.015, 0.09), GILT)
+    crystal(b, "aether", (0.0, -2 * d - 0.03, 0.06), (0, -1, 0.2), 0.05, 0.1)
+    return b
+
+
+RUINS = [ruin_chest, ruin_chest_lid]
 INDUSTRIAL = [scrap_heap_large, scrap_heap_small, scrap_sheets, pipe_pile, pipe_spill, girder_stack, gear_pile, drums, boiler_wreck,
               engine_wreck, scrap_bin, storage_tank, pipe_run, valve_stand, cable_reel, tin_fence]
 HOLDINGS = [ore_bin, ore_cart, ingot_stack, cut_stone, crucible, casting_moulds, anvil_block, lumber_stack, firewood, chopping_block,
             sawbuck, hay_bales, haystack, grain_sacks, crop_crates, water_trough, hand_cart, herb_bed, potting_bench, hide_rack,
             pelt_pile, meat_rack, tool_rack, grindstone, crate_stack, foundry]
-TARGETS = {f.__name__: f for f in INDUSTRIAL + HOLDINGS}
+TARGETS = {f.__name__: f for f in INDUSTRIAL + HOLDINGS + RUINS}
 TARGETS |= {"ore_" + k: ore_pile(k, 40 + i) for i, k in enumerate(ORES)}
 TARGETS |= {"log_pile": logs("log_pile", 71, (5, 4, 3), 0.3, 4.2), "log_pile_small": logs("log_pile_small", 72, (3, 2, 1), 0.21, 2.6)}
 

@@ -190,6 +190,10 @@ func _suits(p: Vector2) -> bool:
 func is_wild(p: Vector2) -> bool:
 	return _places.all(func(k: Vector3) -> bool: return _delta(p, Vector2(k.x, k.y)).length() >= k.z)
 
+## In a region kept empty for a quest.
+func is_empty_region(p: Vector2) -> bool:
+	return _region(p) in EMPTY_REGIONS
+
 ## Whether a road passes within about 60 m.
 static func near_road(net: WorldRoadNet, p: Vector2) -> bool:
 	for i in 7:

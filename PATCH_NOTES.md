@@ -7,6 +7,23 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Hidden crypts under unmarked ruins
+
+- **Asked for:** random ruin arrangements in the open world, unmarked, with a good chest that is
+  not a strongbox; then a crypt downstairs for the chest; then to hide them better.
+- **Built:** about 1,170 ruins across the world in six layouts (avenue, court, hall, graves,
+  gate, obelisks), each varied and in the local stone. A two-leaved slab lies flush with the
+  ground under the grass or snow, among look-alike paving; only its carved diamonds tell it
+  apart, and the prompt shows within 2 m. E heaves it aside. Stairs lead to one of two rooms, a
+  pillared chapel or a gallery of burial shelves, with a gilded chest at the end.
+- **The chest:** as rich as a Figment's secret hoard (three times the rolls, better rarity), at the
+  region's Area Level, no guardians, opened once per character. Not on the map or minimap.
+- **Checked:** walked down to the chest and back out in all six layouts; the opened chest survives
+  leaving and saving; no measurable difference in frame time walking up to a ruin (opening one
+  costs a single 20-40 ms frame). World, creature, critter and shrine tests pass.
+- **Judgment calls:** the crypt is one small room dug into the open world, not a separate zone as
+  ruled for caves and dungeons; it is only built when the slab is moved. Numbers are placeholders.
+
 ## 2026-12-24 — Ruins, columns and obelisks
 
 - **Asked for:** our own ruins, columns and obelisks in place of the Warcraft III ones.

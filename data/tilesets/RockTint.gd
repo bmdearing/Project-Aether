@@ -42,6 +42,10 @@ const BLUR_METRES := 0.45
 
 static var _cache := {}
 
+## Forgets the materials (and the style sheets they hold); models in use keep theirs.
+static func release() -> void:
+	_cache.clear()
+
 ## Returns how many surfaces changed.
 static func apply(root: Node, style: MapTileset) -> int:
 	if style == null:

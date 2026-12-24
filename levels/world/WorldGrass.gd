@@ -260,6 +260,8 @@ func _send_clearings(here: Vector2) -> void:
 	var all := flora._clearings
 	if flora.wilds:
 		all = all + flora.wilds.clearings(here + Vector2(_offset), CLEAR_SEEN)
+	if flora.ruins:
+		all = all + flora.ruins.bare_spots(here + Vector2(_offset), CLEAR_SEEN)
 	all = all + flora.pools_near(here + Vector2(_offset), REACH)
 	for c in all:
 		var at := Vector2(wrapf(c.x - _offset.x, -w * 0.5, w * 0.5), c.y - _offset.y)

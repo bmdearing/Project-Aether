@@ -7,7 +7,8 @@ extends Node3D
 ## the forests and WorldGrass the grass round the player. WorldHoldings stands
 ## the Holdings' buildings on their yards and WorldRifts Aether Rifts at their own spots. WorldWilds fills the country with
 ## creatures and WorldRoamers sends packs wandering through it, WorldQuestSites stands the quest areas and WorldTowns the towns
-## built so far, and WorldRail the aqueduct railway between cities. On a rare
+## built so far, WorldRuins unmarked ruins with a crypt and a chest under each,
+## and WorldRail the aqueduct railway between cities. On a rare
 ## night WorldMeteors brings down a star, and WorldCritters keeps harmless
 ## animals about.
 ##
@@ -71,6 +72,7 @@ var places: WorldPlaceTracker
 var rifts: WorldRifts
 var set_pieces: WorldSetPieces
 var wilds: WorldWilds
+var ruins: WorldRuins
 var meteors: WorldMeteors
 var roamers: WorldRoamers
 var critters: WorldCritters
@@ -107,6 +109,8 @@ func _ready() -> void:
 	wilds = WorldWilds.new(self, set_pieces)
 	quest_sites = WorldQuestSites.new(self, set_pieces)
 	flora.wilds = wilds
+	ruins = WorldRuins.new(self)
+	flora.ruins = ruins
 	add_child(flora)
 	grass.setup(world, flora, ground)
 	add_child(grass)
@@ -187,18 +191,21 @@ func _on_piece(piece: RefCounted, loaded: bool) -> void:
 		_caves.append(piece)
 	else:
 		_caves.erase(piece)
-	var holes: Array = []
-	for cave: CaveSystem in _caves:
-		holes.append(cave.hole())
-	collision.set_holes(holes)
+	cut_ground()
+
+## Cuts the ground open at cave mouths and crypt stairs.
+func cut_ground() -> void:
+	collision.set_holes(_holes())
 	_refresh_holes()
 
-## Cave mouths for the ground shader, in local coordinates.
+func _holes() -> Array:
+	return _caves.map(func(cave: CaveSystem) -> Dictionary: return cave.hole()) + (ruins.holes() if ruins else [])
+
+## The same for the ground shader, in local coordinates.
 func _refresh_holes() -> void:
 	var w := world.size_m().x
 	var local: Array = []
-	for cave: CaveSystem in _caves:
-		var h := cave.hole()
+	for h: Dictionary in _holes():
 		var a: Vector3 = h["a"]
 		var b: Vector3 = h["b"]
 		var la := Vector3(wrapf(a.x - offset.x, -w * 0.5, w * 0.5), a.y, a.z - offset.y)
@@ -213,6 +220,10 @@ func cave_at(abs_p: Vector3) -> CaveSystem:
 		if cave.contains(abs_p):
 			return cave
 	return null
+
+## Under the ground, in a cave or a crypt.
+func underground_at(abs_p: Vector3) -> bool:
+	return cave_at(abs_p) != null or (ruins != null and ruins.in_crypt(abs_p - _offset3()))
 
 func _apply_style() -> void:
 	var style := MapTileset.load_style(STYLE)
@@ -269,6 +280,7 @@ func _spawn_ui() -> void:
 	shrines = WorldShrines.new(self)
 	add_child(shrines)
 	add_child(wilds)
+	add_child(ruins)
 	meteors = WorldMeteors.new(self)
 	add_child(meteors)
 	roamers = WorldRoamers.new(self, wilds)
@@ -347,7 +359,8 @@ func _physics_process(delta: float) -> void:
 	var abs_p := p + _offset3()
 	# Deep water: back to the last place you could stand. Over it (on a bridge) you are fine.
 	var ground := world.ground_at(abs_p.x, abs_p.z)
-	var in_cave := cave_at(abs_p) != null
+	var in_crypt := ruins != null and ruins.in_crypt(p)
+	var in_cave := in_crypt or cave_at(abs_p) != null
 	if in_cave:
 		_last_safe = p
 	elif world.water_at(abs_p.x, abs_p.z) - ground > WADE_DEPTH and p.y > world.water_at(abs_p.x, abs_p.z) - 0.9:
@@ -376,7 +389,7 @@ func _physics_process(delta: float) -> void:
 	sim.update(abs_p, delta)
 	# Underground the daylight fades: bring a lit lantern.
 	var depth := ground - p.y if in_cave else 0.0
-	_underground = move_toward(_underground, smoothstep(1.5, 9.0, depth), delta * 0.6)
+	_underground = move_toward(_underground, smoothstep(1.2, 4.6, depth) * 0.93 if in_crypt else smoothstep(1.5, 9.0, depth), delta * 0.6)
 	atmosphere.cave_dim = _underground
 	if absf(p.x) > SHIFT_AT or absf(p.z) > SHIFT_AT:
 		_recentre()
@@ -471,6 +484,7 @@ func fade(to: float, seconds: float) -> void:
 func stand_at(target: Vector3) -> void:
 	rifts.clear()
 	wilds.clear()
+	ruins.clear()
 	meteors.clear()
 	roamers.clear()
 	critters.clear()

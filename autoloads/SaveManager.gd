@@ -190,6 +190,7 @@ func save_game() -> void:
 		"world_sim": GameState.world_sim,
 		"world_rifts": GameState.world_rifts,
 		"world_wilds": GameState.world_wilds,
+		"world_ruins": GameState.world_ruins,
 		"world_sites": GameState.world_sites,
 		"constellations_found": GameState.constellations_found,
 		"attuned_constellation": GameState.attuned_constellation,
@@ -315,6 +316,8 @@ func load_game() -> void:
 	GameState.world_rifts = rifts if rifts is Dictionary else {}
 	var wilds: Variant = parsed.get("world_wilds", {})
 	GameState.world_wilds = wilds if wilds is Dictionary else {}
+	var ruins: Variant = parsed.get("world_ruins", {})
+	GameState.world_ruins = ruins if ruins is Dictionary else {}
 	var sites: Variant = parsed.get("world_sites", {})
 	GameState.world_sites = sites if sites is Dictionary else {}
 	var constellations: Variant = parsed.get("constellations_found", [])

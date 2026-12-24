@@ -145,6 +145,7 @@ var offset := Vector2i.ZERO
 var _rings: Array[Ring] = []
 var _clearings: Array[Vector3] = []   ## x, z, radius
 var wilds: WorldWilds                 ## keeps its dens clear of trees
+var ruins: WorldRuins                 ## and its ruins
 var _palettes := {}
 var _meshes := {}
 var _shapes := {}
@@ -341,6 +342,8 @@ func _keep_clear(chunk: Chunk, half: float) -> Array[Vector3]:
 	var all := _clearings
 	if wilds:
 		all = _clearings + wilds.clearings(Vector2(chunk.origin.x, chunk.origin.z), half + 14.0)
+	if ruins:
+		all = all + ruins.clearings(Vector2(chunk.origin.x, chunk.origin.z), half + 14.0)
 	for c in all:
 		var dx := wrapf(c.x - chunk.origin.x, -w * 0.5, w * 0.5)
 		if absf(dx) < half + c.z and absf(c.y - chunk.origin.z) < half + c.z:

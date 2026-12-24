@@ -2467,6 +2467,17 @@ the Hub (`GameState.WORLD_SCENE`).
   rifts, stations and quest areas; settlements not built yet count as open country.
   Area Level 1 packs are at their smallest, with no champion. Loot 300 m behind you is
   removed. Test: `test_world_roamers` (`-- town` for just outside Trevinstir).
+- **Ruins and crypts** (2026-12-24, numbers provisional): `WorldRuins` gives a share of the
+  world's 1 km cells an unmarked ruin, from the cell's hash and the ground (level, wild, off
+  roads and dens); `LAYOUTS` arrange the `build_ruins.py` models, varied by seed, through
+  `WorldSetPieces`, which dresses `rocks/` pieces with `RockTint` and gives them bodies. Each
+  hides a `WorldCrypt`: a flush slab laid within 110 m, and stairs, one room and a `RuinChest`
+  (`build_crypts.py`) built only when it is heaved aside. The opening reuses the cave cut
+  (`World.cut_ground`); bodies inside get a collision exception with `WorldCollision`, whose
+  cut edges are cliffs, and stand on the crypt and ground laid by it. The player cannot climb
+  steps, so stairs carry a ramp along their edges. `World.underground_at` covers caves and
+  crypts. Larger dungeons still belong in their own zones. Opened chests: `GameState.world_ruins`.
+  Test and pictures: `tests/world/test_world_ruins.tscn` (`-- <folder>` for pictures).
 - **Critters** (2026-12-24, look and numbers unconfirmed): `WorldCritters` keeps up to six
   small groups of harmless animals round the player, by ground style (`TABLE`): deer and
   stags, hares, foxes, crows, frogs by water, lizards, crabs. Hares and foxes are white on

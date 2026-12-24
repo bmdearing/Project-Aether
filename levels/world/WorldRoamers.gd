@@ -93,7 +93,7 @@ func _physics_process(delta: float) -> void:
 			b.withdraw()
 			packs.erase(b)
 	_sweep_loot()
-	if host.cave_at(abs_p) != null or not open_country(here):
+	if host.underground_at(abs_p) or not open_country(here):
 		return
 	_come -= TICK
 	if _come <= 0.0:

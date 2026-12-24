@@ -97,7 +97,7 @@ func _physics_process(delta: float) -> void:
 	if _next > 0.0 or groups.size() >= MAX_GROUPS or count() >= MAX_CRITTERS or host.rail.riding:
 		return
 	_next = randf_range(EVERY.x, EVERY.y)
-	if host.cave_at(host.player_world_position()) == null:
+	if not host.underground_at(host.player_world_position()):
 		_arrive()
 
 ## A new group somewhere out of sight, if the ground there has any.

@@ -47,7 +47,7 @@ func _physics_process(delta: float) -> void:
 func may_fall() -> bool:
 	if not host.atmosphere.is_night() or host.rail.riding or not host.player.health.is_alive():
 		return false
-	if host.cave_at(host.player_world_position()) != null:
+	if host.underground_at(host.player_world_position()):
 		return false
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if (e as Enemy).is_in_combat() and (e as Enemy).global_position.distance_to(host.player.global_position) < 45.0:

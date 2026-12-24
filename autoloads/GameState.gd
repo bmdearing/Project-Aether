@@ -139,6 +139,8 @@ var world_sim: Dictionary = {}
 var world_rifts: Dictionary = {}
 ## Campaign: creature ranges with kills (WorldWilds), id -> {"dead", "level", "at"}.
 var world_wilds: Dictionary = {}
+## Campaign: ruins whose chest is open (WorldRuins), id -> true.
+var world_ruins: Dictionary = {}
 ## Campaign: quest areas (WorldQuestSites), id -> {"seen", "dead", "cleared", "level", "quiet"}.
 var world_sites: Dictionary = {}
 ## Constellations found at their shrines, and the one attuned to ("" for none) (Constellations).
@@ -313,6 +315,7 @@ func reset_to_defaults() -> void:
 	world_sim = {}
 	world_rifts = {}
 	world_wilds = {}
+	world_ruins = {}
 	world_sites = {}
 	constellations_found = []
 	attuned_constellation = ""

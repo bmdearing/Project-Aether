@@ -508,6 +508,7 @@ func _follow_camera() -> void:
 			_motes.global_position = cam.global_position
 	if _fall == null:
 		return
+	_fall.visible = cave_dim < 0.4
 	var camera := get_viewport().get_camera_3d()
 	if camera:
 		_fall.global_position = camera.global_position + _fall_offset
