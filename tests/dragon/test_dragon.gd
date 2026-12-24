@@ -40,6 +40,7 @@ func _run() -> void:
 	var only := OS.get_cmdline_user_args()
 	if only.is_empty() or only.has("parts"):
 		await _test_bodies()
+		await _test_approach()
 		await _test_heart_and_shots()
 		await _test_breath()
 		await _test_close_attacks()
@@ -80,6 +81,22 @@ func _place(at: Vector3) -> void:
 func _away(d: Node) -> void:
 	d.queue_free()
 	await _frames(2)
+
+func _test_approach() -> void:
+	var goal := Vector3(0, 0, 20)
+	await _place(goal)
+	var d := _dragon("adult_dragon")
+	await _frames(5)
+	d.move_speed = 6.5
+	d._lead = Vector3.RIGHT * 8.0
+	var right := d._approach_point(goal, 20.0, false)
+	d._lead = Vector3.LEFT * 8.0
+	var left := d._approach_point(goal, 20.0, false)
+	_check(right.x > 2.0 and left.x < -2.0, "cuts across a strafe in either direction")
+	_check(d._approach_point(goal, d.stop_distance, false) == goal, "straightens in bite range")
+	_check(d._approach_point(goal, 20.0, true) == goal, "returns home without flanking")
+	_check(d._pose._neck.count(-1) == 0 and d._pose._tail.count(-1) == 0, "pose chains resolve")
+	await _away(d)
 
 func _test_bodies() -> void:
 	for id: String in Dragon.KINDS:
@@ -202,8 +219,15 @@ func _test_close_attacks() -> void:
 	await _place(Vector3(0, 0, 20))
 	d.set_physics_process(true)
 	_cast(d, "pounce")
+	var gathered := false
+	var tucked := false
+	var absorbed := false
 	while d.boss_brain.casting:
 		await _frames(1)
+		gathered = gathered or (not tucked and d._pose._load > 0.8)
+		tucked = tucked or (d.global_position.y > 3.0 and d._pose._lift > 0.9)
+		absorbed = absorbed or (tucked and d._pose._load > 0.8)
+	_check(gathered and tucked and absorbed and d._pose._load == 0.0, "pounce gathers, tucks, absorbs impact and settles")
 	_check(_lost() > 0.0 and d.global_position.distance_to(Vector3(0, 0, 20)) < 6.0 and d.global_position.y < 1.0, "it pounces onto you (%s)" % d.global_position)
 	await _away(d)
 
@@ -237,7 +261,9 @@ func _test_left_to_fight(only: PackedStringArray) -> void:
 		print("  %-14s hurt %.0f  phases %s  used %s" % [id, _lost(), phases, used.keys()])
 		_check(d._greeted and phases.size() == d.kind.phases.size() + 1, "%s roars and changes phase" % id)
 		_check(used.size() >= 4 and _lost() > 0.0 and absf(d.global_position.y) < 1.0, "%s fights with its whole body" % id)
+		d._pose.fly(0.5)
 		d.health.apply_damage(1.0e12)
+		_check(not d._pose.active, "%s releases the pose on death" % id)
 		await _frames(4)
 		_check(not d.is_in_group("enemy"), "%s dies" % id)
 		await _away(d)

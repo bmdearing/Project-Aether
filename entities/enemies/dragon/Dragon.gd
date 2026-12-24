@@ -12,6 +12,7 @@ class_name Dragon
 ##   Pounce and spat bolts answer a player who keeps their distance.
 ## It bites only what is in front of it, and plants its feet to attack.
 
+const DragonPose := preload("res://entities/enemies/dragon/DragonPose.gd")
 const FIRE := Constants.DamageType.FIRE
 const LIGHTNING := Constants.DamageType.LIGHTNING
 const AETHERIC := Constants.DamageType.AETHERIC
@@ -86,6 +87,9 @@ var _greeted := false
 var _skeleton: Skeleton3D
 var _head := -1
 var _jaw := -1
+var _lead := Vector3.ZERO
+var _flank := 0.0
+var _pose: DragonPose
 var _head_forward := Vector3.FORWARD
 
 func _ready() -> void:
@@ -95,6 +99,11 @@ func _ready() -> void:
 		kind = KINDS.get(definition.resource_path.get_file().get_basename(), kind)
 	_size = body_height / FULL_HEIGHT
 	_find_body()
+	if _skeleton:
+		_pose = DragonPose.new()
+		_skeleton.add_child(_pose)
+		_pose.setup(glow())
+		health.died.connect(func(): _pose.active = false)
 	var brain := BossBrain.new()
 	brain.name = "BossBrain"
 	for fields: Dictionary in abilities():
@@ -169,7 +178,18 @@ func tail_reach() -> float:
 	return 3.0 + _size * 9.0
 
 func _physics_process(delta: float) -> void:
+	var tracking := is_instance_valid(_player) and not is_instance_valid(move_target) and is_in_combat() and health.is_alive()
+	var drift := _flat(_player.velocity).limit_length(12.0) if tracking else Vector3.ZERO
+	_lead = _lead.lerp(drift, 1.0 - exp(-5.0 * delta))
+	var before := facing()
 	super._physics_process(delta)
+	if _pose:
+		var aim := 0.0
+		var turn := 0.0
+		if tracking and not is_planted():
+			aim = facing().signed_angle_to(_flat(_player.global_position - global_position), Vector3.UP)
+			turn = before.signed_angle_to(facing(), Vector3.UP) / delta
+		_pose.steer(aim, turn, delta, flare, health.is_alive() and not is_planted())
 	for p in parts:
 		p.follow()
 	if boss_brain and health.is_alive():
@@ -177,6 +197,31 @@ func _physics_process(delta: float) -> void:
 		boss_brain.set_physics_process(not is_instance_valid(move_target))
 		if boss_brain.engaged and not _greeted and not boss_brain.casting:
 			_greet()
+
+## Lead across a strafe, then straighten for the bite. Keep navigation,
+## obstacle recovery and gap checks in Enemy, including on maps without a mesh.
+func _approach_point(goal: Vector3, dist: float, heading_for_target: bool) -> Vector3:
+	if heading_for_target or not can_see_player():
+		return goal
+	var forward := _flat(goal - global_position).normalized()
+	var side := forward.cross(Vector3.UP)
+	var lateral := _lead.dot(side)
+	if is_zero_approx(_flank):
+		_flank = 1.0 if get_instance_id() % 2 == 0 else -1.0
+	if absf(lateral) > 2.0:
+		_flank = signf(lateral)
+	var room := maxf(dist - stop_distance, 0.0)
+	var time := minf(room / maxf(move_speed, 1.0), 0.85)
+	var arc := _flank * minf(3.5 * _size, room * 0.55)
+	var offset := lerpf(arc, lateral * time, smoothstep(0.5, 4.0, absf(lateral)))
+	return goal + side * clampf(offset, -room, room)
+
+func _nav_direction(goal: Vector3, fallback: Vector3) -> Vector3:
+	if not is_instance_valid(move_target) and not _gap_jumping:
+		var toward := _flat(goal - global_position)
+		if toward.length_squared() > 0.01:
+			fallback = toward.normalized()
+	return super._nav_direction(goal, fallback)
 
 func _process(delta: float) -> void:
 	flare = move_toward(flare, 1.0 if _flaring and health.is_alive() else 0.0, delta * 2.5)
@@ -466,12 +511,20 @@ func _pounce(a: BossAbility) -> void:
 		return
 	var to := _flat(_player.global_position - global_position)
 	var spot := _player.global_position - to.normalized() * minf(body_radius + 1.0, to.length())
-	var ground: Variant = boss_brain._floor_at(spot)
+	# Predict only before showing the warning. A dodge after that always works.
+	var predicted := spot + (_lead * 0.55).limit_length(a.radius)
+	var ground: Variant = boss_brain._floor_at(predicted)
+	if ground == null or absf(ground.y - spot.y) > 2.0:
+		ground = boss_brain._floor_at(spot)
 	var mark := _anchor(ground if ground != null else spot)
 	var start_y := global_position.y
 	_clip("Buffet", (POUNCE_CROUCH + POUNCE_FLIGHT) * 1.15)
 	BossTelegraph.circle(get_parent(), mark.global_position, a.radius, POUNCE_CROUCH + POUNCE_FLIGHT, _warn(KINETIC))
-	await _wait(POUNCE_CROUCH)
+	var windup := get_tree().create_timer(POUNCE_CROUCH, false)
+	while windup.time_left > 0.0 and _alive():
+		if _pose:
+			_pose.crouch(1.0 - windup.time_left / POUNCE_CROUCH)
+		await get_tree().physics_frame
 	var t := 0.0
 	while t < POUNCE_FLIGHT and _alive() and is_instance_valid(mark):
 		await get_tree().physics_frame
@@ -481,10 +534,14 @@ func _pounce(a: BossAbility) -> void:
 		var step := _flat(mark.global_position - global_position) * minf(dt / maxf(POUNCE_FLIGHT - t, dt), 1.0)
 		t += dt
 		var k := minf(t / POUNCE_FLIGHT, 1.0)
+		if _pose:
+			_pose.fly(k)
 		global_position += step
 		global_position.y = lerpf(start_y, mark.global_position.y, k) + sin(k * PI) * POUNCE_HEIGHT
 		velocity = Vector3.ZERO
 	if _alive():
+		if _pose:
+			_pose.land()
 		boss_brain._hit_circle(mark.global_position, a.radius, a)
 		BossFx.impact(get_parent(), mark.global_position, a.radius, KINETIC)
 		SmokePuff.spawn(get_parent(), mark.global_position, 2.0 * maxf(_size, 0.6), Color(0.5, 0.45, 0.38, 0.8))
