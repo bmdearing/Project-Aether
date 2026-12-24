@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=36 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/floor_albedo.png" id="kit_fa"]
@@ -18,9 +18,8 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeC.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/GrassMedium.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushA.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Floatingplank0.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Battleshipdestroyed.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Rowboatdestroyed.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/Flotsam.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/WreckBoat.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/BonesRibs.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockScatterA.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockPairA.tscn" id="18"]
@@ -29,11 +28,16 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/SpireA.tscn" id="21"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/SpireD.tscn" id="22"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockScatterA.tscn" id="23"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Seaweed00.tscn" id="24"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Seaweed02.tscn" id="25"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/Eelgrass.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/BladderWrack.tscn" id="25"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Reeds.tscn" id="26"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Reeds.tscn" id="27"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/ruins/Coral2.tscn" id="28"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/KelpHeap.tscn" id="28"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/WreckCargo.tscn" id="WreckCargo"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/Driftwood.tscn" id="Driftwood"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/KelpHeap.tscn" id="KelpHeap"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/WreckBow.tscn" id="WreckBow"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/WreckRibs.tscn" id="WreckRibs"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/summer.tres" id="flora_palette"]
 [resource]
@@ -71,8 +75,9 @@ patch_amount = 0.3
 wall_wide = true
 archways = Array[PackedScene]([ExtResource("8")])
 wall_props = Array[PackedScene]([])
-floor_props = Array[PackedScene]([ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16")])
+floor_props = Array[PackedScene]([ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("15"), ExtResource("16"), ExtResource("WreckCargo"), ExtResource("Driftwood"), ExtResource("KelpHeap")])
 clusters = Array[PackedScene]([ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23")])
+landmarks = Array[PackedScene]([ExtResource("WreckBow"), ExtResource("WreckRibs")])
 wall_lights = Array[PackedScene]([])
 water_props = Array[PackedScene]([ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27"), ExtResource("28")])
 grid_options = Array[Vector2i]([Vector2i(6, 4), Vector2i(5, 4), Vector2i(7, 3)])

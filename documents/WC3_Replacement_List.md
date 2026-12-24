@@ -7,15 +7,15 @@ The plan for replacing the Warcraft III and Hive Workshop assets. The full list,
 | | Still used by the game | In the project but used by nothing |
 |---|---|---|
 | Enemies, bosses, item models | 34 | 18 |
-| Map doodads | 100 | 241 |
+| Map doodads | 85 | 256 |
 | Ground textures | 3 | 206 |
 | Sounds | about 114, plus 2 ambience loops and 1 warning voice | not separated |
 | Aurelia's arena rune textures | 8 | 0 |
 
-- **Done:** every rock, spire, stalagmite and stone arch (65 models) is now one of our 27 (`build_rocks.py`). Logs, stumps, bones, craters, geysers and ground cracks followed the same day (19 models, `build_trees.py`, `build_bones.py`, `build_rocks.py`). Trees, bushes and plants were done on 2026-12-05.
+- **Done:** every rock, spire, stalagmite and stone arch (65 models) is now one of our 27 (`build_rocks.py`). Logs, stumps, bones, craters, geysers and ground cracks followed the same day (19 models, `build_trees.py`, `build_bones.py`, `build_rocks.py`). Coral, shells, seaweed and wrecks too (15 models, `build_coast.py`, `build_wrecks.py`). Trees, bushes and plants were done on 2026-12-05.
 - **Enemies are not a one-for-one job.** The user designs new monsters around a purpose in the world, so section 1 records what each old model is and is not a to-do list. The Directorate soldiers and the Veilborne no longer use WC3 models (part of that is another session's work, not committed yet).
 - **City props** go style by style with the city redesign: Downtown and Harbor are done, the others follow.
-- **Next, in order:** ruins, columns and obelisks (one set for all biomes); dungeon furniture; coral, shells and wrecks; ice; mushrooms.
+- **Next, in order:** ruins, columns and obelisks (one set for all biomes); dungeon furniture; ice; mushrooms.
 - **Unused files** can be deleted once the user agrees. Textures are shared between folders, so check references first.
 
 The sections below are from 2026-12-06 and their counts are out of date.
@@ -143,8 +143,8 @@ One rock generator with per-biome material and shape presets replaces:
 
 ### Ruins and coast (33): Kit + Gen
 - Architecture: Ruinsarchwaybroken00, Sruinarch, Ruinsobelisk0, Ruinspillar0/3, Statue0, Statuebroken0, CliffrubbleSingle0
-- Sea life: Coral0/2/4/6/8 (one coral Gen), Seaweed00/02/04, RuinsShells0/3/6
-- Wrecks: Battleshipdestroyed, Rowboatdestroyed, Floatingplank0
+- DONE 2026-12-24, sea life: Coral0/2/4/6/8 (one coral Gen), Seaweed00/02/04, RuinsShells0/3/6
+- DONE 2026-12-24, wrecks: Battleshipdestroyed, Rowboatdestroyed, Floatingplank0
 - Clutter: Ruinstrash0, Firepot
 
 ### Snow (23): Kit

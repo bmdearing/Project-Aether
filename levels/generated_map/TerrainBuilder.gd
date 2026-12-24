@@ -989,6 +989,7 @@ func scatter_doodads(dresser: RoomDresser, tileset: MapTileset, graph: MapGraph,
 	if dresser == null or tileset == null:
 		return
 	reserve_lanes(dresser, graph)
+	_place_landmarks(dresser, tileset, graph, cell_size, spawn)
 	var pool: Array = []
 	pool.append_array(tileset.clusters)
 	pool.append_array(tileset.floor_props)
@@ -1020,6 +1021,29 @@ func scatter_doodads(dresser: RoomDresser, tileset: MapTileset, graph: MapGraph,
 					scene = sea_pool.pick_random()
 				if dresser.place_loose(at, scene):
 					break
+
+## Each of the style's landmarks once, clear of the packs, the start and the Vault.
+func _place_landmarks(dresser: RoomDresser, tileset: MapTileset, graph: MapGraph, cell_size: float, spawn: Vector3) -> void:
+	var cells := graph.rooms.keys().filter(func(c: Vector2i) -> bool: return not graph.rooms[c].is_start and not graph.rooms[c].is_vault)
+	if cells.is_empty():
+		return
+	for scene in tileset.landmarks:
+		if scene == null:
+			continue
+		var size := dresser.measure(scene).size
+		var reach := maxf(size.x, size.z) * 0.5
+		var max_off := cell_size / 2.0 - 1.0
+		for attempt in 400:
+			var offset := Vector3(randf_range(-max_off, max_off), 0, randf_range(-max_off, max_off))
+			var at := _map._cell_to_world(cells.pick_random()) + offset
+			at.y = 0.0
+			if offset.length() < SCATTER_MIN_FROM_CENTRE + reach * 0.6 or at.distance_to(spawn) < SCATTER_MIN_FROM_SPAWN + reach:
+				continue
+			if _map.organic and (not _map.in_field(at, reach) or _face_clearance(at) < reach):
+				continue
+			at.y = _map.terrace_top(at)
+			if dresser.place_loose(at, scene):
+				break
 
 ## Loose props keep a lane clear between joined sites (once per map).
 func reserve_lanes(dresser: RoomDresser, graph: MapGraph) -> void:

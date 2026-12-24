@@ -52,7 +52,12 @@ const MODELS := {
 	"tussock_a": ["", 0.0, 0.8, 1.3], "tussock_b": ["", 0.0, 0.9, 1.5], "bog_cotton": ["", 0.0, 1.0, 1.6], "pitcher_plants": ["", 0.0, 1.0, 1.7],
 	"bog_arum": ["", 0.0, 0.9, 1.6], "moss_hummock": ["", 0.0, 0.8, 1.8], "bog_reeds": ["", 0.0, 0.8, 1.2], "bog_cattails": ["", 0.0, 0.8, 1.2],
 	"lilypads_a": ["", 0.0, 1.0, 1.8], "lilypads_b": ["", 0.0, 1.0, 1.8],
+	# Beaches (build_coast.py, build_wrecks.py)
+	"driftwood": ["", 0.32, 0.8, 1.5], "flotsam": ["", 0.0, 0.8, 1.2], "kelp_heap": ["", 0.0, 0.7, 1.3],
+	"shell_scatter": ["", 0.0, 0.7, 1.1], "shell_conch": ["", 0.0, 0.35, 0.8], "bladder_wrack": ["", 0.0, 0.7, 1.2],
 }
+## Models kept outside the grove folder.
+const ELSEWHERE := {"driftwood": "sites/", "flotsam": "props/", "kelp_heap": "coast/", "shell_scatter": "coast/", "shell_conch": "coast/", "bladder_wrack": "coast/"}
 ## Pools: file -> [half its water's length and width, smallest and largest scale].
 const POOLS := {"bog_pool_a": [4.0, 4.0, 0.8, 1.5], "bog_pool_b": [6.7, 4.6, 0.8, 1.35], "bog_pool_small": [2.2, 2.2, 0.8, 1.5]}
 ## A pool's water stands this far over its origin (build_bog.py), its bank this far out from the water.
@@ -63,9 +68,10 @@ const POOL_FLOATS := ["lilypads_a", "lilypads_b", "lilypads_b"]
 const POOL_EDGE := ["bog_cattails", "bog_reeds", "bog_cattails", "bog_reeds", "cypress_knees_a", "cypress_knees_b", "tussock_a"]
 const POOL_BANKS := ["moss_hummock", "pitcher_plants", "bog_cotton", "tussock_b", "bog_arum", "bog_cotton", "pitcher_plants"]
 ## Solid things lower than a trunk: [height, half length along x], at scale 1.
-const LOW := {"bog_log_a": [0.95, 2.1], "bog_log_b": [0.7, 1.3], "bog_stump": [1.2, 0.0]}
+const LOW := {"bog_log_a": [0.95, 2.1], "bog_log_b": [0.7, 1.3], "bog_stump": [1.2, 0.0], "driftwood": [0.65, 1.7]}
+const BOG_WOOD := ["bog_log_a", "bog_log_b", "bog_stump"]
 ## Models that throw a shadow up close besides the trees.
-const UNDER_SHADOW := ["bush_a", "bush_b", "bush_small", "thorns_a", "cypress_knees_a", "bog_log_a", "bog_log_b", "bog_stump", "bog_arum"]
+const UNDER_SHADOW := ["bush_a", "bush_b", "bush_small", "thorns_a", "cypress_knees_a", "bog_log_a", "bog_log_b", "bog_stump", "bog_arum", "driftwood", "shell_conch"]
 
 const BROAD := ["broadleaf_a", "broadleaf_b", "broadleaf_c"]
 const PINES := ["pine_a", "pine_b", "pine_a", "pine_b", "pine_small"]
@@ -92,7 +98,8 @@ const TABLE := {
 	"wetland_bayou": {"trees": 0.5, "tree": ["cypress_a", "cypress_b", "cypress_a", "cypress_b", "willow_a", "stilt_tree_a", "stilt_tree_b", "snag_a", "snag_b"], "giants": 0.06,
 		"under": 0.3, "plant": ["tussock_a", "tussock_b", "tussock_b", "moss_hummock", "bog_arum", "bog_cotton", "pitcher_plants", "fern_a", "bush_b", "mushrooms_brown", "cypress_knees_b"],
 		"rocks": 0.02, "pools": 0.6, "wood": 0.2},
-	"coast_beach": {"trees": 0.05, "tree": PALMS, "under": 0.01, "plant": ["bush_small"], "rocks": 0.06},
+	"coast_beach": {"trees": 0.05, "tree": PALMS, "under": 0.05,
+		"plant": ["kelp_heap", "shell_scatter", "shell_scatter", "bladder_wrack", "shell_conch", "flotsam", "bush_small"], "rocks": 0.06, "wood": 0.05, "logs": ["driftwood"]},
 }
 const GIANTS := ["greatwood_a", "greatwood_b"]
 const ROCKS := [RockMesh.Type.BOULDER, RockMesh.Type.BLOCK, RockMesh.Type.CRAGGY, RockMesh.Type.WEATHERED, RockMesh.Type.WEDGE, RockMesh.Type.STACK]
@@ -474,7 +481,7 @@ func _plan_trees(chunk: Chunk) -> void:
 					if k > 1.0:
 						chunk.solids.append([Vector3(x - chunk.origin.x, y, z - chunk.origin.z), k * 0.8])
 					continue
-				var list: Array = GIANTS if what == "giants" else (LOW.keys() if what == "wood" else row.tree)
+				var list: Array = GIANTS if what == "giants" else (row.get("logs", BOG_WOOD) if what == "wood" else row.tree)
 				var model: String = list[int(pick * list.size()) % list.size()]
 				var info: Array = MODELS[model]
 				var scale_by := lerpf(info[2], info[3], size_roll)
@@ -646,7 +653,7 @@ func _mesh_for(model: String, style: String) -> Mesh:
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(s))
 			out.surface_set_material(s, _rock_material())
 	else:
-		var scene: Node = (load(GROVE + model + ".glb") as PackedScene).instantiate()
+		var scene: Node = (load((GROVE.get_base_dir().get_base_dir() + "/" + ELSEWHERE[model] if ELSEWHERE.has(model) else GROVE) + model + ".glb") as PackedScene).instantiate()
 		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 			for s in mi.mesh.get_surface_count():
 				var mat := mi.mesh.surface_get_material(s)

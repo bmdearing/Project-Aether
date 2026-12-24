@@ -2303,6 +2303,15 @@ the Hub (`GameState.WORLD_SCENE`).
   solid but low (`LOW`). Pictures: `capture_bog`.
   The bayou Figment map grows the same set through scenes in `doodads/grove/` (its own streams
   and pools are real water, so it has no peat pools).
+- **Coasts** (2026-12-24, look and numbers unconfirmed): `tools/blender/build_coast.py` makes
+  the corals, coral arch, seaweeds and shells, `build_wrecks.py` the ship wrecks, rowboat, cargo,
+  driftwood and flotsam; scenes in `doodads/coast/`. Five coast Figments and the Underground Sea
+  use them. Coral takes its pattern from `coast_reef.gdshader` (UV.x is the kind of surface),
+  weed sways through `coast_weed.gdshader`; the import script sets both. In open fields a
+  style's `landmarks` stand once each where there is room, before the loose props
+  (`TerrainBuilder._place_landmarks`): the big wrecks use this. Open-world beaches grow
+  driftwood, kelp, shells and flotsam through `WorldFlora` (`logs`, `ELSEWHERE`).
+  Pictures of props where they stand on a map: `capture_in_map`.
 - **Swamp air** (2026-12-24, look and numbers unconfirmed): `SwampAir` lays mist over low
   ground (`ground_mist.gdshader`: one full-screen pass that walks each view ray to what it
   hits) and puts marsh lights over pools and streams at night (`marsh_light.gdshader`; they

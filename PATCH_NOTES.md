@@ -7,6 +7,21 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Coral, shells, seaweed and shipwrecks
+
+- **Asked for:** the Warcraft III coast props replaced (the ruins are another session's).
+- **Built:** 19 models: six corals, a coral arch, eelgrass, bladder wrack, a kelp heap, three
+  shells, a rusted iron bow, a wooden hull's ribs, a rowboat, spilled cargo, driftwood and
+  flotsam. They replace 15 old models on Beach, Ocean, Shore, Tropical Island, Volcanic Island
+  and the Underground Sea. Open-world beaches also get driftwood, kelp, shells and flotsam.
+- **Decided:** the two big wrecks are `landmarks`, placed once per map before the loose props,
+  because the ordinary scatter almost never found room for them.
+- **Checked:** the map sweep on all six styles (two seeds each), the world test, model budgets,
+  and pictures of the props on Ocean, Shore and Tropical Island and on one open-world beach.
+  No pictures of Beach, Volcanic Island or the Underground Sea.
+- **Judgment calls:** the cold Shore no longer has coral (kelp instead); how much washes up on
+  open-world beaches; the coral arch can be walked through.
+
 ## 2026-12-24 — Swamp air, and the bog set in the bayou Figment
 
 - **Asked for:** use the swamp and bog set in Figments too, and experiment with

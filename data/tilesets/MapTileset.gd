@@ -92,6 +92,7 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 ## Facades lining every street edge (front = +X), and grander ones that
 ## plazas and the boss courtyard prefer.
 @export var buildings: Array[PackedScene] = []
+## Open fields stand each of theirs once, before the rest (shipwrecks).
 @export var landmarks: Array[PackedScene] = []
 ## Fountains, statues and stalls in plazas; lamps along the streets.
 @export var plaza_props: Array[PackedScene] = []
