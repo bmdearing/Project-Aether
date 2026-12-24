@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=40 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=48 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/shore/floor_albedo.png" id="kit_fa"]
@@ -40,6 +40,14 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/WreckRibs.tscn" id="WreckRibs"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/summer.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/cm_lightstation.glb" id="cm_lightstation"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_stormpost.glb" id="cm_stormpost"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/cm_rope.glb" id="cm_rope"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_buoyyard.glb" id="cm_buoyyard"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/cm_signalmast.glb" id="cm_signalmast"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/cm_lifeboat.glb" id="cm_lifeboat"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/sites/wreck_boat.glb" id="wreck_boat"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/hb_nets.glb" id="hb_nets"]
 [resource]
 script = ExtResource("1")
 id = "coast_shore"
@@ -100,3 +108,9 @@ fog_density = 0.012
 shallow_water_color = Color(0.2, 0.36, 0.38, 0.6)
 deep_water_color = Color(0.05, 0.14, 0.2, 0.9)
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("cm_lightstation")
+route_post = ExtResource("cm_stormpost")
+route_span = ExtResource("cm_rope")
+route_height = 1.1
+route_step = 10.0
+route_stops = Array[PackedScene]([ExtResource("cm_buoyyard"), ExtResource("cm_signalmast"), ExtResource("cm_lifeboat"), ExtResource("wreck_boat"), ExtResource("hb_nets")])

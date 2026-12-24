@@ -34,11 +34,13 @@ var shape: String = "rect"
 ## neighbour, so some routes loop back.
 var loop_chance: float = 0.15
 ## Open fields and canyons get an OrganicField outline instead of following
-## the cell grid (all but flooded fields and the Park's building boundary).
+## the cell grid (all but the Park's building boundary).
 var organic := false
 ## Organic open fields with no rivers, streams or sea grow a winding graph
 ## over part of the grid instead of using every cell.
 var carve := false
+## The field lies in the sea (MapTileset.flooded) and keeps its rolled shape.
+var flooded := false
 var room_count: Vector2i = Vector2i(7, 10)
 var branch_stop_chance: float = 0.35
 ## Enemy packs per non-start cell (min, max).
@@ -93,8 +95,9 @@ func _apply_style(t: MapTileset) -> void:
 		loop_chance = t.loop_chance
 	if t.raised_room_chance >= 0.0:
 		raised_room_chance = t.raised_room_chance
-	organic = kind == Kind.CANYON or kind == Kind.CAVERN or (kind == Kind.OPEN_FIELD and not t.flooded and not t.building_boundary)
-	carve = organic and kind == Kind.OPEN_FIELD and t.rivers + t.streams == 0 and t.sea_sides == 0
+	organic = kind == Kind.CANYON or kind == Kind.CAVERN or (kind == Kind.OPEN_FIELD and not t.building_boundary)
+	carve = organic and kind == Kind.OPEN_FIELD and t.rivers + t.streams == 0 and t.sea_sides == 0 and not t.flooded
+	flooded = t.flooded
 	if t.room_count.x > 0:
 		room_count = t.room_count
 	if t.branch_stop_chance >= 0.0:
@@ -179,7 +182,7 @@ func generate_graph() -> MapGraph:
 		return MapGraph.generate(-1, grid_dims(), Vector2i(roundi(cells * 0.68), roundi(cells * 0.85)), 0.3, 0.35, true)
 	if kind == Kind.OPEN_FIELD:
 		# Rivers, streams and shores need full rows and columns.
-		return MapGraph.generate_field(grid_dims(), shape if not organic else "rect")
+		return MapGraph.generate_field(grid_dims(), shape if not organic or flooded else "rect")
 	# Bigger grids get a few more rooms so the walk still spreads over them.
 	var d := grid_dims()
 	var extra := maxi(0, d.x * d.y - 25) / 5

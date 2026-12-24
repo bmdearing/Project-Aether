@@ -1986,6 +1986,14 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     The four Desert maps use it (`tools/blender/build_desert.py`, `ds_*`): Dunes a crashed
     airship and the trail it left, Badlands a pipeline to a drilling rig, Mesa way-stones to
     a temple cut in the cliff, Plateau a telegraph line to an observatory.
+    The five Coast maps too (`tools/blender/build_coast_maps.py`, `cm_*`): Beach a flagged lane
+    past sea mines to a stranded submarine, Shore a hand rope to a light station, Ocean channel
+    beacons to a sea fort, Tropical Island torches and flags to a longhouse, Volcanic Island an
+    ore ropeway to a sulphur works. Spans are left out where they would cross a league site.
+  - **Flooded fields** (2026-12-24: Ocean, Tropical and Volcanic Island): an OrganicField in its
+    rolled shape (`field_shapes`), so the coast is irregular. `TerrainBuilder._build_sea_floor` slopes
+    the ground down past the edge and cuts rivers into it; one water sheet covers shallows and
+    deep, coloured by the real depth. Unseen walls stand on the coastline; plateaus drop to the seabed.
     Forest, Wetland and Wilds use it too, one model script per family over the shared
     pieces in `tools/blender/journey_kit.py`: `build_forest.py` (`fr_*`: Plains a windmill farm
     between lantern fences, Hills a sealed barrow and its cairns, Aspen Grove a sawmill fed by a

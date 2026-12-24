@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=47 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=54 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tropical/floor_albedo.png" id="kit_fa"]
@@ -47,6 +47,13 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/WreckRibs.tscn" id="WreckRibs"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/tropical.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/cm_longhouse.glb" id="cm_longhouse"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_torch.glb" id="cm_torch"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/cm_flags.glb" id="cm_flags"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_canoe.glb" id="cm_canoe"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_totem.glb" id="cm_totem"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_hut.glb" id="cm_hut"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_fishrack.glb" id="cm_fishrack"]
 [resource]
 script = ExtResource("1")
 id = "coast_tropical_island"
@@ -106,3 +113,9 @@ fog_density = 0.005
 shallow_water_color = Color(0.22, 0.6, 0.58, 0.55)
 deep_water_color = Color(0.04, 0.22, 0.32, 0.9)
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("cm_longhouse")
+route_post = ExtResource("cm_torch")
+route_span = ExtResource("cm_flags")
+route_height = 3.2
+route_step = 10.0
+route_stops = Array[PackedScene]([ExtResource("cm_canoe"), ExtResource("cm_totem"), ExtResource("cm_hut"), ExtResource("cm_fishrack"), ExtResource("cm_hut")])

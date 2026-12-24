@@ -90,7 +90,7 @@ func build(props: Array[PackedScene], dresser: Object) -> void:
 	for sheet in sheets:
 		if sheet.has("side"):
 			_map.add_child(_strip_mesh(sheet))
-		else:
+		elif not flooded:
 			_map.add_child(_sheet_mesh(sheet["rect"], float(sheet["surface"]), sheet["fade"]))
 	if flooded or not sea_sides.is_empty():
 		_build_ocean()
@@ -320,7 +320,11 @@ func _build_ocean() -> void:
 			rects.append(r)
 	for i in rects.size():
 		var r: Rect2 = rects[i]
-		var surface := _plane(r, OCEAN_Y - i * 0.02, _water_material(1.0, 0.02, {"profile": 2, "depth_m": 0.0, "floor_gap": 0.3}))
+		# Flooded: one sheet over the shallows and the deep, tinted like ankle-deep
+		# lagoon water where the floor is close.
+		var mat := _water_material(0.0, 0.05, {"profile": 2, "depth_m": 0.55, "floor_gap": SHEET_Y}) if flooded \
+				else _water_material(1.0, 0.02, {"profile": 2, "depth_m": 0.0, "floor_gap": 0.3})
+		var surface := _plane(r, SHEET_Y if flooded else OCEAN_Y - i * 0.02, mat)
 		surface.name = "Ocean"
 		_map.add_child(surface)
 		var bed_mat := StandardMaterial3D.new()
@@ -329,6 +333,23 @@ func _build_ocean() -> void:
 		var bed := _plane(r, SEABED_Y - i * 0.02, bed_mat)
 		bed.name = "Seabed"
 		_map.add_child(bed)
+
+## Flooded maps: how deep the sea floor is cut at p by a river, 0 at its fords.
+const CHANNEL_BED := -2.4
+
+func channel_bed(p: Vector2) -> float:
+	var y := 0.0
+	for c in channels:
+		var at := Vector3(p.x, 0.0, p.y)
+		var half: float = c["half"]
+		var d := _distance_to_channel(c, at)
+		if d >= half:
+			continue
+		var ford := INF
+		for f in c["fords"]:
+			ford = minf(ford, absf(_along(c, at) - float(f)))
+		y = minf(y, CHANNEL_BED * smoothstep(half, half * 0.35, d) * smoothstep(FORD_WIDTH / 2.0, FORD_WIDTH / 2.0 + 3.0, ford))
+	return y
 
 func _plane(r: Rect2, y: float, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -547,7 +568,8 @@ func _distance_to_channel(c: Dictionary, pos: Vector3) -> float:
 func _build_channel(c: Dictionary, props: Array[PackedScene], dresser: Object) -> void:
 	var pts: PackedVector3Array = c["points"]
 	var half: float = c["half"]
-	_map.add_child(_ribbon(pts, half, 1.0 if c["deep"] else 0.0))
+	if not flooded:  # a channel in the sea is cut into its floor instead
+		_map.add_child(_ribbon(pts, half, 1.0 if c["deep"] else 0.0))
 	for i in pts.size() - 1:
 		var a := pts[i]
 		var b := pts[i + 1]

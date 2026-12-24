@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=40 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/volcanic/floor_albedo.png" id="kit_fa"]
@@ -40,6 +40,12 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/Driftwood.tscn" id="Driftwood"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/blight.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/cm_smelter.glb" id="cm_smelter"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/cm_ropetower.glb" id="cm_ropetower"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/cm_ropeway.glb" id="cm_ropeway"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_vent.glb" id="cm_vent"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_oreload.glb" id="cm_oreload"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_blocks.glb" id="cm_blocks"]
 [resource]
 script = ExtResource("1")
 id = "coast_volcanic_island"
@@ -98,3 +104,9 @@ fog_density = 0.014
 shallow_water_color = Color(0.16, 0.26, 0.28, 0.62)
 deep_water_color = Color(0.03, 0.08, 0.11, 0.92)
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("cm_smelter")
+route_post = ExtResource("cm_ropetower")
+route_span = ExtResource("cm_ropeway")
+route_height = 7.4
+route_step = 14.0
+route_stops = Array[PackedScene]([ExtResource("cm_vent"), ExtResource("cm_oreload"), ExtResource("cm_vent"), ExtResource("cm_blocks")])

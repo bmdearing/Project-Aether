@@ -940,7 +940,7 @@ func _plan_organic(canyon: bool, cave: bool = false) -> void:
 	if not layout.organic:
 		return
 	organic = OrganicField.new(graph, cell_size, canyon, cave)
-	organic.clip_tiers = tileset != null and tileset.highland
+	organic.clip_tiers = tileset != null and (tileset.highland or tileset.flooded)
 	if water:
 		organic.sea_sides = water.sea_sides
 		organic.sea_band = tileset.sea_band if tileset else 0.4
@@ -1043,8 +1043,10 @@ func in_league_site(pos: Vector3, margin: float = 0.0) -> bool:
 ## Distance from pos to the edge of the nearest league site (negative inside).
 ## Flooded maps report none: their islands rise under the sites.
 func league_site_clearance(pos: Vector3) -> float:
-	if water and water.flooded:
-		return INF
+	return INF if water and water.flooded else measured_site_clearance(pos)
+
+## The same on every map, flooded or not.
+func measured_site_clearance(pos: Vector3) -> float:
 	var best := INF
 	for site in league_sites:
 		var c: Vector3 = site["centre"]

@@ -7,6 +7,22 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Coast maps rebuilt
+
+- **Beach:** red flags mark a cleared lane past washed-up mines, a diving bell and a salvage camp
+  to a stranded submarine behind the boss.
+- **Shore:** a hand rope on storm-lamp posts leads past a signal mast and a lifeboat shed to a lighthouse.
+- **Ocean:** channel beacons lead past a downed flying boat and a divers' raft to a sea fort on legs.
+- **Tropical Island:** torches and flags lead past canoes, carved posts and stilt huts to a longhouse.
+- **Volcanic Island:** a ropeway of ore buckets leads past capped vents to a sulphur works.
+- **Islands have real coastlines:** the three flooded maps no longer end in straight edges. The
+  ground slopes away under water that darkens with depth, and rock stacks stand in the shallows.
+- **Boss:** fights before the landmark on level ground, as in the Desert.
+- **Checked:** map sweep (5-6 maps of each Coast style), landmark, climbing and v4.73 tests pass.
+  The new pieces cost under 0.5 ms a frame at the boss. Not played by hand.
+
+---
+
 ## 2026-12-24 — Farmland west of Trevinstir
 
 - **Asked for:** "Farmland, west first", to fill the eerie empty ground outside the town.

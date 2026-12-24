@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=45 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=52 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/ocean/floor_albedo.png" id="kit_fa"]
@@ -45,6 +45,13 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/WreckRibs.tscn" id="WreckRibs"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/tropical.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/cm_seafort.glb" id="cm_seafort"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_beacon.glb" id="cm_beacon"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_seaplane.glb" id="cm_seaplane"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_raft.glb" id="cm_raft"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/sites/wreck_cargo.glb" id="wreck_cargo"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_divebell.glb" id="cm_divebell"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_buoyyard.glb" id="cm_buoyyard"]
 [resource]
 script = ExtResource("1")
 id = "coast_ocean"
@@ -106,3 +113,8 @@ fog_density = 0.006
 shallow_water_color = Color(0.22, 0.6, 0.58, 0.55)
 deep_water_color = Color(0.04, 0.22, 0.32, 0.9)
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("cm_seafort")
+route_post = ExtResource("cm_beacon")
+route_step = 16.0
+route_pair = true
+route_stops = Array[PackedScene]([ExtResource("cm_seaplane"), ExtResource("cm_raft"), ExtResource("wreck_cargo"), ExtResource("cm_divebell"), ExtResource("cm_buoyyard")])

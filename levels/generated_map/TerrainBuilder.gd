@@ -325,7 +325,12 @@ func _build_organic_field(graph: MapGraph, cell_size: float) -> void:
 	if _map.tileset and _map.tileset.highland:
 		_build_highland(graph, cell_size)
 		return
-	_build_organic_floor(org)
+	var flooded := _map.water != null and _map.water.flooded
+	if flooded:
+		_plateau_bottom = SEA_FLOOR_Y
+		_build_sea_floor(org)
+	else:
+		_build_organic_floor(org)
 	_build_plateaus(org)
 	_field_loops = OrganicField.contours(org.field_sdf, org.area().grow(2.0), 3.0)
 	for loop in _field_loops:
@@ -338,7 +343,7 @@ func _build_organic_field(graph: MapGraph, cell_size: float) -> void:
 			var p := loop[i]
 			var q := loop[(i + 1) % loop.size()]
 			var n := OrganicField.outward(loop, i)
-			var sea := org.on_sea_line(p) and org.on_sea_line(q)
+			var sea := org.on_sea_line(p) and org.on_sea_line(q) or flooded
 			if travelled >= next_ridge and not sea:
 				var radius := RIDGE_RADIUS * randf_range(0.85, 1.2)
 				# Mostly past the edge: a ridge reaches ~2 m into the field.
@@ -351,12 +356,13 @@ func _build_organic_field(graph: MapGraph, cell_size: float) -> void:
 					pos.y = _map.terrace_top(Vector3(p.x - n.x * 4.5, 0.0, p.y - n.y * 4.5))
 					_add_ellipsoid(pos, radius, RIDGE_HEIGHT * randf_range(0.8, 1.15), _wall_mat if _wall_mat else _floor_mat, 0.0, true)
 					next_ridge = travelled + RIDGE_SPACING * randf_range(0.75, 1.1)
-			_edge_wall(p, q, n, 3.0)
+			_edge_wall(p, q, n, 1.0 if flooded else 3.0)
 			travelled += p.distance_to(q)
-	_fill_blocked(org, false)
+	if not flooded:
+		_fill_blocked(org, false)
 	_map._link_organic_tiers()
 	_reserve_link_ends()
-	build_hills(graph, cell_size, 0.25, false)
+	build_hills(graph, cell_size, 0.12 if flooded else 0.25, false)
 	for cell in graph.rooms:
 		var room: MapGraph.RoomData = graph.rooms[cell]
 		if room.is_start or room.is_vault:
@@ -650,6 +656,58 @@ func _build_organic_floor(org: OrganicField) -> void:
 		m[side] = SEA_FLOOR_REACH
 	var r := org.bounds.grow_individual(m[Vector2i.LEFT], m[Vector2i.UP], m[Vector2i.RIGHT], m[Vector2i.DOWN])
 	_map._build_floor(Vector3(r.get_center().x, 0.0, r.get_center().y), r.size.x, r.size.y, 0.0, GeneratedMap.ROOM_FLOOR_COLORS[0])
+
+## Flooded maps: the shallows' floor, falling away past the field's edge and
+## cut by the river's channel between its fords. The flat box under it carries
+## the field; edge walls keep everyone off the slope.
+const SEA_FLOOR_Y := -4.4
+const SEA_FLOOR_STEP := 2.0
+const SEA_SLOPE := 15.0
+
+func _build_sea_floor(org: OrganicField) -> void:
+	var r := org.area().grow(SEA_SLOPE + 6.0)
+	var nx := int(ceil(r.size.x / SEA_FLOOR_STEP)) + 1
+	var nz := int(ceil(r.size.y / SEA_FLOOR_STEP)) + 1
+	var points := PackedVector3Array()
+	for j in nz:
+		for i in nx:
+			var p := r.position + Vector2(i, j) * SEA_FLOOR_STEP
+			var y := SEA_FLOOR_Y * smoothstep(1.0, SEA_SLOPE, org.field_sdf(p))
+			points.append(Vector3(p.x, minf(y, _map.water.channel_bed(p)), p.y))
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var index := PackedInt32Array()
+	for j in nz:
+		for i in nx:
+			var dx := points[j * nx + mini(i + 1, nx - 1)] - points[j * nx + maxi(i - 1, 0)]
+			var dz := points[mini(j + 1, nz - 1) * nx + i] - points[maxi(j - 1, 0) * nx + i]
+			normals.append(dz.cross(dx).normalized())
+			uvs.append(Vector2(points[j * nx + i].x, points[j * nx + i].z) * 0.25)
+			if i < nx - 1 and j < nz - 1:
+				var a := j * nx + i
+				index.append_array(PackedInt32Array([a, a + 1, a + nx + 1, a, a + nx + 1, a + nx]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var body := StaticBody3D.new()
+	body.name = "SeaFloor"
+	_map.add_child(body)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _floor_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(mi)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(r.size.x, 1.0, r.size.y)
+	collision.shape = shape
+	collision.position = Vector3(r.get_center().x, -0.5, r.get_center().y)
+	body.add_child(collision)
 
 ## How far the ground reaches past a sea side (its edge wall stands ~2 m out).
 const SEA_FLOOR_REACH := 4.5
@@ -1237,7 +1295,7 @@ func build_hills(graph: MapGraph, cell_size: float, spread: float, cliffs: bool)
 				var room_left := _face_clearance(pos) - 1.5
 				if _map.organic:
 					# Clear of the edge's ridges or cliffs (they reach ~7 m in).
-					room_left = minf(room_left, -_map.organic.field_sdf(Vector2(pos.x, pos.z)) - (1.5 if cliffs else 3.5))
+					room_left = minf(room_left, -_map.organic.field_sdf(Vector2(pos.x, pos.z)) - (1.5 if cliffs or _map.water != null and _map.water.flooded else 3.5))
 				elif cliffs:
 					room_left = minf(room_left, cell_size / 2.0 - maxf(absf(pos.x - centre.x), absf(pos.z - centre.z)) - CLIFF_DEPTH.y - 1.0)
 				footprint = minf(footprint, room_left)

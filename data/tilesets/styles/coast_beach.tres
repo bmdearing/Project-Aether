@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=45 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=51 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/beach/floor_albedo.png" id="kit_fa"]
@@ -45,6 +45,12 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/coast/WreckRibs.tscn" id="WreckRibs"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/tropical.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/cm_submarine.glb" id="cm_submarine"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_flag.glb" id="cm_flag"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_mine.glb" id="cm_mine"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_divebell.glb" id="cm_divebell"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/cm_salvage.glb" id="cm_salvage"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/hb_pots.glb" id="hb_pots"]
 [resource]
 script = ExtResource("1")
 id = "coast_beach"
@@ -103,3 +109,7 @@ fog_density = 0.005
 shallow_water_color = Color(0.22, 0.6, 0.58, 0.55)
 deep_water_color = Color(0.04, 0.22, 0.32, 0.9)
 flora_palette = ExtResource("flora_palette")
+boss_landmark = ExtResource("cm_submarine")
+route_post = ExtResource("cm_flag")
+route_step = 13.0
+route_stops = Array[PackedScene]([ExtResource("cm_mine"), ExtResource("cm_divebell"), ExtResource("cm_salvage"), ExtResource("cm_mine"), ExtResource("hb_pots")])

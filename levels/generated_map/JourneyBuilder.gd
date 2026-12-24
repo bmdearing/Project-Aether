@@ -112,7 +112,7 @@ func _ground(p: Vector2, r: float) -> float:
 	var at := Vector3(p.x, 0.0, p.y)
 	if not _map.in_field(at, r) or _map._terrain._face_clearance(at) < r:
 		return NAN
-	if _map.in_league_site(at, r) or (_map.secret and _map.secret.blocks(at)):
+	if _map.measured_site_clearance(at) < r or (_map.secret and _map.secret.blocks(at)):
 		return NAN
 	if _map.water and _map.water.is_wet(at, r):
 		return NAN
@@ -162,7 +162,7 @@ func _place_posts(line: PackedVector2Array) -> void:
 			if not top.is_finite():
 				k += 1.5
 				continue
-			if _tileset.route_span and prev.is_finite() and prev.distance_to(top) < _tileset.route_step * 2.2:
+			if _tileset.route_span and prev.is_finite() and prev.distance_to(top) < _tileset.route_step * 2.2 and not _over_site(prev, top):
 				_string(prev, top)
 			prev = top
 			k += _tileset.route_step
@@ -180,6 +180,13 @@ func _place_post(p: Vector2, dir: Vector2, s: float) -> Vector3:
 			post_count += 1
 			return Vector3(q.x, y + _tileset.route_height, q.y)
 	return Vector3.INF
+
+## The span would hang across a league site.
+func _over_site(a: Vector3, b: Vector3) -> bool:
+	for i in 9:
+		if _map.measured_site_clearance(a.lerp(b, i / 8.0)) < 0.0:
+			return true
+	return false
 
 func _string(a: Vector3, b: Vector3) -> void:
 	var span := _dresser._spawn(_tileset.route_span)
