@@ -1,0 +1,807 @@
+{
+	"foot": {
+		"clay_forge": [
+			7.2,
+			6.1,
+			5.6,
+			4.8
+		],
+		"clay_hall": [
+			8.8,
+			8.8,
+			7.8,
+			7.1
+		],
+		"clay_home_1": [
+			3.4,
+			3.4,
+			5.1,
+			4.6
+		],
+		"clay_home_2": [
+			5.6,
+			5.7,
+			5.0,
+			4.4
+		],
+		"clay_inn": [
+			8.8,
+			8.8,
+			6.5,
+			5.6
+		],
+		"clay_lamp": [
+			0.4,
+			0.4,
+			1.2,
+			0.4
+		],
+		"clay_shop": [
+			3.9,
+			3.9,
+			5.8,
+			4.9
+		],
+		"clay_store": [
+			7.7,
+			7.7,
+			5.6,
+			5.6
+		],
+		"clay_well": [
+			5.0,
+			5.0,
+			5.0,
+			5.0
+		],
+		"desert_forge": [
+			5.1,
+			8.6,
+			5.8,
+			4.5
+		],
+		"desert_hall": [
+			9.7,
+			9.7,
+			10.5,
+			8.2
+		],
+		"desert_home_1": [
+			3.4,
+			3.4,
+			5.2,
+			4.3
+		],
+		"desert_home_2": [
+			5.2,
+			4.9,
+			4.1,
+			4.3
+		],
+		"desert_inn": [
+			9.3,
+			9.3,
+			7.8,
+			5.6
+		],
+		"desert_lamp": [
+			0.4,
+			0.4,
+			0.4,
+			0.4
+		],
+		"desert_shop": [
+			3.9,
+			3.9,
+			6.2,
+			4.4
+		],
+		"desert_store": [
+			7.0,
+			7.0,
+			7.2,
+			5.8
+		],
+		"desert_well": [
+			5.2,
+			5.2,
+			5.2,
+			5.2
+		],
+		"gothic_forge": [
+			6.7,
+			6.7,
+			5.8,
+			4.8
+		],
+		"gothic_hall": [
+			7.2,
+			7.2,
+			8.1,
+			10.3
+		],
+		"gothic_home_1": [
+			3.3,
+			3.3,
+			5.6,
+			4.7
+		],
+		"gothic_home_2": [
+			5.3,
+			5.4,
+			4.8,
+			4.2
+		],
+		"gothic_inn": [
+			7.4,
+			8.8,
+			6.9,
+			5.4
+		],
+		"gothic_lamp": [
+			0.3,
+			0.3,
+			0.3,
+			0.3
+		],
+		"gothic_shop": [
+			4.0,
+			4.0,
+			5.8,
+			4.7
+		],
+		"gothic_store": [
+			7.1,
+			7.1,
+			7.1,
+			5.8
+		],
+		"gothic_well": [
+			5.0,
+			5.0,
+			5.0,
+			5.0
+		],
+		"hellenic_forge": [
+			5.8,
+			5.8,
+			5.8,
+			4.7
+		],
+		"hellenic_hall": [
+			8.3,
+			8.3,
+			11.5,
+			10.3
+		],
+		"hellenic_home_1": [
+			3.4,
+			3.4,
+			5.1,
+			4.1
+		],
+		"hellenic_home_2": [
+			5.5,
+			6.3,
+			5.5,
+			4.5
+		],
+		"hellenic_inn": [
+			8.8,
+			8.8,
+			6.5,
+			5.5
+		],
+		"hellenic_lamp": [
+			0.4,
+			0.4,
+			0.4,
+			0.4
+		],
+		"hellenic_shop": [
+			3.9,
+			3.9,
+			5.6,
+			4.4
+		],
+		"hellenic_store": [
+			7.0,
+			8.3,
+			5.5,
+			4.9
+		],
+		"hellenic_well": [
+			5.0,
+			5.0,
+			5.0,
+			5.0
+		],
+		"house_clay": [
+			6.1,
+			6.2,
+			5.7,
+			5.1
+		],
+		"house_clay_b": [
+			6.2,
+			7.1,
+			5.8,
+			5.1
+		],
+		"house_clay_c": [
+			9.1,
+			6.7,
+			5.4,
+			5.1
+		],
+		"house_desert": [
+			5.2,
+			5.3,
+			5.8,
+			4.8
+		],
+		"house_desert_b": [
+			5.4,
+			6.7,
+			5.8,
+			4.8
+		],
+		"house_desert_c": [
+			5.5,
+			5.7,
+			6.1,
+			4.8
+		],
+		"house_gothic": [
+			5.9,
+			6.5,
+			6.4,
+			5.4
+		],
+		"house_gothic_b": [
+			6.1,
+			5.6,
+			6.0,
+			5.1
+		],
+		"house_gothic_c": [
+			6.4,
+			7.0,
+			6.7,
+			5.7
+		],
+		"house_hellenic": [
+			6.2,
+			6.7,
+			8.2,
+			5.0
+		],
+		"house_hellenic_b": [
+			6.7,
+			6.9,
+			8.2,
+			5.0
+		],
+		"house_hellenic_c": [
+			8.3,
+			6.7,
+			8.7,
+			5.2
+		],
+		"house_island": [
+			5.5,
+			5.5,
+			8.7,
+			7.5
+		],
+		"house_island_b": [
+			5.1,
+			5.1,
+			6.9,
+			6.9
+		],
+		"house_island_c": [
+			6.2,
+			6.1,
+			9.4,
+			8.2
+		],
+		"house_norse": [
+			5.3,
+			6.6,
+			8.9,
+			6.1
+		],
+		"house_norse_b": [
+			6.6,
+			6.7,
+			8.9,
+			6.1
+		],
+		"house_norse_c": [
+			7.4,
+			6.6,
+			9.8,
+			6.7
+		],
+		"house_stepped": [
+			7.0,
+			7.0,
+			8.1,
+			6.2
+		],
+		"house_stepped_b": [
+			7.0,
+			7.0,
+			8.1,
+			6.2
+		],
+		"house_stepped_c": [
+			5.4,
+			6.3,
+			6.1,
+			4.6
+		],
+		"house_victorian": [
+			4.8,
+			6.4,
+			6.2,
+			5.1
+		],
+		"house_victorian_b": [
+			6.4,
+			6.1,
+			6.2,
+			5.1
+		],
+		"house_victorian_c": [
+			7.9,
+			6.8,
+			5.9,
+			4.9
+		],
+		"island_forge": [
+			6.2,
+			6.2,
+			6.1,
+			6.1
+		],
+		"island_hall": [
+			7.5,
+			7.5,
+			11.9,
+			12.3
+		],
+		"island_home_1": [
+			4.0,
+			4.0,
+			5.7,
+			5.1
+		],
+		"island_home_2": [
+			4.2,
+			4.2,
+			6.9,
+			5.8
+		],
+		"island_inn": [
+			9.8,
+			9.8,
+			7.8,
+			7.2
+		],
+		"island_lamp": [
+			0.4,
+			0.4,
+			1.1,
+			0.4
+		],
+		"island_shop": [
+			5.2,
+			5.2,
+			6.1,
+			6.1
+		],
+		"island_store": [
+			4.6,
+			4.6,
+			6.0,
+			6.4
+		],
+		"island_well": [
+			4.8,
+			4.8,
+			4.8,
+			4.8
+		],
+		"norse_forge": [
+			6.2,
+			6.1,
+			5.4,
+			5.0
+		],
+		"norse_hall": [
+			9.9,
+			9.9,
+			9.5,
+			8.0
+		],
+		"norse_home_1": [
+			4.0,
+			3.8,
+			5.1,
+			4.6
+		],
+		"norse_home_2": [
+			8.1,
+			8.1,
+			4.4,
+			4.4
+		],
+		"norse_inn": [
+			9.9,
+			9.9,
+			8.8,
+			5.5
+		],
+		"norse_lamp": [
+			0.4,
+			0.4,
+			1.3,
+			0.4
+		],
+		"norse_shop": [
+			4.5,
+			5.8,
+			7.3,
+			4.8
+		],
+		"norse_store": [
+			5.2,
+			5.2,
+			5.9,
+			5.0
+		],
+		"norse_well": [
+			5.0,
+			5.0,
+			5.0,
+			5.0
+		],
+		"stepped_forge": [
+			5.6,
+			5.6,
+			5.6,
+			4.8
+		],
+		"stepped_hall": [
+			11.0,
+			11.0,
+			15.3,
+			11.0
+		],
+		"stepped_home_1": [
+			3.7,
+			3.7,
+			5.0,
+			4.1
+		],
+		"stepped_home_2": [
+			5.6,
+			5.6,
+			5.5,
+			4.6
+		],
+		"stepped_inn": [
+			9.4,
+			9.4,
+			7.1,
+			6.2
+		],
+		"stepped_lamp": [
+			0.4,
+			0.4,
+			0.4,
+			0.4
+		],
+		"stepped_shop": [
+			4.5,
+			4.5,
+			5.4,
+			4.4
+		],
+		"stepped_store": [
+			7.2,
+			7.2,
+			5.6,
+			4.8
+		],
+		"stepped_well": [
+			5.0,
+			5.0,
+			5.0,
+			5.0
+		],
+		"tv_cottage": [
+			6.9,
+			4.3,
+			4.3,
+			3.7
+		],
+		"tv_fountain": [
+			8.5,
+			8.5,
+			8.5,
+			8.5
+		],
+		"tv_hall": [
+			9.1,
+			9.1,
+			9.4,
+			6.6
+		],
+		"tv_inn": [
+			7.9,
+			7.9,
+			7.8,
+			5.6
+		],
+		"tv_lamp": [
+			0.8,
+			0.8,
+			0.3,
+			0.3
+		],
+		"tv_shop_01": [
+			3.6,
+			3.6,
+			5.9,
+			4.9
+		],
+		"tv_smithy": [
+			6.0,
+			6.0,
+			5.9,
+			5.0
+		],
+		"tv_villa": [
+			7.0,
+			8.4,
+			7.7,
+			5.0
+		],
+		"tv_warehouse": [
+			6.2,
+			6.2,
+			8.6,
+			7.1
+		]
+	},
+	"styles": {
+		"clay": {
+			"forge": "clay_forge",
+			"hall": "clay_hall",
+			"homes": [
+				"house_clay",
+				"house_clay_b",
+				"house_clay_c",
+				"clay_home_1",
+				"clay_home_2"
+			],
+			"inn": "clay_inn",
+			"lamp": "clay_lamp",
+			"row_width": {
+				"clay_home_1": 6.5,
+				"clay_shop": 7.5
+			},
+			"shop": "clay_shop",
+			"store": "clay_store",
+			"well": "clay_well"
+		},
+		"desert": {
+			"forge": "desert_forge",
+			"hall": "desert_hall",
+			"homes": [
+				"house_desert",
+				"house_desert_b",
+				"house_desert_c",
+				"desert_home_1",
+				"desert_home_2"
+			],
+			"inn": "desert_inn",
+			"lamp": "desert_lamp",
+			"row_width": {
+				"desert_home_1": 6.5,
+				"desert_shop": 7.5
+			},
+			"shop": "desert_shop",
+			"store": "desert_store",
+			"well": "desert_well"
+		},
+		"gothic": {
+			"forge": "gothic_forge",
+			"hall": "gothic_hall",
+			"homes": [
+				"house_gothic",
+				"house_gothic_b",
+				"house_gothic_c",
+				"gothic_home_1",
+				"gothic_home_2"
+			],
+			"inn": "gothic_inn",
+			"lamp": "gothic_lamp",
+			"row_width": {
+				"gothic_home_1": 6.0,
+				"gothic_shop": 7.5
+			},
+			"shop": "gothic_shop",
+			"store": "gothic_store",
+			"well": "gothic_well"
+		},
+		"hellenic": {
+			"forge": "hellenic_forge",
+			"hall": "hellenic_hall",
+			"homes": [
+				"house_hellenic",
+				"house_hellenic_b",
+				"house_hellenic_c",
+				"hellenic_home_1",
+				"hellenic_home_2"
+			],
+			"inn": "hellenic_inn",
+			"lamp": "hellenic_lamp",
+			"row_width": {
+				"hellenic_home_1": 6.5,
+				"hellenic_shop": 7.5
+			},
+			"shop": "hellenic_shop",
+			"store": "hellenic_store",
+			"well": "hellenic_well"
+		},
+		"island": {
+			"forge": "island_forge",
+			"hall": "island_hall",
+			"homes": [
+				"house_island",
+				"house_island_b",
+				"house_island_c",
+				"island_home_1",
+				"island_home_2"
+			],
+			"inn": "island_inn",
+			"lamp": "island_lamp",
+			"shop": "island_shop",
+			"store": "island_store",
+			"well": "island_well"
+		},
+		"norse": {
+			"forge": "norse_forge",
+			"hall": "norse_hall",
+			"homes": [
+				"house_norse",
+				"house_norse_b",
+				"house_norse_c",
+				"norse_home_1",
+				"norse_home_2"
+			],
+			"inn": "norse_inn",
+			"lamp": "norse_lamp",
+			"shop": "norse_shop",
+			"store": "norse_store",
+			"well": "norse_well"
+		},
+		"stepped": {
+			"forge": "stepped_forge",
+			"hall": "stepped_hall",
+			"homes": [
+				"house_stepped",
+				"house_stepped_b",
+				"house_stepped_c",
+				"stepped_home_1",
+				"stepped_home_2"
+			],
+			"inn": "stepped_inn",
+			"lamp": "stepped_lamp",
+			"shop": "stepped_shop",
+			"store": "stepped_store",
+			"well": "stepped_well"
+		},
+		"victorian": {
+			"forge": "tv_smithy",
+			"hall": "tv_hall",
+			"homes": [
+				"house_victorian",
+				"house_victorian_b",
+				"house_victorian_c",
+				"tv_cottage",
+				"tv_villa"
+			],
+			"inn": "tv_inn",
+			"lamp": "tv_lamp",
+			"shop": "tv_shop_01",
+			"store": "tv_warehouse",
+			"well": "tv_fountain"
+		}
+	},
+	"towns": {
+		"settlement_001": "clay",
+		"settlement_002": "clay",
+		"settlement_003": "island",
+		"settlement_004": "stepped",
+		"settlement_005": "island",
+		"settlement_006": "island",
+		"settlement_007": "island",
+		"settlement_008": "stepped",
+		"settlement_009": "stepped",
+		"settlement_010": "victorian",
+		"settlement_011": "desert",
+		"settlement_012": "clay",
+		"settlement_013": "norse",
+		"settlement_014": "desert",
+		"settlement_015": "victorian",
+		"settlement_016": "victorian",
+		"settlement_017": "clay",
+		"settlement_018": "victorian",
+		"settlement_019": "gothic",
+		"settlement_020": "norse",
+		"settlement_021": "desert",
+		"settlement_022": "norse",
+		"settlement_023": "victorian",
+		"settlement_024": "clay",
+		"settlement_025": "gothic",
+		"settlement_026": "norse",
+		"settlement_027": "desert",
+		"settlement_028": "stepped",
+		"settlement_029": "hellenic",
+		"settlement_030": "hellenic",
+		"settlement_031": "gothic",
+		"settlement_032": "clay",
+		"settlement_033": "victorian",
+		"settlement_034": "clay",
+		"settlement_035": "victorian",
+		"settlement_036": "hellenic",
+		"settlement_037": "hellenic",
+		"settlement_038": "hellenic",
+		"settlement_039": "desert",
+		"settlement_040": "desert",
+		"settlement_041": "desert",
+		"settlement_042": "desert",
+		"settlement_043": "victorian",
+		"settlement_044": "victorian",
+		"settlement_045": "victorian",
+		"settlement_046": "victorian",
+		"settlement_047": "victorian",
+		"settlement_048": "gothic",
+		"settlement_049": "victorian",
+		"settlement_050": "hellenic",
+		"settlement_051": "clay",
+		"settlement_052": "desert",
+		"settlement_053": "hellenic",
+		"settlement_054": "clay",
+		"settlement_055": "clay",
+		"settlement_056": "clay",
+		"settlement_057": "desert",
+		"settlement_058": "norse",
+		"settlement_059": "hellenic",
+		"settlement_060": "clay",
+		"settlement_061": "desert",
+		"settlement_062": "hellenic",
+		"settlement_063": "desert",
+		"settlement_064": "victorian",
+		"settlement_065": "victorian",
+		"settlement_066": "clay",
+		"settlement_067": "clay",
+		"settlement_068": "victorian",
+		"settlement_069": "gothic",
+		"settlement_070": "gothic",
+		"settlement_071": "gothic",
+		"settlement_072": "gothic",
+		"settlement_073": "desert",
+		"settlement_074": "desert",
+		"settlement_075": "norse",
+		"settlement_076": "stepped",
+		"settlement_077": "norse",
+		"settlement_078": "norse",
+		"settlement_079": "norse"
+	}
+}

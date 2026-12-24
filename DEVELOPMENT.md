@@ -2530,6 +2530,15 @@ the Hub (`GameState.WORLD_SCENE`).
   `house_textures.py`. They are not placed in towns yet; `capture_buildings` stands
   each first version at a settlement it suits, `capture_sites -- <folder> house_`
   photographs them all.
+- **Regional town buildings** (2026-12-24, look awaiting the user's verdict):
+  `tools/blender/build_regions.py` (parts in `region_kit.py`) makes nine pieces in each
+  of the seven styles beside brick: `<style>_home_1`, `_home_2`, `_shop`, `_inn`,
+  `_forge`, `_hall`, `_store`, `_well` and `_lamp` (the lamp is in `doodads/town/`).
+  `home_1` and `shop` of clay, gothic, desert and hellenic stand wall to wall.
+  `tools/measure_town_kits.gd` writes `data/world/town_kits.json`: models by role,
+  footprints, and the style of every settlement (its `TOWNS`, provisional). No town uses
+  them yet; how to build one is in `documents/reports/Town_Kits_2026-12-24.md`.
+  `tests/world/capture_town_kits.tscn` photographs each style as a square and a row.
 - **Set pieces** (2026-12-23): `tools/blender/build_sites.py` makes 18 pieces in
   `assets/models/doodads/sites/` (tents, palisade, ruins, airship wreck, dens, dragon
   nest and so on). `WorldSetPieces` stands them on the ground.
