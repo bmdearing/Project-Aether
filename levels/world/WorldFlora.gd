@@ -57,8 +57,6 @@ const MODELS := {
 const POOLS := {"bog_pool_a": [4.0, 4.0, 0.8, 1.5], "bog_pool_b": [6.7, 4.6, 0.8, 1.35], "bog_pool_small": [2.2, 2.2, 0.8, 1.5]}
 ## A pool's water stands this far over its origin (build_bog.py), its bank this far out from the water.
 const POOL_WATER := 0.1
-const BOG_WATER := preload("res://assets/materials/bog_water.tres")
-const BOG_MOSS := preload("res://assets/materials/bog_moss.tres")
 const POOL_BANK := 1.7
 ## What grows round a pool: on the water, at its edge, on the bank.
 const POOL_FLOATS := ["lilypads_a", "lilypads_b", "lilypads_b"]
@@ -653,9 +651,7 @@ func _mesh_for(model: String, style: String) -> Mesh:
 			for s in mi.mesh.get_surface_count():
 				var mat := mi.mesh.surface_get_material(s)
 				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(s))
-				var tinted: Material = TreeTint.material_for(pal, mat.resource_name if mat else "")
-				if mat and mat.resource_name.begins_with("bog_"):
-					tinted = BOG_WATER if mat.resource_name.begins_with("bog_water") else BOG_MOSS
+				var tinted := TreeTint.material_for(pal, mat.resource_name if mat else "")
 				out.surface_set_material(out.get_surface_count() - 1, tinted if tinted else mat)
 		scene.free()
 	_meshes[key] = out

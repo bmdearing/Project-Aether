@@ -198,6 +198,8 @@ func _build_layout() -> void:
 				_line_boundary_with_buildings()
 			if water:
 				water.build(tileset.water_props, _dresser)
+				if atmosphere and atmosphere.air:
+					atmosphere.air.light_pools(water.spots())
 			if tileset.family == "forest" or tileset.tree_line:
 				_terrain.build_tree_line(_dresser, tileset, graph, cell_size)
 			_terrain.scatter_doodads(_dresser, tileset, graph, cell_size, layout.scatter_per_cell, _cell_to_world(graph.start_cell))

@@ -111,6 +111,8 @@ var _base_volumetric := 0.0
 var _motes: CPUParticles3D
 ## Flocks crossing the sky by day (null in families without birds).
 var birds: BirdFlock
+## Ground mist and marsh lights, where the style has them.
+var air: SwampAir
 var _map_seed: int = 0
 var _flash: float = 0.0
 ## Weather particle materials and their daytime colours, dimmed by night.
@@ -168,6 +170,9 @@ func _ready() -> void:
 	_set_water_rain()
 	_build_motes()
 	_build_birds()
+	air = SwampAir.for_style(_style.id)
+	if air:
+		add_child(air)
 	_apply()
 	play_weather_sound()
 
@@ -273,6 +278,9 @@ func _apply() -> void:
 	if birds:
 		birds.active = day > 0.6 and (weather == Weather.CLEAR or weather == Weather.RAIN)
 		birds.set_tint(Color(0.08, 0.08, 0.1).lerp(_env.fog_light_color, 0.25))
+	if air:
+		var rain := 1.0 if weather in [Weather.RAIN, Weather.STORM] else 0.0
+		air.light(day, dusk, rain, cave_dim, _sun.global_basis.z, _sun.light_color * _sun.light_energy, sky)
 	var dim := lerpf(NIGHT_FALL_DIM, 1.0, day)
 	for mat: StandardMaterial3D in _fall_mats:
 		var base: Color = _fall_mats[mat]

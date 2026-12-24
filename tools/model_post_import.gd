@@ -16,11 +16,22 @@ func _post_import(scene: Node) -> Object:
 			if im:
 				for s in im.get_surface_count():
 					_flag(im.get_surface_material(s))
+					if _bog(im.get_surface_material(s)):
+						im.set_surface_material(s, _bog(im.get_surface_material(s)))
 			continue
 		if mesh:
 			for s in mesh.get_surface_count():
 				_flag(mesh.surface_get_material(s))
+				if _bog(mesh.surface_get_material(s)):
+					mesh.surface_set_material(s, _bog(mesh.surface_get_material(s)))
 	return scene
+
+## Peat moss and pool water (build_bog.py) wear their own shaders.
+func _bog(mat: Material) -> Material:
+	for k: String in ["bog_moss", "bog_water"]:
+		if mat and mat.resource_name.begins_with(k):
+			return load("res://assets/materials/%s.tres" % k)
+	return null
 
 func _flag(mat: Material) -> void:
 	var base := mat as BaseMaterial3D

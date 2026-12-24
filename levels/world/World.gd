@@ -58,6 +58,8 @@ var player: Player
 var atmosphere: MapAtmosphere
 var streamer: WorldStreamer
 var flora: WorldFlora
+## Mist and marsh lights over the bogs.
+var swamp_air := SwampAir.new()
 var grass: GRASS
 var bridges: WorldBridges
 var holdings: WorldHoldings
@@ -108,6 +110,9 @@ func _ready() -> void:
 	add_child(flora)
 	grass.setup(world, flora, ground)
 	add_child(grass)
+	swamp_air.setup_world(world, flora, grass)
+	add_child(swamp_air)
+	atmosphere.air = swamp_air
 	bridges = WorldBridges.new(world, net)
 	add_child(bridges)
 	holdings = WorldHoldings.new(world, net, nodes)
@@ -363,6 +368,7 @@ func _physics_process(delta: float) -> void:
 		streamer.update(abs_p)
 	flora.update(abs_p)
 	grass.follow(player.global_position)
+	swamp_air.follow(abs_p, offset, delta)
 	bridges.update(abs_p, delta)
 	holdings.update(abs_p, delta)
 	towns.update(abs_p)
@@ -399,7 +405,7 @@ func _recentre() -> void:
 ## Moves everything that stands loose in the scene (the player, rifts, foes, loot).
 func _shift_loose(moved: Vector3) -> void:
 	for child in get_children():
-		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and child != flora and child != grass and child != bridges and child != holdings and child != towns and child != rail and not child is DirectionalLight3D and child != atmosphere:
+		if child is Node3D and child != clipmap and child != collision and child != streamer and child != sim and child != flora and child != grass and child != swamp_air and child != bridges and child != holdings and child != towns and child != rail and not child is DirectionalLight3D and child != atmosphere:
 			(child as Node3D).global_position -= moved
 
 ## Height of the water over a local point, or NAN out of it (WaterWakes).

@@ -96,6 +96,21 @@ func build(props: Array[PackedScene], dresser: Object) -> void:
 		wakes.set(&"water", self)
 		_map.add_child(wakes)
 
+## Spots spread over the pools and streams, for marsh lights.
+func spots(every := 11.0) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for pool in pools:
+		out.append(Vector3(pool["centre"].x, pool["surface"], pool["centre"].y))
+	for c in channels:
+		var gone := every * 0.5
+		var pts: PackedVector3Array = c["points"]
+		for i in range(1, pts.size()):
+			gone += pts[i].distance_to(pts[i - 1])
+			if gone >= every:
+				gone = 0.0
+				out.append(Vector3(pts[i].x, SURFACE_Y, pts[i].z))
+	return out
+
 ## Height of the water surface over pos, or NAN on dry ground.
 func surface_at(pos: Vector3) -> float:
 	for c in channels:
@@ -637,6 +652,7 @@ func _ribbon(pts: PackedVector3Array, half: float, depth: float) -> MeshInstance
 func _water_material(depth: float, flow: float, extra: Dictionary = {}) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = WATER_SHADER
+	mat.render_priority = -2   # under the mist (SwampAir), which is under everything else see-through
 	mat.set_shader_parameter("depth", depth)
 	for key in extra:
 		mat.set_shader_parameter(key, extra[key])

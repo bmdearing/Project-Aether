@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/doodads/grove/bog_reeds.glb" id="1"]
+
+[node name="BogReeds" instance=ExtResource("1")]
+metadata/soft = true

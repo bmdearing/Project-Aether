@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=38 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/bayou/floor_albedo.png" id="kit_fa"]
@@ -14,28 +14,32 @@
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/bayou/wall_height.png" id="kit_wh"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/bayou/detail_normal.png" id="kit_dn"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockArchC.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeA.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeB.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeC.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BroadleafTreeA.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/AshenCanopyTreeA.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/AshenCanopyTreeC.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodhollowstump.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/bayou/Felwoodlogstraight.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/MushroomsViolet.tscn" id="20"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/MushroomsViolet.tscn" id="21"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushA.tscn" id="22"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BushB.tscn" id="23"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockScatterA.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/BoulderB.tscn" id="25"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockScatterB.tscn" id="26"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushA.tscn" id="27"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushB.tscn" id="28"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Cattails.tscn" id="29"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/LilypadsA.tscn" id="30"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/LilypadsB.tscn" id="31"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Reeds.tscn" id="32"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/Cattails.tscn" id="33"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/CypressTreeA.tscn" id="bog_cypress_a"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/CypressTreeB.tscn" id="bog_cypress_b"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/WillowTree.tscn" id="bog_willow_a"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/StiltTreeA.tscn" id="bog_stilt_tree_a"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/StiltTreeB.tscn" id="bog_stilt_tree_b"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/SnagTreeA.tscn" id="bog_snag_a"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/SnagTreeB.tscn" id="bog_snag_b"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BogLogA.tscn" id="bog_log_a"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BogLogB.tscn" id="bog_log_b"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BogStump.tscn" id="bog_stump"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/CypressKneesA.tscn" id="bog_cypress_knees_a"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/CypressKneesB.tscn" id="bog_cypress_knees_b"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/SedgeTussockA.tscn" id="bog_tussock_a"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/SedgeTussockB.tscn" id="bog_tussock_b"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BogCotton.tscn" id="bog_cotton"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/PitcherPlants.tscn" id="bog_pitcher_plants"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BogArum.tscn" id="bog_arum"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/MossHummock.tscn" id="bog_moss_hummock"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BogCattails.tscn" id="bog_cattails"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/BogReeds.tscn" id="bog_reeds"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/LilypadsA.tscn" id="LilypadsA"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/LilypadsB.tscn" id="LilypadsB"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/FernA.tscn" id="FernA"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/MushroomsBrown.tscn" id="MushroomsBrown"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/felwood.tres" id="flora_palette"]
 [resource]
@@ -73,10 +77,10 @@ patch_amount = 0.42
 wall_wide = true
 archways = Array[PackedScene]([ExtResource("11")])
 wall_props = Array[PackedScene]([])
-floor_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23")])
-clusters = Array[PackedScene]([ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27"), ExtResource("28"), ExtResource("22")])
+floor_props = Array[PackedScene]([ExtResource("bog_cypress_a"), ExtResource("bog_cypress_b"), ExtResource("bog_cypress_a"), ExtResource("bog_cypress_b"), ExtResource("bog_willow_a"), ExtResource("bog_stilt_tree_a"), ExtResource("bog_stilt_tree_b"), ExtResource("bog_snag_a"), ExtResource("bog_snag_b"), ExtResource("bog_log_a"), ExtResource("bog_log_b"), ExtResource("bog_stump"), ExtResource("bog_tussock_a"), ExtResource("bog_tussock_b"), ExtResource("bog_arum"), ExtResource("bog_cotton"), ExtResource("bog_pitcher_plants"), ExtResource("bog_moss_hummock")])
+clusters = Array[PackedScene]([ExtResource("24"), ExtResource("25"), ExtResource("bog_cypress_knees_a"), ExtResource("bog_cypress_knees_b"), ExtResource("bog_tussock_a"), ExtResource("bog_tussock_b"), ExtResource("bog_moss_hummock"), ExtResource("bog_pitcher_plants"), ExtResource("FernA"), ExtResource("MushroomsBrown")])
 wall_lights = Array[PackedScene]([])
-water_props = Array[PackedScene]([ExtResource("29"), ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33")])
+water_props = Array[PackedScene]([ExtResource("bog_cattails"), ExtResource("bog_reeds"), ExtResource("bog_cattails"), ExtResource("bog_reeds"), ExtResource("bog_cypress_knees_a"), ExtResource("LilypadsA"), ExtResource("LilypadsB")])
 lights_per_room = 0
 light_color = Color(1, 1, 1, 1)
 light_energy = 0

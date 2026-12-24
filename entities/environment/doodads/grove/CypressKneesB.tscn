@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/doodads/grove/cypress_knees_b.glb" id="1"]
+
+[node name="CypressKneesB" instance=ExtResource("1")]
+metadata/soft = true

@@ -91,6 +91,7 @@ var flora: WorldFlora
 var material := ShaderMaterial.new()        ## the blades
 var field_material := ShaderMaterial.new()  ## the map under them; WorldClipmap feeds it the world's maps
 var _field := SubViewport.new()
+var _readers: Array[ShaderMaterial] = [material, field_material]
 var _tile := Vector2i(1 << 30, 1 << 30)
 var _offset := Vector2i.ZERO
 
@@ -225,6 +226,12 @@ func set_offset(o: Vector2i) -> void:
 	_offset = o
 	refresh()
 
+## Another material that reads the map of the ground (SwampAir's mist).
+func lend_field(mat: ShaderMaterial) -> void:
+	mat.set_shader_parameter("field", _field.get_texture())
+	_readers.append(mat)
+	refresh()
+
 ## Draws the map again: the origin moved, or what stands on the ground changed.
 func refresh() -> void:
 	_tile = Vector2i(1 << 30, 1 << 30)
@@ -239,7 +246,7 @@ func follow(feet: Vector3) -> void:
 	position = Vector3(tile.x, 0.0, tile.y) * TILE
 	var at := Vector2(tile) * TILE - Vector2.ONE * (FIELD - TILE) * 0.5
 	var base := roundf(world.ground_at(feet.x + _offset.x, feet.z + _offset.y))
-	for mat: ShaderMaterial in [material, field_material]:
+	for mat in _readers:
 		mat.set_shader_parameter("field_at", at)
 		mat.set_shader_parameter("base_height", base)
 	material.set_shader_parameter("world_offset", Vector2(_offset))

@@ -57,6 +57,7 @@ func setup(data: WorldData, albedo: Texture2DArray, normal: Texture2DArray, laye
 		var mesh := _grid_mesh(WATER_GRID, s, 0.0 if k == 0 else (WATER_GRID / 4.0 - 1.0) * s)
 		var mat := ShaderMaterial.new()
 		mat.shader = WATER_SHADER
+		mat.render_priority = -2   # under the mist (SwampAir), which is under everything else see-through
 		_world_params(mat)
 		mat.set_shader_parameter("world_surface", data.surface_tex)
 		mat.set_shader_parameter("spacing", s)

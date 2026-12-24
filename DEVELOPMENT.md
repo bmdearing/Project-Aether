@@ -2301,6 +2301,17 @@ the Hub (`GameState.WORLD_SCENE`).
   alone (`_pools_in`), so both rings and `WorldGrass`'s clearings agree on where they are. A
   pool is a model, not world water: no wading, splashes or swimming. Logs and stumps are
   solid but low (`LOW`). Pictures: `capture_bog`.
+  The bayou Figment map grows the same set through scenes in `doodads/grove/` (its own streams
+  and pools are real water, so it has no peat pools).
+- **Swamp air** (2026-12-24, look and numbers unconfirmed): `SwampAir` lays mist over low
+  ground (`ground_mist.gdshader`: one full-screen pass that walks each view ray to what it
+  hits) and puts marsh lights over pools and streams at night (`marsh_light.gdshader`; they
+  draw away as you come near). `LOOKS` says which styles have it: bayou, and thinner in the
+  jungle. `MapAtmosphere` drives it: thickest at dawn, dusk and in rain, thin at noon. In a
+  Figment the mist lies at one level; in the open world it reads the ground's height and kind
+  from `WorldGrass`'s map (`lend_field`) and fades in near such ground. Water draws at
+  priority -2 and mist at -1, so rain, spells and glows stay on top of it. It does not touch
+  what enemies see. Pictures and frame times: `capture_swamp -- <folder> <style id | world>`.
 - **Grass** (2026-12-23, look awaiting the user's verdict): `WorldGrass` keeps a field
   of blades round the player out to 110 m. `KINDS` are the grasses (17: meadow, fescue,
   timothy, savannah, rushes, marram and so on: height, width, lean, colour, seed heads or

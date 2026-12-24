@@ -7,6 +7,24 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Swamp air, and the bog set in the bayou Figment
+
+- **Asked for:** use the swamp and bog set in Figments too, and experiment with
+  environment shaders.
+- **Built:** the bayou Figment map grows cypresses, willows, stilt trees, snags, logs, knees,
+  tussocks and bog plants in place of its broadleaf trees and its last two Warcraft III props.
+  `SwampAir`: drifting ground mist with sunbeams, and marsh lights over the water at night,
+  in the bayou and jungle, both as Figments and in the open world. Moss and pool shaders are
+  now set at import, so every scene that uses the models has them.
+- **Decided:** a full-screen pass instead of the engine's volumetric fog, which is off in the
+  open world. Mist stays off the first metres round the player, so close fights read clearly.
+- **Checked:** pictures at dawn, noon, in rain and at night in both places; the map sweep on
+  bayou and jungle (two seeds each) and the world test. The air costs about 0.3 to 1 ms a frame in
+  the Figment and 1.1 to 1.3 ms in the open world at 1280x720. Not tried on the OpenGL fallback;
+  no jungle pictures taken.
+- **Judgment calls:** how thick the mist is by the hour, how many marsh lights there are and
+  that they are only for show, and the jungle's thinner share.
+
 ## 2026-12-24 — Logs, stumps, bones and craters
 
 - **Asked for:** the next group of Warcraft III props replaced.
