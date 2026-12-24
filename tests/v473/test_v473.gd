@@ -93,6 +93,9 @@ func _test_streets() -> void:
 			_check_reachable(map, label)
 			if style_id == "city_trainyard":
 				_check(map.get_node_or_null("Sleepers") != null, "%s lays rails" % label)
+				_check(sb.secret_cell != StreetBuilder.NO_CELL and sb.secret_cell not in sb.avenue, "%s hides its secret off the main line" % label)
+				_check(sb.wagon_count > 0, "%s has wagons standing on the main line" % label)
+				_check(sb.edges.any(func(e: Dictionary) -> bool: return e.get("open", false)), "%s has its roundhouse in the boss courtyard" % label)
 			if style_id == "city_harbor":
 				_check(map.get_node_or_null("Harbor") != null, "%s has its harbor" % label)
 				for cell in map.graph.rooms:

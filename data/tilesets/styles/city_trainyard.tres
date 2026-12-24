@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapTileset" load_steps=41 format=3]
+[gd_resource type="Resource" script_class="MapTileset" load_steps=52 format=3]
 
 [ext_resource type="Script" path="res://data/tilesets/MapTileset.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/trainyard/floor_albedo.png" id="kit_fa"]
@@ -13,34 +13,45 @@
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/trainyard/wall_orm.png" id="kit_wo"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/trainyard/wall_height.png" id="kit_wh"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/trainyard/detail_normal.png" id="kit_dn"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Grainwarehouse.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Goblinshipyard.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildinglarge0.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Citybuildingrow1.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Morecitybuilding8.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Morecitybuilding10.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Merchant.tscn" id="17"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Cityclocktower.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/city/Lanternpost.tscn" id="23"]
 
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/scrap_heap_large.glb" id="prop_scrap_heap_large"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/storage_tank.glb" id="prop_storage_tank"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/boiler_wreck.glb" id="prop_boiler_wreck"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/engine_wreck.glb" id="prop_engine_wreck"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/ore_coal.glb" id="prop_ore_coal"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/pipe_pile.glb" id="prop_pipe_pile"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/scrap_heap_small.glb" id="prop_scrap_heap_small"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/pipe_spill.glb" id="prop_pipe_spill"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/girder_stack.glb" id="prop_girder_stack"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/scrap_bin.glb" id="prop_scrap_bin"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/drums.glb" id="prop_drums"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/cable_reel.glb" id="prop_cable_reel"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/pipe_run.glb" id="prop_pipe_run"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/valve_stand.glb" id="prop_valve_stand"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/crate_stack.glb" id="prop_crate_stack"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/scrap_sheets.glb" id="prop_scrap_sheets"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/gear_pile.glb" id="prop_gear_pile"]
-[ext_resource type="PackedScene" path="res://assets/models/doodads/props/tin_fence.glb" id="prop_tin_fence"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/yard/TyGoods.tscn" id="y01"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/yard/TyWorks.tscn" id="y02"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/yard/TySignal.tscn" id="y03"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/yard/TyCoaling.tscn" id="y04"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/TvRow06.tscn" id="y05"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/TvRow09.tscn" id="y06"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/TvSteamhouse.tscn" id="y07"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/harbor/HbStore03.tscn" id="y08"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/yard/TyOffice.tscn" id="y09"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/ty_watertower.glb" id="y10"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ty_wheels.glb" id="y11"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/storage_tank.glb" id="y12"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/ore_coal.glb" id="y13"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/boiler_wreck.glb" id="y14"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/girder_stack.glb" id="y15"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/tv_lamp.glb" id="y16"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ty_switch.glb" id="y17"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ty_post.glb" id="y18"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/pipe_pile.glb" id="y19"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/scrap_bin.glb" id="y20"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/cable_reel.glb" id="y21"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/hand_cart.glb" id="y22"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/crate_stack.glb" id="y23"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/drums.glb" id="y24"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/gear_pile.glb" id="y25"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/props/scrap_heap_small.glb" id="y26"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/rail/ty_loco.glb" id="y27"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/rail/ty_box.glb" id="y28"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/rail/ty_hopper.glb" id="y29"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/rail/ty_tank.glb" id="y30"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/rail/ty_flat.glb" id="y31"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/town/ty_buffer.glb" id="y32"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/rail/ty_gantry.glb" id="y33"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/rail/ty_table.glb" id="y34"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/rail/ty_fan.glb" id="y35"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/yard/TyRoundhouse.tscn" id="y36"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/hb_gasometer.glb" id="y37"]
+[ext_resource type="PackedScene" path="res://assets/models/doodads/buildings/hb_powerhouse.glb" id="y38"]
 
 [resource]
 script = ExtResource("1")
@@ -75,14 +86,14 @@ floor_wide = true
 patch_wide = true
 patch_amount = 0.4
 wall_wide = false
-buildings = Array[PackedScene]([ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17")])
-landmarks = Array[PackedScene]([ExtResource("18"), ExtResource("12"), ExtResource("17")])
-plaza_props = Array[PackedScene]([ExtResource("prop_scrap_heap_large"), ExtResource("prop_storage_tank"), ExtResource("prop_boiler_wreck"), ExtResource("prop_engine_wreck"), ExtResource("prop_ore_coal"), ExtResource("prop_pipe_pile")])
-street_lights = Array[PackedScene]([ExtResource("23")])
-floor_props = Array[PackedScene]([ExtResource("prop_scrap_heap_small"), ExtResource("prop_pipe_pile"), ExtResource("prop_pipe_spill"), ExtResource("prop_girder_stack"), ExtResource("prop_scrap_bin"), ExtResource("prop_drums"), ExtResource("prop_cable_reel"), ExtResource("prop_pipe_run"), ExtResource("prop_valve_stand"), ExtResource("prop_crate_stack"), ExtResource("prop_scrap_sheets"), ExtResource("prop_gear_pile"), ExtResource("prop_tin_fence"), ExtResource("prop_ore_coal")])
-clusters = Array[PackedScene]([ExtResource("prop_scrap_heap_small"), ExtResource("prop_drums"), ExtResource("prop_gear_pile")])
-building_scale = 1.3
-steam_vents = 10
+buildings = Array[PackedScene]([ExtResource("y01"), ExtResource("y02"), ExtResource("y03"), ExtResource("y04"), ExtResource("y05"), ExtResource("y06"), ExtResource("y07"), ExtResource("y08"), ExtResource("y01")])
+landmarks = Array[PackedScene]([ExtResource("y09"), ExtResource("y02"), ExtResource("y04")])
+plaza_props = Array[PackedScene]([ExtResource("y10"), ExtResource("y11"), ExtResource("y12"), ExtResource("y13"), ExtResource("y14"), ExtResource("y15")])
+street_lights = Array[PackedScene]([ExtResource("y16")])
+floor_props = Array[PackedScene]([ExtResource("y11"), ExtResource("y17"), ExtResource("y18"), ExtResource("y19"), ExtResource("y15"), ExtResource("y20"), ExtResource("y21"), ExtResource("y22")])
+clusters = Array[PackedScene]([ExtResource("y23"), ExtResource("y24"), ExtResource("y25"), ExtResource("y26")])
+building_scale = 1.0
+steam_vents = 12
 rails = true
 background_color = Color(0.4, 0.38, 0.36, 1)
 ambient_color = Color(0.55, 0.5, 0.46, 1)
@@ -90,16 +101,24 @@ ambient_energy = 0.5
 sun_energy = 2.02
 sun_color = Color(1, 0.8, 0.6, 1)
 fog_color = Color(0.42, 0.4, 0.38, 1)
-fog_density = 0.016
+fog_density = 0.011
 light_color = Color(1, 0.72, 0.4, 1)
 light_energy = 1.6
 light_range = 11
 room_light_energy = 0
 lights_per_room = 0
 grid_size = 5
-cell_size = 38
+cell_size = 42
 room_count = Vector2i(8, 11)
 branch_stop_chance = 0.45
-street_width = 14
-plaza_chance = 0.1
+street_width = 10
+plaza_chance = 0.35
 grid_options = Array[Vector2i]([Vector2i(5, 5), Vector2i(6, 4)])
+avenue_width = 22
+wagons = Array[PackedScene]([ExtResource("y27"), ExtResource("y28"), ExtResource("y29"), ExtResource("y30"), ExtResource("y31"), ExtResource("y28"), ExtResource("y29")])
+rail_buffer = ExtResource("y32")
+rail_gantry = ExtResource("y33")
+turntable = ExtResource("y34")
+turntable_fan = ExtResource("y35")
+vault_landmark = ExtResource("y36")
+skyline = Array[PackedScene]([ExtResource("y04"), ExtResource("y37"), ExtResource("y38"), ExtResource("y10")])

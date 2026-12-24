@@ -43,6 +43,21 @@ const STREET_SPAWN_MIN_LENGTH := 12.0
 const SPAWN_CLEAR := 3.0
 const RAIL_GAUGE := 1.5
 const SLEEPER_SPACING := 0.8
+const RAIL_HALF := 0.04
+const RAIL_TOP := 0.2
+## Trainyard (sizes from tools/blender/build_trainyard.py): the avenue's outer
+## tracks off its middle, how far trains sink with the track, the gantry's legs,
+## the turntable's edge, the room a buffer stop needs.
+const LANES := 6.5
+const TRACK_SINK := 0.22
+const GANTRY_LEG := 9.6
+const GANTRY_BACK := 0.8
+const TABLE_RADIUS := 9.1
+const BUFFER_BACK := 2.0
+const DOCK_BUFFER := 3.4
+const WAGON_GAP := Vector2(4.0, 9.0)
+const COUPLING := 0.15
+const ENGINE_CHANCE := 0.25
 ## The waterfront (tools/blender/build_harbor.py, build_trevinstir.py): how far
 ## the sea lies below the quay and reaches out and past the ends, one wall
 ## piece's length, the shortest quay in cells, and how far the paving runs on
@@ -92,6 +107,11 @@ var secret_cell := NO_CELL
 var building_count := 0
 var lamp_count := 0
 var vent_count := 0
+var wagon_count := 0
+var _rails := SurfaceTool.new()
+var _sleepers: Array[Transform3D] = []
+var _lanes: Array[Array] = []           # straights of the avenue's outer tracks: [from, to]
+var _mouths: Array[Rect2] = []
 ## The raised causeway across a street on the way to the Vault: {"rect", "a", "b"}
 ## (the low ground before each end), or empty.
 var causeway: Dictionary = {}
@@ -118,6 +138,7 @@ func _init(map: GeneratedMap, tileset: MapTileset, dresser: RoomDresser, wall_ma
 	_tileset = tileset
 	_dresser = dresser
 	_wall_mat = wall_mat
+	_rails.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 func build(graph: MapGraph, cell_size: float) -> void:
 	_street_w = _map.layout.street_width
@@ -140,6 +161,8 @@ func build(graph: MapGraph, cell_size: float) -> void:
 	_pave(graph)
 	_place_vault_landmark(graph)
 	_build_viaduct()
+	if _tileset.rails:
+		_build_yard(graph)
 	_build_skyline(graph)
 	for e in edges:
 		if e["water"]:
@@ -154,8 +177,6 @@ func build(graph: MapGraph, cell_size: float) -> void:
 	_place_lamps()
 	_park_vehicles()
 	_scatter_props()
-	if _tileset.rails:
-		_lay_rails(graph)
 
 ## Line an arbitrary closed edge list (the Park's boundary) with walls and
 ## buildings: every segment faces `normal`.
@@ -261,28 +282,36 @@ func _build_causeway(graph: MapGraph) -> void:
 ## the block reads as a loading dock and not a bare wall. Visual only.
 func _trim_causeway(mid: Vector3, along: Vector3, length: float, width: float) -> void:
 	var iron: Material = load("res://assets/materials/building/plate.tres")
+	var brick: BaseMaterial3D = null
+	if _tileset.rails:
+		brick = load("res://assets/materials/building/brick.tres").duplicate()
+		brick.uv1_triplanar = true
+		brick.uv1_world_triplanar = true
+		brick.uv1_scale = Vector3.ONE * 0.5
 	for side: float in [-1.0, 1.0]:
 		var face := mid + along * side * (length / 2.0 + 0.03)
 		var pieces: Array = [[Vector3(0.24, 0.3, width), 0.0, CAUSEWAY_HEIGHT - 0.14], [Vector3(0.12, 0.22, width), 0.0, 1.45], [Vector3(0.16, 0.3, width), 0.0, 0.15]]
 		var n := maxi(2, roundi(width / 2.4))
 		for i in n + 1:
 			pieces.append([Vector3(0.18, CAUSEWAY_HEIGHT, 0.26), lerpf(-width / 2.0, width / 2.0, float(i) / n), CAUSEWAY_HEIGHT / 2.0])
-		for piece in pieces:
+		if brick:
+			pieces.append([Vector3(0.06, CAUSEWAY_HEIGHT, width), 0.0, CAUSEWAY_HEIGHT / 2.0, brick])
+		for piece: Array in pieces:
 			var mi := MeshInstance3D.new()
 			var box := BoxMesh.new()
 			box.size = piece[0]
 			mi.mesh = box
-			mi.material_override = iron
+			mi.material_override = piece[3] if piece.size() > 3 else iron
 			_map.add_child(mi)
 			mi.rotation.y = atan2(-along.z, along.x)
 			mi.position = face + Vector3(-along.z, 0, along.x) * float(piece[1]) + Vector3.UP * float(piece[2])
 
-## A random plaza away from the start, kept clear for the outcrop.
+## A random plaza away from the start and the avenue, kept clear for the outcrop.
 func _pick_secret_square(graph: MapGraph) -> void:
 	var plazas: Array = []
 	for cell in graph.rooms:
 		var room: MapGraph.RoomData = graph.rooms[cell]
-		if not room.is_start and not room.is_vault and float(half[cell]) >= PLAZA_HALF.x - 0.1:
+		if not room.is_start and not room.is_vault and cell not in avenue and float(half[cell]) >= PLAZA_HALF.x - 0.1:
 			plazas.append(cell)
 	if plazas.is_empty():
 		return
@@ -423,15 +452,21 @@ func _build_wall(e: Dictionary) -> void:
 	body.position = mid + Vector3(0, WALL_HEIGHT / 2.0, 0)
 	body.rotation.y = atan2(-along.z, along.x)  # local X runs along the edge
 	_map.add_child(body)
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	mesh.mesh = box
-	box.size.y = WALL_VISIBLE_HEIGHT
-	mesh.position.y = (WALL_VISIBLE_HEIGHT - WALL_HEIGHT) / 2.0
-	if _wall_mat:
-		mesh.material_override = _wall_mat
-	body.add_child(mesh)
+	# A landmark that stands open at the front hides nothing: no wall shows across it.
+	var spans: Array[Vector2] = [Vector2(lo, hi)]
+	if e.get("open", false):
+		spans = [Vector2(lo, (e["taken"] as Vector2).x), Vector2((e["taken"] as Vector2).y, hi)]
+	for span in spans:
+		if span.y - span.x < 0.1:
+			continue
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(span.y - span.x, WALL_VISIBLE_HEIGHT, WALL_THICKNESS)
+		mesh.mesh = box
+		mesh.position = Vector3((span.x + span.y - lo - hi) / 2.0, (WALL_VISIBLE_HEIGHT - WALL_HEIGHT) / 2.0, 0)
+		if _wall_mat:
+			mesh.material_override = _wall_mat
+		body.add_child(mesh)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -569,6 +604,7 @@ func _place_vault_landmark(graph: MapGraph) -> void:
 			building_count += 1
 			e["placed"] = 1
 			e["taken"] = Vector2(length - b.size.z, length + b.size.z) / 2.0
+			e["open"] = node.get_meta(&"open_front", false)
 			return
 
 ## The elevated railway: a platform over every crossing of the avenue but the
@@ -978,57 +1014,279 @@ func _park_vehicles() -> void:
 				_dresser.place_at(p, pool.pick_random(), atan2(-along.z, along.x) + randf_range(-0.06, 0.06))
 			t += LAMP_SPACING
 
-## Two steel rails and wooden sleepers down every street, centre to centre.
-func _lay_rails(graph: MapGraph) -> void:
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.32, 0.3, 0.28)
-	steel.metallic = 0.85
-	steel.roughness = 0.4
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.25, 0.17, 0.11)
-	wood.roughness = 0.95
-	var sleeper_mesh := BoxMesh.new()
-	sleeper_mesh.size = Vector3(0.25, 0.08, RAIL_GAUGE + 0.9)
-	sleeper_mesh.material = wood
-	var transforms: Array[Transform3D] = []
-	for cell in graph.rooms:
-		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
-			var n: Vector2i = (cell as Vector2i) + d
-			if not graph.has_connection(cell, n):
-				continue
-			var a := _map._cell_to_world(cell)
-			var b := _map._cell_to_world(n)
-			var along := (b - a).normalized()
-			var side := Vector3(-along.z, 0, along.x)
-			var length := a.distance_to(b)
-			var yaw := atan2(-along.z, along.x)
-			for offset in [-RAIL_GAUGE / 2.0, RAIL_GAUGE / 2.0]:
-				var rail := MeshInstance3D.new()
-				var box := BoxMesh.new()
-				box.size = Vector3(length, 0.12, 0.1)
-				rail.mesh = box
-				rail.material_override = steel
-				rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				_map.add_child(rail)
-				rail.position = (a + b) / 2.0 + side * offset + Vector3(0, 0.1, 0)
-				rail.rotation.y = yaw
-			var t := 0.0
-			while t <= length:
-				transforms.append(Transform3D(Basis(Vector3.UP, yaw), a + along * t + Vector3(0, 0.04, 0)))
-				t += SLEEPER_SPACING
-	if transforms.is_empty():
+## ---- Trainyard ---------------------------------------------------------------
+
+## Tracks down every street, three abreast on the avenue; wagons on the outer
+## two are cover, the middle stays open. Crossings are curves and straights,
+## never square corners; a line that leads nowhere ends in a buffer stop.
+func _build_yard(graph: MapGraph) -> void:
+	for cell: Vector2i in graph.rooms:
+		for d: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+			if graph.has_connection(cell, cell + d):
+				_lay_street(cell, cell + d)
+		_lay_crossing(graph, cell)
+	_finish_track()
+	_place_turntable(graph)
+	_keep_mouths_clear(graph)
+	_stand_gantries()
+	for lane in _lanes:
+		_stand_wagons(lane[0], lane[1])
+
+func _on_avenue(a: Vector2i, b: Vector2i) -> bool:
+	return a in avenue and b in avenue and absi(avenue.find(a) - avenue.find(b)) == 1
+
+func _lay_street(a: Vector2i, b: Vector2i) -> void:
+	var dir := Vector3(b.x - a.x, 0, b.y - a.y)
+	var from := _map._cell_to_world(a) + dir * float(half[a])
+	var to := _map._cell_to_world(b) - dir * float(half[b])
+	if not _on_avenue(a, b):
+		if _is_wide(a):
+			from += dir * BUFFER_BACK
+			_place_buffer(from, -dir)
+		if _is_wide(b):
+			to -= dir * BUFFER_BACK
+			_place_buffer(to, dir)
+		_lay_track([from, to])
 		return
+	var side := Vector3(-dir.z, 0, dir.x)
+	var dock: Rect2 = causeway.get("rect", Rect2())
+	var mid := (from + to) / 2.0
+	var blocked := dock.has_point(Vector2(mid.x, mid.z))
+	var reach := absf(dock.size.x * dir.x + dock.size.y * dir.z) / 2.0
+	for k: float in [-1.0, 0.0, 1.0]:
+		var p := from + side * k * LANES
+		var q := to + side * k * LANES
+		if k != 0.0 and _map.graph.vault_cell in [a, b]:
+			# Only the middle track goes on to the turntable.
+			if b == _map.graph.vault_cell:
+				q -= dir * BUFFER_BACK
+				_place_buffer(q, dir)
+			else:
+				p += dir * BUFFER_BACK
+				_place_buffer(p, -dir)
+		if not blocked:
+			_add_lane(p, q, k)
+			continue
+		# The loading dock: the outer tracks end in buffers, the middle runs up
+		# to its face, where you climb.
+		var stop := reach + (0.0 if k == 0.0 else DOCK_BUFFER)
+		var near := mid + side * k * LANES - dir * stop
+		var far := mid + side * k * LANES + dir * stop
+		if k != 0.0:
+			_place_buffer(near, dir)
+			_place_buffer(far, -dir)
+		_add_lane(p, near, k)
+		_add_lane(far, q, k)
+
+func _add_lane(from: Vector3, to: Vector3, k: float) -> void:
+	if from.distance_to(to) < 0.5:
+		return
+	_lay_track([from, to])
+	if k != 0.0:
+		_lanes.append([from, to])
+
+func _lay_crossing(graph: MapGraph, cell: Vector2i) -> void:
+	var o := _map._cell_to_world(cell)
+	var h: float = half[cell]
+	var room: MapGraph.RoomData = graph.rooms[cell]
+	var mains: Array[Vector2i] = []
+	var sides: Array[Vector2i] = []
+	for d in DIRS:
+		if graph.has_connection(cell, cell + d):
+			(mains if _on_avenue(cell, cell + d) else sides).append(d)
+	if room.is_vault:
+		if not mains.is_empty():
+			var m := _flat(mains[0])
+			_lay_track([o + m * h, o + m * TABLE_RADIUS])
+		return
+	if _is_wide(cell) and mains.is_empty():
+		return  # a square: its streets' tracks end at the edge
+	if mains.size() == 2:
+		var a := _flat(mains[0])
+		var b := _flat(mains[1])
+		for k: float in [-1.0, 0.0, 1.0]:
+			if mains[0] == -mains[1]:
+				var across := Vector3(-a.z, 0, a.x) * k * LANES
+				_add_lane(o + a * h + across, o + b * h + across, k)
+			else:
+				_lay_curve(o + (a + b) * h, -b, -a, h + k * LANES)
+	elif mains.size() == 1:
+		var a := _flat(mains[0])
+		for k: float in [-1.0, 0.0, 1.0]:
+			if k == 0.0 and -mains[0] in sides:
+				continue
+			var across := Vector3(-a.z, 0, a.x) * k * LANES
+			_lay_track([o + a * h + across, o - a * (h - BUFFER_BACK) + across])
+			_place_buffer(o - a * (h - BUFFER_BACK) + across, -a)
+	var joined: Array[Vector2i] = []
+	for d in sides:
+		var out := _flat(d)
+		if d in joined:
+			continue
+		if -d in mains or -d in sides:
+			_lay_track([o + out * h, o - out * h])
+			joined.append(-d)
+			continue
+		var turns := (mains if not mains.is_empty() else sides).filter(func(t: Vector2i) -> bool: return t != d)
+		if turns.is_empty():
+			_lay_track([o + out * h, o - out * (h - BUFFER_BACK)])
+			_place_buffer(o - out * (h - BUFFER_BACK), -out)
+			continue
+		# Off the street and into the nearest track going one way or the other.
+		var turn := _flat(turns.pick_random())
+		var r := h - (LANES if not mains.is_empty() else 0.0)
+		_lay_curve(o + out * h + turn * r, -turn, -out, r)
+
+func _flat(d: Vector2i) -> Vector3:
+	return Vector3(d.x, 0, d.y)
+
+## A quarter turn round `centre`, from its `a` side to its `b` side.
+func _lay_curve(centre: Vector3, a: Vector3, b: Vector3, radius: float) -> void:
+	var points: Array[Vector3] = []
+	var n := maxi(5, roundi(radius))
+	for i in n + 1:
+		var t := PI / 2.0 * i / n
+		points.append(centre + (a * cos(t) + b * sin(t)) * radius)
+	_lay_track(points)
+
+## Two rails along a line of points, sleepers under them; sunk so that the
+## sleepers lie in the ground and feet pass over the rails.
+func _lay_track(points: Array[Vector3]) -> void:
+	for i in points.size() - 1:
+		var along := (points[i + 1] - points[i]).normalized()
+		var side := Vector3(-along.z, 0, along.x)
+		var length := points[i].distance_to(points[i + 1])
+		var before := (points[i] - points[i - 1]).normalized() if i > 0 else along
+		var after := (points[i + 2] - points[i + 1]).normalized() if i + 2 < points.size() else along
+		var sa := Vector3(-(before + along).z, 0, (before + along).x).normalized()
+		var sb := Vector3(-(after + along).z, 0, (after + along).x).normalized()
+		for s: float in [-1.0, 1.0]:
+			for strip: Array in [[-RAIL_HALF, 0.0, -RAIL_HALF, RAIL_TOP], [-RAIL_HALF, RAIL_TOP, RAIL_HALF, RAIL_TOP], [RAIL_HALF, RAIL_TOP, RAIL_HALF, 0.0]]:
+				var x0: float = s * RAIL_GAUGE / 2.0 + strip[0]
+				var x1: float = s * RAIL_GAUGE / 2.0 + strip[2]
+				var y0 := Vector3.UP * float(strip[1])
+				var y1 := Vector3.UP * float(strip[3])
+				var top := is_equal_approx(strip[1], strip[3])
+				var normal := Vector3.UP if top else side * signf(strip[0])
+				var quad := [points[i] + sa * x0 + y0, points[i + 1] + sb * x0 + y0, points[i + 1] + sb * x1 + y1, points[i] + sa * x1 + y1]
+				for k: int in [0, 1, 2, 0, 2, 3]:
+					_rails.set_normal(normal)
+					_rails.set_color(Color.WHITE if top else Color(0.45, 0.36, 0.3))
+					_rails.set_uv(Vector2(length / 2.0 if k in [1, 2] else 0.0, 0.5 if k >= 2 else 0.45))
+					_rails.add_vertex(quad[k])
+		var t := SLEEPER_SPACING / 2.0
+		while t < length:
+			_sleepers.append(Transform3D(Basis(Vector3.UP, atan2(-along.z, along.x)), points[i] + along * t))
+			t += SLEEPER_SPACING
+
+func _finish_track() -> void:
+	var rails := MeshInstance3D.new()
+	rails.name = "Rails"
+	rails.mesh = _rails.commit()
+	rails.material_override = _two_sided(load("res://assets/materials/building/railhead.tres"))
+	rails.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_map.add_child(rails)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.21, 0.155, 0.115)
+	wood.roughness = 0.95
+	var box := BoxMesh.new()
+	box.size = Vector3(0.26, 0.1, RAIL_GAUGE + 0.8)
+	box.material = wood
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = sleeper_mesh
-	mm.instance_count = transforms.size()
-	for i in transforms.size():
-		mm.set_instance_transform(i, transforms[i])
+	mm.mesh = box
+	mm.instance_count = _sleepers.size()
+	for i in _sleepers.size():
+		mm.set_instance_transform(i, _sleepers[i])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Sleepers"
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_map.add_child(mmi)
+
+func _two_sided(mat: Material) -> Material:
+	var copy := mat.duplicate() as BaseMaterial3D
+	copy.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return copy
+
+## The line comes to `at` heading `dir`.
+func _place_buffer(at: Vector3, dir: Vector3) -> void:
+	if _tileset.rail_buffer:
+		_dresser.place_at(at, _tileset.rail_buffer, atan2(-dir.z, dir.x))
+
+func _place_turntable(graph: MapGraph) -> void:
+	if _tileset.turntable == null or avenue.size() < 2:
+		return
+	var o := _map._cell_to_world(graph.vault_cell)
+	var way := _map._cell_to_world(avenue[-2]) - o
+	_stand(_tileset.turntable, o, atan2(-way.z, way.x))
+	for e in edges:
+		if e.has("taken") and _tileset.turntable_fan:
+			var n: Vector3 = e["normal"]
+			_stand(_tileset.turntable_fan, o, atan2(n.x, n.z))
+
+## No wagon across the mouth of a side street.
+func _keep_mouths_clear(graph: MapGraph) -> void:
+	for cell in avenue:
+		for d in DIRS:
+			if graph.has_connection(cell, cell + d) and not _on_avenue(cell, cell + d):
+				var p := _map._cell_to_world(cell) + _flat(d) * LANES
+				_mouths.append(Rect2(Vector2(p.x, p.z) - Vector2.ONE * _street_w / 2.0, Vector2.ONE * _street_w))
+
+func _stand_gantries() -> void:
+	if _tileset.rail_gantry == null:
+		return
+	for i in avenue.size() - 1:
+		var a := _map._cell_to_world(avenue[i])
+		var dir := (_map._cell_to_world(avenue[i + 1]) - a).normalized()
+		var at := a + dir * (float(half[avenue[i]]) + GANTRY_BACK)
+		if causeway.has("rect") and (causeway["rect"] as Rect2).grow(1.0).has_point(Vector2(at.x, at.z)):
+			continue
+		var gantry := _stand(_tileset.rail_gantry, at, atan2(-dir.z, dir.x))
+		for s: float in [-1.0, 1.0]:
+			_add_column(gantry, Vector3(0, 0, s * GANTRY_LEG))
+
+## Short rakes of wagons along one straight of an outer track, with gaps to
+## slip through between them.
+func _stand_wagons(from: Vector3, to: Vector3) -> void:
+	var pool := _valid(_tileset.wagons)
+	if pool.is_empty():
+		return
+	var along := (to - from).normalized()
+	var length := from.distance_to(to)
+	var cursor := randf_range(1.0, WAGON_GAP.y)
+	var rake := 0
+	while cursor < length:
+		var scene: PackedScene = pool.pick_random() if rake > 0 or randf() > ENGINE_CHANCE else pool[0]
+		var b := _measure(scene)
+		if cursor + b.size.x > length:
+			break
+		var at := from + along * (cursor + b.size.x / 2.0) + Vector3.DOWN * TRACK_SINK
+		var yaw := atan2(-along.z, along.x) + (PI if randf() < 0.5 else 0.0)
+		var clear := not _mouths.any(func(r: Rect2) -> bool: return r.intersects(_dresser._footprint(at, yaw, b, 1.0)))
+		var wagon := _dresser.place_at(at, scene, yaw, 1.0, false) if clear else null
+		if wagon == null:
+			cursor += 2.0
+			rake = 0
+			continue
+		wagon.set_meta(&"wagon", true)
+		_box_in(wagon, b)
+		wagon_count += 1
+		rake += 1
+		cursor += b.size.x + (COUPLING if rake < 2 and randf() < 0.6 else randf_range(WAGON_GAP.x, WAGON_GAP.y))
+		if cursor > length or rake >= 2:
+			rake = 0
+
+func _box_in(node: Node3D, b: AABB) -> void:
+	var body := StaticBody3D.new()
+	LedgeClimb.forbid(body)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = b.size
+	shape.shape = box
+	shape.position = b.get_center()
+	body.add_child(shape)
+	node.add_child(body)
 
 static func _valid(scenes: Array[PackedScene]) -> Array[PackedScene]:
 	var out: Array[PackedScene] = []

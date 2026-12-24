@@ -109,8 +109,17 @@ const GROUND_SHADER := preload("res://shaders/wc3_ground.gdshader")
 @export var viaduct_station: PackedScene
 @export var viaduct_car: PackedScene
 @export var building_scale: float = 1.0
-## Trainyard: rails down the middle of every street.
+## Trainyard: a track down every street, three down the avenue (StreetBuilder.LANES).
 @export var rails: bool = false
+## Wagons standing on the avenue's outer tracks (long axis = X); the first is the engine.
+@export var wagons: Array[PackedScene] = []
+## The end of a line (it comes from -X), a signal gantry over the avenue's tracks (which run along X).
+@export var rail_buffer: PackedScene
+@export var rail_gantry: PackedScene
+## The boss courtyard's turntable (bridge along X), and the tracks from it to the
+## roundhouse that is the vault_landmark (stalls towards -Z).
+@export var turntable: PackedScene
+@export var turntable_fan: PackedScene
 ## Steam vents (SteamVent) scattered along street edges.
 @export var steam_vents: int = 0
 ## Harbor: one outer row is a quay, open to the sea on its far side.

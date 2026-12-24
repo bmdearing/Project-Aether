@@ -4,7 +4,7 @@ extends Node
 ## Views: top (whole map from above), boss (inside the boss room), rarity
 ## (an Elite pack, a Champion pack and an Ascendant in front of you), spawn
 ## (the player's view), room (a camera in the first ordinary room), stairs (up a
-## dungeon staircase), avenue / alley / plaza / vault (street maps), quay (along the waterfront) / sea (out over it), birds (a flock flying over, outdoor styles with birds).
+## dungeon staircase), avenue / alley / plaza / vault (street maps), dock (the climb), quay (along the waterfront) / sea (out over it), birds (a flock flying over, outdoor styles with birds).
 
 const CaptureTiming := preload("res://tests/ui_capture/CaptureTiming.gd")
 
@@ -230,11 +230,23 @@ func _run() -> void:
 						cam.look_at(map._cell_to_world(n) + Vector3.UP * 3.0, Vector3.UP)
 			if view == "avenue" or view == "vault":
 				var i := way.size() / 2 - 1 if view == "avenue" else way.size() - 2
+				var dock: Rect2 = sb.causeway.get("rect", Rect2())
+				for k in way.size() - 1:  # a stretch without the climb across it
+					var mid := (map._cell_to_world(way[k]) + map._cell_to_world(way[k + 1])) / 2.0
+					if view == "avenue" and not dock.has_point(Vector2(mid.x, mid.z)):
+						i = k
+						break
 				var a := map._cell_to_world(way[i])
 				var b := map._cell_to_world(way[i + 1])
 				var dir := (b - a).normalized()
 				cam.position = (a if view == "avenue" else b - dir * 12.0) + Vector3(0, 1.7, 0) + dir.cross(Vector3.UP) * (3.6 if view == "avenue" else 1.5)
 				cam.look_at(b + dir * 13.0 + Vector3.UP * (4.0 if view == "avenue" else 9.0), Vector3.UP)
+		"dock":
+			# The climb across the main street, from the low ground before it.
+			var c := map.streets.causeway
+			var to := ((c["b"] as Vector3) - (c["a"] as Vector3)).normalized()
+			cam.position = (c["a"] as Vector3) - to * 9.0 + Vector3.UP * 1.7 + to.cross(Vector3.UP) * 3.0
+			cam.look_at((c["a"] as Vector3) + Vector3.UP * 2.5, Vector3.UP)
 		"quay", "sea":
 			var sb := map.streets
 			var seaward := Vector3(sb._water_side.x, 0, sb._water_side.y)

@@ -1920,6 +1920,16 @@ portal trip. Test: `tests/rift/test_rift.tscn`; look: `tests/rift/capture_rift.t
     you on the quay. Cranes (`quay_crane`) stand on their own columns, so you walk
     between the legs. `hb_ironclad` closes the courtyard; gasometers and a powerhouse are
     the skyline. Views `quay` and `sea`.
+    **Trainyard** (2026-12-24, `tools/blender/build_trainyard.py`, wrapped in
+    `entities/environment/doodads/yard/`): `rails` with an `avenue_width` of 22 makes
+    the way to the Vault a main line of three tracks (`LANES` apart), side streets a
+    single one. `_lay_crossing` joins them with curves and straights; a line that leads
+    nowhere ends in a buffer stop. `_stand_wagons` puts short rakes on the outer tracks
+    only, never across a side street, so the middle is always open. Signal gantries
+    (`rail_gantry`) stand on two solid legs. The climb is a brick loading dock. The
+    courtyard has a flat `turntable`, its `turntable_fan` of tracks and `ty_roundhouse`,
+    whose wrapper sets `open_front` so no city wall shows across the stalls. The secret
+    outcrop never takes an avenue crossing. View `dock`.
   - **Canyon** (Badlands, Glacier Pass): open basins on a spanning tree,
     separated by jagged cliff lines. Connected basins meet through one
     pass; Glacier Pass is a long winding chain with narrower passes and

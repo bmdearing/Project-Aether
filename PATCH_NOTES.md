@@ -65,6 +65,14 @@ there. Most recent first.
 - **Built:** 19 models: four fallen logs and two stumps, five skeletons and skulls, three lava craters, two hot-spring geysers, a fissure and two cracks glowing with Aether. In place on 19 map styles; the lava, spring water and Aether move.
 - **Judgment calls:** the cracks and fissure are low enough to walk over; bones keep their own ivory colour and take half the usual snow, or they vanish in it.
 
+## 2026-12-24 — Trainyard rebuilt
+
+- **Asked for:** Trainyard next, after approving Harbor.
+- **Built:** 19 models (roundhouse, turntable and its tracks, engine, four wagons, signal gantry, goods shed, engine works, signal box, yardmaster's office, coaling tower, water tower, buffers, points levers, semaphore, wheelsets). No Warcraft III props are left on the map.
+- **Layout:** the way to the boss is a main line three tracks wide with wagons standing as cover on the outer two; side streets keep one track. Tracks curve round corners instead of crossing square.
+- **Fixed while building:** the hidden outcrop could land on a main line crossing, as those are as wide as a square.
+- **Judgment calls:** wagons can't be climbed or moved, no train runs, streets are wider and maps a little larger than before.
+
 ## 2026-12-24 — Harbor rebuilt
 
 - **Asked for:** revisit the rest of the maps, after approving Downtown. Harbor is the second City map done.
