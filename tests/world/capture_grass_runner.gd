@@ -81,7 +81,7 @@ func _places() -> Dictionary:
 			road = s
 	var out := {"road": [Vector2(road.x, road.y), Vector2(road.z, road.w)], "bank": [_bank(), Vector2(1, 0)]}
 	if not _w.world.towns.is_empty():
-		var town: TownGround = _w.world.towns[0]
+		var town: TownGround = _w.world.town_of(WorldTowns.PORTAL_TOWN)
 		for m in range(0, 600, 4):
 			var p := town.centre + Vector2(m, 0)
 			if town.paved(p.x - town.origin.x, p.y - town.origin.y) < -8.5:

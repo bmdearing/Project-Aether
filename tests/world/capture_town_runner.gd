@@ -80,7 +80,7 @@ func _run() -> void:
 	w.atmosphere.weather = 0
 	for i in 5:
 		await get_tree().process_frame
-	var town: TownGround = w.world.towns[0]
+	var town: TownGround = w.world.town_of(WorldTowns.PORTAL_TOWN)
 	await w.warp_to_pixel(w.world.to_pixel(Vector3(town.centre.x, 0.0, town.centre.y)))
 	print("arrived ", w.player_world_position() - Vector3(town.centre.x, 0.0, town.centre.y))
 	w.player.set_physics_process(false)

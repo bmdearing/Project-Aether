@@ -198,6 +198,13 @@ func ground_at(x: float, z: float) -> float:
 		g = town.level(wrapf(x - town.origin.x, -w * 0.5, w * 0.5), z - town.origin.y, g)
 	return g
 
+## The town at a settlement (its node id), or null where none is built.
+func town_of(id: String) -> TownGround:
+	for town in towns:
+		if town.id == id:
+			return town
+	return null
+
 ## The town whose worked ground holds a spot, or null.
 func town_at(x: float, z: float) -> TownGround:
 	var w := width * mpp

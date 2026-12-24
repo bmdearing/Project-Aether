@@ -31,7 +31,7 @@ func _run() -> void:
 	await _walk_into(Portal.Destination.TOWN)
 	await _arrive(GameState.WORLD_SCENE)
 	var w := get_tree().current_scene as CampaignWorld
-	var town := w.world.towns[0]
+	var town := w.world.town_of(WorldTowns.PORTAL_TOWN)
 	var at := w.player_world_position() - Vector3(town.centre.x, 0.0, town.centre.y)
 	_check(Vector2(at.x, at.z).distance_to(Vector2(14.5, 0.9)) < 0.6, "you step out into Trevinstir's courtyard (%s)" % at)
 	_check(w.player.is_on_floor(), "standing on the paving")

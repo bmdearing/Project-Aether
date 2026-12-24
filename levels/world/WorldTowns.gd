@@ -28,8 +28,6 @@ const TREES_SEEN := 900.0
 const STREET_SEEN := 260.0
 const CROPS_SEEN := 350.0
 const PALETTE := "res://data/tilesets/tree_palettes/savanna.tres"
-## Where a warp to the middle of a town puts you, from the courtyard's centre.
-const ARRIVE := Vector2(0.0, 19.0)
 const COURTYARD := 12.0
 ## The portal to the Memory Nexus: its town, and its spot from the courtyard's
 ## centre, before the inn where the market leaves a gap. It faces the fountain.
@@ -371,7 +369,7 @@ func clear_spot(p: Vector3) -> Vector3:
 	var inside := _delta(town.origin, Vector2(p.x, p.z))
 	if off.length() > COURTYARD and town.paved(inside.x, inside.y) > 0.3:
 		return p
-	return Vector3(town.centre.x + ARRIVE.x, p.y, town.centre.y + ARRIVE.y)
+	return Vector3(town.centre.x + town.arrive.x, p.y, town.centre.y + town.arrive.y)
 
 func set_offset(o: Vector2i) -> void:
 	offset = o

@@ -47,11 +47,11 @@ func _run() -> void:
 	var r := _w.roamers
 	var here := _w.world.from_pixel(Vector2(_w.world.start_pixel) + Vector2(0.5, 0.5))
 	if "town" in OS.get_cmdline_user_args():
-		here = _out_of_town(_w.world.towns[0])
+		here = _out_of_town(_w.world.town_of(WorldTowns.PORTAL_TOWN))
 	here.y = _w.world.ground_at(here.x, here.z) + 0.3
 	_w.stand_at(here)
 	_check(r.open_country(Vector2(here.x, here.z)), "open country here")
-	print("INFO Area Level %d, %.0f m from town, %s" % [_w.area_level_at(Vector2(here.x, here.z)), r.wilds._delta(_w.world.towns[0].centre, Vector2(here.x, here.z)).length(), r.wilds.row_at(Vector2(here.x, here.z))])
+	print("INFO Area Level %d, %.0f m from town, %s" % [_w.area_level_at(Vector2(here.x, here.z)), r.wilds._delta(_w.world.town_of(WorldTowns.PORTAL_TOWN).centre, Vector2(here.x, here.z)).length(), r.wilds.row_at(Vector2(here.x, here.z))])
 	var step := 1.0 / Engine.physics_ticks_per_second
 	Engine.physics_ticks_per_second *= 4
 	Engine.max_physics_steps_per_frame = 32
@@ -101,7 +101,7 @@ func _run() -> void:
 	await _frames(5)
 	_check(r.packs.is_empty(), "with creatures off there are none")
 	_w.wilds.enabled = true
-	_check(not r.open_country(_w.world.towns[0].centre), "a built town is not open country")
+	_check(not r.open_country(_w.world.town_of(WorldTowns.PORTAL_TOWN).centre), "a built town is not open country")
 	var stop: WorldRail.Stop = _w.rail.stops[0]
 	_check(not r.open_country(Vector2(stop.at.x, stop.at.z)), "nor is a station")
 	print("DONE fails=", _fails)

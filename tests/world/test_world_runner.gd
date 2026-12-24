@@ -291,7 +291,7 @@ func _flora(w: CampaignWorld) -> void:
 
 ## A town: a warp to it lands in the courtyard, on paving, with the houses round it up.
 func _town(w: CampaignWorld) -> void:
-	var town := w.world.towns[0]
+	var town := w.world.town_of(WorldTowns.PORTAL_TOWN)
 	var middle := Vector3(town.centre.x, 0.0, town.centre.y)
 	await _stand(w, middle)
 	for i in 60:

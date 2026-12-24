@@ -2572,9 +2572,32 @@ the Hub (`GameState.WORLD_SCENE`).
   `_forge`, `_hall`, `_store`, `_well` and `_lamp` (the lamp is in `doodads/town/`).
   `home_1` and `shop` of clay, gothic, desert and hellenic stand wall to wall.
   `tools/measure_town_kits.gd` writes `data/world/town_kits.json`: models by role,
-  footprints, and the style of every settlement (its `TOWNS`, provisional). No town uses
-  them yet; how to build one is in `documents/reports/Town_Kits_2026-12-24.md`.
-  `tests/world/capture_town_kits.tscn` photographs each style as a square and a row.
+  footprints, and the style of every settlement (its `TOWNS`, provisional). Seven towns
+  use them (next entry). `tests/world/capture_town_kits.tscn` photographs each style as a
+  square and a row.
+- **Towns from the regional kits** (2026-12-24, look awaiting the user's verdict): Ventimara
+  (clay), Brezhava (gothic), Kaldvik (norse), Qa'at (desert), Tezca (stepped), Aotai (island)
+  and Megara (hellenic), laid out by `tools/build_kit_towns.gd`.
+  - **Bake:** `Godot --headless --path . --script res://tools/build_kit_towns.gd -- <folder>
+    [node id ...]` writes `data/world/towns/<node>.bin` and a plan picture into the folder.
+    To add a town, put its node id in `PLANS`; style, models and footprints come from
+    `town_kits.json`, its size from `nodes.json` (`SIZES` has village and town so far). Run it
+    again after changing roads, heights or footprints.
+  - **Layout:** the roads that reach the node are the streets, on the road's own line. A round
+    square has the well in the middle, the hall facing the main road in, then inn, shops and
+    forge. Homes fill the streets nearest the square first. `lanes` in a plan adds streets
+    where few roads come in; on a hillside run them along the contours. The tool fails if
+    anything overlaps, stands in a street or doesn't fit.
+  - **Small places are plain** (user, 2026-12-24): small homes and dirt streets. A town has a
+    paved square, a hall and one or two large houses; a village has none of these. Brick and stone
+    streets are for larger places.
+  - **Trade and people:** a piece's `counter` {trade, front} puts a shop counter before that
+    building, clear of its own front. `TownGround.walks` are the residents' errands
+    (`MarketWalkers`), `TownGround.arrive` is where a warp lands. The market code that reads
+    the first two was still uncommitted on 2026-12-24, with `test_kit_town_trade`.
+  - `WorldData.town_of(id)` finds a town. Don't use `towns[0]`; the order is by file name.
+  - Tests: `test_kit_towns` (floors, overlaps, arrival), `test_kit_town_trade` (counters,
+    residents). Pictures: `capture_kit_towns.tscn -- <folder> <hour 0-1> [node id ...]`.
 - **Set pieces** (2026-12-23): `tools/blender/build_sites.py` makes 18 pieces in
   `assets/models/doodads/sites/` (tents, palisade, ruins, airship wreck, dens, dragon
   nest and so on). `WorldSetPieces` stands them on the ground.

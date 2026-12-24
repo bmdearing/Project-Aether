@@ -20,8 +20,13 @@ var centre: Vector2                  ## middle of the courtyard, world metres
 var ground := PackedFloat32Array()
 ## Which of KINDS each sample is paved with.
 var style := PackedByteArray()
-## {model, x, y, z (world metres), turn (radians)}, and scale for trees
+## {model, x, y, z (world metres), turn (radians)}, scale for trees, and counter for a
+## building that trades: {trade (GearShop.Trade), front (metres from its middle to its front)}
 var pieces: Array = []
+## The residents' errands (MarketWalkers): four points each, metres from the centre.
+var walks: Array = []
+## Where a warp to the middle of the town puts you, from the centre.
+var arrive := Vector2(0.0, 19.0)
 var _tex: ImageTexture
 var _style_tex: ImageTexture
 
@@ -43,6 +48,8 @@ static func load_file(path: String) -> TownGround:
 	t.ground = d.ground
 	t.style = d.style
 	t.pieces = d.pieces
+	t.walks = d.get("walks", [])
+	t.arrive = d.get("arrive", t.arrive)
 	return t
 
 func save() -> Error:
@@ -50,7 +57,7 @@ func save() -> Error:
 	var f := FileAccess.open_compressed(DIR + id + ".bin", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return FileAccess.get_open_error()
-	f.store_var({"id": id, "origin": origin, "size": size, "centre": centre, "ground": ground, "style": style, "pieces": pieces})
+	f.store_var({"id": id, "origin": origin, "size": size, "centre": centre, "ground": ground, "style": style, "pieces": pieces, "walks": walks, "arrive": arrive})
 	f.close()
 	return OK
 

@@ -1,6 +1,6 @@
 extends Node
 ## What the open world keeps loaded, and the hitches of streaming it. Windowed:
-##   ... res://tests/perf/probe_world_streaming.tscn --resolution 1600x900 -- [folder for pictures] [part of a spot's name, or "none"]
+##   ... res://tests/perf/probe_world_streaming.tscn --resolution 1600x900 -- [folder for pictures] [part of a spot's name, or "none"] [the town's node id, Trevinstir if left out]
 ## Stands at a few spots, then flies out of the town and back at the speeds in FLY.
 
 ## Metres a second: a sprint on foot, then far faster than anyone travels.
@@ -8,6 +8,7 @@ const FLY := [12.0, 60.0]
 const FLY_SECONDS := 20.0
 
 var _w: CampaignWorld
+var _town: TownGround
 
 func _ready() -> void:
 	call_deferred("_run")
@@ -15,13 +16,17 @@ func _ready() -> void:
 func _run() -> void:
 	GameState.game_started = false
 	_w = get_parent() as CampaignWorld
+	while _w.roamers == null:     # the world is still being built
+		await get_tree().process_frame
 	_w.atmosphere.time_of_day = 0.4
 	_w.atmosphere.weather = 0
 	_w.wilds.enabled = false   # roaming creatures would blur the numbers
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var size := _w.world.size_m()
-	var town: Vector2 = _w.world.towns[0].centre if not _w.world.towns.is_empty() else Vector2.ZERO
+	var named := OS.get_cmdline_user_args()[2] if OS.get_cmdline_user_args().size() > 2 else WorldTowns.PORTAL_TOWN
+	_town = _w.world.town_of(named)
+	var town: Vector2 = _town.centre
 	var holding: Vector2 = _w.holdings.sites[0].at
 	var only := OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
 	for spot: Array in [["start", Vector2.INF], ["town", town], ["town_edge_1500m", town + Vector2(-1500, 0)], ["town_edge_900m", town + Vector2(-600, -700)], ["holding", holding], ["far_wilds", Vector2(-size.x * 0.05, size.y * 0.1)]]:
@@ -86,7 +91,7 @@ func _fly(from: Vector2, speed: float) -> void:
 		times.append(dt * 1000.0)
 		if dt > 0.04:
 			print("  %.1f s: %.0f ms (scripts %.0f, physics %.0f), nodes %+d, whole houses %d, pipelines %d" % [gone, dt * 1000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
-				Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT) - nodes, _w.towns.standing(_w.world.towns[0].id),
+				Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT) - nodes, _w.towns.standing(_town.id),
 				Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)])
 		nodes = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 		var p := _w.player.global_position + Vector3(-1.0 if gone < FLY_SECONDS * 0.5 else 1.0, 0.0, 0.0) * speed * minf(dt, 0.1)
