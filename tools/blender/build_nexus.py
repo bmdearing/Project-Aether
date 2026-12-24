@@ -301,6 +301,22 @@ def nx_gimbal():
 
 # ---------------------------------------------------------------- lamps, gates, clock
 
+def nx_focus():
+    """The floor lens the core shines down on, where the feed pipes end: low enough to walk over."""
+    b = Build("nx_focus", 705)
+    b.cyl(DARK, 0, 0, -0.1, 0.06, 1.42, 1.34, 32)
+    b.ring(GOLD, (0, 0, 0.06), (0, 0, 1), 1.24, 0.08, 32)
+    b.ring(GOLD, (0, 0, 0.08), (0, 0, 1), 0.62, 0.035, 24)
+    b.tube(MEM, [(0, 0, 0.02), (0, 0, 0.07), (0, 0, 0.1)], [1.16, 1.1, 0.4], 32)
+    for i in range(16):
+        a = math.tau * (i + 0.5) / 16
+        d = Vector((math.cos(a), math.sin(a), 0))
+        b.beam(GOLD, d * (0.66 if i % 2 else 0.86) + UP * 0.085, d * 1.2 + UP * 0.085, 0.03, 0.03)
+    for s in (-1, 1):                          # collars where the pipes plug in
+        b.tube(GOLD, [(s * 1.2, 0.42, 0.1), (s * 1.2, 0.12, 0.1)], 0.17, 12)
+    return b
+
+
 def nx_lamp():
     """Street lamp of the Nexus: a globe of memory glass in a gold claw, 3.4 m."""
     b = Build("nx_lamp", 705)
@@ -1305,7 +1321,7 @@ def nx_island():
     return b
 
 
-NEXUS = {f.__name__: f for f in (nx_engine, nx_fragment, nx_core, nx_gimbal, nx_lamp, nx_gate, nx_portal, nx_clock, nx_colonnade, nx_archive, nx_column, nx_mooring,
+NEXUS = {f.__name__: f for f in (nx_engine, nx_fragment, nx_core, nx_gimbal, nx_focus, nx_lamp, nx_gate, nx_portal, nx_clock, nx_colonnade, nx_archive, nx_column, nx_mooring,
                                  nx_crystal_a, nx_crystal_b, nx_crystal_small, nx_gear_shop, nx_exchange, nx_lens_bench, nx_lenscrafter, nx_reader, nx_tome, nx_catalogue,
                                  nx_stash, nx_recombiner, nx_splitter, nx_shaftworks, nx_island, st_forge, st_smelter, st_refinery, st_tannery, st_loom, st_gem_bench,
                                  st_engineering_bench, st_laboratory, st_salvage_station, st_extractor)}

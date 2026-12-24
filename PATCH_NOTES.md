@@ -7,6 +7,14 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — The great crystal is the Reality Engine
+
+- **Asked for:** the device should work from the new crystal on the raised floor.
+- The small old device is gone. The ring and its crystal now are the Reality Engine: the crystal shines down onto a lens in the floor, and you choose Figments from there.
+- Step up to the lens and it wakes: gimbals spin faster, the beam brightens, the ring's torn pieces draw in. Opening the menu makes it flare. Everything the device could do works as before.
+
+---
+
 ## 2026-12-24 — Memory Nexus rebuilt without Warcraft III assets
 
 - **Asked for:** redesign the Memory Nexus, lose the Warcraft III assets, keep its colours.

@@ -243,40 +243,11 @@ func _unsolid(node: Node3D) -> void:
 func _float(node: Node3D, bob: float, speed: float, spin: float) -> void:
 	_floaters.append([node, node.position, bob, speed, randf() * TAU, spin])
 
-## The engine's ring stands behind the Reality Engine: radius and height of
-## its middle as in build_nexus.py, its torn-out pieces hanging in the gap.
-const RING_RADIUS := 6.2
-const RING_HEIGHT := 7.0
-const RING_OFFSET := Vector3(0, 0, -2.8)
-## Angle from +X, how far each has drifted out, tilt.
-const RING_FRAGMENTS := [[58.0, 0.7, 0.35], [80.0, 1.9, -0.5], [103.0, 1.0, 0.3]]
-
-func _build_engine() -> void:
-	var base := DAIS_CENTRE + RING_OFFSET + Vector3(0, DAIS_TIERS[-1].y, 0)
-	_prop("nx_engine", base)
-	var heart := base + Vector3(0, RING_HEIGHT, 0)
-	for f in RING_FRAGMENTS:
-		var a := deg_to_rad(f[0])
-		var piece := _prop("nx_fragment", heart + Vector3(cos(a), sin(a), 0) * (RING_RADIUS + f[1]), 0.0, 0.85, false)
-		piece.rotation = Vector3(f[2], f[2] * 0.6, a - PI / 2.0)
-		_float(piece, 0.16, 0.45, 0.0)
-	var core := _prop("nx_core", heart, 0.0, 1.0, false)
-	_float(core, 0.22, 0.5, 0.14)
-	for g in [[2.7, Vector3(0.5, 0.0, 0.25), 0.22], [3.5, Vector3(-0.35, 0.0, -0.5), -0.16], [4.3, Vector3(0.12, 0.0, 0.8), 0.1]]:
-		# The tilt sits on a pivot, so the ring turns in its own plane.
-		var pivot := Node3D.new()
-		pivot.position = heart
-		pivot.rotation = g[1]
-		add_child(pivot)
-		var ring := _prop("nx_gimbal", Vector3.ZERO, 0.0, g[0], false, pivot)
-		_float(ring, 0.0, 0.0, g[2])
-	_omni(heart, Color(0.35, 0.75, 1.0), 3.0, 13.0)
-	_rune_disc(DAIS_CENTRE + Vector3(0, DAIS_TIERS[-1].y + 0.02, 0), 10.5, -0.03, 1.4)
-
 func _build_landmarks() -> void:
 	_rune_disc(Vector3(0, 0.03, 0), 8.6, 0.035, 1.6)
 	_rune_disc(Vector3(0, 0.035, 0), 3.4, -0.06, 1.2)
-	_build_engine()
+	# The Reality Engine builds its own ring, crystal and light (RealityEngineFx).
+	_rune_disc(DAIS_CENTRE + Vector3(0, DAIS_TIERS[-1].y + 0.02, 0), 10.5, -0.03, 1.4)
 	# Both open toward the centre.
 	_prop("nx_colonnade", Vector3(-17, 0, -4), PI / 2.0)
 	_prop("nx_archive", Vector3(17, 0, -4), -PI / 2.0)
@@ -695,7 +666,6 @@ func _dress_interactables() -> void:
 		var tome := _prop("nx_tome", Vector3(0, 1.85, 0), 0.0, 1.0, false, spell)
 		tome.rotation.x = 0.45
 		_float(tome, 0.06, 1.4, 0.0)
-	# The Reality Engine builds its own body and light (RealityEngineFx).
 
 ## ---- Crumbling edge ---------------------------------------------------------
 ## The flake band keeps fraying: every so often a shard on a platform's rim

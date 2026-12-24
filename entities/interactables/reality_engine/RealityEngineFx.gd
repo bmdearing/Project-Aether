@@ -1,353 +1,163 @@
 extends Node3D
 class_name RealityEngineFx
-## The Reality Engine's body, built in code: a stepped stone plinth with a
-## gold bowl and four prongs, a churning energy core in three gold gyro
-## rings, orbiting shards, a light shaft, rising motes and a pulsing light.
-## awake (player nearby) spins it up; surge() is a brief flare.
+## The Reality Engine's body: a great broken ring, its torn-out pieces, the
+## crystal turning in its gimbals, and a floor lens (this node's origin) the
+## crystal shines down on. Models: tools/blender/build_nexus.py. awake (player
+## nearby) spins it up and brightens the beam; surge() is a brief flare.
 
-const CORE_HEIGHT := 2.15
-const CORE_COLOR := Color(0.5, 0.82, 1.0)
-const SHELL_COLOR := Color(0.72, 0.48, 1.0)
-const GOLD := Color(0.86, 0.66, 0.34)
-const STONE := Color(0.2, 0.165, 0.15)
-const SHARD_COUNT := 5
-const PRONG_COUNT := 4
-const SHARD_ORBIT_SPEED := 0.15
+const MODELS := "res://assets/models/doodads/memory/"
+const COLOR := Color(0.35, 0.75, 1.0)
+## Foot of the ring behind the lens, and its middle over that, as built.
+const RING_FOOT := Vector3(0, 0, -4.6)
+const RING_RADIUS := 6.2
+const HEART := RING_FOOT + Vector3(0, 7.0, 0)
+## Angle from +X, how far each torn-out piece has drifted, tilt.
+const FRAGMENTS := [[58.0, 0.7, 0.35], [80.0, 1.9, -0.5], [103.0, 1.0, 0.3]]
+## Size, tilt, turns speed.
+const GIMBALS := [[2.7, Vector3(0.5, 0.0, 0.25), 0.22], [3.5, Vector3(-0.35, 0.0, -0.5), -0.16], [4.3, Vector3(0.12, 0.0, 0.8), 0.1]]
+const CORE_SPIN := 0.14
 
 var awake := false
 
-var _speed := 1.0
-var _glow := 1.0
+var _wake := 0.0
 var _surge := 0.0
 var _t := 0.0
-## Shard orbit angle, accumulated so spin changes never make it jump.
-var _orbit := 0.0
-var _rings: Array[Node3D] = []
-var _ring_axes: Array[Vector3] = [Vector3.RIGHT, Vector3.FORWARD, Vector3.UP]
-var _ring_speeds: Array[float] = [0.55, -0.8, 1.15]
-var _shards: Array[MeshInstance3D] = []
-var _energy: Array[ShaderMaterial] = []
-var _energy_base: Array[float] = []
-var _core_root: Node3D
-var _light: OmniLight3D
+var _core: Node3D
+var _gimbals: Array[Node3D] = []
+var _fragments: Array = []   # [node, base position, outward]
+## Memory glass that brightens with the engine, and the beam's material.
+var _glass: Array[ShaderMaterial] = []
+var _beam: ShaderMaterial
+var _motes: CPUParticles3D
 var _halo: MeshInstance3D
+var _heart_light: OmniLight3D
+var _lens_light: OmniLight3D
 
 func _ready() -> void:
 	# Keeps turning behind the selection screen's veil (the tree is paused).
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_build_plinth()
-	_core_root = Node3D.new()
-	_core_root.position.y = CORE_HEIGHT
-	add_child(_core_root)
-	_build_core()
-	_build_rings()
-	_build_prongs()
-	_build_shards()
+	_model("nx_engine", RING_FOOT, self, true)
+	_glow_with(_model("nx_focus", Vector3.ZERO, self))
+	_core = _model("nx_core", HEART, self)
+	_glow_with(_core)
+	for g in GIMBALS:
+		# The tilt sits on a pivot, so the ring turns in its own plane.
+		var pivot := Node3D.new()
+		pivot.position = HEART
+		pivot.rotation = g[1]
+		add_child(pivot)
+		var ring := _model("nx_gimbal", Vector3.ZERO, pivot)
+		ring.scale = Vector3.ONE * float(g[0])
+		_gimbals.append(ring)
+	for f in FRAGMENTS:
+		var a := deg_to_rad(f[0])
+		var out := Vector3(cos(a), sin(a), 0)
+		var piece := _model("nx_fragment", HEART + out * (RING_RADIUS + float(f[1])), self)
+		piece.scale = Vector3.ONE * 0.85
+		piece.rotation = Vector3(f[2], float(f[2]) * 0.6, a - PI / 2.0)
+		_fragments.append([piece, piece.position, out])
 	_build_beam()
-	_build_particles()
-	_light = OmniLight3D.new()
-	_light.light_color = Color(0.62, 0.72, 1.0)
-	_light.omni_range = 6.5
-	_light.omni_attenuation = 1.3
-	_light.shadow_enabled = false
-	_core_root.add_child(_light)
+	_halo = MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(7.0, 7.0)
+	var mat := SpellFx.glow_material(Color(0.4, 0.65, 1.0, 0.22))
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true
+	quad.material = mat
+	_halo.mesh = quad
+	_halo.position = HEART
+	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_halo)
+	_heart_light = _light(HEART, 13.0)
+	_lens_light = _light(Vector3(0, 0.9, 0), 6.0)
 
 func surge() -> void:
 	_surge = 1.0
 
 func _process(delta: float) -> void:
 	_t += delta
-	var target_speed := 2.4 if awake else 1.0
-	_speed = lerpf(_speed, target_speed, 1.0 - exp(-delta * 2.0))
-	_glow = lerpf(_glow, 1.35 if awake else 1.0, 1.0 - exp(-delta * 2.5))
-	_surge = maxf(_surge - delta * 0.9, 0.0)
-	var spin := _speed + _surge * 4.0
-	for i in _rings.size():
-		_rings[i].rotate_object_local(_ring_axes[i], _ring_speeds[i] * spin * delta)
-	_orbit += delta * SHARD_ORBIT_SPEED * lerpf(1.0, spin, 0.35)
-	for i in _shards.size():
-		var a := _orbit + TAU * i / _shards.size()
-		var r := 1.2 + 0.08 * sin(_t * 1.3 + i)
-		_shards[i].position = Vector3(cos(a) * r, 0.25 * sin(_t * 0.9 + i * 1.7), sin(a) * r)
-		_shards[i].rotate_y(delta * 0.6)
-	_core_root.position.y = CORE_HEIGHT + 0.05 * sin(_t * 1.1)
+	_wake = lerpf(_wake, 1.0 if awake else 0.0, 1.0 - exp(-delta * 2.2))
+	_surge = maxf(_surge - delta * 0.8, 0.0)
+	var spin := 1.0 + _wake * 4.0 + _surge * 10.0
+	_core.rotation.y += CORE_SPIN * spin * delta
+	_core.position.y = HEART.y + 0.22 * sin(_t * 0.5)
+	for i in _gimbals.size():
+		_gimbals[i].rotation.y += float(GIMBALS[i][2]) * spin * delta
+	for i in _fragments.size():
+		# The torn pieces draw in toward the ring as it wakes.
+		var f: Array = _fragments[i]
+		(f[0] as Node3D).position = f[1] - f[2] * float(FRAGMENTS[i][1]) * 0.45 * _wake + Vector3(0, 0.16 * sin(_t * 0.45 + i * 2.1), 0)
 	var pulse := 0.5 + 0.5 * sin(_t * 2.2)
-	var glow := _glow + _surge * 1.2
-	for i in _energy.size():
-		_energy[i].set_shader_parameter("intensity", _energy_base[i] * glow * (0.88 + 0.24 * pulse))
-	_light.light_energy = (1.6 + 0.5 * pulse) * glow
-	_halo.scale = Vector3.ONE * (1.0 + 0.08 * pulse + _surge * 0.6)
+	var glow := 1.0 + _wake * 0.7 + _surge * 1.6
+	for g in _glass:
+		g.set_shader_parameter("energy", glow * (0.94 + 0.12 * pulse))
+	_beam.set_shader_parameter("energy", 0.45 + _wake * 0.9 + _surge * 1.8 + 0.12 * pulse)
+	_motes.speed_scale = 1.0 + _wake * 0.8 + _surge
+	_halo.scale = Vector3.ONE * (0.8 + _wake * 0.25 + _surge * 0.6 + 0.05 * pulse)
+	_heart_light.light_energy = 3.0 * glow
+	_lens_light.light_energy = (0.7 + 0.2 * pulse) * glow
 
-func _build_plinth() -> void:
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = STONE
-	stone.roughness = 0.85
-	var gold := _gold_material(0.25)
-	_cylinder(0.84, 0.96, 0.3, 0.15, stone)
-	_torus(0.8, 0.9, 0.31, gold)
-	_cylinder(0.5, 0.64, 0.72, 0.66, stone)
-	_cylinder(0.64, 0.48, 0.14, 1.09, gold)
-	# A glowing rune band round the column and a pool of light in the bowl.
-	var band := _torus(0.6, 0.68, 0.6, _energy_mat(CORE_COLOR, 1.4, 0.9))
-	band.scale = Vector3(1, 0.6, 1)
-	var pool := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.56
-	disc.bottom_radius = 0.56
-	disc.height = 0.02
-	pool.mesh = disc
-	pool.position.y = 1.165
-	pool.material_override = _energy_mat(SHELL_COLOR, 0.55, 0.5)
-	_no_shadow(pool)
-	add_child(pool)
+func _model(file: String, pos: Vector3, parent: Node3D, solid := false) -> Node3D:
+	var node := (load(MODELS + file + ".glb") as PackedScene).instantiate() as Node3D
+	node.position = pos
+	var body := node.get_node_or_null("Solid")
+	if body and not solid:
+		node.remove_child(body)
+		body.free()
+	parent.add_child(node)
+	return node
 
-func _build_core() -> void:
-	var hot := _sphere(0.13, _core_material())
-	_core_root.add_child(hot)
-	_core_root.add_child(_sphere(0.27, _energy_mat(CORE_COLOR, 1.8, 0.8)))
-	var shell := _sphere(0.44, _energy_mat(SHELL_COLOR, 1.1, 0.0))
-	(shell.material_override as ShaderMaterial).set_shader_parameter("rim_power", 3.0)
-	_core_root.add_child(shell)
-	_halo = MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(2.2, 2.2)
-	var mat := SpellFx.glow_material(Color(0.55, 0.7, 1.0, 0.32))
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	quad.material = mat
-	_halo.mesh = quad
-	_no_shadow(_halo)
-	_core_root.add_child(_halo)
+## Gives the model's memory glass its own material, to brighten from here.
+func _glow_with(model: Node3D) -> void:
+	for m in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s) as ShaderMaterial
+			if mat and mat.shader.resource_path.ends_with("nexus_memory.gdshader"):
+				var own := mat.duplicate() as ShaderMaterial
+				mi.set_surface_override_material(s, own)
+				_glass.append(own)
 
-func _build_rings() -> void:
-	var gold := _gold_material(0.6)
-	var sizes := [Vector2(0.58, 0.64), Vector2(0.74, 0.79), Vector2(0.9, 0.94)]
-	var tilts := [Vector3(0, 0, 0.5), Vector3(0.6, 0, 0), Vector3(0.35, 0.8, 0)]
-	for i in sizes.size():
-		var pivot := Node3D.new()
-		pivot.rotation = tilts[i]
-		_core_root.add_child(pivot)
-		var ring := Node3D.new()
-		pivot.add_child(ring)
-		var torus := TorusMesh.new()
-		torus.inner_radius = sizes[i].x
-		torus.outer_radius = sizes[i].y
-		torus.rings = 64
-		torus.ring_segments = 8
-		var metal := MeshInstance3D.new()
-		metal.mesh = torus
-		metal.material_override = gold
-		ring.add_child(metal)
-		# An energy film along the inside of each ring.
-		var film := TorusMesh.new()
-		film.inner_radius = sizes[i].x - 0.015
-		film.outer_radius = sizes[i].x + 0.02
-		film.rings = 64
-		film.ring_segments = 6
-		var glow := MeshInstance3D.new()
-		glow.mesh = film
-		glow.material_override = _energy_mat(CORE_COLOR if i != 1 else SHELL_COLOR, 2.0, 1.0)
-		_no_shadow(glow)
-		ring.add_child(glow)
-		# Rune studs round the ring.
-		var studs := 6 + i * 2
-		for k in studs:
-			var stud := _sphere(0.03, _energy_mat(Color(1.0, 0.85, 0.55), 2.6, 1.0))
-			var a := TAU * k / studs
-			stud.position = Vector3(cos(a), 0, sin(a)) * (sizes[i].x + sizes[i].y) * 0.5
-			ring.add_child(stud)
-		_rings.append(ring)
-
-func _build_prongs() -> void:
-	var gold := _gold_material(0.2)
-	for i in PRONG_COUNT:
-		var a := TAU * (i + 0.5) / PRONG_COUNT
-		var out := Vector3(cos(a), 0, sin(a))
-		var pivot := Node3D.new()
-		pivot.position = out * 0.46 + Vector3.UP * 1.12
-		# Leans outward so the tips clear the outer gyro ring.
-		pivot.basis = Basis(Vector3.UP.cross(out).normalized(), 0.7) * Basis(Vector3.UP, -a)
-		add_child(pivot)
-		var arm := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.16, 0.85, 0.07)
-		arm.mesh = box
-		arm.material_override = gold
-		arm.position.y = 0.42
-		pivot.add_child(arm)
-		var tip := MeshInstance3D.new()
-		var gem := SphereMesh.new()
-		gem.radius = 0.07
-		gem.height = 0.3
-		gem.radial_segments = 4
-		gem.rings = 2
-		tip.mesh = gem
-		tip.material_override = _energy_mat(CORE_COLOR, 2.2, 0.8)
-		tip.position.y = 0.9
-		_no_shadow(tip)
-		pivot.add_child(tip)
-		# A thin tether from the prong tip into the core.
-		var tip_pos: Vector3 = pivot.position + pivot.basis * Vector3(0, 0.9, 0)
-		var core := Vector3(0, CORE_HEIGHT, 0)
-		var tether := MeshInstance3D.new()
-		var line := CylinderMesh.new()
-		line.top_radius = 0.012
-		line.bottom_radius = 0.02
-		line.height = tip_pos.distance_to(core)
-		line.radial_segments = 6
-		tether.mesh = line
-		tether.material_override = _energy_mat(SHELL_COLOR, 2.4, 1.0)
-		_no_shadow(tether)
-		add_child(tether)
-		tether.position = (tip_pos + core) * 0.5
-		tether.basis = _basis_along(core - tip_pos)
-
-func _build_shards() -> void:
-	for i in SHARD_COUNT:
-		var shard := MeshInstance3D.new()
-		var gem := SphereMesh.new()
-		gem.radius = 0.08
-		gem.height = 0.34
-		gem.radial_segments = 4
-		gem.rings = 2
-		shard.mesh = gem
-		shard.material_override = _energy_mat(CORE_COLOR if i % 2 == 0 else SHELL_COLOR, 2.0, 0.75)
-		_no_shadow(shard)
-		_core_root.add_child(shard)
-		_shards.append(shard)
-
+## A shaft of light from the crystal down to the lens, motes climbing it.
 func _build_beam() -> void:
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/nexus_beam.gdshader")
-	mat.set_shader_parameter("color", Color(0.45, 0.6, 1.0))
-	mat.set_shader_parameter("energy", 0.9)
-	mat.set_shader_parameter("scroll_speed", -0.12)
+	var along := HEART.normalized()
+	var side := along.cross(Vector3.RIGHT).normalized()
+	_beam = ShaderMaterial.new()
+	_beam.shader = load("res://shaders/nexus_beam.gdshader")
+	_beam.set_shader_parameter("color", COLOR)
+	_beam.set_shader_parameter("scroll_speed", 0.12)
 	for k in 2:
 		var shaft := MeshInstance3D.new()
 		var quad := QuadMesh.new()
-		quad.size = Vector2(1.1, 8.0)
+		# Longer than the gap: the shader fades both ends.
+		quad.size = Vector2(1.9, HEART.length() * 1.5)
 		shaft.mesh = quad
-		shaft.material_override = mat
-		shaft.position.y = CORE_HEIGHT + 3.4
-		shaft.rotation.y = PI / 2.0 * k
-		_no_shadow(shaft)
+		shaft.material_override = _beam
+		shaft.position = HEART * 0.45
+		shaft.basis = Basis(Vector3.RIGHT, along, Vector3.RIGHT.cross(along)) if k == 0 else Basis(side, along, side.cross(along))
+		shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(shaft)
+	_motes = SpellFx.emitter(self, 60, 3.4)
+	_motes.mesh = SpellFx.glow_quad()
+	_motes.position.y = 0.12
+	_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	_motes.emission_ring_axis = Vector3.UP
+	_motes.emission_ring_radius = 1.0
+	_motes.emission_ring_inner_radius = 0.1
+	_motes.emission_ring_height = 0.05
+	_motes.direction = along
+	_motes.spread = 3.0
+	_motes.initial_velocity_min = 1.2
+	_motes.initial_velocity_max = 1.9
+	_motes.scale_amount_min = 0.05
+	_motes.scale_amount_max = 0.11
+	_motes.color_ramp = SpellFx.ramp(Color(0.5, 0.85, 1.0, 0.0), Color(0.65, 0.7, 1.0, 1.0), 0.25)
 
-func _build_particles() -> void:
-	# Motes spiralling up from the plinth into the core.
-	var motes := SpellFx.emitter(self, 56, 2.6)
-	motes.mesh = SpellFx.glow_quad()
-	motes.position.y = 1.15
-	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-	motes.emission_ring_axis = Vector3.UP
-	motes.emission_ring_radius = 0.95
-	motes.emission_ring_inner_radius = 0.75
-	motes.emission_ring_height = 0.05
-	motes.direction = Vector3.UP
-	motes.spread = 10.0
-	motes.initial_velocity_min = 0.35
-	motes.initial_velocity_max = 0.6
-	motes.tangential_accel_min = 0.9
-	motes.tangential_accel_max = 1.3
-	motes.radial_accel_min = -0.35
-	motes.radial_accel_max = -0.25
-	motes.scale_amount_min = 0.05
-	motes.scale_amount_max = 0.11
-	motes.scale_amount_curve = SpellFx.curve(1.0, 0.2)
-	motes.color_ramp = SpellFx.ramp(Color(0.5, 0.85, 1.0, 0.0), Color(0.7, 0.6, 1.0, 1.0), 0.3)
-	# Sparks shed by the core, and an updraft along the shaft.
-	var sparks := SpellFx.emitter(_core_root, 24, 1.3)
-	sparks.mesh = SpellFx.glow_quad()
-	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	sparks.emission_sphere_radius = 0.3
-	sparks.spread = 180.0
-	sparks.initial_velocity_min = 0.3
-	sparks.initial_velocity_max = 0.9
-	sparks.damping_min = 0.4
-	sparks.damping_max = 0.8
-	sparks.scale_amount_min = 0.03
-	sparks.scale_amount_max = 0.06
-	sparks.color_ramp = SpellFx.ramp(Color(1, 1, 1, 1), Color(0.55, 0.8, 1.0, 1.0), 0.2)
-	var updraft := SpellFx.emitter(_core_root, 18, 3.2)
-	updraft.mesh = SpellFx.glow_quad()
-	updraft.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	updraft.emission_sphere_radius = 0.2
-	updraft.direction = Vector3.UP
-	updraft.spread = 6.0
-	updraft.initial_velocity_min = 1.0
-	updraft.initial_velocity_max = 1.8
-	updraft.scale_amount_min = 0.05
-	updraft.scale_amount_max = 0.09
-	updraft.color_ramp = SpellFx.ramp(Color(0.6, 0.75, 1.0, 0.0), Color(0.6, 0.75, 1.0, 0.8), 0.15)
-
-func _energy_mat(color: Color, intensity: float, fill: float) -> ShaderMaterial:
-	var mat := SpellFx.energy_material(color, intensity, fill)
-	_energy.append(mat)
-	_energy_base.append(intensity)
-	return mat
-
-func _core_material() -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.6, 1.8, 2.2)
-	return mat
-
-func _gold_material(emission: float) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = GOLD
-	mat.metallic = 0.9
-	mat.roughness = 0.3
-	mat.emission_enabled = true
-	mat.emission = GOLD
-	mat.emission_energy_multiplier = emission
-	return mat
-
-func _cylinder(top: float, bottom: float, height: float, y: float, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = top
-	mesh.bottom_radius = bottom
-	mesh.height = height
-	mesh.radial_segments = 8
-	mesh.rings = 1
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position.y = y
-	mi.rotation.y = PI / 8.0
-	add_child(mi)
-	return mi
-
-func _torus(inner: float, outer: float, y: float, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = inner
-	mesh.outer_radius = outer
-	mesh.rings = 48
-	mesh.ring_segments = 8
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position.y = y
-	if mat is ShaderMaterial:
-		_no_shadow(mi)
-	add_child(mi)
-	return mi
-
-func _sphere(radius: float, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	mesh.radial_segments = 24
-	mesh.rings = 12
-	mi.mesh = mesh
-	mi.material_override = mat
-	_no_shadow(mi)
-	return mi
-
-func _no_shadow(mi: GeometryInstance3D) -> void:
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-## A basis whose Y axis points along `dir`.
-func _basis_along(dir: Vector3) -> Basis:
-	var y := dir.normalized()
-	var x := y.cross(Vector3.FORWARD if absf(y.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
-	return Basis(x, y, x.cross(y))
+func _light(pos: Vector3, reach: float) -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.position = pos
+	light.light_color = COLOR
+	light.omni_range = reach
+	light.shadow_enabled = false
+	add_child(light)
+	return light

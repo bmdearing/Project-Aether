@@ -1034,9 +1034,11 @@ signed-distance shape (`CIRCLES` + `BRIDGES`) shared by the collision and
 `shaders/nexus_floor.gdshader`: two-tone dark marble with gold inlay rings,
 breaking into Voronoi flakes with glowing blue borders toward the edge.
 - **Centre:** spawn. Named archways (`nx_gate`) mark the way to each platform.
-- **North:** the stepped dais with the Reality Engine, inside a huge ring
-  with a torn-out top (`_build_engine`): its pieces hang in the gap round a
-  turning core.
+- **North:** the stepped dais is the Reality Engine (`RealityEngineFx` builds
+  all of it): a huge ring with a torn-out top, a crystal turning in gimbals
+  inside it, and a floor lens (`nx_focus`, the scene's origin) it shines down
+  on. Standing at the lens wakes it (faster spin, stronger beam, torn pieces
+  drawing in) and shows the prompt; opening the menu flares it (`surge()`).
 - **West, Traders:** a colonnade with the Gear Shop, Aether Exchange and
   Lenscrafter. **East, Archive:** curved shelves with the stash, spells,
   unique catalogue, Recombinator and Slate Splitter. `DRESS` lists the model,

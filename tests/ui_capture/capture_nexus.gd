@@ -7,7 +7,11 @@ extends Node
 const SHOTS := {
 	"spawn": [Vector3(0, 1.7, 8.0), Vector3(0, 2.6, -17)],
 	"engine": [Vector3(4.0, 1.9, -7.0), Vector3(0, 4.2, -17)],
-	"dais": [Vector3(-2.2, 2.9, -11.2), Vector3(5, 3.2, -24)],
+	"dais": [Vector3(-1.2, 2.9, -11.9), Vector3(0.4, 4.6, -20)],
+	"lens_near": [Vector3(0, 2.9, -13.2), Vector3(0, 2.4, -17)],
+	# "_awake" shots stand the player at the lens first, so the Engine wakes.
+	"lens_awake": [Vector3(0.4, 2.9, -12.6), Vector3(0, 3.4, -17.5)],
+	"engine_awake": [Vector3(4.0, 1.9, -7.0), Vector3(0, 4.2, -17)],
 	"west": [Vector3(-9.0, 1.7, -2.6), Vector3(-19, 1.9, -5.5)],
 	"west_in": [Vector3(-16.5, 1.7, -2.0), Vector3(-17.0, 1.4, -9.5)],
 	"east": [Vector3(9.0, 1.7, -2.6), Vector3(19, 1.9, -5.5)],
@@ -56,6 +60,9 @@ func _run() -> void:
 			continue
 		cam.position = SHOTS[shot][0]
 		cam.look_at(SHOTS[shot][1], Vector3.FORWARD if shot == "top" else Vector3.UP)
+		if shot.ends_with("_awake"):
+			player.global_position = Vector3(0, 1.3, -14.0)
+			await get_tree().create_timer(1.8).timeout
 		await get_tree().create_timer(0.7).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(args[0].path_join("nexus_%s.png" % shot))

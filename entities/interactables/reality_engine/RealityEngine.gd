@@ -1,6 +1,7 @@
 extends Node3D
 class_name RealityEngine
-## The Reality Engine (map device). Interacting lists every carried
+## The Reality Engine (map device), used from the floor lens under its crystal
+## (RealityEngineFx builds the machine). Interacting lists every carried
 ## or stashed Figment (RealityEngineScreen) plus a free run (the next Depth
 ## while levelling, Tier 1 after). Choosing one
 ## consumes it and loads GameState.MAP_SCENE with its modifiers. A full set
