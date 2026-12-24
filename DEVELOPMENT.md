@@ -117,6 +117,12 @@ pop; run it after any rig, clip or solver change. Authoring tools:
 (per-frame jumps), `probe_pose_search.tscn` (wrist-friendly tip/face pairs
 for a hand offset); `grid.sh` takes sample times as a 7th arg.
 
+**Two-hander and polearm models** (2026-12-23, `tools/blender/build_twohand.py`):
+Greataxe, Maul, Spear, Shock Lance (the design doc's Volt Lance) and Halberd,
+shaped for their planned movesets Fell, Quake, Reach, Discharge and Reap. Only
+the models are built; the weapons still use their current swings and stances.
+The lance's cell and ring use `accent`, so they take the damage-type colour.
+
 **Other one-handed melee models** (2026-12-23, `tools/blender/build_onehand.py`):
 Cutlass, Dagger, Athame, Mace and War Pick in the same approved look. The
 Athame's blade line and pommel stone use the `accent` material, so they take the
