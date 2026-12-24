@@ -15,6 +15,8 @@ uniform float intensity = 0.8;
 uniform vec3 cloud2_dir = vec3(-0.6, 0.25, -0.75);
 uniform float drift = 0.004;
 
+#include "res://shaders/nexus_noise3.gdshaderinc"
+
 varying vec3 dir;
 
 void vertex() {
@@ -22,9 +24,7 @@ void vertex() {
 }
 
 float h31(vec3 p) {
-	p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
-	p *= 17.0;
-	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+	return nx3_hash(ivec3(floor(p)));
 }
 
 float noise3(vec3 x) {

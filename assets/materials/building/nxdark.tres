@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/nexus_marble.gdshader" id="1"]
+
+[resource]
+resource_name = "bld_nxdark"
+shader = ExtResource("1")
+shader_parameter/base = Color(0.24, 0.18, 0.24, 1)
+shader_parameter/cloud = Color(0.13, 0.09, 0.14, 1)
+shader_parameter/vein = Color(0.42, 0.34, 0.44, 1)
+shader_parameter/vein_amount = 0.45
+shader_parameter/roughness = 0.3

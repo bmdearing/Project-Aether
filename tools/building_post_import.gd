@@ -4,7 +4,7 @@ extends EditorScenePostImport
 ## each bld_<name> slot for the shared assets/materials/building/<name>.tres, so
 ## every building uses one set of materials and textures, and turns
 ## light_<kind>_<reach>_<n> empties into lamps. Models in doodads/buildings/,
-## doodads/sites/ and doodads/town/, and the rail station, also get collision. Every building .glb
+## doodads/sites/, doodads/town/ and doodads/memory/ (the Memory Nexus), and the rail station, also get collision. Every building .glb
 ## needs import_script/path pointing here in its .import file.
 
 const DIR := "res://assets/materials/building/"
@@ -13,6 +13,8 @@ const LIGHTS := {
 	"amber": [Color(1.0, 0.68, 0.34), 1.4],
 	"aether": [Color(0.6, 0.35, 1.0), 1.1],
 	"flood": [Color(1.0, 0.82, 0.55), 3.0],
+	"memory": [Color(0.18, 0.48, 1.0), 1.4],
+	"lantern": [Color(1.0, 0.74, 0.45), 1.3],
 }
 
 func _post_import(scene: Node) -> Object:
@@ -27,7 +29,7 @@ func _post_import(scene: Node) -> Object:
 				mesh.surface_set_material(s, _shared(mesh.surface_get_material(s)))
 	for node in scene.find_children("light_*", "", true, false):
 		_lamp(scene, node as Node3D)
-	if ["buildings", "sites", "town"].any(func(d: String) -> bool: return get_source_file().contains("/doodads/%s/" % d)) or get_source_file().ends_with("rail_station.glb"):
+	if ["buildings", "sites", "town", "memory"].any(func(d: String) -> bool: return get_source_file().contains("/doodads/%s/" % d)) or get_source_file().ends_with("rail_station.glb"):
 		_solid(scene)
 	return scene
 

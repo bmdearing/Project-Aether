@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/nexus_metal.gdshader" id="1"]
+
+[resource]
+resource_name = "bld_nxsteel"
+shader = ExtResource("1")
+shader_parameter/base = Color(0.36, 0.38, 0.52, 1)
+shader_parameter/tarnish = Color(0.13, 0.12, 0.2, 1)
+shader_parameter/metallic = 0.7
+shader_parameter/roughness = 0.42
+shader_parameter/lift = 0.02

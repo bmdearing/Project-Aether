@@ -6,7 +6,6 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 tint : source_color = vec4(0.78, 0.6, 0.44, 1.0);
 uniform vec4 glow_color : source_color = vec4(0.18, 0.48, 1.0, 1.0);
 uniform float glow_energy = 3.0;
@@ -39,7 +38,7 @@ void fragment() {
 	if (eat < cut) discard;
 	float burn = 1.0 - smoothstep(0.0, 0.08, eat - cut);
 
-	vec3 marble = texture(albedo_tex, p * 0.45).rgb * tint.rgb;
+	vec3 marble = vec3(0.262) * (0.75 + 0.5 * vnoise(p * 3.0)) * tint.rgb;
 	vec3 col = marble * 0.18 + vec3(0.0, 0.02, 0.06);
 	float border = smoothstep(0.8, 0.94, UV.x);
 	col = mix(col, vec3(0.01, 0.03, 0.09), border);

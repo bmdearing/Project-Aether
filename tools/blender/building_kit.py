@@ -357,7 +357,7 @@ class Build:
                 mid = sum(pts, Vector()) / len(pts)
                 for loop, p, t, c in zip(f.loops, pts, uv, cols):
                     k = 1.0
-                    if mat not in ("glass", "aether"):
+                    if mat not in ("glass", "aether", "memory"):
                         inward = mid - p
                         o = p + inward * min(0.3, 0.12 / max(inward.length, 0.01)) + f.normal * 0.02
                         hit = 0.0

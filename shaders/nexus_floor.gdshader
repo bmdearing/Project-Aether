@@ -8,11 +8,6 @@ shader_type spatial;
 
 #include "res://shaders/nexus_common.gdshaderinc"
 
-uniform sampler2D albedo_a : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D normal_a : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D albedo_b : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D normal_b : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform float tile_size = 2.3;
 uniform vec4 tint_a : source_color = vec4(0.78, 0.6, 0.44, 1.0);
 uniform vec4 tint_b : source_color = vec4(1.25, 1.0, 0.78, 1.0);
 
@@ -61,12 +56,16 @@ float sd_shapes(vec2 p) {
 	return d;
 }
 
-vec2 narrow_cell(vec2 uv, float salt, out vec2 cell_size) {
-	vec2 cell = floor(uv);
-	vec2 f = clamp(fract(uv), 0.004, 0.996);
-	float index = nx_hash(cell + salt) < 0.5 ? 0.0 : 15.0;
-	cell_size = vec2(0.25);
-	return vec2((mod(index, 4.0) + f.x) * 0.25, (floor(index / 4.0) + f.y) * 0.25);
+// Two marbles: clouded grey (A) and near-black plum (B), before their tints.
+// Returns colour in rgb and a small height for the relief in a.
+vec4 marble(vec2 p, float dark) {
+	vec2 w = p + vec2(nx_noise(p * 1.3 + 4.0), nx_noise(p * 1.3 + 31.0)) * 0.9;
+	float cloud = nx_fbm(w * 1.1);
+	float vein = 1.0 - smoothstep(0.0, 0.03, abs(nx_noise(w * 0.9 + 12.0) - 0.5));
+	vein += (1.0 - smoothstep(0.0, 0.025, abs(nx_noise(w * 2.4 + 50.0) - 0.5))) * 0.4;
+	vec3 a = vec3(0.262) * (0.72 + 0.6 * cloud) * (1.0 - 0.45 * vein);
+	vec3 b = vec3(0.02, 0.009, 0.0116) * (0.5 + cloud) + vec3(0.05, 0.035, 0.05) * vein * 0.5;
+	return vec4(mix(a, b, dark), cloud * 0.4 - vein * 0.12);
 }
 
 // Gold inlay: rings, spokes and a rim on circles flagged w = 1. Returns 0-1.
@@ -118,20 +117,19 @@ void fragment() {
 	float groove = min(abs(fract(q.x) - 0.5), abs(fract(q.y) - 0.5));
 	groove = 1.0 - smoothstep(0.46, 0.49, groove);
 
-	vec2 uv = p / tile_size;
+	vec2 uv = p;
 	if (tier_mode && abs(wn.y) < 0.5) {
-		uv = vec2(wp.x + wp.z, -wp.y) / tile_size;
+		uv = vec2(wp.x + wp.z, -wp.y);
 		parity = 0.0;
 		groove = 0.0;
 	}
-	vec2 dx = dFdx(uv);
-	vec2 dy = dFdy(uv);
-	vec2 cs;
-	vec2 ua = narrow_cell(uv, 0.0, cs);
-	vec2 ub = narrow_cell(uv, 17.0, cs);
-	vec3 col_a = textureGrad(albedo_a, ua, dx * cs, dy * cs).rgb * tint_a.rgb;
-	vec3 col_b = textureGrad(albedo_b, ub, dx * cs, dy * cs).rgb * tint_b.rgb;
-	vec3 nrm = mix(textureGrad(normal_a, ua, dx * cs, dy * cs).rgb, textureGrad(normal_b, ub, dx * cs, dy * cs).rgb, parity);
+	// Each slab is cut from its own piece of stone.
+	uv += nx_hash2(vec2(floor(q.x), floor(q.y)) + 0.5) * 9.0;
+	vec4 ma = marble(uv, 0.0);
+	vec4 mb = marble(uv, 1.0);
+	vec3 col_a = ma.rgb * tint_a.rgb;
+	vec3 col_b = mb.rgb * tint_b.rgb;
+	vec3 nrm = vec3(0.5 + (nx_noise(uv * 3.0) - 0.5) * 0.08, 0.5 + (nx_noise(uv * 3.0 + 17.0) - 0.5) * 0.08, 1.0);
 	vec3 col = mix(col_a, mix(col_a, col_b, 0.5), parity);
 	col *= 0.85 + 0.3 * n;
 	col *= 1.0 - groove * 0.55;

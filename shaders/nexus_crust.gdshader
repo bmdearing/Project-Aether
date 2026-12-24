@@ -14,6 +14,10 @@ varying vec3 wp;
 varying vec3 wn;
 
 void vertex() {
+	// Ragged below its rim, so it hangs like torn rock and not like a cone.
+	vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float down = clamp((top_y - w0.y) / depth, 0.0, 1.0);
+	VERTEX.xz *= 1.0 + (nx_noise(w0.xz * 0.45 + w0.y * 0.3) - 0.45) * 1.1 * smoothstep(0.0, 0.25, down);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }

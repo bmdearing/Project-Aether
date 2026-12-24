@@ -7,6 +7,20 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Memory Nexus rebuilt without Warcraft III assets
+
+- **Asked for:** redesign the Memory Nexus, lose the Warcraft III assets, keep its colours.
+- **New:** 37 own models. The Reality Engine stands inside a broken ring; traders work under a colonnade; the stash and Slate benches sit in a curved archive; all ten crafting stations have a real model instead of a black box; portals get frames and a clock that runs backward. Archways name each platform.
+- **The void:** places from the world (lighthouse, gothic house, observatory, carousel, a train and more) drift on islands chained to the platforms.
+- **Colours:** first tries with the town's stone and iron textures didn't match, so the Nexus has its own marble, gold, blued steel and blue glass, set to the old floor's tones.
+- **Moved:** shops, stash and benches stand in two arcs, closer together, so each prompt reaches a little less far. The portal back stands beside the clock.
+- **Judgment calls:** the Lenscrafter is now a clockwork artisan; the choice of remembered places.
+- **Fixed on the way:** hard edges in the nebula (its noise broke on the Forward+ renderer, so the cloud pattern has changed), and motes that were drawn far larger than set.
+- **Deleted:** the last Warcraft III map props (17 used models, 1 unused) and their marble. They stay in the git history.
+- **Checked:** hub, portal, town portal and Lens tests pass; a player-sized body can walk to every shop, station and portal.
+
+---
+
 ## 2026-12-24 — Coast maps rebuilt
 
 - **Beach:** red flags mark a cleared lane past washed-up mines, a diving bell and a salvage camp

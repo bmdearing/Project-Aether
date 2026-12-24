@@ -19,10 +19,8 @@ const POLISH_COST := {Constants.ItemRarity.COMMON: 1200, Constants.ItemRarity.UN
 ## Loot rarity multiplier for the stock: better odds of Uncommon/Rare than drops.
 const STOCK_RARITY := 2.0
 
-const ROBE := Color(0.1, 0.16, 0.2)
-const SKIN := Color(0.78, 0.66, 0.55)
-const BRASS := Color(0.85, 0.66, 0.3)
-const GLASS := Color(0.55, 0.85, 1.0)
+const BENCH := preload("res://assets/models/doodads/memory/nx_lens_bench.glb")
+const FIGURE := preload("res://assets/models/doodads/memory/nx_lenscrafter.glb")
 
 ## Kept for the session; rerolled on level-up.
 static var _stock: SlotInventory
@@ -30,8 +28,6 @@ static var _stock_level := -1
 
 var _prompt: Label3D
 var _player_in_range := false
-var _lens: MeshInstance3D
-var _time := 0.0
 
 func _ready() -> void:
 	_build()
@@ -47,41 +43,18 @@ func _build() -> void:
 	shape.shape = box
 	shape.position = Vector3(0, 0.5, 0.6)
 	body.add_child(shape)
-	# The bench, with a few Lenses laid out on it.
-	_add_mesh(_box(Vector3(1.8, 0.9, 0.8)), Vector3(0, 0.45, 0.6), _mat(Color(0.3, 0.2, 0.12), 0.0))
-	for i in 3:
-		var disc := CylinderMesh.new()
-		disc.top_radius = 0.07 + 0.02 * i
-		disc.bottom_radius = disc.top_radius
-		disc.height = 0.02
-		_add_mesh(disc, Vector3(-0.5 + 0.45 * i, 0.91, 0.55), _mat(GLASS.lerp(BRASS, 0.2 * i), 0.8))
-	# The crafter: robe, head, and a glowing loupe over one eye.
-	var robe := CylinderMesh.new()
-	robe.top_radius = 0.24
-	robe.bottom_radius = 0.5
-	robe.height = 1.6
-	_add_mesh(robe, Vector3(0, 0.8, -0.2), _mat(ROBE, 0.0))
-	var head := SphereMesh.new()
-	head.radius = 0.19
-	head.height = 0.4
-	_add_mesh(head, Vector3(0, 1.8, -0.2), _mat(SKIN, 0.0))
-	var hood := SphereMesh.new()
-	hood.radius = 0.24
-	hood.height = 0.42
-	_add_mesh(hood, Vector3(0, 1.86, -0.26), _mat(ROBE, 0.0))
-	var loupe := CylinderMesh.new()
-	loupe.top_radius = 0.06
-	loupe.bottom_radius = 0.07
-	loupe.height = 0.08
-	var loupe_mi := _add_mesh(loupe, Vector3(0.07, 1.83, -0.02), _mat(BRASS, 0.0))
-	loupe_mi.rotation_degrees.x = 90.0
-	_lens = _add_mesh(_disc(0.05), Vector3(0.07, 1.83, 0.025), _mat(GLASS, 3.0))
-	_lens.rotation_degrees.x = 90.0
+	# A clockwork artisan behind the bench (tools/blender/build_nexus.py).
+	var bench := BENCH.instantiate() as Node3D
+	bench.position.z = 0.6
+	add_child(bench)
+	var figure := FIGURE.instantiate() as Node3D
+	figure.position = Vector3(0.24, 0, -0.05)
+	add_child(figure)
 	var area := Area3D.new()
 	area.monitorable = false
 	var sphere := CollisionShape3D.new()
 	var s := SphereShape3D.new()
-	s.radius = 3.0
+	s.radius = 2.6
 	sphere.shape = s
 	sphere.position.y = 1.0
 	area.add_child(sphere)
@@ -93,46 +66,9 @@ func _build() -> void:
 	_prompt.font_size = 42
 	_prompt.outline_size = 8
 	_prompt.text = "Press E to see the Lenscrafter"
-	_prompt.position.y = 2.6
+	_prompt.position = Vector3(0, 2.4, 0.5)
 	_prompt.visible = false
 	add_child(_prompt)
-
-func _process(delta: float) -> void:
-	_time += delta
-	if _lens:
-		(_lens.material_override as StandardMaterial3D).emission_energy_multiplier = 2.4 + 0.8 * sin(_time * 2.2)
-
-func _add_mesh(mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	if (mat as BaseMaterial3D).emission_enabled:
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	return mi
-
-func _box(size: Vector3) -> BoxMesh:
-	var b := BoxMesh.new()
-	b.size = size
-	return b
-
-func _disc(radius: float) -> CylinderMesh:
-	var c := CylinderMesh.new()
-	c.top_radius = radius
-	c.bottom_radius = radius
-	c.height = 0.01
-	return c
-
-func _mat(color: Color, glow: float) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.6
-	if glow > 0.0:
-		mat.emission_enabled = true
-		mat.emission = color
-		mat.emission_energy_multiplier = glow
-	return mat
 
 ## ---- Shop ---------------------------------------------------------------
 

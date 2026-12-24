@@ -1028,24 +1028,34 @@ deterministic per tile count, not randomized) - and drops as loot (10%
 chance per kill, same flat-independent-roll convention as Tomes/Brands).
 
 **The Hub is a Memory Nexus** (`levels/hub/MemoryNexus.gd`, built in code
-at load, modelled on Path of Exile's Synthesis hub): marble platforms in
-a black void. The walkable area is one signed-distance shape (`CIRCLES`
-+ `BRIDGES`) shared by the collision and `shaders/nexus_floor.gdshader`:
-two-tone Dalaran marble parquet with gold inlay rings inside, breaking
-into Voronoi flakes with glowing blue borders toward the edge. Centre:
-the Circle of Power waypoint (spawn). North: a stepped dais (one smooth
-convex collider under the visible steps) with the Reality Engine on a
-broken column, under a floating, turning crystal formation and rune
-ring. West/east "stabiliser" platforms with rotating rune circles
-(`nexus_runes.gdshader`) and colonnades hold the vendors and stash,
-dressed with WC3 models (Arcane Vault, crates, Magic Vault with a
-floating tome, treasure chest). South: the Waygate, where the return
-portal opens. The void has glowing-crack platform undersides
-(`nexus_crust.gdshader`), drifting islands and Dalaran spires, light
-shafts, rising motes and flakes peeling off the edges, over a faint
-far-below web (`nexus_void_sea.gdshader`). Falling off just returns you
-to the last solid ground (no penalty in the Hub). Props are the "nexus"
-kit in `tools/mdx_pipeline/doodads.json`. **Fraying edge** (2026-12-18):
+at load): marble platforms in a black void under a blue and violet nebula,
+rebuilt from our own models on 2026-12-24. The walkable area is one
+signed-distance shape (`CIRCLES` + `BRIDGES`) shared by the collision and
+`shaders/nexus_floor.gdshader`: two-tone dark marble with gold inlay rings,
+breaking into Voronoi flakes with glowing blue borders toward the edge.
+- **Centre:** spawn. Named archways (`nx_gate`) mark the way to each platform.
+- **North:** the stepped dais with the Reality Engine, inside a huge ring
+  with a torn-out top (`_build_engine`): its pieces hang in the gap round a
+  turning core.
+- **West, Traders:** a colonnade with the Gear Shop, Aether Exchange and
+  Lenscrafter. **East, Archive:** curved shelves with the stash, spells,
+  unique catalogue, Recombinator and Slate Splitter. `DRESS` lists the model,
+  prompt height and reach of each.
+- **South-west, Workshop:** a shaftworks drives a belt to each of the ten
+  stations (`st_<station_id>`). **South:** two portal frames and a clock
+  that runs backward.
+- **The void:** places from the world as memories (`REMEMBERED`: lighthouse,
+  gothic house, observatory, cottage, carousel, greatwood, a train on a
+  viaduct), each on an island chained to a mooring, under the
+  `nexus_remembered` haze.
+
+Models come from `tools/blender/build_nexus.py` (`doodads/memory/`, budget
+`doodad_memory`) and wear only the Nexus's own materials, which are pure
+shaders: `nexus_marble`, `nexus_metal` (gold, blued steel) and
+`nexus_memory` (glowing glass; vertex colour sets its hue). Keep that palette:
+the building textures (grey stone, rust, red) don't belong on its platforms.
+Look check: `tests/ui_capture/capture_nexus.tscn -- <folder> [shot ...]`.
+Falling off returns you to the last solid ground (no penalty in the Hub). **Fraying edge** (2026-12-18):
 every 0.35-1 s a shard in the flake band (`MemoryNexus` "Crumbling edge",
 `nexus_shard.gdshader`, drawn like the floor's fringe flakes) trembles,
 peels up, drifts slowly outward and upward and burns away into glowing
@@ -1246,7 +1256,7 @@ the tree while a portal back into a Figment is open can reshuffle that map's
 packs when it is rebuilt.
 
 **Lenscrafter** (`entities/interactables/lenscrafter/`, v5.11.0): a Hub NPC on the west
-platform. VendorScreen stock of 6 Lenses (rolled at 2x loot rarity, rerolled on
+platform, a clockwork artisan at a grinding bench. VendorScreen stock of 6 Lenses (rolled at 2x loot rarity, rerolled on
 level-up), buys Lenses only, and a "Lens Services" list for carried Lenses:
 Recut (radius modifier, 60 Gold), Regrind (Lens modifiers, 80), Polish (rarity
 +1 up to Rare, 120/300). **Recombinator** and **Slate Splitter** (`entities/interactables/recombinator/`,
