@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Trevinstir trimmed in the west
+
+- **Asked for:** cut West Plateau's outer edge, as the city could feel too big.
+- **Changed:** its two outermost north-south streets are gone, with 247 houses. The city is about 10% narrower (2,910 buildings) and West Street now ends about 485 m from the courtyard instead of 610 m. No other building moved.
+- **How:** `left_out` in the town plan removes an area after the whole city is laid out. Deleting the streets from the plan instead would have reshuffled houses all over the city.
+- **Checked:** old and new bakes compared piece by piece; no road met the old edge; town portal, shops, world and railway tests pass.
+
+---
+
 ## 2026-12-24 — Own ice replaces the Warcraft III winter props
 
 - **Asked for:** "Do the ice props."

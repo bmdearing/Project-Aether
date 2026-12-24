@@ -59,7 +59,10 @@ const STEEPEST := 0.17      ## a street is cut or banked to stay under this
 
 const PLAN := {
 	"node": "settlement_018",
-	"origin": Vector2(-700, -390), "size": Vector2i(1560, 890),
+	"origin": Vector2(-560, -390), "size": Vector2i(1420, 890),
+	# Laid out with the rest, then left out: West Plateau's two outermost columns. Cutting them
+	# here instead of from the lists below keeps every other house in the city where it was.
+	"left_out": Rect2(-700, -390, 215, 600),
 	"yard": [
 		# [degrees clockwise from north, models side by side]
 		[299.0, ["hall"]], [351.0, ["shop_01", "gunsmith"]], [41.5, ["shop_03", "shop_04"]], [93.0, ["inn"]],
@@ -206,6 +209,7 @@ func _init() -> void:
 	_furnish(streets)
 	_stock_up()
 	_gardens()
+	_leave_out(PLAN.left_out)
 	for p: Dictionary in pieces:
 		assert(ResourceLoader.exists("res://assets/models/doodads/%s.glb" % p.model), "no model " + str(p.model))
 	var town := _bake(middle)
@@ -214,6 +218,26 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		_picture(town, a)
 	quit()
+
+## Takes away the streets, houses and all that stands with them inside `area`.
+func _leave_out(area: Rect2) -> void:
+	ways = ways.filter(func(w: Dictionary) -> bool: return not (area.has_point(w.a) or area.has_point(w.b)))
+	var gone := {}
+	for e: Array in stock:
+		if area.has_point(e[0].c):
+			gone[e[2]] = e[0]
+	plots = plots.filter(func(p: Dictionary) -> bool: return not area.has_point(p.c))
+	pieces = pieces.filter(func(p: Dictionary) -> bool:
+		if gone.has(p.at):
+			return false
+		if str(p.model).begins_with("buildings/"):
+			return true
+		if area.has_point(p.at):
+			return false
+		# A gone house's stock goes with it, unless a house that stays is nearer.
+		var near := func(q: Dictionary) -> float: return _gap(p.at, q)
+		var to_gone: float = gone.values().map(near).min() if not gone.is_empty() else INF
+		return to_gone > 4.0 or not str(p.model).begins_with("props/") or plots.map(near).min() < to_gone)
 
 # ---------------------------------------------------------------- the land
 

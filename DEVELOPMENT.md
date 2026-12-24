@@ -2443,7 +2443,7 @@ the Hub (`GameState.WORLD_SCENE`).
     <folder> <station> [shot]`, `tests/world/capture_rail.tscn` for the models.
     Sounds: `node tools/sfx_pipeline/build_rail.js`.
 - **Trevinstir, the first town** (2026-12-23): a level 4 city at node
-  `settlement_018`, about 1.4 km across with 3,157 buildings. Seven streets leave a
+  `settlement_018`, about 1.3 km across with 2,910 buildings. Seven streets leave a
   courtyard with a fountain; four outer districts and a harbour of quays, wharves and
   timber piers built out into the bay.
   - **Models:** `tools/blender/build_trevinstir.py` (parts in `town_kit.py`) makes
@@ -2463,6 +2463,8 @@ the Hub (`GameState.WORLD_SCENE`).
     terrain, with `Godot --headless --path . --script res://tools/build_town.gd -- plan.png`
     (about 45 s; the picture is a map of the result). It writes
     `data/world/towns/<node>.bin`: levelled ground, paving and every piece.
+    `left_out` is an area cut away after everything is laid out (West Plateau's two
+    outermost columns), so trimming an edge moves no house elsewhere.
   - **Props have a reason to be there:** `PROPS` lists what each trade keeps against its
     own walls, and cranes get one block of cargo and a cart. Pavements stay clear.
     Don't scatter props at random.

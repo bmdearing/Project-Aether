@@ -49,6 +49,8 @@ const VIEWS := [
 	["16_back_yards", Vector2(60, 85), 9.0, Vector2(20, 100), 1.0],
 	["17_fountain", Vector2(9, 11), 1.8, Vector2(0, 0), 2.5],
 	["19_west_street", Vector2(-300, -24), 1.7, Vector2(-460, -16), 3.0],
+	["19b_west_edge", Vector2(-640, 90), 45.0, Vector2(-440, -20), 0.0],
+	["19c_west_end", Vector2(-440, -17), 1.7, Vector2(-490, -17), 1.0],
 	["20_south_shore", Vector2(-226, 352), 1.7, Vector2(-226, 440), 3.0],
 	["21_foundry", Vector2(560, 90), 1.7, Vector2(560, 200), 3.0],
 	["22_lakeside", Vector2(230, -292), 1.7, Vector2(330, -300), 3.0],
