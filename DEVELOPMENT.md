@@ -2198,7 +2198,8 @@ the Hub (`GameState.WORLD_SCENE`).
   trains on them, stopping at 22 cities (`data/world/rail_lines.json`, node
   ids in order). `Godot --headless --path . res://tools/lay_rail.tscn` routes
   them over the terrain into `data/world/rail_net.bin` (`WorldRailNet`); run
-  it after a new world export or a change to nodes or roads. `WorldData`
+  it after a new world export or a change to nodes or roads. Routes are
+  searched again round ground that would need piers over `TALL`. `WorldData`
   levels the ground under each station and `WorldFlora` keeps trees off the
   line. `WorldRail` builds what is near: 32 m arches (two `rail_half`; a
   `rail_span` where an odd 16 m is left), tapering piers, tracks, stations.

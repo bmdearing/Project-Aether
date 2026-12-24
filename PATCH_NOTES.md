@@ -10,9 +10,10 @@ there. Most recent first.
 ## 2026-12-23 — The aqueduct railway
 
 - **Asked for:** "acqueducts" that are actually trains, as fast travel, with models for trains, tracks and stations plus textures. Then, on seeing the arcade: less busy, more tall bridge.
-- **Built:** three lines, 161 km, 22 stations. Engine, saloon carriage, track, viaduct and station models, four new materials, sounds, a departures board and the lines on the World Map.
+- **Built:** three lines, 160 km, 22 stations. Engine, saloon carriage, track, viaduct and station models, four new materials, sounds, a departures board and the lines on the World Map.
 - **How it works:** buy a ticket at a station's window, ride in the carriage, press E to skip to the last stretch. Fares are 2 Copper a km. Other trains run on the second track.
-- **The bridge:** stacked tiers of arches became one row of 32 m arches on slim piers, up to 175 m tall.
+- **The bridge:** stacked tiers of arches became one row of 32 m arches on slim piers.
+- **Lowered:** at 175 m the tallest stretch looked odd (user). The line may now climb 10% instead of 6%, up to 15% at a hillside, and `lay_rail` searches again round ground that leaves it on piers over 45 m. The tallest is now 87 m, and about 100 of 9,971 spans are over 60 m, all in the hills of the East Line.
 - **Left out:** Durgkath and Gorrakh sit about 1,100 m up, too steep for a line; Galehkar and Wytch had no clean approach. The Spine stays empty.
 - **Judgment calls:** the stops, the names East, West and North Line, every station open from the start, the fares, violet Aether feeding the trains, and three lines that don't meet. Clicking the World Map still warps for free.
 

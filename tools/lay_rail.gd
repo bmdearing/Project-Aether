@@ -10,9 +10,13 @@ extends Node
 ## quest areas, and crosses water where it's short. Arches are placed so roads
 ## pass between the piers.
 
-const GRADE := 0.06
+const GRADE := 0.1
 ## Where GRADE would leave the line in a hillside it climbs up to this.
-const GRADE_MOST := 0.09
+const GRADE_MOST := 0.15
+## Piers taller than this look wrong: routes are searched again, TRIES times at
+## most, with the ground under the tall stretches made dearer.
+const TALL := 45.0
+const TRIES := 24
 ## The bed over the ground, and over water, away from stations.
 const CLEAR := 8.5
 const CLEAR_WATER := 9.0
@@ -164,6 +168,17 @@ func _judge(p: Vector2, dir: Vector2, town: Vector2) -> float:
 				return INF
 			# Ground the line couldn't climb over in time.
 			cost += maxf(0.0, world.ground_at(q.x, q.y) + CLEAR - WorldRailNet.HIGH - g - k * 50.0 * GRADE) * 2.0
+	# A cliff below: the line would leave it on stilts.
+	var way := INF
+	for turn: float in [-0.6, 0.0, 0.6]:
+		var worst := 0.0
+		for far: float in [500.0, 800.0, 1200.0, 1700.0]:
+			for side: float in [-1.0, 1.0]:
+				var q := p + (dir * side).rotated(turn) * far
+				var land := maxf(world.ground_at(q.x, q.y), world.water_at(q.x, q.y))
+				worst = maxf(worst, absf(g - land) - far * GRADE - TALL * 0.6)
+		way = minf(way, worst)
+	cost += maxf(way, 0.0) / 8.0
 	for side: float in [-1.0, 1.0]:
 		for far: float in [250.0, 450.0, 650.0, 850.0]:
 			if _taken(p + dir * side * far, 30.0):
@@ -200,7 +215,67 @@ func _route(a: Dictionary, b: Dictionary) -> PackedVector2Array:
 	# Not straight back past the station it has just left.
 	for s: Vector2 in [a.at, b.at]:
 		grid._block(s + o, lead * 0.6)
-	var cells := grid.get_id_path(ca, cb)
+	var best := PackedVector2Array()
+	var least := INF
+	for attempt in TRIES:
+		var out := _smooth_route(a, b, from, to, grid.get_id_path(ca, cb), cell, o)
+		var over := _heights(a, b, out)
+		var cost := 0.0
+		for v in over:
+			cost += 32.0 * (0.12 + pow(maxf(v.z - TALL * 0.7, 0.0) / TALL, 2.0) * 2.0 + maxf(6.0 - v.z, 0.0))
+		for i in range(1, out.size() - 1):          # sharp turns ease out into ground nobody looked at
+			cost += 400.0 * maxf(absf((out[i] - out[i - 1]).angle_to(out[i + 1] - out[i])) - SHARP, 0.0)
+		if cost < least:
+			least = cost
+			best = out
+		var tall := false
+		for i in over.size():
+			if over[i].z > TALL * 0.8:
+				tall = true
+				grid.add_dearer(Vector2(over[i].x, over[i].y) + o, 220.0 + 40.0 * (attempt % 4), 0.35 * over[i].z / TALL)
+			elif over[i].z < 4.0:
+				grid.add_dearer(Vector2(over[i].x, over[i].y) + o, 260.0, 0.5)
+		if not tall:
+			break
+	return best
+
+## The bed's height over the ground or water every 32 m of a route: (x, z, height).
+func _heights(a: Dictionary, b: Dictionary, route: PackedVector2Array) -> PackedVector3Array:
+	var pts := PackedVector2Array([a.at, a.at + a.dir * STRAIGHT * 2.0])
+	pts.append_array(route)
+	pts.append(b.at - b.dir * STRAIGHT * 2.0)
+	pts.append(b.at)
+	var at := PackedVector2Array()
+	for i in pts.size() - 1:
+		var n := maxi(1, roundi(pts[i].distance_to(pts[i + 1]) / 32.0))
+		for k in n:
+			at.append(pts[i].lerp(pts[i + 1], float(k) / n))
+	at.append(b.at)
+	var last := at.size() - 1
+	var land := PackedFloat32Array()
+	for p in at:
+		land.append(maxf(world.ground_at(p.x, p.y), world.water_at(p.x, p.y)))
+	var h := land.duplicate()
+	var most := land.duplicate()
+	most.fill(INF)
+	for i in at.size():
+		h[i] += CLEAR
+	h[0] = a.ground + WorldRailNet.HIGH
+	h[last] = b.ground + WorldRailNet.HIGH
+	most[0] = h[0]
+	most[last] = h[last]
+	for i in range(1, last):
+		h[i] = maxf(h[i], h[i - 1] - 32.0 * GRADE)
+		most[i] = most[i - 1] + 32.0 * GRADE_MOST
+	for i in range(last - 1, 0, -1):
+		h[i] = maxf(h[i], h[i + 1] - 32.0 * GRADE)
+		most[i] = minf(most[i], most[i + 1] + 32.0 * GRADE_MOST)
+	var out := PackedVector3Array()
+	for i in at.size():
+		out.append(Vector3(at[i].x, at[i].y, minf(h[i], most[i]) - land[i]))
+	return out
+
+func _smooth_route(a: Dictionary, b: Dictionary, from: Vector2, to: Vector2, cells: Array[Vector2i], cell: float, o: Vector2) -> PackedVector2Array:
 	var fine := PackedVector2Array([a.at + a.dir * STRAIGHT * 2.0, from])
 	for i in range(1, cells.size() - 1):
 		fine.append((Vector2(cells[i]) + Vector2(0.5, 0.5)) * cell - o)
@@ -270,6 +345,15 @@ class Grid extends AStarGrid2D:
 				if ((Vector2(x, y) + Vector2(0.5, 0.5)) * _cell_m).distance_to(at) < radius:
 					var i := _at(Vector2i(x, y))
 					_mult[i] = maxf(_mult[i], 40.0)
+
+	func add_dearer(at: Vector2, radius: float, by: float) -> void:
+		var c := Vector2i((at / _cell_m).floor())
+		var n := ceili(radius / _cell_m)
+		for y in range(maxi(c.y - n, _r.position.y), mini(c.y + n, _r.end.y - 1) + 1):
+			for x in range(maxi(c.x - n, _r.position.x), mini(c.x + n, _r.end.x - 1) + 1):
+				var far := Vector2(x - c.x, y - c.y).length() / n
+				if far < 1.0:
+					_mult[_at(Vector2i(x, y))] += by * (1.0 - far)
 
 	func _at(c: Vector2i) -> int:
 		return (c.y - _r.position.y) * _r.size.x + c.x - _r.position.x
@@ -419,10 +503,10 @@ func _report(line: WorldRailNet.Line, _cuts: PackedFloat32Array, short: float) -
 		steep = maxf(steep, absf(b.y) / Vector2(b.x, b.z).length())
 		var over := line.joints[i].y - world.ground_at(line.joints[i].x, line.joints[i].z)
 		tall = maxf(tall, over)
-		tall_n += 1 if over > 40.0 else 0
+		tall_n += 1 if over > 60.0 else 0
 		buried = maxf(buried, 2.0 - over)
 		wide = Vector2(minf(wide.x, a.length()), maxf(wide.y, a.length()))
-	print("%s: %.1f km, %d spans (%.1f to %.1f m), tightest curve %.0f m, steepest %.1f %%, tallest %.0f m (%d over 40 m), short of its clearance by %.1f m, buried %.1f m" % [
+	print("%s: %.1f km, %d spans (%.1f to %.1f m), tightest curve %.0f m, steepest %.1f %%, tallest %.0f m (%d over 60 m), short of its clearance by %.1f m, buried %.1f m" % [
 		line.name, line.length() / 1000.0, line.joints.size() - 1, wide.x, wide.y, tight, steep * 100.0, tall, tall_n, short, buried])
 	for k in line.stations.size() - 1:
 		var out := [0.0, 0.0, 0.0, 0, INF]
