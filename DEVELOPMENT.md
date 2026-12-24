@@ -119,6 +119,12 @@ pop; run it after any rig, clip or solver change. Authoring tools:
 (per-frame jumps), `probe_pose_search.tscn` (wrist-friendly tip/face pairs
 for a hand offset); `grid.sh` takes sample times as a 7th arg.
 
+**Gun models** (2026-12-23, `tools/blender/build_guns.py`): one model for each
+of the ten gun types, shaped after the Engineering Bench drawings. Gunmaker and
+parts do not change the model. Each gun has a small brass gauge on its left
+side that takes the damage-type colour. Aim poses expect the sights at 0.106 m
+above the trigger hand on pistols, 0.118 on long guns and 0.2 on the Machine Gun.
+
 **Caster weapon models** (2026-12-23, `tools/blender/build_casters.py`): Staff,
 Wand, Spell Gauntlet (and its left), Rod, Tome, Grimoire, Talisman and Fetish.
 Only the models are new; what they do is unchanged. Their stones use the

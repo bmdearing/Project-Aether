@@ -12,8 +12,8 @@
     "hide_hand": false,
     "muzzle": [
       0.0,
-      0.73,
-      0.085
+      0.734,
+      0.082
     ],
     "offhand_grip": [
       0.0,
@@ -28,13 +28,13 @@
     "hide_hand": false,
     "muzzle": [
       0.0,
-      0.7,
+      0.698,
       0.09
     ],
     "offhand_grip": [
       0.0,
       0.36,
-      0.0
+      -0.004
     ]
   },
   "bow": {
@@ -64,9 +64,9 @@
     "weapon_type": "Claymore",
     "hide_hand": false,
     "offhand_grip": [
-      0,
+      0.0,
       -0.12,
-      0
+      0.0
     ]
   },
   "crossbow": {
@@ -104,13 +104,13 @@
     "hide_hand": false,
     "muzzle": [
       0.0,
-      0.61,
-      0.085
+      0.617,
+      0.083
     ],
     "offhand_grip": [
       0.0,
-      0.28,
-      0.03
+      0.27,
+      0.02
     ]
   },
   "fetish": {
@@ -195,13 +195,13 @@
     "hide_hand": false,
     "muzzle": [
       0.0,
-      0.65,
-      0.095
+      0.655,
+      0.096
     ],
     "offhand_grip": [
       0.0,
-      0.33,
-      0.02
+      0.3,
+      0.022
     ]
   },
   "longbow": {
@@ -238,13 +238,13 @@
     "hide_hand": false,
     "muzzle": [
       0.0,
-      0.83,
-      0.09
+      0.835,
+      0.086
     ],
     "offhand_grip": [
       0.0,
-      0.36,
-      0.04
+      0.392,
+      0.021
     ]
   },
   "machine_pistol": {
@@ -254,8 +254,8 @@
     "hide_hand": false,
     "muzzle": [
       0.0,
-      0.22,
-      0.078
+      0.24,
+      0.076
     ]
   },
   "maul": {
@@ -288,13 +288,13 @@
     "hide_hand": false,
     "muzzle": [
       0.0,
-      0.64,
-      0.095
+      0.645,
+      0.09
     ],
     "offhand_grip": [
       0.0,
-      0.36,
-      0.03
+      0.366,
+      0.018
     ]
   },
   "rapier": {
@@ -310,8 +310,8 @@
     "hide_hand": false,
     "muzzle": [
       0.0,
-      0.24,
-      0.08
+      0.245,
+      0.074
     ]
   },
   "rod": {
@@ -333,8 +333,8 @@
     "hide_hand": false,
     "muzzle": [
       0.0,
-      0.18,
-      0.078
+      0.23,
+      0.07
     ]
   },
   "shield_buckler": {
@@ -430,13 +430,13 @@
     "hide_hand": false,
     "muzzle": [
       0.0,
-      0.37,
-      0.08
+      0.402,
+      0.078
     ],
     "offhand_grip": [
       0.0,
-      0.13,
-      -0.04
+      0.272,
+      0.018
     ]
   },
   "spear": {
@@ -521,9 +521,9 @@
     "weapon_type": "Zweihander",
     "hide_hand": false,
     "offhand_grip": [
-      0,
+      0.0,
       -0.2,
-      0
+      0.0
     ]
   },
   "flamberge": {
@@ -532,14 +532,14 @@
     "weapon_type": "Flamberge",
     "hide_hand": false,
     "offhand_grip": [
-      0,
+      0.0,
       -0.12,
-      0
+      0.0
     ],
     "halfsword_grip": [
-      0,
+      0.0,
       0.21,
-      0
+      0.0
     ]
   },
   "gladius": {

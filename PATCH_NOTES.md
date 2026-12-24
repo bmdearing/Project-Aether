@@ -7,6 +7,17 @@ there. Most recent first.
 
 ---
 
+## 2026-12-23 — Gun models
+
+- **Asked for:** the guns next.
+- **Built:** all ten guns after their bench drawings, each with a gauge in the damage type's colour. Hammers and rear sights stay clear of the aimed view.
+- **Decided:** one model per gun type; gunmakers and parts stay a crafting matter.
+- **Changed:** the Submachine Gun is held by a wooden fore-end, not its magazine. The Machine Gun feeds from a pan on top instead of a box at the side.
+- **Judgment call:** every design. Bolts, slides and magazines don't move yet, as before.
+- **Fixed:** the weapon exporter no longer rewrites `0.0` as `0` in the manifest.
+
+---
+
 ## 2026-12-23 — Caster weapon models
 
 - **Asked for:** the caster weapons next, in the same look as the swords.

@@ -768,14 +768,15 @@ def review(sword, folder, views=()):
     scene.camera = cam
     cam.data.lens = 60
     lo, hi = min(v.co.z for v in sword.mesh.data.vertices), max(v.co.z for v in sword.mesh.data.vertices)
-    for tag, d, z, r, res in (("full", (0.25, -1, 0.1), (lo + hi) / 2, (hi - lo) * 0.52, (520, 1500)), ("hilt", (0.5, -1, 0.35), 0.1, 0.24, (1100, 1100)),
+    # A builder can bring its own views; z may then be a whole centre point.
+    for tag, d, z, r, res in getattr(sword, "views", None) or (("full", (0.25, -1, 0.1), (lo + hi) / 2, (hi - lo) * 0.52, (520, 1500)), ("hilt", (0.5, -1, 0.35), 0.1, 0.24, (1100, 1100)),
                               ("back", (-0.7, 0.8, 0.45), 0.12, 0.24, (900, 900)), ("top", (0.12, -0.35, 1), 0.06, 0.17, (1100, 700)), ("tip", (0.45, -1, 0.2), hi - 0.17, 0.2, (700, 1100))):
         if views and tag not in views:
             continue
         d = Vector(d).normalized()
         cam.data.sensor_fit = "VERTICAL"
         cam.data.clip_start = 0.01
-        cam.location = Vector((0, 0, z)) + d * (r / math.tan(cam.data.angle_y / 2))
+        cam.location = Vector(z if isinstance(z, tuple) else (0, 0, z)) + d * (r / math.tan(cam.data.angle_y / 2))
         cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
         scene.render.resolution_x, scene.render.resolution_y = res
         scene.render.filepath = os.path.join(folder, "%s_%s.png" % (sword.name.lower().replace(" ", "_"), tag))
@@ -793,7 +794,7 @@ def export(key, sword, markers, family):
     data = json.loads(raw)
     row = {"file": "res://assets/models/weapons/%s.glb" % key, "family": family, "weapon_type": getattr(sword, "weapon_type", sword.name), "hide_hand": getattr(sword, "hide_hand", False)}
     for name, (x, y, z) in markers.items():
-        row[name] = [round(x, 4), round(z, 4), round(-y, 4)]
+        row[name] = [round(float(v), 4) + 0.0 for v in (x, z, -y)]
     data[key] = row
     text = json.dumps(data, indent=2) + ("\n" if raw.endswith("\n") else "")
     with open(file, "w", encoding="utf-8", newline="\r\n" if "\r\n" in raw else "\n") as f:
