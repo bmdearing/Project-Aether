@@ -1,0 +1,5 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/doodads/rocks/ice_claws_a.glb" id="1"]
+
+[node name="IceClawsA" instance=ExtResource("1")]

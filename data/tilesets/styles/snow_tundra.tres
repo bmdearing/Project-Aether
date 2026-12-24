@@ -14,12 +14,12 @@
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/wall_height.png" id="kit_wh"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/tundra/detail_normal.png" id="kit_dn"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockArchA.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthIceclaw0.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/IceClawsA.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/ColumnB.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/Tombstone.tscn" id="14"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/BonesTusker.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/BonesPile.tscn" id="16"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Firepittrashed.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/dungeon_kit/ColdCamp.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RuinRubbleB.tscn" id="18"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockScatterA.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/BoulderC.tscn" id="20"]
@@ -29,6 +29,10 @@
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/grove/ThornBushB.tscn" id="24"]
 
 [ext_resource type="Resource" path="res://data/tilesets/tree_palettes/winter.tres" id="flora_palette"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/IceClawsC.tscn" id="IceClawsC"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/SeracA.tscn" id="SeracA"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/SeracB.tscn" id="SeracB"]
+
 [resource]
 script = ExtResource("1")
 id = "snow_tundra"
@@ -63,9 +67,10 @@ patch_wide = false
 patch_amount = 0.35
 wall_wide = true
 archways = Array[PackedScene]([ExtResource("11")])
-wall_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14")])
+wall_props = Array[PackedScene]([ExtResource("12"), ExtResource("IceClawsC")])
 floor_props = Array[PackedScene]([ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18")])
-clusters = Array[PackedScene]([ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24")])
+clusters = Array[PackedScene]([ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("12"), ExtResource("IceClawsC")])
+landmarks = Array[PackedScene]([ExtResource("SeracA"), ExtResource("SeracB")])
 wall_lights = Array[PackedScene]([])
 lights_per_room = 0
 background_color = Color(0.78, 0.84, 0.92, 1)

@@ -14,15 +14,18 @@
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/glacier/wall_height.png" id="kit_wh"]
 [ext_resource type="Texture2D" path="res://assets/textures/floor_kit/glacier/detail_normal.png" id="kit_dn"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockArchC.tscn" id="11"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthIceclaw0.tscn" id="12"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/NorthIceclaw4.tscn" id="13"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Glacier0.tscn" id="14"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Iceblock0.tscn" id="15"]
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/snow/Iceblock2.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/IceClawsA.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/IceClawsB.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/SeracA.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/IceBlockA.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/IceBlockB.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/BonesTusker.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/StandingStone.tscn" id="18"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/BoulderB.tscn" id="19"]
 [ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/RockScatterA.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/IceClawsC.tscn" id="IceClawsC"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/SeracB.tscn" id="SeracB"]
+[ext_resource type="PackedScene" path="res://entities/environment/doodads/rocks/IceBlockC.tscn" id="IceBlockC"]
 
 [resource]
 script = ExtResource("1")
@@ -58,9 +61,10 @@ patch_wide = true
 patch_amount = 0.45
 wall_wide = true
 archways = Array[PackedScene]([ExtResource("11")])
-wall_props = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("14")])
-floor_props = Array[PackedScene]([ExtResource("15"), ExtResource("16"), ExtResource("17")])
-clusters = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("18"), ExtResource("19"), ExtResource("20")])
+wall_props = Array[PackedScene]([ExtResource("12"), ExtResource("IceClawsC")])
+floor_props = Array[PackedScene]([ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("IceBlockC")])
+clusters = Array[PackedScene]([ExtResource("12"), ExtResource("13"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("IceClawsC")])
+landmarks = Array[PackedScene]([ExtResource("14"), ExtResource("SeracB")])
 wall_lights = Array[PackedScene]([])
 lights_per_room = 0
 background_color = Color(0.6, 0.72, 0.86, 1)

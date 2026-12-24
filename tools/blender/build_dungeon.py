@@ -506,6 +506,32 @@ def dg_aether_lamp():
     return b
 
 
+def dg_frost_lamp():
+    """Shards of lit ice in an iron cresset, its rim hung with icicles."""
+    b = Build("dg_frost_lamp", 430)
+    for i in range(4):
+        a = math.tau * i / 4 + math.pi / 4
+        c, s = math.cos(a), math.sin(a)
+        b.tube("metal", [(c * 0.46, s * 0.46, 0), (c * 0.24, s * 0.24, 0.16), (c * 0.07, s * 0.07, 0.36)], 0.032, 6, IRON)
+        b.cyl("metal", c * 0.46, s * 0.46, 0, 0.03, 0.065, sides=6, tint=SOOT)
+        # The cage: four ribs that curl out at the top.
+        b.tube("metal", [(c * 0.13, s * 0.13, 1.12), (c * 0.34, s * 0.34, 1.26), (c * 0.38, s * 0.38, 1.56), (c * 0.33, s * 0.33, 1.84), (c * 0.42, s * 0.42, 1.98)],
+               [0.028, 0.026, 0.024, 0.02, 0.008], 6, IRON)
+    b.tube("metal", [(0, 0, z) for z in (0.26, 0.44, 0.5, 0.56, 1.02, 1.1, 1.18)], [0.08, 0.055, 0.09, 0.05, 0.045, 0.13, 0.16], 8, IRON)
+    for z, r in ((1.27, 0.345), (1.62, 0.375)):
+        b.ring("metal", (0, 0, z), (0, 0, 1), r, 0.024, 12, SOOT)
+    crystal(b, "frostlight", (0.0, 0.0, 1.14), (0.05, 0.03, 1), 0.13, 0.86)
+    for i in range(6):
+        a = math.tau * i / 6 + 0.3
+        c, s = math.cos(a), math.sin(a)
+        crystal(b, "frostlight", (c * 0.09, s * 0.09, 1.14), (c * 0.5, s * 0.5, 1), b.rnd.uniform(0.06, 0.09), b.rnd.uniform(0.3, 0.52))
+    for i in range(11):
+        a = math.tau * (i + b.rnd.uniform(-0.3, 0.3)) / 11
+        h, p = b.rnd.uniform(0.1, 0.34), Vector((math.cos(a) * 0.35, math.sin(a) * 0.35, 1.26))
+        b.tube("ice", [p, p - UP * h * 0.5, p - UP * h], [0.024, 0.014, 0.002], 5, WHITE)
+    return b
+
+
 def dg_mine_lantern():
     """An oil lantern on a prop driven into a rubble foot."""
     b = Build("dg_mine_lantern", 414)

@@ -7,6 +7,20 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Own ice replaces the Warcraft III winter props
+
+- **Asked for:** "Do the ice props."
+- **New:** three clusters of ice claws, three broken ice blocks, two glacier towers, a dead
+  campfire, and for the Frozen Crypt an iron lamp holding lit shards of ice.
+- **The ice** has its own look: deep blue inside, clearer where it is thin, fractures that shift
+  under the surface as you walk past, frost on the edges and the map's own snow on top.
+- **Glacier towers now appear.** The old glacier was listed in Glacier Pass as a wall prop, which
+  that map never places. Glacier Pass and Tundra each get both towers, once per map.
+- **Checked:** the map tests of all five changed winter styles pass (211 checks).
+- **Judgment call:** the old brazier with skulls became a plain iron lamp.
+
+---
+
 ## 2026-12-24 — Shroud and Runic armour on your character
 
 - **Asked for:** the last two armour sets, both at once.

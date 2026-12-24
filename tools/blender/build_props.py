@@ -1322,13 +1322,38 @@ def ruin_chest_lid():
     return b
 
 
+def cold_camp():
+    """A campfire dead for days: ringed stones, burnt-through logs, drifted snow."""
+    b = Build("cold_camp", 212)
+    n = 11
+    for i in range(n):
+        a = math.tau * (i + b.rnd.uniform(-0.15, 0.15)) / n
+        s = b.rnd.uniform(0.15, 0.22)
+        chunk(b, "quarried", (math.cos(a) * 0.72, math.sin(a) * 0.72, s * 0.35), s, (0.62, 0.6, 0.6), 0.75)
+    Mound(0.72, 0.72, 0.09, 31, 0.3).skin(b, "soil", (0.55, 0.54, 0.56), 3, 11)
+    char = (0.2, 0.18, 0.18)
+    for turn, l, r in ((0.4, 0.62, 0.075), (1.5, 0.52, 0.065), (2.6, 0.6, 0.07), (3.9, 0.5, 0.06), (5.1, 0.58, 0.07)):
+        c, s = math.cos(turn), math.sin(turn)
+        b.tube("bark", [(c * l * 1.15, s * l * 1.15, 0.1), (c * l * 0.6, s * l * 0.6, 0.17), (c * 0.07, s * 0.07, 0.27)], [r, r * 0.95, r * 0.45], 7, char)
+    # Two poles of the pot hanger still stand; the third has fallen.
+    for x in (-0.95, 0.95):
+        b.tube("bark", [(x, 0, -0.2), (x * 0.97, 0.02, 0.62)], 0.035, 6, (0.75, 0.7, 0.66))
+        for k in (-1, 1):
+            b.tube("bark", [(x * 0.97, 0.02, 0.6), (x * 0.97 + 0.02, 0.02 + k * 0.09, 0.76)], [0.026, 0.016], 5, (0.75, 0.7, 0.66))
+    b.tube("bark", [(-0.95, 0.03, 0.66), (0.35, 0.5, 0.12)], [0.028, 0.024], 6, (0.75, 0.7, 0.66))
+    for x, y, r, h in ((-0.62, 0.55, 0.42, 0.2), (0.66, -0.5, 0.36, 0.15), (0.1, 0.8, 0.34, 0.14)):
+        with frame(b, Matrix.Translation((x, y, -0.01))):
+            Mound(r, r * 0.8, h, x * 5, 0.2, 1.8).skin(b, "snow", WHITE, 3, 10, 0.03, True)
+    return b
+
+
 RUINS = [ruin_chest, ruin_chest_lid]
 INDUSTRIAL = [scrap_heap_large, scrap_heap_small, scrap_sheets, pipe_pile, pipe_spill, girder_stack, gear_pile, drums, boiler_wreck,
               engine_wreck, scrap_bin, storage_tank, pipe_run, valve_stand, cable_reel, tin_fence]
 HOLDINGS = [ore_bin, ore_cart, ingot_stack, cut_stone, crucible, casting_moulds, anvil_block, lumber_stack, firewood, chopping_block,
             sawbuck, hay_bales, haystack, grain_sacks, crop_crates, water_trough, hand_cart, herb_bed, potting_bench, hide_rack,
             pelt_pile, meat_rack, tool_rack, grindstone, crate_stack, foundry]
-TARGETS = {f.__name__: f for f in INDUSTRIAL + HOLDINGS + RUINS}
+TARGETS = {f.__name__: f for f in INDUSTRIAL + HOLDINGS + RUINS + [cold_camp]}
 TARGETS |= {"ore_" + k: ore_pile(k, 40 + i) for i, k in enumerate(ORES)}
 TARGETS |= {"log_pile": logs("log_pile", 71, (5, 4, 3), 0.3, 4.2), "log_pile_small": logs("log_pile_small", 72, (3, 2, 1), 0.21, 2.6)}
 

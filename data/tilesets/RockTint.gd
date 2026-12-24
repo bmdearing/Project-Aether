@@ -6,11 +6,14 @@ extends RefCounted
 ## surfaces whose material is named "rock_stone" change. Materials are cached
 ## per rock and style, so copies still batch.
 ## Also dresses "rock_bone" (tools/blender/build_bones.py) in ivory, and the sheets
-## in craters, geysers and cracks (rock_lava, rock_water, rock_aether, rock_pit).
+## in craters, geysers and cracks (rock_lava, rock_water, rock_aether, rock_pit), and
+## "rock_ice" (tools/blender/build_ice.py), which is ice everywhere and only borrows the ground.
 
 const SHADER := preload("res://shaders/rock.gdshader")
 const MATERIAL_NAME := "rock_stone"
 const BONE_NAME := "rock_bone"
+const ICE_NAME := "rock_ice"
+const ICE_SHADER := preload("res://shaders/ice.gdshader")
 const POOL_SHADER := preload("res://shaders/rock_pool.gdshader")
 const POOLS := {
 	"rock_lava": {},
@@ -60,7 +63,7 @@ static func apply(root: Node, style: MapTileset) -> int:
 			if src == null:
 				continue
 			var mat: Material = null
-			if src.resource_name in [MATERIAL_NAME, BONE_NAME]:
+			if src.resource_name in [MATERIAL_NAME, BONE_NAME, ICE_NAME]:
 				mat = _material(src, style)
 			elif src.resource_name == "rock_pit" or POOLS.has(src.resource_name):
 				mat = _pool(src.resource_name)
@@ -92,9 +95,16 @@ static func _material(src: BaseMaterial3D, style: MapTileset) -> ShaderMaterial:
 	if _cache.has(key):
 		return _cache[key]
 	var mat := ShaderMaterial.new()
-	mat.shader = SHADER
+	mat.shader = ICE_SHADER if src.resource_name == ICE_NAME else SHADER
 	mat.set_shader_parameter("paint", src.albedo_texture)
 	mat.set_shader_parameter("carving", src.normal_texture)
+	mat.set_shader_parameter("ground", style.floor_albedo)
+	mat.set_shader_parameter("ground_metres", style.floor_sheet_metres)
+	mat.set_shader_parameter("ground_tint", style.floor_tint)
+	mat.set_shader_parameter("cover", STYLE_COVER.get(style.id, COVER.get(style.family, 0.2)))
+	if src.resource_name == ICE_NAME:
+		_cache[key] = mat
+		return mat
 	mat.set_shader_parameter("stone", style.wall_albedo)
 	mat.set_shader_parameter("stone_metres", style.wall_sheet_metres)
 	if style.wall_albedo:
@@ -103,10 +113,6 @@ static func _material(src: BaseMaterial3D, style: MapTileset) -> ShaderMaterial:
 	mat.set_shader_parameter("stone_tint", style.wall_tint)
 	mat.set_shader_parameter("brightness", BRIGHTNESS.get(style.family, DEFAULT_BRIGHTNESS))
 	mat.set_shader_parameter("fine_amount", FINE.get(style.family, DEFAULT_FINE))
-	mat.set_shader_parameter("ground", style.floor_albedo)
-	mat.set_shader_parameter("ground_metres", style.floor_sheet_metres)
-	mat.set_shader_parameter("ground_tint", style.floor_tint)
-	mat.set_shader_parameter("cover", STYLE_COVER.get(style.id, COVER.get(style.family, 0.2)))
 	if src.resource_name == BONE_NAME:
 		var ivory: Color = BONE.get(style.family, DEFAULT_BONE)
 		mat.set_shader_parameter("own_color", Color(ivory, 0.94))
