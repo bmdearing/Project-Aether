@@ -116,7 +116,7 @@ func _run() -> void:
 			var player := get_tree().get_first_node_in_group("player") as Player
 			var fwd := -player.global_transform.basis.z
 			for i in 2:
-				var scene: PackedScene = load(["res://entities/environment/doodads/forest_fall/LordaeronTreeTall0.tscn", "res://entities/environment/doodads/forest/Ashentree0.tscn"][i])
+				var scene: PackedScene = load(["res://entities/environment/doodads/grove/AcaciaTreeA.tscn", "res://entities/environment/doodads/grove/AcaciaTreeB.tscn"][i])
 				var t := scene.instantiate() as Node3D
 				map.add_child(t)
 				t.global_position = player.global_position + fwd * 8.0 + player.global_transform.basis.x * (i * 5.0 - 2.5)

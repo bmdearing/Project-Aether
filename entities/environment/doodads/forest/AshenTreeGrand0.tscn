@@ -1,9 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest/Ashentree0.tscn" id="1"]
-
-[node name="AshenTreeGrand0" instance=ExtResource("1")]
-metadata/trunk_radius = 0.7
-
-[node name="Model" parent="."]
-transform = Transform3D(1.45, 0, 0, 0, 1.45, 0, 0, 0, 1.45, 0, 0, 0)

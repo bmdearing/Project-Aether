@@ -7,6 +7,20 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Unused Warcraft III models deleted
+
+- **Asked for:** delete the unused Warcraft III models.
+- **Deleted:** 325 models with their textures and scenes, 948 MB: every old map prop, plus the
+  Destroyer and Faerie Dragon units. All of it stays in the git history.
+- **Not deleted, and why:** the audit had said 359. It missed 17 models the Memory Nexus still uses
+  (their paths are put together in code), and it read another session's unfinished enemy swaps as
+  done. Both are now accounted for in `tools/models/wc3_audit.py`. The downloaded enemy packs
+  and item pack were left whole, as they hold more than the models.
+- **Checked:** no file points at a missing path; all 1,200 scenes and resources load; all 36 map
+  styles, the hub, the open world and loot pass.
+
+---
+
 ## 2026-12-24 — Desert maps rebuilt
 
 - **Asked for:** Snow, Desert and Coast Figments brought up to Downtown's standard. Desert came

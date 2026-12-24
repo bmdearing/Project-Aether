@@ -2,6 +2,8 @@
 
 Run from the project root: py -I tools/models/wc3_audit.py > documents/WC3_Asset_Audit.md
 A model is live when a script, scene or resource outside tests/ and tools/ loads it, directly or through its wrapper scenes.
+A script that names a doodad folder and a wrapper's file name (MemoryNexus.gd) counts too.
+It reads the working tree: check for other uncommitted work before deleting anything it calls unused.
 """
 import collections
 import os
@@ -25,17 +27,27 @@ def main():
                 text = open(p, encoding="utf8", errors="ignore").read()
                 for m in REF.finditer(text):
                     users[m.group(0)[6:]].add(p)
+                if f.endswith(".gd"):
+                    for folder in re.findall(r'"res://(entities/environment/doodads/\w+/)"', text):
+                        for word in re.findall(r'"([A-Z]\w+)"', text):
+                            users[folder + word + ".tscn"].add(p)
                 n = re.search(r'^display_name = "(.+?)"', text, re.M)
                 if n:
                     names[p] = n.group(1)
 
     def live_users(model):
-        direct = users[model + ".glb"] | users[model + ".mdxmeta.json"]
-        out = set()
-        for p in direct:
-            out |= users[p] if p.endswith(".tscn") else {p}
-        # A scene nothing loads doesn't keep its models alive.
-        return sorted(u for u in out if not u.endswith(".tscn") or users[u])
+        # Up through the scenes: one that nothing loads doesn't keep its models alive.
+        out, seen, todo = set(), set(), list(users[model + ".glb"] | users[model + ".mdxmeta.json"])
+        while todo:
+            p = todo.pop()
+            if p in seen:
+                continue
+            seen.add(p)
+            if p.endswith(".tscn") and ("/doodads/" in p or "/models/" in p):
+                todo += users[p]
+            elif not p.endswith(".tscn") or users[p]:
+                out.add(p)
+        return sorted(out)
 
     groups = collections.defaultdict(lambda: ([], []))
     for m in sorted(models, key=str.lower):

@@ -1,8 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="PackedScene" path="res://entities/environment/doodads/forest_fall/Lordaerontree8.tscn" id="1"]
-
-[node name="LordaeronTreeTall8" instance=ExtResource("1")]
-
-[node name="Model" parent="."]
-transform = Transform3D(3.1, 0, 0, 0, 3.1, 0, 0, 0, 3.1, 0, 6.572, 0)
