@@ -2,7 +2,7 @@ extends Node
 ## Looks at the player's own body in the Hub, saving PNGs to a folder.
 ## Run windowed: Godot --path . res://tests/player_body/capture_body.tscn --resolution 960x540 -- <folder>
 ## Shots: looking down while idle, walking, strafing and crouched, the shadow,
-## a view from outside, and the Hero panel's figure in three sets of armour.
+## a view from outside, and the Hero panel's figure in the armour sets.
 
 const LOOK := {"Outfit": "Ranger", "Skin": "Honey", "Hair": "Copper", "Mantle": "Wine", "Eyes": "Jade"}
 var _out := "user://"
@@ -33,7 +33,7 @@ func _run() -> void:
 			Input.action_release(shot[2])
 		await get_tree().create_timer(0.4).timeout
 	# The armour sets: legs from above, then from outside with the full body drawn.
-	for worn in [["plate", 1, 1], ["leather", 4, 5]]:
+	for worn in [["plate", 1, 1], ["leather", 4, 5], ["robe", 5, 4]]:
 		_put_on(player, worn[1], worn[2])
 		player._on_equipment_changed()
 		for shot in [["_60", -60.0], ["_down", -89.0]]:
@@ -53,7 +53,7 @@ func _run() -> void:
 	for part in player.body.model.parts:
 		player.body.model.parts[part].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	await _snap("outside")
-	for i in 3:
+	for i in 4:
 		var portrait := HeroPortrait.new()
 		portrait.set_process(false)
 		portrait.position = Vector2(20 + i * 310, 20)
@@ -63,7 +63,8 @@ func _run() -> void:
 		layer.add_child(portrait)
 		add_child(layer)
 		portrait.set_process(false)
-		_put_on(player, [1, 4, 3][i], [1, 5, 3][i])
+		_put_on(player, [1, 4, 5, 5][i], [1, 5, 4, 4][i])
+		GameState.player_portrait = LOOK.merged({"Style": "Bob", "Detail": "Beard", "Mantle": "Petrol"}, true) if i == 3 else LOOK
 		portrait.refresh(player.equipment)
 	await get_tree().create_timer(0.5).timeout
 	await _snap("hero")
@@ -73,7 +74,7 @@ func _put_on(player: Player, body: int, helmet: int) -> void:
 	var path := "res://data/armor/instances/%s_line%d.tres"
 	player.equipment.body_armour = load(path % ["body_armour", body])
 	player.equipment.helmet = load(path % ["helmet", helmet])
-	var light := 2 if body in [3, 4] else helmet
+	var light: int = {3: 2, 4: 2, 5: 3}.get(body, helmet)
 	player.equipment.gloves = load(path % ["gloves", light])
 	player.equipment.boots = load(path % ["boots", light])
 

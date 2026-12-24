@@ -2167,8 +2167,11 @@ creator get the default look.
   Guardian's Helm, Warplate, Guardian's Plate, Gauntlets and Sabatons; and
   `leather` (split-tailed coat with scarf, belt and shoulder strap, bracers,
   turned-down boots, flying cap with goggles), for the Ranger's Cap, Scout's
-  Vest, Ranger's Coat, Scout's Gloves, Scout's Boots and Strider's Boots. The
-  Scout's Hood keeps the creator's hood. The tabard, scarf and leather sleeves
+  Vest, Ranger's Coat, Scout's Gloves, Scout's Boots and Strider's Boots; and
+  `robe` (split robe with a dark mantle, stole and Aether-crystal clasp,
+  circlet, wrapped hands and shins, slippers), for the Circlet, Robe, Hand Wraps
+  and Slippers. Hair shows under the circlet (`SHOWS_HAIR`). The
+  Scout's Hood keeps the creator's hood. The tabard, scarf, leather sleeves and robe
   take the character's cloth colour. Pieces you see when looking down are listed
   in `PlayerBody.SEEN_PIECES`; under a set's chest the body mesh stops at the hips.
 - **Bases without a set** still use the first version: `CharacterModel.CHEST`

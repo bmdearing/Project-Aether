@@ -7,6 +7,15 @@ there. Most recent first.
 
 ---
 
+## 2026-12-24 — Robes on your character
+
+- **Asked for:** the Ward robes as the third armour set.
+- **Built:** a long split robe with wide sleeves in your cloth colour, a dark mantle with a standing collar, a pale stole with diamond marks, and an Aether crystal in a brass clasp; a gold circlet with a crystal; linen hand wraps with bare fingers; slippers with wrapped shins.
+- **Judgment calls:** the circlet leaves hair and beard showing. The robe ends at the shin and is split at the front and sides so running and lunging don't tear it. The Shroud, Runic Plate and other mixed Ward pieces wait for their own sets.
+- **Correction:** the Ranger's Cap, which got the flying cap with the leather set, is an Armour + Evasion helmet, not pure Evasion.
+
+---
+
 ## 2026-12-24 — Our own furniture in the dungeons
 
 - **Asked for:** the props of the Dungeon tileset.

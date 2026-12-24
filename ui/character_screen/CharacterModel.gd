@@ -27,12 +27,15 @@ const SETS := {
 	"helmet_line5": "leather",
 	"body_armour_line3": "leather", "body_armour_line4": "leather",
 	"gloves_line2": "leather", "boots_line2": "leather", "boots_line4": "leather",
+	"helmet_line4": "robe", "body_armour_line5": "robe", "gloves_line3": "robe", "boots_line3": "robe",
 }
 ## Colour of the body's cloth under a set's chest, so gaps between plates stay
 ## dark. Other sets leave the sleeves in the character's cloth colour.
 const UNDERSUIT := {"plate": Color(0.035, 0.035, 0.045)}
 ## Sets whose helmet leaves the face, and so a beard, showing.
-const OPEN_FACED := ["leather"]
+const OPEN_FACED := ["leather", "robe"]
+## Sets whose helmet leaves the hair showing too.
+const SHOWS_HAIR := ["robe"]
 ## Chest piece for each body armour family (CharacterArms.family) and its
 ## repaint: alpha is how far the paint moves to that colour.
 const CHEST := {
@@ -126,9 +129,10 @@ func display(raw: Dictionary, helmet: Armor = null, body: Armor = null, gloves: 
 	_wear("Boots", boots)
 	for part in OUTFITS.values():
 		parts[part].visible = part == chest[0] and not plated
-	for part in STYLES.values():
-		parts[part].visible = part == headgear and not helmed
+	var bare_head: bool = not helmed or SETS[helmet.base_line_id] in SHOWS_HAIR
 	var bare_chin: bool = not helmed or SETS[helmet.base_line_id] in OPEN_FACED
+	for part in STYLES.values():
+		parts[part].visible = part == headgear and bare_head
 	parts.HairBeard.visible = profile.Detail == "Beard" and bare_chin
 	parts.Belt.visible = not plated
 	parts.Cuff_l.visible = not gloved
