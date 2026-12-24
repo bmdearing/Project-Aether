@@ -2,7 +2,7 @@ extends Node
 ## Headless checks for the v4.14 batch: spell levels/tags/costs, Crystallized
 ## Aether upgrades, conduit spell damage, melee arc splash, enemy attack
 ## lock, kill box, portal placement and every map layout.
-## Run: Godot --headless --path . res://tests/v414/test_v414.tscn --quit-after 6000
+## Run: Godot --headless --path . res://tests/v414/test_v414.tscn --quit-after 2000000 [-- only:melee_splash]
 ## Exits 0 when every check passes. Never writes the save file.
 
 const MAP := "res://levels/generated_map/GeneratedMap.tscn"
@@ -11,7 +11,6 @@ const ABILITY_DIR := "res://data/abilities/instances/"
 var _checks := 0
 var _failures := 0
 var _finished := 0
-const TEST_COUNT := 7
 
 func _ready() -> void:
 	_run.call_deferred()
@@ -29,14 +28,14 @@ func _frames(n: int) -> void:
 func _run() -> void:
 	GameState.reset_to_defaults()
 	GameState.game_started = false
-	_test_spell_math()
-	_test_upgrade_flow()
-	await _test_map_layouts()
-	await _test_melee_splash()
-	await _test_attack_lock()
-	await _test_kill_box_and_portal()
-	await _test_hub()
-	_check(_finished == TEST_COUNT, "every test function ran to the end (%d/%d)" % [_finished, TEST_COUNT])
+	# "only:<section>" runs one section (e.g. only:melee_splash), so they can run side by side.
+	var sections := ["spell_math", "upgrade_flow", "map_layouts", "melee_splash", "attack_lock", "kill_box_and_portal", "hub"]
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("only:"):
+			sections = [arg.trim_prefix("only:")]
+	for section in sections:
+		await call("_test_" + section)
+	_check(_finished == sections.size(), "every test function ran to the end (%d/%d)" % [_finished, sections.size()])
 	print("v4.14 tests: %d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
 
